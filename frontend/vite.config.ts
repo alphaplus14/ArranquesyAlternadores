@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port: 5173,
+      // Los textos legales viven en docs/legal/ (fuera de frontend/) y se importan como texto.
+      fs: { allow: ['..'] },
       proxy: {
         '/api': { target: backend, changeOrigin: false },
         '/sanctum': { target: backend, changeOrigin: false },

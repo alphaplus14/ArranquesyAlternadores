@@ -2,9 +2,10 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
 import type { Rol } from './api/tipos'
 import { useAuth } from './auth/AuthProvider'
-import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_PRECIOS_COMPRA, RUTA_UNIVERSALES, rutaInicio } from './rutas'
+import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
 import Layout from './componentes/Layout'
 import Login from './paginas/Login'
+import PaginaLegal from './paginas/legal/PaginaLegal'
 
 // Cada pantalla va en su propio paquete: cada rol descarga solo lo que abre (el mostrador no baja
 // logística, administración ni contabilidad). Layout las espera con un Suspense; main.tsx recarga
@@ -51,6 +52,10 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {/* Textos legales: públicos, sin iniciar sesión (contenido en docs/legal/). */}
+      <Route path={RUTA_POLITICA_DATOS} element={<PaginaLegal documento="datos" />} />
+      <Route path={RUTA_TERMINOS} element={<PaginaLegal documento="terminos" />} />
+      <Route path={RUTA_COOKIES} element={<PaginaLegal documento="cookies" />} />
       <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<Navigate to={usuario ? rutaInicio(usuario.rol) : '/login'} replace />} />
         <Route element={<ConRol roles={['logistica', 'mostrador']} />}>

@@ -40,6 +40,11 @@ export const RUTA_COSTOS = '/consulta/costos'
 /** RF-28: correcciones de ingresos confirmados (solo admin, solo consulta). */
 export const RUTA_CORRECCIONES = '/admin/correcciones'
 
+/** Textos legales públicos (datos personales, términos y cookies); su contenido está en docs/legal/. */
+export const RUTA_POLITICA_DATOS = '/politica-de-datos'
+export const RUTA_TERMINOS = '/terminos'
+export const RUTA_COOKIES = '/cookies'
+
 export function rutaInicio(rol: Rol): string {
   return inicio[rol]
 }

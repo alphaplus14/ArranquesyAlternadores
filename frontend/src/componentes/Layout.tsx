@@ -12,6 +12,7 @@ import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
+import EnlacesLegales from '../paginas/legal/EnlacesLegales'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
@@ -215,6 +216,7 @@ export default function Layout() {
               </div>
               )
             })}
+            <EnlacesLegales />
           </div>
         </nav>
         <button type="button" className="velo" aria-label="Cerrar el menú" tabIndex={-1} onClick={() => setAbierto(false)} />
