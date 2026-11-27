@@ -1,0 +1,132 @@
+# Política de tratamiento de datos personales
+
+> Borrador elaborado con asistencia de IA; debe ser revisado por un abogado antes de publicarse.
+
+**Vigente desde:** [PENDIENTE: fecha de vigencia]
+
+## 1. Quién es el responsable
+
+| Dato | Información |
+| --- | --- |
+| Responsable del tratamiento | [PENDIENTE: razón social] (Arranques y Alternadores la 8va) |
+| NIT | [PENDIENTE: NIT] |
+| Domicilio | [PENDIENTE: dirección], [PENDIENTE: ciudad], Colombia |
+| Persona o área que atiende los datos personales | [PENDIENTE: nombre del responsable] |
+| Correo para consultas y reclamos | [PENDIENTE: correo del canal de datos personales] |
+| Teléfono | [PENDIENTE: teléfono del canal de datos personales] |
+
+El **responsable** decide sobre las bases de datos y su tratamiento. Los datos se guardan en un sistema interno de inventario, ventas y cartera que administra el propio local. Hoy no hay un tercero que los trate por cuenta del local (no hay «encargado» externo). Si más adelante se contrata un proveedor de alojamiento, respaldos o soporte con acceso a los datos, se le exigirá por escrito que cumpla esta política y se actualizará este documento.
+
+## 2. Marco legal
+
+Esta política se hace conforme a:
+
+- Constitución Política, artículo 15 (derecho a conocer, actualizar y rectificar la información personal).
+- Ley 1581 de 2012 (régimen general de protección de datos personales).
+- Decreto 1377 de 2013, hoy compilado en el Decreto 1074 de 2015 (Decreto Único Reglamentario del sector Comercio, Industria y Turismo), que reglamenta la autorización, las políticas y el aviso de privacidad.
+- Ley 1266 de 2008 y Ley 2157 de 2021 (habeas data financiero, comercial y de crédito), **solo en lo que aplique** a la información de cartera (ver sección 9).
+- Ley 2300 de 2023, sobre horarios y canales de contacto para la cobranza de deudas (ver sección 9).
+
+## 3. Definiciones básicas
+
+- **Dato personal:** información que identifica o puede identificar a una persona natural (nombre, documento, teléfono).
+- **Titular:** la persona a quien pertenecen los datos.
+- **Tratamiento:** cualquier uso de los datos (recolectar, guardar, consultar, usar, actualizar, suprimir).
+- **Responsable / encargado:** quien decide sobre la base de datos / quien trata los datos por cuenta del responsable.
+
+## 4. Qué datos se recolectan, de quién y para qué
+
+Solo se piden los datos que el sistema realmente guarda.
+
+| Titular | Datos que se guardan | Finalidad |
+| --- | --- | --- |
+| **Clientes** (ventas a crédito y cartera) | Nombre, número de documento (opcional), teléfono (opcional), plazo de pago en días y si está activo. Asociados: las ventas a crédito (valor, tipo y número de la factura o remisión, fecha de vencimiento), los abonos (valor, fecha, cuenta de pago, nota) y los recaudos | Identificar al cliente; llevar la cartera; calcular saldos y vencimientos; cobrar y hacer seguimiento a la deuda; atender soporte, reclamos y garantías; cumplir obligaciones contables y legales |
+| **Proveedores** | Nombre o razón social, NIT (opcional), nombre del asesor o contacto (opcional), plazo de pago, compras y pagos | Registrar compras, cuentas por pagar y pagos; contactar al proveedor |
+| **Empleados** (cuenta de empleados) | Nombre, documento (opcional), préstamos y abonos con fecha, valor, forma de pago y nota | Llevar el control de los préstamos al empleado y sus abonos. No se calcula nómina ni prestaciones |
+| **Usuarios del sistema** | Nombre, nombre de usuario, contraseña (guardada cifrada, nunca en texto), rol, si está activo, preferencias de pantalla (tema, tamaño de letra) y las acciones que realiza (quién vendió, quién cobró, quién modificó) | Controlar el acceso por rol; saber quién hizo cada operación; seguridad y auditoría |
+
+Otros datos relacionados:
+
+- **Auditoría.** Cuando alguien edita un cliente, proveedor, empleado o usuario, el sistema guarda qué campo cambió, el valor anterior, el valor nuevo, quién lo hizo y cuándo. Por eso un dato corregido (por ejemplo, un teléfono viejo) sigue apareciendo en el historial.
+- **Sesión.** Para mantener la sesión abierta se usa una cookie (ver la política de cookies, /cookies). Según la configuración del servidor, la sesión puede quedar registrada con la dirección IP y el navegador desde el que se entró. [PENDIENTE: confirmar con quien administra el servidor si las sesiones se guardan en archivo o en base de datos y por cuánto tiempo.]
+- **Registro técnico de rendimiento.** El servidor guarda por 30 días la ruta consultada, el tiempo de respuesta y el identificador del usuario. No guarda datos de clientes.
+
+**Datos que NO se recolectan:**
+
+- **Datos sensibles** (salud, origen racial o étnico, orientación política, religiosa o sexual, datos biométricos, afiliación sindical). Si el titular los suministrara de forma voluntaria, no se tratarán para ninguna finalidad.
+- **Datos de niños, niñas y adolescentes.**
+- Datos de tarjetas de crédito o débito ni cuentas bancarias de los clientes.
+- Correo electrónico ni dirección de residencia de los clientes.
+
+## 5. Para qué NO se usan los datos
+
+Los datos se usan **solo** para registrar y gestionar la relación comercial: cartera, cobro, soporte y las obligaciones legales y contables del local. **No se venden, no se arriendan y no se comparten con terceros para publicidad o mercadeo**, y no se usan para decisiones automatizadas ni perfilamiento.
+
+## 6. Con quién se comparten los datos
+
+- **Con nadie para fines comerciales o publicitarios.**
+- **Contapyme** (programa de facturación electrónica y contabilidad del local): no hay conexión ni envío automático. Este sistema solo guarda, como texto de referencia, el número de la factura que el local emitió en Contapyme. Los datos que se registran en Contapyme para facturar se tratan allí bajo las reglas de ese programa y de la facturación electrónica de la DIAN.
+- **Autoridades:** cuando una autoridad competente lo exija por ley u orden judicial o administrativa.
+- **Centrales de riesgo:** el sistema no reporta a centrales de información financiera. Si el local decidiera reportar deudas morosas, necesitará autorización previa y específica del titular y cumplir la Ley 1266 de 2008 (ver sección 9).
+- **Transferencias internacionales:** no se hacen. Los datos están en un servidor local (ver sección 11).
+
+## 7. Autorización del titular
+
+Antes de guardar los datos de un cliente, el local debe contar con su **autorización previa, expresa e informada**, con el formato «Autorización para el tratamiento de datos personales» (por escrito, o por otro medio que permita después consultar la prueba). El local conserva la prueba de la autorización mientras trate los datos.
+
+## 8. Derechos del titular
+
+Todo titular tiene derecho a:
+
+1. **Conocer** los datos que el local tiene sobre él y cómo los usa.
+2. **Actualizar y rectificar** sus datos cuando sean inexactos, incompletos o estén desactualizados.
+3. **Solicitar prueba** de la autorización otorgada.
+4. **Ser informado**, si lo pide, del uso que se ha dado a sus datos.
+5. **Revocar la autorización** y/o pedir la **supresión** de sus datos cuando no se respeten los principios, derechos y garantías legales o ya no sean necesarios. La revocatoria y la supresión **no proceden** mientras exista un deber legal o contractual de conservar el dato (por ejemplo, una deuda vigente o registros contables obligatorios).
+6. **Acceder de forma gratuita** a sus datos, al menos una vez cada mes calendario y cuando haya cambios sustanciales de esta política.
+7. **Presentar quejas ante la Superintendencia de Industria y Comercio (SIC)** por infracciones a la ley, una vez agotado el trámite de consulta o reclamo ante el responsable.
+
+## 9. Cartera, cobro y habeas data financiero
+
+El sistema lleva la cartera de clientes (ventas a crédito, abonos y saldos). Por eso:
+
+- **Ley 1266 de 2008 y Ley 2157 de 2021.** Regulan el manejo de información financiera, crediticia y comercial y su reporte a centrales de riesgo. Hoy el local **no reporta** a centrales. Si lo hiciera, deberá tener autorización previa y específica del titular, avisarle con la anticipación que la ley exija antes de reportar una mora, mantener la información veraz y actualizada y retirar el reporte cuando corresponda. [PENDIENTE: el abogado debe confirmar si, con la práctica actual del local, aplica esta ley y qué condiciones adicionales exige.]
+- **Ley 2300 de 2023.** Regula cuándo y cómo se puede contactar a una persona para cobrarle. Quien haga cobranza en nombre del local debe respetar los horarios, los canales y la frecuencia máxima de contactos que la ley permite, y atender la preferencia del deudor sobre el medio por el cual quiere ser contactado. [PENDIENTE: el abogado debe confirmar los horarios y límites vigentes y su aplicación a clientes personas naturales.]
+- El teléfono del cliente se usa para el cobro y el soporte, no para publicidad.
+
+## 10. Canal y procedimiento para consultas y reclamos
+
+**Canal:** [PENDIENTE: correo del canal de datos personales], [PENDIENTE: teléfono del canal de datos personales], o personalmente en [PENDIENTE: dirección]. Atiende: [PENDIENTE: nombre del responsable].
+
+**Cómo presentar la solicitud.** Indique su nombre y número de documento, lo que pide (consultar, actualizar, rectificar, suprimir o revocar), los hechos que motivan el reclamo, un medio para responderle y, si hace falta, los documentos que lo respalden. Si actúa por otra persona, debe acreditar que está facultado.
+
+**Consultas** (conocer sus datos o pedir prueba de la autorización). Se responden en máximo **10 días hábiles** desde que se reciben. Si no es posible, se le informa el motivo y la nueva fecha, que no será mayor a **5 días hábiles** adicionales.
+
+**Reclamos** (corregir, actualizar, suprimir, revocar o por presunto incumplimiento):
+
+1. Se revisa que la solicitud esté completa. Si falta algo, se le avisa dentro de los **5 días hábiles** siguientes para que lo complete. Si no responde en **2 meses**, se entiende que desistió.
+2. Dentro de los **2 días hábiles** siguientes a recibir el reclamo completo, el dato queda marcado con la leyenda «reclamo en trámite».
+3. Se responde en máximo **15 días hábiles** desde el día siguiente a la recepción del reclamo completo. Si no es posible, se le informa el motivo y la nueva fecha, que no será mayor a **8 días hábiles** adicionales.
+
+Si no recibe respuesta o no está conforme, puede acudir a la **Superintendencia de Industria y Comercio** (www.sic.gov.co).
+
+## 11. Medidas de seguridad
+
+- Cada persona entra con su **usuario y contraseña**; las contraseñas se guardan cifradas.
+- El acceso por **roles** (administrador, logística, mostrador y contable) limita lo que cada persona ve y hace; cada función se vuelve a validar en el servidor.
+- Los registros importantes **no se pueden borrar ni editar** (ventas, abonos, pagos, cierres de caja, movimientos de empleados y auditoría): un error se corrige con un movimiento nuevo y queda constancia de quién y cuándo.
+- Los cambios a clientes, proveedores, empleados y usuarios quedan en **auditoría**.
+- La base de datos es **MySQL en un equipo del local**, accesible solo desde ese mismo equipo (127.0.0.1). [PENDIENTE: confirmar el equipo, sus respaldos y si se cifra el disco.]
+- Los intentos repetidos de ingreso con contraseña errónea se bloquean temporalmente.
+- El personal con acceso debe guardar confidencialidad (ver los términos y condiciones).
+- Si se detecta un incidente de seguridad que afecte datos personales, se informará a la SIC y a los titulares afectados conforme a la ley.
+
+## 12. Conservación de los datos y registros inmutables
+
+- Los datos de clientes, proveedores y empleados se conservan **mientras dure la relación comercial o la deuda** y después durante el tiempo en que la ley obligue a guardar los soportes contables y comerciales. [PENDIENTE: el abogado o contador debe confirmar el plazo aplicable (por regla general se habla de 10 años).]
+- Por diseño, el sistema **nunca borra** las ventas, los abonos, los recaudos, los cierres de caja, los movimientos de empleados ni la auditoría. Los clientes, proveedores, empleados y usuarios tampoco se borran: se **desactivan** y dejan de aparecer para el uso diario.
+- Por eso, cuando un titular pide **supresión**, el local: (a) desactiva el registro y deja de usar los datos para cualquier fin distinto de conservar el soporte legal, y (b) explica al titular que, mientras exista el deber legal o contractual, los registros contables ligados no se pueden borrar. Si ya no hay deuda ni obligación de conservación, el local evaluará con quien mantiene el sistema cómo anonimizar o eliminar el dato. [PENDIENTE: decisión del dueño; hoy el sistema no tiene una función de anonimización.]
+
+## 13. Vigencia y cambios
+
+Esta política rige desde [PENDIENTE: fecha de vigencia]. Las bases de datos se mantendrán mientras exista la finalidad que justificó su tratamiento y las obligaciones legales de conservación. Cualquier cambio sustancial se comunicará a los titulares por un medio eficaz antes de aplicarlo.
