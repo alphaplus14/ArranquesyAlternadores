@@ -10,6 +10,7 @@ cp .env.example .env     # opcional: BACKEND_URL si el backend no está en http:
 npm run dev              # http://localhost:5173
 npm run build            # tsc + build de producción en dist/
 npm run lint
+npm test                # Vitest: pruebas unitarias de lógica pura y hooks (jsdom), *.test.ts(x) junto al código
 ```
 
 En desarrollo, Vite hace proxy de `/api` y `/sanctum` hacia el backend. Así, frontend y API comparten origen y las cookies de sesión de Sanctum funcionan sin CORS.
