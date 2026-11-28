@@ -217,7 +217,7 @@ export default function CarteraCliente() {
         <ControlSegmentado id="cartera-seccion" etiqueta="Sección" opciones={SECCIONES} valor={seccion} onCambio={setSeccion} />
 
         {seccion === 'ventas' ? (
-          totalVentas === 0 ? <p className="vacio">Este cliente no tiene ventas a crédito cerradas.</p> : (
+          totalVentas === 0 ? <p className="vacio vacio-recuadro">Este cliente no tiene ventas a crédito cerradas.</p> : (
           <>
             <div className="formulario en-linea filtros-ventas-cartera">
               <label className="busca">
@@ -235,8 +235,8 @@ export default function CarteraCliente() {
             <p className="ayuda contador-ventas" role="status">
               {errorFechasVentas ? '' : cargandoVentas && !filtradas.data ? 'Buscando…' : `${ventas.length} de ${totalVentas} ventas`}
             </p>
-            {errorFechasVentas ? <p className="vacio">Corrija el rango de fechas.</p> : filtradas.isError && hayFiltros ? <div className="aviso error">{mensajeError(filtradas.error)}</div> : ventas.length === 0 ? (
-              cargandoVentas ? <p className="vacio">Cargando…</p> : (
+            {errorFechasVentas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : filtradas.isError && hayFiltros ? <div className="aviso error">{mensajeError(filtradas.error)}</div> : ventas.length === 0 ? (
+              cargandoVentas ? <p className="vacio vacio-recuadro">Cargando…</p> : (
                 <div className="vacio vacio-con-accion">
                   <p>Ninguna venta coincide con esos filtros.</p>
                   <button type="button" className="secundario boton-44" onClick={limpiarFiltros}>Limpiar filtros</button>
@@ -285,7 +285,7 @@ export default function CarteraCliente() {
             <div className="formulario en-linea filtros-ajustes">
               <FiltroPeriodo id="cuenta-periodo" valor={periodo} onCambio={setPeriodo} />
             </div>
-            {errorFechas ? <p className="vacio">Corrija el rango de fechas.</p> : cuenta.isError ? <div className="aviso error">{mensajeError(cuenta.error)}</div> : !cuenta.data ? <p className="vacio">Cargando…</p> : (
+            {errorFechas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : cuenta.isError ? <div className="aviso error">{mensajeError(cuenta.error)}</div> : !cuenta.data ? <p className="vacio vacio-recuadro">Cargando…</p> : (
               <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta actualizando' : 'tabla-apilable tabla-cuenta'}>
                 <caption className="solo-lector">Estado de cuenta en orden de fecha con saldo acumulado</caption>
                 <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>

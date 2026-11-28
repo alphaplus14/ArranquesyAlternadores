@@ -1078,9 +1078,9 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
       {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
 
       {errorFechas ? (
-        <p className="vacio">Corrija el rango de fechas para ver el historial.</p>
+        <p className="vacio vacio-recuadro">Corrija el rango de fechas para ver el historial.</p>
       ) : filas.length === 0 ? (
-        <p className="vacio">{cargando ? 'Cargando…' : 'No hay ajustes con esos filtros.'}</p>
+        <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'No hay ajustes con esos filtros.'}</p>
       ) : (
         <div className="tabla-viva llena" aria-busy={cargando}>
         <table className={`tabla-datos historial-ajustes ${cargando ? 'tabla-apilable actualizando' : 'tabla-apilable'}`}>

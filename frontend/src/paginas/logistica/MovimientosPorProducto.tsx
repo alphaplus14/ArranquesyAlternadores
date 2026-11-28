@@ -162,13 +162,13 @@ export default function MovimientosPorProducto() {
       </details>
 
       {rangoMalo ? (
-        <p className="vacio">La fecha «Desde» no puede ser posterior a «Hasta».</p>
+        <p className="vacio vacio-recuadro">La fecha «Desde» no puede ser posterior a «Hasta».</p>
       ) : lista.isError && !lista.data ? (
         <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />
       ) : !lista.data ? (
         <p className="cargando" role="status">Cargando…</p>
       ) : filas.length === 0 ? (
-        <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros="Aún no hay movimientos." onLimpiar={limpiar} /></p>
+        <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activos > 0} sinFiltros="Aún no hay movimientos." onLimpiar={limpiar} /></p>
       ) : (
         <div className="tabla-viva llena" aria-busy={lista.isFetching}>
           <table className={lista.isFetching ? 'tabla-datos tabla-apilable actualizando' : 'tabla-datos tabla-apilable'}>

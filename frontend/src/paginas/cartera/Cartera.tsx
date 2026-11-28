@@ -110,7 +110,7 @@ export default function Cartera() {
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />
         ) : filas.length === 0 ? (
-          <p className="vacio">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
+          <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>

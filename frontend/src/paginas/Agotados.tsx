@@ -160,7 +160,7 @@ export default function Agotados() {
               </div>
             )}
             {agotados.resultado && agotados.filas.length === 0 && (
-              <p className="vacio">
+              <p className="vacio vacio-recuadro">
                 <VacioFiltros hayFiltros={hayFiltros} sinFiltros="No hay agotados." onLimpiar={limpiar} />
               </p>
             )}
@@ -205,7 +205,7 @@ export default function Agotados() {
               </div>
             )}
             {bajo.resultado && bajo.filas.length === 0 && (
-              <p className="vacio">
+              <p className="vacio vacio-recuadro">
                 <VacioFiltros
                   hayFiltros={hayFiltros}
                   sinFiltros="Nada bajo mínimo. Si nadie tiene mínimo, el administrador puede fijar uno general en Configuración."

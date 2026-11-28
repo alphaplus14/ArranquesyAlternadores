@@ -2481,7 +2481,8 @@ input[type='checkbox'], input[type='radio'] {
   accent-color: var(--primario);
   width: 18px; height: 18px; margin: 0; flex: none; cursor: pointer;
 }
-label:has(> input[type='checkbox']), label:has(> input[type='radio']), label.casilla {
+/* Especificidad de un solo elemento (como `label`): cualquier regla de clase (.ver-inactivas, .casilla de PanelCorreccion…) la supera. */
+label:where(:has(> input[type='checkbox']), :has(> input[type='radio']), .casilla) {
   flex-direction: row; align-items: center; gap: 8px;
   min-height: 44px; color: var(--texto); font-size: 0.95rem; cursor: pointer;
 }
@@ -2509,16 +2510,16 @@ td, th { font-variant-numeric: tabular-nums; }
 /* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
 .titulo-con-medida.rojo h2 { color: var(--texto); }
 
-/* Chips y estados: algo más grandes para leerse a distancia. */
-.chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
+/* Chips y estados de las tablas con marco (Compras, Movimientos, Agotados, Cartera): algo más grandes para leerse a distancia. */
+.tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
 
 /* Totales compactos del detalle de compra: mismas cifras, legibles. */
 .totales.compacto span { font-size: 0.75rem; }
 .totales.compacto strong { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .totales.compacto .totales-total strong { font-size: 1.1rem; }
 
-/* Estado vacío con más presencia. */
-p.vacio {
+/* Estado vacío con más presencia (solo donde lleva `vacio-recuadro`: Compras, Movimientos, Agotados, Cartera). */
+p.vacio.vacio-recuadro {
   margin: 12px 0 0; padding: 28px 16px; border: 1px dashed var(--borde);
   border-radius: var(--radio); background: var(--suave-fondo);
 }

@@ -220,7 +220,7 @@ export default function Ingresos() {
         ) : !resultado ? (
           <div className="cargando">Cargando…</div>
         ) : filas.length === 0 ? (
-          <p className="vacio"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
+          <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
         ) : (
         <div className="tabla-desplazable tabla-viva llena" aria-busy={lista.isFetching}>
         <table className="tabla-compras">

@@ -99,4 +99,11 @@ describe('Compras: filtros y orden', () => {
     expect(clase('Estado')).toContain('col-estado')
     expect(clase('Proveedor')).toContain('col-proveedor')
   })
+
+  it('el estado vacío de Compras lleva el recuadro propio (no es una regla global de p.vacio)', async () => {
+    get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina([]) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+    montar()
+    const p = (await screen.findByText('Aún no hay compras.')).closest('p')!
+    expect(p.className).toContain('vacio-recuadro')
+  })
 })
