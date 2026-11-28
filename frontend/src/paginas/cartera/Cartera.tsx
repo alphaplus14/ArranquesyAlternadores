@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import type { ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import BarraFiltros, { CampoFiltro } from '../../componentes/BarraFiltros'
 import Medida from '../../componentes/Medida'
@@ -40,7 +41,7 @@ export default function Cartera() {
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
   const filtros = { termino, soloConSaldo, soloVencidos, corte, desde, hasta }
-  const { filas, resultado, info, irA, cargando } = useListaPaginada<ResumenCartera>({
+  const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
     filtros: { q, soloConSaldo, soloVencidos, corte, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
@@ -105,7 +106,9 @@ export default function Cartera() {
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
         {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
-        {filas.length === 0 ? (
+        {filas.length === 0 && error ? (
+          <ErrorCarga onReintentar={reintentar} />
+        ) : filas.length === 0 ? (
           <p className="vacio">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>

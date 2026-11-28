@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { infoPagina, type FilaVencimiento, type TipoVencimiento } from '../../api/tipos'
 import { useVencimientos, type FiltrosVencimientos } from '../../hooks/useVencimientos'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { DialogoMovimiento } from '../../componentes/Cartera'
@@ -38,7 +39,7 @@ export default function Vencimientos() {
     vence_hasta: f.vence_hasta || undefined,
     orden: f.orden === 'vence_asc' ? undefined : f.orden as FiltrosVencimientos['orden'],
   }
-  const { data, isFetching } = useVencimientos({ tipo, pagina, filtros })
+  const { data, isFetching, isError, refetch } = useVencimientos({ tipo, pagina, filtros })
   const totales = data?.totales
   const info = data ? infoPagina(data) : null
 
@@ -98,6 +99,7 @@ export default function Vencimientos() {
         </BarraFiltros>
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
+        {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable">
           <table aria-busy={isFetching}>
             <thead>

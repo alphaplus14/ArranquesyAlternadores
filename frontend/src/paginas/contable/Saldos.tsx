@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import { NOMBRE_RANGO, type FilaCartera, type PaginaInforme, type RangoAntiguedad, type TotalesCartera } from '../../api/tipos'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import BotonFila from '../../componentes/BotonFila'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Medida from '../../componentes/Medida'
@@ -61,7 +62,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
     a_favor: de === 'clientes' && f.a_favor ? 1 : undefined,
   }
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: [t.clave, params, pagina],
     queryFn: async () => (await api.get<PaginaInforme<FilaCartera, TotalesCartera>>(t.ruta, { params: { ...params, page: pagina, por_pagina: 50 } })).data,
     // Las dos rutas usan esta pantalla: solo se conservan los datos previos de la misma.
@@ -125,6 +126,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
         </BarraFiltros>
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
+        {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable">
           <table aria-busy={isFetching}>
             <thead>

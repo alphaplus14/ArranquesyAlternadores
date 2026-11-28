@@ -9,6 +9,7 @@ import Resumen from '../componentes/Resumen'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
+import ErrorCarga from '../componentes/ErrorCarga'
 import ControlSegmentado from '../componentes/ControlSegmentado'
 
 type Vista = 'agotados' | 'bajo-minimo'
@@ -117,6 +118,7 @@ export default function Agotados() {
 
         {vista === 'agotados' ? (
           <>
+            {agotados.error && <ErrorCarga onReintentar={agotados.reintentar} />}
             {agotados.resultado && (
               <>
                 <div className="tabla-viva">
@@ -158,6 +160,7 @@ export default function Agotados() {
           </>
         ) : (
           <>
+            {bajo.error && <ErrorCarga onReintentar={bajo.reintentar} />}
             {bajo.resultado && (
               <div className="tabla-viva">
               <table className="tabla-apilable tabla-bajo-minimo">

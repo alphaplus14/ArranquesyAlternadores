@@ -76,5 +76,8 @@ export function useListaPaginada<T>({ clave, traer, filtros, enabled = true, pre
     pagina,
     irA,
     cargando: lista.isFetching,
+    /** S-65: la carga falló y no hay datos que mostrar (una lista vacía no es lo mismo). */
+    error: lista.isError && !lista.data,
+    reintentar: () => { void lista.refetch() },
   }
 }

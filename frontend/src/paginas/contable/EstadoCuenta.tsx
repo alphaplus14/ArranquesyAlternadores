@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
 import { infoPagina, type EstadoCuentaInforme as Estado } from '../../api/tipos'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
@@ -20,7 +21,7 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({ desde: porDefecto.desde, hasta: porDefecto.hasta, tipo: 'todos', q: '' }, 'ec_')
   const params = { desde: f.desde, hasta: f.hasta, tipo: f.tipo === 'todos' ? undefined : f.tipo, q: f.q || undefined }
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['estado-cuenta', ruta, params, pagina],
     queryFn: async () => (await api.get<Estado>(ruta, { params: { ...params, page: pagina, por_pagina: 50 } })).data,
     // Solo los datos previos de la misma cuenta.
@@ -46,6 +47,7 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
       </BarraFiltros>
       {data?.filtrado && <p className="aviso info" role="note">Filtro activo: el saldo mostrado incluye todos los movimientos.</p>}
       {info && <TextoResultados mostrando={info.total} total={data?.movimientos_periodo ?? info.total} de="movimientos del período" />}
+      {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div className="tabla-desplazable">
         <table aria-busy={isFetching}>
           <thead>

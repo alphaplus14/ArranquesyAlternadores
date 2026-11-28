@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
 import { etiquetaCuenta, NOMBRE_TIPO_DOCUMENTO, infoPagina, type PaginaInforme, type RecaudoDocumento, type TipoDocumentoVenta, type TotalesRecaudos } from '../../api/tipos'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
@@ -37,7 +38,7 @@ export default function Recaudos() {
     cuenta_pago_id: f.cuenta || undefined,
     q: f.q || undefined,
   }
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['recaudos-documento', params, pagina],
     queryFn: async () => (await api.get<PaginaInforme<RecaudoDocumento, TotalesRecaudos>>('/recaudos-documento', { params: { ...params, page: pagina, por_pagina: 50 } })).data,
     placeholderData: (previo) => previo,
@@ -90,6 +91,7 @@ export default function Recaudos() {
         )}
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="recaudos" />}
+        {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
           {!data && <div className="cargando">Cargando…</div>}
           {data && (
