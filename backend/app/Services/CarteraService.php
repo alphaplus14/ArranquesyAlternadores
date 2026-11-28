@@ -56,7 +56,7 @@ class CarteraService
     {
         $corte = $filtros['corte'] ?? null ?: RangoFechas::hoy();
         $coincidencias = $this->ventasQueCoinciden($corte, $filtros['busqueda'] ?? null);
-        // RF-13..RF-18: "ventas del período" = ventas a crédito cerradas con fecha en [desde, hasta]. Solo
+        // RF-15/RF-18: "ventas del período" = ventas a crédito cerradas con fecha en [desde, hasta]. Solo
         // acota qué clientes salen y cuánto vendieron en el rango; el saldo sigue siendo el neto vigente.
         $rango = ($filtros['desde'] ?? null) || ($filtros['hasta'] ?? null)
             ? ['desde' => $filtros['desde'] ?? null, 'hasta' => $filtros['hasta'] ?? null] : null;
@@ -463,6 +463,26 @@ class CarteraService
     }
 
     /**
+     * S-97: saldo a la fecha de corte de varios clientes, en UNA consulta (la misma agregación de la
+     * cartera de clientes, filtrada a esos ids).
+     *
+     * @param  list<int>  $clienteIds
+     * @return array<int, string> id del cliente => saldo
+     */
+    public function saldosClientes(array $clienteIds, string $corte): array
+    {
+        if ($clienteIds === []) {
+            return [];
+        }
+
+        return DB::query()->fromSub($this->porCliente($corte), 'c')
+            ->whereIn('c.id', $clienteIds)
+            ->pluck('c.saldo', 'c.id')
+            ->map(fn ($saldo) => self::pesos($saldo))
+            ->all();
+    }
+
+    /**
      * Una fila por cliente: ventas, abonado, saldo, vencido, próximo vencimiento y rangos.
      * Con búsqueda, filtra por prefijo de nombre o documento (índices; sin comodín inicial) o por
      * los clientes dueños de una venta que coincide por n.º o factura ($idsPorVenta).
@@ -486,14 +506,19 @@ class CarteraService
                 $partes[] = 'f.cerrada_at < ?';
                 $bindings[] = RangoFechas::finExclusivo($rango['hasta'])->format('Y-m-d H:i:s');
             }
-            $enRango = implode(' AND ', $partes).' AND f.neto > 0';
+            if ($partes) {
+                $enRango = implode(' AND ', $partes).' AND f.neto > 0';
+            }
         }
 
-        $agregado = DB::query()->fromSub($porVenta, 'f')
+        // La condición del período se evalúa una sola vez por venta (columna `en_periodo`).
+        $conPeriodo = DB::query()->fromSub($porVenta, 'f')->selectRaw("f.*, ({$enRango}) AS en_periodo", $bindings);
+
+        $agregado = DB::query()->fromSub($conPeriodo, 'f')
             ->groupBy('f.cliente_id')
             ->selectRaw("f.cliente_id,
-                SUM(CASE WHEN {$enRango} THEN f.neto ELSE 0 END) AS ventas_periodo,
-                SUM(CASE WHEN {$enRango} THEN 1 ELSE 0 END) AS n_periodo,
+                SUM(CASE WHEN f.en_periodo THEN f.neto ELSE 0 END) AS ventas_periodo,
+                SUM(CASE WHEN f.en_periodo THEN 1 ELSE 0 END) AS n_periodo,
                 SUM(f.neto) AS ventas,
                 SUM(CASE WHEN f.dias > 0 THEN f.pendiente ELSE 0 END) AS vencido,
                 MIN(CASE WHEN f.pendiente > 0 AND f.dias <= 0 THEN f.vence_el END) AS proximo_vencimiento,
@@ -502,7 +527,7 @@ class CarteraService
                 SUM(CASE WHEN f.dias BETWEEN 1 AND 30 THEN f.pendiente ELSE 0 END) AS d1_30,
                 SUM(CASE WHEN f.dias BETWEEN 31 AND 60 THEN f.pendiente ELSE 0 END) AS d31_60,
                 SUM(CASE WHEN f.dias BETWEEN 61 AND 90 THEN f.pendiente ELSE 0 END) AS d61_90,
-                SUM(CASE WHEN f.dias > 90 THEN f.pendiente ELSE 0 END) AS mas_90", [...$bindings, ...$bindings]);
+                SUM(CASE WHEN f.dias > 90 THEN f.pendiente ELSE 0 END) AS mas_90");
 
         $abonos = $this->abonadoPorCliente($corte, $clienteId);
 

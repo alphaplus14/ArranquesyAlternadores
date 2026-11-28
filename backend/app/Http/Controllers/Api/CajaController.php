@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\Rol;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CierreCajaResource;
 use App\Http\Resources\MovimientoCajaResource;
@@ -60,10 +59,7 @@ class CajaController extends Controller
             ->orderByDesc('id')
             ->get();
         $vigente = $cierres->first(fn (CierreCaja $c) => $c->reapertura === null);
-        $resumen = $this->caja->resumenDia($fecha);
-        if (request()->user()?->rol === Rol::Mostrador) { // S-88: sin dueños ni saldos de billeteras
-            $resumen = $this->caja->sinDuenosNiSaldos($resumen);
-        }
+        $resumen = $this->caja->resumenDia($fecha, request()->user()?->rol);
 
         return response()->json([
             'fecha' => $fecha,
@@ -104,8 +100,8 @@ class CajaController extends Controller
 
     /**
      * S-84 ("Cambiar apertura"; antes S-49): el mostrador cambia a mano el efectivo con que abre la
-     * caja de ese día (solo mientras no esté cerrado). Motivo obligatorio si difiere de la apertura del
-     * cierre anterior (lo valida CajaService). Responde la apertura efectiva.
+     * caja de ese día (solo mientras no esté cerrado). Motivo siempre obligatorio (lo valida
+     * CajaService). Responde la apertura efectiva.
      */
     public function fijarApertura(Request $request, string $fecha): JsonResponse
     {
