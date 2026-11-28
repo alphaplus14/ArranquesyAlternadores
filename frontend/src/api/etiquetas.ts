@@ -12,10 +12,20 @@ export type CuerpoEtiquetas =
  * Con `responseType: 'blob'` un error JSON (422: «más de 500 unidades») llega como Blob y se pierde
  * su mensaje. Lo lee y lo deja en `response.data` ya como objeto, para que `mensajeError` lo entienda.
  */
+function leerTexto(b: Blob): Promise<string> {
+  if (typeof b.text === 'function') return b.text()
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader()
+    lector.onload = () => resolver(String(lector.result))
+    lector.onerror = () => rechazar(lector.error)
+    lector.readAsText(b)
+  })
+}
+
 export async function leerErrorBlob(error: unknown): Promise<unknown> {
   if (error instanceof AxiosError && error.response?.data instanceof Blob) {
     try {
-      error.response.data = JSON.parse(await error.response.data.text())
+      error.response.data = JSON.parse(await leerTexto(error.response.data))
     } catch { /* no era JSON: queda el mensaje genérico */ }
   }
   return error

@@ -21,15 +21,15 @@ describe('mensajeError', () => {
     expect(mensajeError(errorHttp(500, { message: 'SQLSTATE[HY000]: algo' }))).toBe('Error del servidor. Avise al administrador del sistema.')
   })
   it('traduce los mensajes técnicos por estado', () => {
-    expect(mensajeError(errorHttp(401, { message: 'Unauthenticated.' }))).toBe('Debe iniciar sesión.')
+    expect(mensajeError(errorHttp(401, { message: 'Unauthenticated.' }))).toBe('Su sesión venció; entre de nuevo.')
     expect(mensajeError(errorHttp(429, { message: 'Too Many Attempts.' }))).toBe('Demasiados intentos. Espere un momento e intente de nuevo.')
     expect(mensajeError(errorHttp(404, { message: 'No query results for model [App\\Models\\Venta] 9' }))).toBe('No se encontró la venta.')
   })
-  it('419 (token CSRF vencido): usa el texto del servidor sin romperse', () => {
-    expect(mensajeError(errorHttp(419, { message: 'CSRF token mismatch.' }))).toBe('CSRF token mismatch.')
+  it('419 (token CSRF vencido): avisa que la sesión venció, sin el texto técnico', () => {
+    expect(mensajeError(errorHttp(419, { message: 'CSRF token mismatch.' }))).toBe('Su sesión venció; entre de nuevo.')
   })
-  it('419 sin cuerpo cae al mensaje genérico, no al técnico de axios', () => {
-    expect(mensajeError(errorHttp(419, undefined))).toBe('No se pudo completar la operación.')
+  it('419 sin cuerpo también avisa que la sesión venció', () => {
+    expect(mensajeError(errorHttp(419, undefined))).toBe('Su sesión venció; entre de nuevo.')
   })
   it('sin respuesta (red caída) avisa que no hay conexión', () => {
     const e = new AxiosError('Network Error', AxiosError.ERR_NETWORK, undefined, {})
