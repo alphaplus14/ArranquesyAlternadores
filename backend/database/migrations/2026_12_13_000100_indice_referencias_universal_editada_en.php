@@ -5,11 +5,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * RF-01, RF-04, S-109 (provisional): el orden «más recientemente editados» de Inventario calcula, por
- * universal, MAX(editada_en) de sus referencias: el índice (codigo_universal_id, editada_en) lo resuelve sin
- * leer la tabla. El filtro «con/sin existencia» y la visibilidad del universal (alguna referencia activa)
- * usan EXISTS: el índice (codigo_universal_id, activo, existencia) los resuelve sin leer filas.
- * No destructiva: solo agrega el índice.
+ * RF-01, RF-04, S-109 (provisional): índices de referencias por universal.
+ * - (codigo_universal_id, activo, existencia): el filtro «con/sin existencia» y la visibilidad del universal
+ *   (alguna referencia activa) usan EXISTS y salen sin leer filas. Este SÍ lo usan esas consultas.
+ * - (codigo_universal_id, editada_en): se creó para un MAX(editada_en) por universal que YA NO existe: el
+ *   «editado» del universal es su updated_at (InventarioListaService). Ninguna consulta lo necesita; es
+ *   redundante con el anterior y con (codigo_universal_id, existencia), aunque el optimizador a veces lo
+ *   elige por empate. Se deja porque la migración puede estar aplicada en otras bases; se propone
+ *   quitarlo en una migración nueva si se confirma en producción. No destructiva: solo agrega índices.
  */
 return new class extends Migration
 {

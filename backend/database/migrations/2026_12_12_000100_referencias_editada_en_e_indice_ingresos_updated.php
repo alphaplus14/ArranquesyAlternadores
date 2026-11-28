@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * S-109 provisional (RF-01, RF-04, S-91): orden «más recientemente editados».
  * - `referencias.editada_en`: cuándo se editaron los DATOS de la referencia. `updated_at` no sirve
  *   porque cada venta o ingreso mueve la existencia con increment y lo actualiza.
- *   Relleno inicial con updated_at. No destructiva.
+ *   Relleno inicial con updated_at (solo donde editada_en es NULL; se reintenta). No destructiva.
  * - Índice `ingresos (updated_at, id)` para ordenar Compras por última edición.
  */
 return new class extends Migration
@@ -20,8 +20,9 @@ return new class extends Migration
             Schema::table('referencias', function (Blueprint $table) {
                 $table->timestamp('editada_en')->nullable()->after('updated_at');
             });
-            DB::table('referencias')->update(['editada_en' => DB::raw('updated_at')]);
         }
+        // Fuera del if: si la columna quedó creada pero el relleno no terminó, al reintentar se completa.
+        DB::table('referencias')->whereNull('editada_en')->update(['editada_en' => DB::raw('updated_at')]);
         if (! Schema::hasIndex('referencias', 'referencias_editada_en_index')) {
             Schema::table('referencias', fn (Blueprint $t) => $t->index('editada_en', 'referencias_editada_en_index'));
         }
