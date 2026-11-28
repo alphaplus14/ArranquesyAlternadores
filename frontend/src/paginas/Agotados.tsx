@@ -37,7 +37,7 @@ export default function Agotados() {
   const proveedores = useProveedores()
   const categorias = useCategorias()
   const hayFiltros = Boolean(proveedorId || categoriaId || termino)
-  const activos = [proveedorId, categoriaId, q].filter(Boolean).length
+  const activos = [proveedorId, categoriaId, termino].filter(Boolean).length // q con 1 carácter no se envía: no cuenta
   const limpiar = () => fijar({ proveedor: '', categoria: '', q: '' })
 
   const params = { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, q: termino || undefined }

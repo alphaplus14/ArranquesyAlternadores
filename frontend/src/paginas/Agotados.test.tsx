@@ -76,3 +76,13 @@ describe('Agotados y bajo mínimo', () => {
     expect(screen.getAllByRole('button', { name: 'Limpiar filtros' }).length).toBeGreaterThan(0)
   })
 })
+
+describe('Agotados: filtros activos', () => {
+  it('un producto de 1 carácter no cuenta como filtro; con 2 sí', async () => {
+    abrir('/agotados?q=A')
+    await screen.findByText('ARR-1')
+    expect(screen.queryByText(/filtro activo|filtros activos/)).toBeNull()
+    abrir('/agotados?q=AR')
+    expect(await screen.findByText('1 filtro activo')).toBeTruthy()
+  })
+})
