@@ -172,9 +172,10 @@ export default function IngresoDetalle() {
 
   const escanear = useMutation({
     // RF-20: el POST ya trae el ingreso (líneas y totales). No se vuelve a pedir el documento.
-    mutationFn: async ({ codigo, referenciaId }: { codigo: string; referenciaId?: number }) => {
+    // S-107: `costoUnitario` solo lo manda el diálogo «Crear referencia»: la línea nace con ese costo.
+    mutationFn: async ({ codigo, referenciaId, costoUnitario }: { codigo: string; referenciaId?: number; costoUnitario?: number }) => {
       const orden = ++ordenEscaneo.current
-      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId })).data
+      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId, costo_unitario: costoUnitario })).data
       const { item_escaneado_id: itemId, ...documento } = data
       return { documento, orden, itemId }
     },
@@ -444,7 +445,8 @@ export default function IngresoDetalle() {
           <DialogoReferencia
             codigo={creando}
             proveedor={i.proveedor}
-            onCreada={() => { setCreando(null); escanear.mutate({ codigo: creando }) }}
+            // S-107: la línea se agrega con el costo escrito en el diálogo; no se pide otra vez en la tabla.
+            onCreada={(_, costoUnitario) => { setCreando(null); escanear.mutate({ codigo: creando, costoUnitario }) }}
             onCerrar={() => setCreando(null)}
           />
         </Suspense>

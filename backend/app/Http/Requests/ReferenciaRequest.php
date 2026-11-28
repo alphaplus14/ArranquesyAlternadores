@@ -6,6 +6,7 @@ use App\Enums\Calidad;
 use App\Models\Categoria;
 use App\Models\CodigoUniversal;
 use App\Services\StockMinimoService;
+use App\Support\DescripcionReferencia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -18,9 +19,17 @@ use Illuminate\Validation\Validator;
  * S-25: codigo_fabricante (código de barras o QR del producto) es opcional y único por proveedor.
  * Si la referencia llega vacía y hay código de barras, la referencia es ese mismo código. Los dos
  * se recortan; vacío equivale a no tenerlo.
+ *
+ * S-108: al CREAR (todos los caminos de alta: Inventario, el diálogo del ingreso y la corrección RF-28) la descripción
+ * final es `prefijo de la categoría + ' ' + lo escrito` (DescripcionReferencia). Al editar no se antepone nada.
  */
 class ReferenciaRequest extends FormRequest
 {
+    private const SIN_DETALLE = 'Agregue el vehículo o el detalle (p. ej. RENAULT 9)';
+
+    /** S-108: al crear, lo escrito dejó solo el prefijo de la categoría. */
+    private bool $descripcionSinDetalle = false;
+
     protected function prepareForValidation(): void
     {
         $limpio = [];
@@ -50,6 +59,17 @@ class ReferenciaRequest extends FormRequest
             }
         }
         $this->merge($mayus);
+
+        // S-108: el prefijo de la categoría se antepone SOLO al crear (después de S-85; sin duplicarlo).
+        if ($this->route('referencia') === null && is_numeric($this->input('categoria_id')) && is_string($this->input('descripcion'))) {
+            $categoria = Categoria::find((int) $this->input('categoria_id'));
+            if ($categoria !== null) {
+                $prefijo = DescripcionReferencia::prefijo($categoria);
+                $final = DescripcionReferencia::componer($prefijo, $this->input('descripcion'));
+                $this->descripcionSinDetalle = DescripcionReferencia::sinDetalle($prefijo, $final);
+                $this->merge(['descripcion' => $final]);
+            }
+        }
     }
 
     public function rules(): array
@@ -84,6 +104,7 @@ class ReferenciaRequest extends FormRequest
         return [
             'marca_id.prohibited' => 'El sistema no maneja marcas: la referencia se distingue por código, proveedor y calidad (S-23).',
             'codigo_referencia.required' => 'Escriba la referencia del proveedor o el código de barras del producto.',
+            'descripcion.required' => self::SIN_DETALLE,
             'codigo_referencia.unique' => 'Este proveedor ya tiene una referencia con ese código.',
             'codigo_fabricante.unique' => 'Este proveedor ya tiene otra referencia con ese código de barras.',
             'stock_minimo.integer' => 'El stock mínimo debe ser un número entero.',
@@ -95,6 +116,11 @@ class ReferenciaRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            // S-108: solo el prefijo (sin vehículo ni detalle) no es una descripción.
+            if ($this->descripcionSinDetalle) {
+                $validator->errors()->add('descripcion', self::SIN_DETALLE);
+            }
+
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }

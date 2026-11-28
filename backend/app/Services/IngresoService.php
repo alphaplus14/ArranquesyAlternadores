@@ -97,12 +97,14 @@ class IngresoService
      * referencia, suma 1; si no, la crea con cantidad 1 y el último costo confirmado de la
      * referencia (0 si no hay, y se pide antes de confirmar). wasRecentlyCreated dice cuál pasó.
      * Si la referencia no existe responde 404 con motivo referencia_inexistente y el código leído.
+     * S-107: `$costo` (> 0, lo valida el controlador) es el costo de la línea cuando ESTA lectura la
+     * crea (al crear la referencia desde el ingreso); si la línea ya existía no se toca.
      */
-    public function escanear(Ingreso $ingreso, string $codigo, ?int $referenciaId = null): IngresoItem
+    public function escanear(Ingreso $ingreso, string $codigo, ?int $referenciaId = null, ?string $costo = null): IngresoItem
     {
         $codigo = trim($codigo);
 
-        return $this->enBorrador($ingreso, function (Ingreso $bloqueado) use ($codigo, $referenciaId) {
+        return $this->enBorrador($ingreso, function (Ingreso $bloqueado) use ($codigo, $referenciaId, $costo) {
             $referencia = $this->referenciaPorCodigo($bloqueado->proveedor_id, $codigo, $referenciaId);
 
             if ($referencia === null) {
@@ -122,7 +124,7 @@ class IngresoService
                 $item = $bloqueado->items()->create([
                     'referencia_id' => $referencia->id,
                     'cantidad' => 1,
-                    'costo_unitario' => $this->ultimoCosto($referencia->id) ?? 0,
+                    'costo_unitario' => $costo !== null ? self::dosDecimales($costo) : ($this->ultimoCosto($referencia->id) ?? 0),
                     'descuento_porcentaje' => 0,
                     // S-22: el IVA de la línea se copia de la referencia y se corrige en la tabla.
                     'iva_porcentaje' => $referencia->iva_venta_porcentaje ?? 0,

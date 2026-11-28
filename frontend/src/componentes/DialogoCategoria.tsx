@@ -6,6 +6,7 @@ import { api, erroresCampo, mensajeError } from '../api/cliente'
 import type { Categoria } from '../api/tipos'
 import DialogoApilado from './DialogoApilado'
 import BotonCancelar from './BotonCancelar'
+import { useAuth } from '../auth/AuthProvider'
 
 /** Categoría existente que devuelve el 422 por nombre repetido (S-24). */
 function existenteDe(error: unknown): { id: number; nombre: string } | null {
@@ -17,6 +18,7 @@ function existenteDe(error: unknown): { id: number; nombre: string } | null {
 /**
  * S-24: "Nueva categoría" encima del formulario de referencia. Logística y admin la crean; nace
  * sin código universal (si la crea logística, el backend lo fuerza; activarlo es del admin).
+ * S-108: el administrador también puede fijar el prefijo de descripción; para logística el campo no existe.
  */
 export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
   onCreada: (categoria: Categoria) => void
@@ -25,9 +27,11 @@ export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
 }) {
   const qc = useQueryClient()
   const [nombre, setNombre] = useState('')
+  const [prefijo, setPrefijo] = useState('')
+  const esAdmin = useAuth().usuario?.rol === 'admin'
 
   const crear = useMutation({
-    mutationFn: async () => (await api.post<Categoria>('/categorias', { nombre: nombre.trim() })).data,
+    mutationFn: async () => (await api.post<Categoria>('/categorias', { nombre: nombre.trim(), ...(esAdmin && prefijo.trim() !== '' ? { prefijo_descripcion: prefijo.trim() } : {}) })).data,
     onSuccess: (nueva) => {
       qc.setQueryData<Categoria[]>(['categorias'], (lista) => [...(lista ?? []), nueva].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')))
       qc.invalidateQueries({ queryKey: ['categorias'] })
@@ -65,6 +69,13 @@ export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
         />
         {errores.nombre && <small id="categoria-nombre-error" className="ayuda error">{errores.nombre}</small>}
       </label>
+      {esAdmin && (
+        <label>
+          <span className="etiqueta-campo">Prefijo de descripción (opcional)</span>
+          <input maxLength={60} autoComplete="off" value={prefijo} aria-describedby="categoria-prefijo-ayuda" onChange={(e) => setPrefijo(e.target.value)} />
+          <small id="categoria-prefijo-ayuda" className="ayuda">Texto que se antepone a la descripción de las referencias nuevas. Vacío = el nombre de la categoría</small>
+        </label>
+      )}
       <p id="categoria-nota" className="ayuda">La categoría nace sin código universal; lo activa el administrador.</p>
       {existente && (
         <div className="aviso atencion" role="alert">

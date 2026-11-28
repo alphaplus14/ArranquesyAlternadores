@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * S-108 (RF-01, RF-04, RF-20; S-85): prefijo de descripción de una categoría. Es el texto que el servidor
+ * antepone a la descripción de las referencias NUEVAS de esa categoría (vacío = el nombre de la categoría).
+ * Opcional y sin tocar las existentes: nada cambia en las referencias ya guardadas.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('categorias', function (Blueprint $table) {
+            $table->string('prefijo_descripcion', 60)->nullable()->after('nombre');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('categorias', function (Blueprint $table) {
+            $table->dropColumn('prefijo_descripcion');
+        });
+    }
+};

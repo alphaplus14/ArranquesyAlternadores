@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
  * RF-01 / S-24. Nombre único sin importar mayúsculas ni tildes (colación utf8mb4_unicode_ci).
  * Regla 1: el código universal es solo para ciertas categorías y lo decide el admin. Si quien
  * crea es logística, admite_codigo_universal se ignora y queda false (no es un error).
+ * S-108: `prefijo_descripcion` (máx. 60; se guarda con mb_strtoupper(trim()); vacío = null = «usa el nombre») es solo
+ * del admin: si lo manda otro rol se ignora (no es un error), igual que el código universal.
  */
 class CategoriaRequest extends FormRequest
 {
@@ -24,6 +26,13 @@ class CategoriaRequest extends FormRequest
         }
         if ($this->user()?->rol !== Rol::Admin) {
             $this->merge(['admite_codigo_universal' => false]);
+            if ($this->has('prefijo_descripcion')) {
+                $this->merge(['prefijo_descripcion' => null]);
+            }
+        } elseif ($this->has('prefijo_descripcion')) {
+            $prefijo = $this->input('prefijo_descripcion');
+            $prefijo = is_string($prefijo) ? mb_strtoupper(trim($prefijo)) : $prefijo;
+            $this->merge(['prefijo_descripcion' => $prefijo === '' ? null : $prefijo]);
         }
     }
 
@@ -34,6 +43,7 @@ class CategoriaRequest extends FormRequest
         return [
             'nombre' => [$requerido, 'string', 'max:100'],
             'admite_codigo_universal' => ['sometimes', 'boolean'],
+            'prefijo_descripcion' => ['sometimes', 'nullable', 'string', 'max:60'],
         ];
     }
 

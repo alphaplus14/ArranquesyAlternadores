@@ -216,7 +216,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
    * Agrega una referencia del proveedor: si ya hay una línea vigente suya, suma 1 y el foco vuelve
    * al lector; si no, línea nueva (cantidad 1, IVA de la referencia) con el foco en su costo.
    */
-  const agregar = (r: Referencia) => {
+  const agregar = (r: Referencia, costo?: number) => {
     revisar.reset()
     setOpciones(null)
     setAvisoLector(null)
@@ -236,10 +236,12 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       referencia_id: r.id,
       codigo: r.codigo_referencia,
       descripcion: r.descripcion,
-      valores: { cantidad: '1', costo_unitario: '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 0)) },
+      // S-107: una referencia creada en el diálogo ya trae su costo: no se pide otra vez.
+      valores: { cantidad: '1', costo_unitario: costo ? formatoNumero(costo) : '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 0)) },
       quitada: false,
     }])
-    setEnfocarCosto(clave)
+    if (costo) lector.current?.focus()
+    else setEnfocarCosto(clave)
   }
   useEffect(() => {
     if (enfocarCosto === null) return
@@ -502,7 +504,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
         <DialogoReferencia
           codigo={creando}
           proveedor={ingreso.proveedor}
-          onCreada={(r) => { setCreando(null); agregar(r) }}
+          onCreada={(r, costo) => { setCreando(null); agregar(r, costo) }}
           onCerrar={() => { setCreando(null); requestAnimationFrame(() => lector.current?.focus()) }}
         />
       )}

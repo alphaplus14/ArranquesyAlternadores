@@ -1,4 +1,4 @@
-import { descripcionAlElegirCategoria } from '../utilidades/descripcionCategoria'
+import { prefijoDeCategoria, vistaPreviaDescripcion } from '../utilidades/descripcionCategoria'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AvisoPagina } from '../componentes/AvisoPagina'
@@ -569,7 +569,7 @@ export default function Productos() {
       >
             <article className="medida">
               <div>
-                <span className="medida-etiqueta">Resultados</span>
+                <span className="medida-etiqueta">Registros</span>
                 <strong className="medida-numero">{info ? info.total.toLocaleString('es-CO') : '—'}</strong>
               </div>
               <span className="medida-icono azul"><Icono nombre="caja" /></span>
@@ -770,7 +770,7 @@ function CeldaUltimoCosto({ r, conEnlace }: { r: Referencia; conEnlace: boolean 
     : <span>{valor}</span>
 }
 
-function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number | null; inicial: Formulario; onListo: (guardada: Referencia | undefined) => void; onCerrar: () => void }) {
+export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number | null; inicial: Formulario; onListo: (guardada: Referencia | undefined) => void; onCerrar: () => void }) {
   const [f, setF] = useState(inicial)
   /** S-25: códigos consultados al salir del campo (aviso si existen con otro proveedor). */
   const [consultados, setConsultados] = useState<string[]>([])
@@ -802,6 +802,82 @@ function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number |
   const errorMinimo = errorStockMinimo(f.stock_minimo)
   const campo = (k: keyof Formulario) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
+  // S-108: solo al crear. La descripción NO se prellena: el servidor le antepone el prefijo de la categoría; aquí se escribe
+  // solo el vehículo o el detalle y se muestra la vista previa. En edición el campo trae la descripción completa y no cambia.
+  const crear = id === null
+  const campoReferencia = useRef<HTMLInputElement>(null)
+  const campoDescripcion = useRef<HTMLInputElement>(null)
+  // El foco empieza en el primer campo (dentro de un portal `autoFocus` no lo toma).
+  useEffect(() => {
+    if (!crear) return
+    const cuadro = requestAnimationFrame(() => campoReferencia.current?.focus())
+    return () => cancelAnimationFrame(cuadro)
+  }, [crear])
+  const prefijo = prefijoDeCategoria(categoria)
+  const vistaPrevia = vistaPreviaDescripcion(prefijo, f.descripcion)
+  const descripcionIncompleta = crear && (f.categoria_id === '' || f.descripcion.trim() === '' || vistaPrevia.error)
+
+  const bloqueCategoria = (
+    <>
+      <SelectorCategoria
+        value={f.categoria_id}
+        alElegir={crear ? () => campoDescripcion.current?.focus() : undefined}
+        onChange={(categoria_id) => setF((v) => ({ ...v, categoria_id }))}
+      />
+      {admiteUniversal && (
+        // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
+        <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />
+      )}
+    </>
+  )
+  const bloqueDescripcion = crear ? (
+    <>
+      <label>Descripción (vehículo o detalle)
+        <input
+          ref={campoDescripcion}
+          required
+          maxLength={255}
+          autoComplete="off"
+          placeholder="Ej.: RENAULT 9"
+          aria-describedby="descripcion-vista-previa"
+          value={f.descripcion}
+          onChange={(e) => setF({ ...f, descripcion: e.target.value })}
+        />
+      </label>
+      <p id="descripcion-vista-previa" aria-live="polite" className={vistaPrevia.error ? 'ayuda error' : 'ayuda'}>{vistaPrevia.texto}</p>
+    </>
+  ) : (
+    <label>Descripción<input required {...campo('descripcion')} /></label>
+  )
+  const bloqueCodigos = (
+    <>
+      <label>Referencia del proveedor
+        <input ref={crear ? campoReferencia : undefined} required={f.codigo_fabricante.trim() === ''} maxLength={80} aria-describedby={f.codigo_fabricante.trim() ? 'referencia-ayuda' : undefined} onBlur={consultar} {...campo('codigo_referencia')} />
+      </label>
+      {f.codigo_fabricante.trim() !== '' && (
+        <p id="referencia-ayuda" className="ayuda">Si el producto no trae otra referencia, déjela vacía y se usará el código de barras.</p>
+      )}
+      <label>Código de barras o QR del producto (si lo trae)
+        <input maxLength={120} autoComplete="off" onBlur={consultar} {...campo('codigo_fabricante')} />
+      </label>
+      <AvisoCoincidencias codigos={consultados} proveedorId={f.proveedor_id || null} accion={id ? 'guardarla' : 'crearla'} />
+    </>
+  )
+  const bloqueCalidad = (
+    <label>Calidad
+      <select {...campo('calidad')}>
+        <option value="">—</option>
+        <option value="fino">Fino</option>
+        <option value="generico">Genérico</option>
+      </select>
+    </label>
+  )
+  const bloqueProveedor = (
+    <label>Proveedor
+      <SelectorProveedor required permitirCrear value={f.proveedor_id} onChange={(proveedor_id) => setF((v) => ({ ...v, proveedor_id }))} />
+    </label>
+  )
+
   return (
     // Marco compartido: X de cerrar, Escape, foco atrapado y bloqueo del scroll.
     <Dialogo
@@ -812,41 +888,15 @@ function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number |
       pie={(
         <>
           <BotonCancelar />
-          <button type="submit" className="primario" disabled={guardar.isPending || errorPrecioVenta !== null || (!universalElegido && errorMinimo !== null)}>Guardar</button>
+          <button type="submit" className="primario" disabled={guardar.isPending || descripcionIncompleta || errorPrecioVenta !== null || (!universalElegido && errorMinimo !== null)}>Guardar</button>
         </>
       )}
     >
       <DialogoSeccion>
-        <label>Referencia del proveedor
-          <input required={f.codigo_fabricante.trim() === ''} maxLength={80} aria-describedby={f.codigo_fabricante.trim() ? 'referencia-ayuda' : undefined} onBlur={consultar} {...campo('codigo_referencia')} />
-        </label>
-        {f.codigo_fabricante.trim() !== '' && (
-          <p id="referencia-ayuda" className="ayuda">Si el producto no trae otra referencia, déjela vacía y se usará el código de barras.</p>
-        )}
-        <label>Código de barras o QR del producto (si lo trae)
-          <input maxLength={120} autoComplete="off" onBlur={consultar} {...campo('codigo_fabricante')} />
-        </label>
-        <AvisoCoincidencias codigos={consultados} proveedorId={f.proveedor_id || null} accion={id ? 'guardarla' : 'crearla'} />
-        <label>Descripción<input required {...campo('descripcion')} /></label>
-        <label>Calidad
-          <select {...campo('calidad')}>
-            <option value="">—</option>
-            <option value="fino">Fino</option>
-            <option value="generico">Genérico</option>
-          </select>
-        </label>
-        <label>Proveedor
-          <SelectorProveedor required permitirCrear value={f.proveedor_id} onChange={(proveedor_id) => setF((v) => ({ ...v, proveedor_id }))} />
-        </label>
-        <SelectorCategoria value={f.categoria_id} onChange={(categoria_id) => setF((v) => {
-          // S-106: solo al crear; al editar no se toca la descripción.
-          const nombre = (x: string) => categorias.data?.find((c) => String(c.id) === x)?.nombre
-          return { ...v, categoria_id, descripcion: id === null ? descripcionAlElegirCategoria(v.descripcion, nombre(v.categoria_id), nombre(categoria_id)) : v.descripcion }
-        })} />
-        {admiteUniversal && (
-          // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
-          <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />
-        )}
+        {/* S-108: al CREAR el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor; al editar, el de siempre. */}
+        {crear
+          ? <>{bloqueCodigos}{bloqueCategoria}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}</>
+          : <>{bloqueCodigos}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}{bloqueCategoria}</>}
         <label>Precio de venta
           <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
         </label>
