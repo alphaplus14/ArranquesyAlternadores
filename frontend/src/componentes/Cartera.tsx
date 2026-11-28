@@ -219,13 +219,18 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
 }
 
 /** RF-15 / RF-17: anular es un movimiento nuevo con motivo obligatorio; el original no se toca. */
-export function DialogoAnular({ titulo, descripcion, ruta, onHecho, onCerrar }: {
+export function DialogoAnular({ titulo, descripcion, ruta, onHecho, onCerrar, textoBoton = 'Anular', textoPendiente = 'Anulando…', ayuda = 'El movimiento seguirá visible como anulado y el saldo vuelve a subir.' }: {
   titulo: string
   descripcion: string
   /** POST de la anulación (/abonos/{id}/anulaciones o /pagos/{id}/anulaciones). */
   ruta: string
   onHecho: () => void
   onCerrar: () => void
+  /** Texto del botón y su estado pendiente (por defecto «Anular»; al reabrir una caja, «Reabrir caja»). */
+  textoBoton?: string
+  textoPendiente?: string
+  /** Ayuda bajo el motivo: debe decir el efecto real de la acción. */
+  ayuda?: string
 }) {
   const [motivo, setMotivo] = useState('')
   const anular = useMutation({
@@ -245,7 +250,7 @@ export function DialogoAnular({ titulo, descripcion, ruta, onHecho, onCerrar }: 
       pie={(
         <>
           <button type="button" className="secundario" disabled={anular.isPending} onClick={onCerrar}>Cancelar</button>
-          <button type="submit" className="peligro" disabled={anular.isPending || motivo.trim().length < 3}>{anular.isPending ? 'Anulando…' : 'Anular'}</button>
+          <button type="submit" className="peligro" disabled={anular.isPending || motivo.trim().length < 3}>{anular.isPending ? textoPendiente : textoBoton}</button>
         </>
       )}
     >
@@ -253,7 +258,7 @@ export function DialogoAnular({ titulo, descripcion, ruta, onHecho, onCerrar }: 
         <label>Motivo
           <textarea autoFocus required minLength={3} maxLength={500} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>
-        <p className="ayuda">El movimiento seguirá visible como anulado y el saldo vuelve a subir.</p>
+        <p className="ayuda">{ayuda}</p>
       </DialogoSeccion>
     </Dialogo>
   )

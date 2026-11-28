@@ -250,6 +250,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           titulo="Anular recaudo"
           descripcion={`Recaudo de cartera · ${anulandoRecaudo.documento} · ${pesos(anulandoRecaudo.valor)}. Queda visible como anulado.`}
           ruta={`/caja/recaudos/${anulandoRecaudo.id}/anular`}
+          ayuda="El recaudo seguirá visible como anulado y el saldo del documento vuelve a subir."
           onHecho={() => { setAnulandoRecaudo(null); refrescar() }}
           onCerrar={() => setAnulandoRecaudo(null)}
         />
@@ -259,6 +260,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           titulo="Anular movimiento"
           descripcion={`${anulando.grupo_nombre} · ${anulando.categoria.nombre} · ${pesos(anulando.valor)}. Queda visible como anulado.`}
           ruta={`/caja/movimientos/${anulando.id}/anulaciones`}
+          ayuda={(anulando.grupo === 'otro_ingreso' || anulando.grupo === 'ingreso_externo')
+            ? 'El movimiento seguirá visible como anulado y el efectivo del día baja.'
+            : 'El movimiento seguirá visible como anulado y el efectivo del día vuelve a subir.'}
           onHecho={() => { setAnulando(null); refrescar() }}
           onCerrar={() => setAnulando(null)}
         />
@@ -269,6 +273,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           descripcion="El cierre queda en el historial con su reapertura; el mostrador podrá corregir y volver a cerrar."
           ruta={`/caja/cierres/${reabriendo.id}/reaperturas`}
           onHecho={() => { setReabriendo(null); refrescar(); avisos.mostrar('ok', 'Caja reabierta.') }}
+          textoBoton="Reabrir caja"
+          textoPendiente="Reabriendo…"
+          ayuda="El cierre no se borra: queda en el historial con su reapertura y el motivo."
           onCerrar={() => setReabriendo(null)}
         />
       )}
