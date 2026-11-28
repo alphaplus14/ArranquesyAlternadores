@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
-import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
+import { NOMBRE_CALIDAD, type ConExistencia, type ItemInventario, type OrdenInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
 import Icono from '../componentes/Icono'
 import Paginacion from '../componentes/Paginacion'
@@ -10,6 +10,7 @@ import SelectorProveedor from '../componentes/SelectorProveedor'
 import DialogoUniversal from '../componentes/DialogoUniversal'
 import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
+import { useCategorias } from '../hooks/useCatalogos'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { useScanner } from '../hooks/useScanner'
@@ -38,8 +39,6 @@ export default function Productos() {
   const esAdmin = tieneRol('admin')
   /** S-28: rol exacto (tieneRol también es verdadero para el admin). */
   const esMostrador = usuario?.rol === 'mostrador'
-  /** S-93: el precio ya incluye IVA y el mostrador no lo calcula; admin y logística lo usan al editar. */
-  const verIva = !esMostrador
   const verCostos = useVerCostos()
   // S-26: admin y logística crean, editan y desactivan referencias; mostrador solo consulta.
   const puedeGestionar = tieneRol('logistica') // el admin pasa siempre
@@ -52,6 +51,17 @@ export default function Productos() {
   const [errorFila, setErrorFila] = useState<{ id: number; texto: string } | null>(null)
   const [q, setQ] = useState('')
   const [proveedorId, setProveedorId] = useState('')
+  // Orden, existencia, tipo y categoría viven en la URL (se conservan al volver). El mostrador no ordena por edición.
+  const categoriaId = params.get('categoria') ?? ''
+  const orden: OrdenInventario = !esMostrador && params.get('orden') === 'editados' ? 'editados' : 'codigo'
+  const existencia = ((v) => (v === 'con' || v === 'sin' ? v : '') as ConExistencia | '')(params.get('existencia'))
+  const tipoLista = ((v) => (v === 'universales' || v === 'sin_universal' ? v : '') as '' | 'universales' | 'sin_universal')(params.get('tipo'))
+  const fijarFiltro = (cambios: Record<string, string>) => setParams((p) => {
+    const n = new URLSearchParams(p)
+    for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k) }
+    return n
+  }, { replace: true })
+  const categorias = useCategorias()
   /** Referencias que encontró el último escaneo (S-25: un código de barras puede estar en varios proveedores). */
   const [resaltadas, setResaltadas] = useState<number[]>([])
   /** S-82: universales resaltados (p. ej. al llegar por /universales/:id). */
@@ -67,13 +77,17 @@ export default function Productos() {
   const termino = useDebounce(q.trim())
 
   const { filas: items, resultado, info, pagina, irA, cargando } = useListaPaginada<ItemInventario>({
-    clave: ['inventario', termino, proveedorId, verInactivas, universalParam],
-    filtros: [q, proveedorId, verInactivas, universalParam],
+    clave: ['inventario', termino, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
+    filtros: [q, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
     prefetch: true,
     porPagina: { defecto: POR_PAGINA }, // S-70
     traer: (n, porPagina) => traerInventario({
       q: termino || undefined,
       proveedor_id: proveedorId || undefined,
+      categoria_id: categoriaId || undefined,
+      orden: orden === 'editados' ? 'editados' : undefined,
+      con_existencia: existencia || undefined,
+      tipo: tipoLista || undefined,
       // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
       inactivas: verInactivas ? 1 : undefined,
       universal_id: universalParam ?? undefined,
@@ -84,7 +98,7 @@ export default function Productos() {
 
   // S-82: al llegar otra página o filtro se pliega todo y se despliegan solos los grupos con
   // coincidencias de la búsqueda, el del enlace o el que contiene una referencia resaltada.
-  const claveLista = JSON.stringify([termino, proveedorId, verInactivas, universalParam, pagina])
+  const claveLista = JSON.stringify([termino, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId, pagina])
   const claveAnterior = useRef(claveLista)
   useEffect(() => {
     const cambio = claveAnterior.current !== claveLista
@@ -122,7 +136,7 @@ export default function Productos() {
   const modo = modoDe(tarjeta.ancho)
   // Lista virtualizada de alto fijo: cada par que se agrega o se quita cambia el alto de la tarjeta.
   const alto = modo === 'tarjetas'
-    ? (puedeGestionar ? ALTO_TARJETA.conAcciones : ALTO_TARJETA.otro) + (verCostos.ultimo ? ALTO_PAR : 0) - (verIva ? 0 : ALTO_PAR)
+    ? (puedeGestionar ? ALTO_TARJETA.conAcciones : ALTO_TARJETA.otro) + (verCostos.ultimo ? ALTO_PAR : 0)
     : ALTO_FILA
   const ventana = useVentana(filas, alto)
 
@@ -137,7 +151,7 @@ export default function Productos() {
     if (!el) return
     el.scrollTop = 0
     sincronizar()
-  }, [pagina, termino, scroller, sincronizar])
+  }, [pagina, termino, orden, existencia, tipoLista, categoriaId, scroller, sincronizar])
   useEffect(() => {
     const el = scroller.current
     if (!el || (resaltadas.length === 0 && universalResaltado === null)) return
@@ -251,6 +265,7 @@ export default function Productos() {
     if (lectorRef.current) lectorRef.current.value = ''
     scanner.reiniciar()
     setQ('')
+    fijarFiltro({ categoria: '' })
     setResaltadas([])
     setUniversalResaltado(null)
     irA(1)
@@ -278,7 +293,7 @@ export default function Productos() {
 
   // Acciones visibles: Editar + Desactivar/Reactivar (gestión) y Historial (solo admin: Auditoría es del admin).
   const botonesAcciones = puedeGestionar ? (esAdmin ? 3 : 2) : 0
-  const columnas = columnasDe(modo, botonesAcciones, verCostos.ultimo, verIva)
+  const columnas = columnasDe(modo, botonesAcciones, verCostos.ultimo)
 
   const enfocarCampo = () => setTimeout(() => lectorRef.current?.focus(), 0)
   const refrescarLista = () => {
@@ -390,6 +405,27 @@ export default function Productos() {
             )}
           </div>
           <div className="controles-listado">
+            {!esMostrador && (
+              <select className="filtro" aria-label="Orden" value={orden} onChange={(e) => fijarFiltro({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
+                <option value="codigo">Orden: Código</option>
+                <option value="editados">Orden: Más recientemente editados</option>
+              </select>
+            )}
+            <select className="filtro" aria-label="Existencia" value={existencia} onChange={(e) => fijarFiltro({ existencia: e.target.value })}>
+              <option value="">Con y sin existencia</option>
+              <option value="con">Con existencia</option>
+              <option value="sin">Sin existencia</option>
+            </select>
+            <select className="filtro" aria-label="Tipo" value={tipoLista} onChange={(e) => fijarFiltro({ tipo: e.target.value })}>
+              <option value="">Todos los tipos</option>
+              <option value="universales">Códigos universales</option>
+              <option value="sin_universal">Sin universal</option>
+            </select>
+            <select className="filtro" aria-label="Categoría" value={categoriaId} onChange={(e) => fijarFiltro({ categoria: e.target.value })}>
+              <option value="">Todas las categorías</option>
+              {categoriaId && !(categorias.data ?? []).some((c) => String(c.id) === categoriaId) && <option value={categoriaId}>Categoría #{categoriaId}</option>}
+              {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            </select>
             <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
             {puedeGestionar && (
               <>
@@ -419,7 +455,6 @@ export default function Productos() {
             {completa && <div role="columnheader">Categoría</div>}
             <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
-            {verIva && completa && <div role="columnheader" className="col-numero">IVA</div>}
             <div role="columnheader" className="col-numero">Existencia</div>
             {puedeGestionar && <div role="columnheader" className="col-acciones">Acciones</div>}
           </div>
@@ -428,7 +463,7 @@ export default function Productos() {
             // referencias. Es una copia visual de su fila: sin botones ni ids, fuera del lector de pantalla.
             <div className="universal-fijo" style={{ height: alto, marginBottom: -alto }} aria-hidden onClick={() => alternar(universalFijo)}>
               <div className="tabla-rejilla tabla-fila fila-universal desplegada" style={{ height: alto }}>
-                {<CeldasUniversal u={universalFijo} fijo desplegado={desplegados.has(universalFijo.id)} modo={modo} verCostos={verCostos} verIva={verIva} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />}
+                {<CeldasUniversal u={universalFijo} fijo desplegado={desplegados.has(universalFijo.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />}
               </div>
             </div>
           )}
@@ -449,7 +484,7 @@ export default function Productos() {
                           onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) alternar(u) }}
                           onKeyDown={(e) => plegarConEsc(e, u)}
                         >
-                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} verIva={verIva} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />
+                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />
                         </div>
                       )
                     }
@@ -468,7 +503,6 @@ export default function Productos() {
                           r={r}
                           modo={modo}
                           verCostos={verCostos}
-                          verIva={verIva}
                           esAdmin={esAdmin}
                           esMostrador={esMostrador}
                           puedeGestionar={puedeGestionar}

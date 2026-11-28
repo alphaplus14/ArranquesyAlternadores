@@ -9,15 +9,15 @@ export const ALTO_FILA = 56
 /**
  * Modo del listado según el ancho de la tarjeta (no de la ventana):
  * - completa (≥ 1100 px): todas las columnas;
- * - media (760–1099 px): sin Categoría ni IVA (se ven al editar);
- * S-93: el mostrador nunca ve la columna IVA (el precio ya lo incluye); admin y logística sí.
+ * - media (760–1099 px): sin Categoría (se ve al editar);
+ * Ningún rol ve la columna IVA en Inventario (el precio ya lo incluye, S-93); el IVA sigue en el formulario.
  * - tarjetas (< 760 px): cada producto es una tarjeta de alto fijo (la lista sigue virtualizada).
  */
 export type Modo = 'completa' | 'media' | 'tarjetas'
 export const modoDe = (ancho: number): Modo => (ancho === 0 || ancho >= 1100 ? 'completa' : ancho >= 760 ? 'media' : 'tarjetas')
-/** Alto de cada tarjeta, con su separación: cabecera + 5 pares (6 con el costo, S-71) + acciones (admin). */
-export const ALTO_TARJETA = { conAcciones: 252, otro: 192 }
-/** Alto de un par de una línea ("Costo", S-71, o "IVA", que el mostrador no ve, S-93). */
+/** Alto de cada tarjeta, con su separación: cabecera + 4 pares (5 con el costo, S-71) + acciones (admin). */
+export const ALTO_TARJETA = { conAcciones: 224, otro: 164 }
+/** Alto de un par de una línea ("Costo", S-71). */
 export const ALTO_PAR = 28
 
 /** Columnas por modo. La Descripción es la única flexible; el resto, ancho fijo. */
@@ -26,14 +26,12 @@ export function anchoAcciones(botones: number) {
   return botones === 0 ? '' : ` ${botones * 36 + (botones - 1) * 6 + 4}px`
 }
 
-export function columnasDe(modo: Modo, botones: number, conCosto: boolean, conIva: boolean) {
+export function columnasDe(modo: Modo, botones: number, conCosto: boolean) {
   const acciones = anchoAcciones(botones)
-  // S-71: "Costo" (último costo de compra, sin IVA) entre Precio e IVA; la descripción absorbe el ancho.
+  // S-71: "Costo" (último costo de compra, sin IVA) entre Precio y Existencia; la descripción absorbe el ancho.
   const costo = conCosto ? ' 112px' : ''
-  // S-93: sin la columna IVA (mostrador) se quita su ancho; la descripción absorbe la diferencia.
-  const iva = conIva ? ' 72px' : ''
   // RF-22: Existencia a 124 px para el chip "Bajo mínimo"; la descripción absorbe la diferencia.
-  if (modo === 'completa') return `164px minmax(0, 1fr) 140px 112px 104px${costo}${iva} 124px${acciones}`
+  if (modo === 'completa') return `164px minmax(0, 1fr) 140px 112px 104px${costo} 124px${acciones}`
   return `140px minmax(0, 1fr) 124px 100px${costo} 124px${acciones}`
 }
 

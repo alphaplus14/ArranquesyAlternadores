@@ -15,7 +15,6 @@ export interface PropsCeldasUniversal {
   desplegado: boolean
   modo: Modo
   verCostos: ReturnType<typeof useVerCostos>
-  verIva: boolean
   esAdmin: boolean
   esMostrador: boolean
   puedeGestionar: boolean
@@ -24,7 +23,7 @@ export interface PropsCeldasUniversal {
 }
 
 /** Fila agrupadora del universal: flecha, código, chip, total y (gestión) editar e historial. */
-export function CeldasUniversal({ u, fijo = false, desplegado, modo, verCostos, verIva, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal }: PropsCeldasUniversal) {
+export function CeldasUniversal({ u, fijo = false, desplegado, modo, verCostos, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal }: PropsCeldasUniversal) {
   const completa = modo === 'completa'
   const abierto = desplegado
   const refs = `${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'ref.' : 'refs.'}`
@@ -54,10 +53,9 @@ export function CeldasUniversal({ u, fijo = false, desplegado, modo, verCostos, 
       <div role="cell" data-etiqueta="Descripción" className="corta" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
       <div role="cell" data-etiqueta="Proveedor" className="corta" title={u.proveedores.map((p) => p.nombre).join(', ')}>{textoProveedores(u)}</div>
       {completa && <div role="cell" className="corta" title={u.categoria?.nombre}>{u.categoria?.nombre}</div>}
-      {/* S-82 (ajuste): precio, costo e IVA son de cada referencia: en el universal quedan vacíos. */}
+      {/* S-82 (ajuste): precio y costo son de cada referencia: en el universal quedan vacíos. */}
       <div role="cell" className="col-numero celda-vacia" />
       {verCostos.ultimo && <div role="cell" className="col-numero celda-vacia" />}
-      {verIva && (completa || modo === 'tarjetas') && <div role="cell" className="col-numero celda-vacia" />}
       <div role="cell" data-etiqueta="Existencia" className={u.existencia_total === 0 ? 'agotado col-numero celda-existencia' : 'col-numero celda-existencia'} title="Suma de sus referencias">
         {u.bajo_minimo && !esMostrador && (
           <span className="chip bajo-minimo" title={`Mínimo ${u.minimo_efectivo ?? ''} sobre la suma${u.minimo_origen === 'general' ? ' (general)' : ''}`}>Bajo mínimo</span>

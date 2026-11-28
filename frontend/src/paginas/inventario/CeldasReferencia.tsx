@@ -13,7 +13,6 @@ export interface PropsCeldasReferencia {
   r: Referencia
   modo: Modo
   verCostos: ReturnType<typeof useVerCostos>
-  verIva: boolean
   esAdmin: boolean
   esMostrador: boolean
   puedeGestionar: boolean
@@ -28,7 +27,7 @@ export interface PropsCeldasReferencia {
 }
 
 /** Celdas de una referencia (suelta o hija) y sus acciones, según el rol. */
-export function CeldasReferencia({ r, modo, verCostos, verIva, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+export function CeldasReferencia({ r, modo, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
   const completa = modo === 'completa'
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
@@ -73,7 +72,6 @@ export function CeldasReferencia({ r, modo, verCostos, verIva, esAdmin, esMostra
           <CeldaUltimoCosto r={r} conEnlace={verCostos.historial} />
         </div>
       )}
-      {verIva && (completa || modo === 'tarjetas') && <div role="cell" data-etiqueta="IVA" className="col-numero">{Number(r.iva_venta_porcentaje) === 0 ? <span className="chip">Sin IVA</span> : `${Number(r.iva_venta_porcentaje)} %`}</div>}
       <div role="cell" data-etiqueta="Existencia" className={r.existencia === 0 ? 'agotado col-numero celda-existencia' : 'col-numero celda-existencia'}>
         {/* S-28: el backend no lo envía a mostrador; tampoco se pinta. */}
         {r.bajo_minimo && !esMostrador && (
