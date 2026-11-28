@@ -9,6 +9,7 @@ import BotonFila from '../../componentes/BotonFila'
 import { DialogoAnular } from '../../componentes/Cartera'
 import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
+import { AYUDA_ANULAR_RECAUDO, ayudaAnularMovimiento } from './textosAnulacion'
 import { hoyEnBogota } from '../../utilidades/periodos'
 import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 import { RUTA_CAJA_ADMIN } from '../../rutas'
@@ -290,7 +291,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           titulo="Anular recaudo"
           descripcion={`Recaudo de cartera · ${anulandoRecaudo.documento} · ${pesos(anulandoRecaudo.valor)}. Queda visible como anulado.`}
           ruta={`/caja/recaudos/${anulandoRecaudo.id}/anular`}
-          ayuda="El recaudo seguirá visible como anulado y el saldo del documento vuelve a subir."
+          ayuda={AYUDA_ANULAR_RECAUDO}
           onHecho={() => { setAnulandoRecaudo(null); refrescar() }}
           onCerrar={() => setAnulandoRecaudo(null)}
         />
@@ -300,9 +301,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           titulo="Anular movimiento"
           descripcion={`${anulando.grupo_nombre} · ${anulando.categoria.nombre} · ${pesos(anulando.valor)}. Queda visible como anulado.`}
           ruta={`/caja/movimientos/${anulando.id}/anulaciones`}
-          ayuda={(anulando.grupo === 'otro_ingreso' || anulando.grupo === 'ingreso_externo')
-            ? 'El movimiento seguirá visible como anulado y el efectivo del día baja.'
-            : 'El movimiento seguirá visible como anulado y el efectivo del día vuelve a subir.'}
+          ayuda={ayudaAnularMovimiento(anulando)}
           onHecho={() => { setAnulando(null); refrescar() }}
           onCerrar={() => setAnulando(null)}
         />
