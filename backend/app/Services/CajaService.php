@@ -294,23 +294,26 @@ class CajaService
      */
     public function resumenDia(string $fecha, ?Rol $para = null): array
     {
-        $resumen = $this->calcularResumenDia($fecha);
+        // S-88: los saldos de billeteras solo se calculan para quien los ve (admin y contable). Sin rol (usaBase,
+        // cierre del día) y para el mostrador no se calculan: ahorra la consulta del saldo anterior en cada
+        // movimiento y dentro del cierre, que corre con la fila secuencias.caja bloqueada.
+        $conSaldos = $para !== null && $para !== Rol::Mostrador;
+        $resumen = $this->calcularResumenDia($fecha, $conSaldos);
 
         // S-88: el mostrador no recibe dueños ni saldos de billeteras.
         return $para === Rol::Mostrador ? $this->sinDuenosNiSaldos($resumen) : $resumen;
     }
 
     /** @return array<string, mixed> */
-    private function calcularResumenDia(string $fecha): array
+    private function calcularResumenDia(string $fecha, bool $conSaldos = true): array
     {
         $cuentas = $this->cuentas();
         $agregados = $this->agregados($fecha, $fecha, $cuentas);
         $apertura = $this->aperturaDelDia($fecha);
-        $r = $this->conSaldosBilletera(
-            $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria()),
-            $cuentas,
-            $this->saldosBilleteraAntesDe($fecha, $cuentas),
-        );
+        $r = $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria());
+        if ($conSaldos) {
+            $r = $this->conSaldosBilletera($r, $cuentas, $this->saldosBilleteraAntesDe($fecha, $cuentas));
+        }
 
         // S-75: totales de la pestaña Movimientos, de los mismos agregados que el efectivo esperado
         // (sin anulados). Gastos = vario + fijo + financiero (= egresos.total); ingresos = otros
@@ -643,6 +646,15 @@ class CajaService
      * S-88: saldo de cada billetera al empezar $fecha (neto acumulado de los días anteriores).
      * Se calcula; no se guarda. El efectivo del cajón no entra aquí (S-49).
      *
+     * Una consulta de SUM por origen, agrupada por cuenta, sobre todo el período anterior (no por día y
+     * sin tocar las ventas con ítems, que no mueven una billetera). Es el mismo neto de `componer` para
+     * una cuenta que no es efectivo, con las mismas ventanas de fecha que `agregados`:
+     *   entra:  ventas pagadas + recaudo (abonos y recaudos de documento, menos anulados) + otro ingreso
+     *           + ingreso externo + abonos de empleados por caja;
+     *   sale:   vario + fijo + financiero + pagos a proveedores + préstamos a empleados.
+     * Las devoluciones, las ventas sin detalle de pago y el abono por nómina solo tocan el efectivo.
+     * La equivalencia con `agregados` + suma por día la prueba S88SaldosBilleterasEquivalenciaTest.
+     *
      * @return array<int, string> cuenta_pago_id => saldo
      */
     private function saldosBilleteraAntesDe(string $fecha, Collection $cuentas): array
@@ -650,47 +662,75 @@ class CajaService
         $ids = $cuentas->filter(fn (CuentaPago $c) => $c->tipo === TipoCuentaPago::Billetera)->keys()->all();
         $saldos = array_fill_keys($ids, '0.00');
         $hasta = Carbon::parse($fecha)->subDay()->toDateString();
-        if ($ids === [] || $hasta < '2000-01-01') {
+        $desde = '2000-01-01';
+        if ($ids === [] || $hasta < $desde) {
             return $saldos;
         }
 
-        foreach ($this->agregados('2000-01-01', $hasta, $cuentas) as $a) {
-            foreach ($ids as $id) {
-                $saldos[$id] = bcadd($saldos[$id], $this->netoBilletera((int) $id, $a), 2);
+        $ini = RangoFechas::inicio($desde);
+        $fin = RangoFechas::finExclusivo($hasta);
+        // $signo +1 suma al saldo y -1 lo resta; el valor de las anulaciones ya viene negativo.
+        $sumar = function (iterable $filas, int $signo) use (&$saldos) {
+            foreach ($filas as $f) {
+                $id = (int) $f->cuenta;
+                $saldos[$id] = $signo > 0 ? bcadd($saldos[$id], (string) $f->valor, 2) : bcsub($saldos[$id], (string) $f->valor, 2);
             }
+        };
+
+        // 1. Ventas de contado pagadas en cada billetera (S-48).
+        $sumar(DB::table('venta_pagos as vp')
+            ->join('ventas as v', 'v.id', '=', 'vp.venta_id')
+            ->where('v.estado', 'cerrada')->where('v.cerrada_at', '>=', $ini)->where('v.cerrada_at', '<', $fin)
+            ->whereIn('vp.cuenta_pago_id', $ids)
+            ->selectRaw('vp.cuenta_pago_id as cuenta, SUM(vp.valor) as valor')
+            ->groupBy('vp.cuenta_pago_id')->get(), 1);
+
+        // 2 y 3. Abonos de clientes (entra) y pagos a proveedores (sale): altas por su día de registro menos
+        // las anulaciones por el día en que se anulan, a la cuenta del movimiento original.
+        foreach ([['abonos_clientes', 'abono_anulaciones', 'abono_id', 1], ['pagos_proveedores', 'pago_anulaciones', 'pago_id', -1]] as [$tabla, $anul, $fk, $signo]) {
+            $altas = DB::table($tabla.' as m')
+                ->where('m.created_at', '>=', $ini)->where('m.created_at', '<', $fin)->whereIn('m.cuenta_pago_id', $ids)
+                ->selectRaw('m.cuenta_pago_id as cuenta, SUM(m.valor) as valor')->groupBy('m.cuenta_pago_id');
+            $bajas = DB::table($anul.' as x')
+                ->join($tabla.' as m', 'm.id', '=', 'x.'.$fk)
+                ->where('x.created_at', '>=', $ini)->where('x.created_at', '<', $fin)->whereIn('m.cuenta_pago_id', $ids)
+                ->selectRaw('m.cuenta_pago_id as cuenta, -SUM(m.valor) as valor')->groupBy('m.cuenta_pago_id');
+            $sumar($altas->unionAll($bajas)->get(), $signo);
+        }
+
+        // 4. Recaudo de documentos (S-76), no anulados (entra).
+        $sumar(DB::table('recaudos_documento as r')
+            ->leftJoin('recaudo_documento_anulaciones as x', 'x.recaudo_id', '=', 'r.id')
+            ->whereBetween('r.fecha', [$desde, $hasta])->whereNull('x.id')->whereIn('r.cuenta_pago_id', $ids)
+            ->selectRaw('r.cuenta_pago_id as cuenta, SUM(r.valor) as valor')->groupBy('r.cuenta_pago_id')->get(), 1);
+
+        // 5. Movimientos de caja no anulados (RF-26): otro ingreso e ingreso externo entran; los gastos salen.
+        foreach ([[[GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno], 1], [[GrupoCaja::Vario, GrupoCaja::Fijo, GrupoCaja::Financiero], -1]] as [$grupos, $signo]) {
+            $sumar(DB::table('movimientos_caja as m')
+                ->leftJoin('movimiento_caja_anulaciones as x', 'x.movimiento_id', '=', 'm.id')
+                ->whereBetween('m.fecha', [$desde, $hasta])->whereNull('x.id')->whereIn('m.cuenta_pago_id', $ids)
+                ->whereIn('m.grupo', array_map(fn (GrupoCaja $g) => $g->value, $grupos))
+                ->selectRaw('m.cuenta_pago_id as cuenta, SUM(m.valor) as valor')->groupBy('m.cuenta_pago_id')->get(), $signo);
+        }
+
+        // 6. Empleados (RF-27): abonos por caja entran y préstamos salen (sin la apertura); por su fecha,
+        // menos las anulaciones del día en que se anulan. El abono por nómina no mueve ninguna cuenta.
+        foreach ([['abono', 1], ['prestamo', -1]] as [$tipo, $signo]) {
+            $altas = DB::table('movimientos_empleado as m')
+                ->whereBetween('m.fecha', [$desde, $hasta])->where('m.apertura', false)->where('m.tipo', $tipo)
+                ->when($tipo === 'abono', fn ($q) => $q->where(fn ($f) => $f->whereNull('m.forma')->orWhere('m.forma', '!=', 'nomina')))
+                ->whereIn('m.cuenta_pago_id', $ids)
+                ->selectRaw('m.cuenta_pago_id as cuenta, SUM(m.valor) as valor')->groupBy('m.cuenta_pago_id');
+            $bajas = DB::table('movimiento_empleado_anulaciones as x')
+                ->join('movimientos_empleado as m', 'm.id', '=', 'x.movimiento_id')
+                ->where('x.created_at', '>=', $ini)->where('x.created_at', '<', $fin)->where('m.apertura', false)->where('m.tipo', $tipo)
+                ->when($tipo === 'abono', fn ($q) => $q->where(fn ($f) => $f->whereNull('m.forma')->orWhere('m.forma', '!=', 'nomina')))
+                ->whereIn('m.cuenta_pago_id', $ids)
+                ->selectRaw('m.cuenta_pago_id as cuenta, -SUM(m.valor) as valor')->groupBy('m.cuenta_pago_id');
+            $sumar($altas->unionAll($bajas)->get(), $signo);
         }
 
         return $saldos;
-    }
-
-    /**
-     * Neto del día de una billetera. Es el mismo cálculo de `componer` para una cuenta que no es
-     * efectivo: las devoluciones y las ventas sin detalle de pago solo tocan el efectivo.
-     *
-     * @param  array<string, mixed>  $a
-     */
-    private function netoBilletera(int $id, array $a): string
-    {
-        $mov = $a['movimientos'];
-        $entra = '0.00';
-        foreach ([
-            $a['ventas'][$id] ?? '0',
-            $a['recaudo'][$id] ?? '0',
-            $mov['otro_ingreso'][$id] ?? '0',
-            $mov['ingreso_externo'][$id] ?? '0',
-            $a['abonos_empleados'][$id] ?? '0',
-        ] as $valor) {
-            $entra = bcadd($entra, (string) $valor, 2);
-        }
-        $sale = '0.00';
-        foreach (['vario', 'fijo', 'financiero'] as $grupo) {
-            $sale = bcadd($sale, (string) ($mov[$grupo][$id] ?? '0'), 2);
-        }
-        foreach ([$a['pagos_proveedores'][$id] ?? '0', $a['prestamos_empleados'][$id] ?? '0'] as $valor) {
-            $sale = bcadd($sale, (string) $valor, 2);
-        }
-
-        return bcsub($entra, $sale, 2);
     }
 
     /**
