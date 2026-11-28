@@ -1,146 +1,28 @@
-import { descripcionAlElegirCategoria } from '../utilidades/descripcionCategoria'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { AvisoPagina } from '../componentes/AvisoPagina'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
-import { NOMBRE_CALIDAD, type Calidad, type ItemInventario, type MetodoCaptura, type Pagina, type Referencia, type UniversalInventario } from '../api/tipos'
-import ChipCalidad from '../componentes/ChipCalidad'
-import { errorStockMinimo } from '../utilidades/stockMinimo'
+import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
 import Icono from '../componentes/Icono'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
-import SelectorCategoria from '../componentes/SelectorCategoria'
-import SelectorUniversal from '../componentes/SelectorUniversal'
-import Dialogo, { DialogoSeccion } from '../componentes/Dialogo'
 import DialogoUniversal from '../componentes/DialogoUniversal'
-import CampoMoneda from '../componentes/CampoMoneda'
-import { formatoNumero, leerNumero } from '../componentes/numeros'
-import AvisoCoincidencias from '../componentes/AvisoCoincidencias'
+import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
-import { useCategorias } from '../hooks/useCatalogos'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { useScanner } from '../hooks/useScanner'
 import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
-import BotonCancelar from '../componentes/BotonCancelar'
 import { useVerCostos } from '../hooks/useVerCostos'
-import { RUTA_COSTOS } from '../rutas'
 import './consulta/costos.css'
+import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { vacio, type Formulario } from './inventario/formulario'
+import { CeldasReferencia } from './inventario/CeldasReferencia'
+import { CeldasUniversal } from './inventario/CeldasUniversal'
+import { FormularioReferencia } from './inventario/FormularioReferencia'
 
-/** Filas por petición. El tope del API es 100; el DOM solo pinta las visibles. */
-const POR_PAGINA = 100
-const ALTO_FILA = 56
-
-/**
- * Modo del listado según el ancho de la tarjeta (no de la ventana):
- * - completa (≥ 1100 px): todas las columnas;
- * - media (760–1099 px): sin Categoría ni IVA (se ven al editar);
- * S-93: el mostrador nunca ve la columna IVA (el precio ya lo incluye); admin y logística sí.
- * - tarjetas (< 760 px): cada producto es una tarjeta de alto fijo (la lista sigue virtualizada).
- */
-type Modo = 'completa' | 'media' | 'tarjetas'
-const modoDe = (ancho: number): Modo => (ancho === 0 || ancho >= 1100 ? 'completa' : ancho >= 760 ? 'media' : 'tarjetas')
-/** Alto de cada tarjeta, con su separación: cabecera + 5 pares (6 con el costo, S-71) + acciones (admin). */
-const ALTO_TARJETA = { conAcciones: 252, otro: 192 }
-/** Alto de un par de una línea ("Costo", S-71, o "IVA", que el mostrador no ve, S-93). */
-const ALTO_PAR = 28
-
-/** Columnas por modo. La Descripción es la única flexible; el resto, ancho fijo. */
-/** Ancho de la columna Acciones según cuántos botones de 36 px muestra (0 = sin columna). */
-function anchoAcciones(botones: number) {
-  return botones === 0 ? '' : ` ${botones * 36 + (botones - 1) * 6 + 4}px`
-}
-
-function columnasDe(modo: Modo, botones: number, conCosto: boolean, conIva: boolean) {
-  const acciones = anchoAcciones(botones)
-  // S-71: "Costo" (último costo de compra, sin IVA) entre Precio e IVA; la descripción absorbe el ancho.
-  const costo = conCosto ? ' 112px' : ''
-  // S-93: sin la columna IVA (mostrador) se quita su ancho; la descripción absorbe la diferencia.
-  const iva = conIva ? ' 72px' : ''
-  // RF-22: Existencia a 124 px para el chip "Bajo mínimo"; la descripción absorbe la diferencia.
-  if (modo === 'completa') return `164px minmax(0, 1fr) 140px 112px 104px${costo}${iva} 124px${acciones}`
-  return `140px minmax(0, 1fr) 124px 100px${costo} 124px${acciones}`
-}
-
-type Formulario = {
-  codigo_referencia: string
-  /** S-25: código de barras o QR del producto; '' = no trae. */
-  codigo_fabricante: string
-  /** S-23: '' = sin calidad. */
-  calidad: '' | Calidad
-  proveedor_id: string
-  categoria_id: string
-  codigo_universal_id: string
-  descripcion: string
-  precio_venta: string
-  /** RF-22: '' = usa el general; '0' = no maneja stock mínimo. */
-  stock_minimo: string
-}
-
-const vacio: Formulario = {
-  codigo_referencia: '', codigo_fabricante: '', calidad: '', proveedor_id: '', categoria_id: '',
-  codigo_universal_id: '', descripcion: '', precio_venta: '', stock_minimo: '',
-}
-
-/** S-18: ningún precio puede ser 0. Las referencias antiguas en 0 no se pueden vender hasta asignarles uno. */
-function sinPrecio(r: Referencia) {
-  return Number(r.precio_venta) === 0
-}
-
-interface Aviso { tipo: 'ok' | 'error' | 'atencion'; texto: string }
-interface Lectura { codigo: string; metodo: MetodoCaptura; titulo: string; detalle: string }
-interface Busqueda {
-  unidad: { codigo_barras: string; estado: string; referencia?: Referencia } | null
-  referencias: Referencia[] | { data: Referencia[] }
-}
-
-function comoLista(valor: Busqueda['referencias'] | undefined): Referencia[] {
-  if (!valor) return []
-  return Array.isArray(valor) ? valor : valor.data ?? []
-}
-
-/** S-82: fila pintada en el listado: un universal, una referencia sin universal o una hija desplegada. */
-type FilaVista =
-  | { clase: 'universal'; u: UniversalInventario }
-  | { clase: 'referencia'; r: Referencia }
-  | { clase: 'hija'; r: Referencia; u: UniversalInventario; ultima: boolean }
-
-/**
- * S-82 (ajuste): orden de las hijas dentro del grupo, solo presentación. Primero las activas con
- * existencia (de mayor a menor), luego las activas agotadas y al final las inactivas; empate por código.
- */
-function ordenHijas(a: Referencia, b: Referencia) {
-  const grupo = (r: Referencia) => (r.activo === false ? 2 : r.existencia > 0 ? 0 : 1)
-  return grupo(a) - grupo(b) || b.existencia - a.existencia || a.codigo_referencia.localeCompare(b.codigo_referencia)
-}
-
-/** Chevron de la flecha del universal: apunta a la derecha y gira 90° al desplegar (CSS). */
-function Chevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
-}
-
-const reducirMovimiento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-const claveFila = (f: FilaVista) => (f.clase === 'universal' ? `u${f.u.id}` : f.clase === 'hija' ? `h${f.u.id}-${f.r.id}` : `r${f.r.id}`)
-const idHija = (u: number, r: number) => `grupo-${u}-ref-${r}`
-
-function textoProveedores(u: UniversalInventario) {
-  if (u.proveedores.length === 0) return '—'
-  if (u.proveedores.length === 1) return u.proveedores[0].nombre
-  return `${u.proveedores.length} proveedores`
-}
-
-async function traerInventario(params: Record<string, string | number | undefined>) {
-  const { data } = await api.get<Pagina<ItemInventario>>('/inventario', { params })
-  return data
-}
 
 /**
  * RF-01: catálogo, paginado en el servidor. S-82: los códigos universales viven aquí: cada fila es un
@@ -417,132 +299,7 @@ export default function Productos() {
   })
   const completa = modo === 'completa'
 
-  /** Acciones de una referencia (suelta o hija): las de siempre, según el rol. */
-  const accionesReferencia = (r: Referencia) => (
-    <div role="cell" className="acciones-fila">
-      {r.activo !== false && (
-        <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => editar(r)}>
-          <Icono nombre="editar" />
-        </button>
-      )}
-      {r.activo === false ? (
-        <button type="button" className="icono-accion ok" aria-label={`Reactivar ${r.codigo_referencia}`} title="Reactivar" disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ r, accion: 'reactivar' })}>
-          <Icono nombre="reactivar" />
-        </button>
-      ) : (
-        <button type="button" className="icono-accion peligro" aria-label={`Desactivar ${r.codigo_referencia}`} title="Desactivar" onClick={() => { setErrorFila(null); setConfirmando(r.id) }}>
-          <Icono nombre="prohibido" />
-        </button>
-      )}
-      {esAdmin && (
-        <Link className="icono-accion" to={`/admin/auditoria?tabla=referencias&registro_id=${r.id}`} aria-label={`Historial de ${r.codigo_referencia}`} title="Historial">
-          <Icono nombre="auditoria" />
-        </Link>
-      )}
-    </div>
-  )
 
-  /** Celdas de una referencia (suelta o hija). */
-  const celdasReferencia = (r: Referencia) => (
-    <>
-      <div role="cell" className="corta celda-referencia" title={r.codigo_fabricante ? `${r.codigo_referencia} · código de barras ${r.codigo_fabricante}` : r.codigo_referencia}>
-        <strong>{r.codigo_referencia}</strong>
-        {r.activo === false && <span className="chip inactiva">Inactiva</span>}
-        {r.calidad && <> <ChipCalidad calidad={r.calidad} /></>}
-        {r.codigo_fabricante && r.codigo_fabricante.toUpperCase() !== r.codigo_referencia.toUpperCase() && (
-          <small className="codigo-barras" aria-label={`Código de barras ${r.codigo_fabricante}`}>▮ {r.codigo_fabricante}</small>
-        )}
-      </div>
-      <div role="cell" data-etiqueta="Descripción" className="corta" title={r.descripcion}>{r.descripcion}</div>
-      <div role="cell" data-etiqueta="Proveedor" className="corta" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
-      {completa && <div role="cell" className="corta" title={r.categoria?.nombre}>{r.categoria?.nombre}</div>}
-      <div role="cell" data-etiqueta="Precio" className="col-numero">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
-      {verCostos.ultimo && (
-        <div role="cell" data-etiqueta="Costo" className="col-numero costos-celda">
-          <CeldaUltimoCosto r={r} conEnlace={verCostos.historial} />
-        </div>
-      )}
-      {verIva && (completa || modo === 'tarjetas') && <div role="cell" data-etiqueta="IVA" className="col-numero">{Number(r.iva_venta_porcentaje) === 0 ? <span className="chip">Sin IVA</span> : `${Number(r.iva_venta_porcentaje)} %`}</div>}
-      <div role="cell" data-etiqueta="Existencia" className={r.existencia === 0 ? 'agotado col-numero celda-existencia' : 'col-numero celda-existencia'}>
-        {/* S-28: el backend no lo envía a mostrador; tampoco se pinta. */}
-        {r.bajo_minimo && !esMostrador && (
-          <span className="chip bajo-minimo" title={`Mínimo ${r.minimo_efectivo ?? ''}${r.minimo_por_universal ? ' (del universal, sobre la suma)' : r.minimo_origen === 'general' ? ' (general)' : ''}`}>Bajo mínimo</span>
-        )}
-        {r.existencia}
-      </div>
-      {puedeGestionar && accionesReferencia(r)}
-      {confirmando === r.id && (
-        <div className="fila-flotante" role="group" aria-label={`Desactivar ${r.codigo_referencia}`} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setConfirmando(null); enfocarCampo() } }}>
-          <span>¿Desactivar {r.codigo_referencia}?</span>
-          <button type="button" className="peligro" disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ r, accion: 'desactivar' })}>Sí</button>
-          <button type="button" className="secundario" autoFocus onClick={() => { setConfirmando(null); enfocarCampo() }}>No</button>
-        </div>
-      )}
-      {errorFila?.id === r.id && (
-        <div className="fila-flotante error" role="alert">
-          <span>{errorFila.texto}</span>
-          <button type="button" className="secundario" onClick={() => { setErrorFila(null); enfocarCampo() }}>Entendido</button>
-        </div>
-      )}
-    </>
-  )
-
-  /** Fila agrupadora del universal: flecha, código, chip, total y (gestión) editar e historial. */
-  const filaUniversal = (u: UniversalInventario, fijo = false) => {
-    const abierto = desplegados.has(u.id)
-    const refs = `${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'ref.' : 'refs.'}`
-    const resumen = `Universal ${u.codigo}, ${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'referencia' : 'referencias'}`
-    return (
-      <>
-        <div role="cell" className="corta celda-referencia celda-universal" title={resumen}>
-          {fijo ? (
-            <span className="flecha-universal abierta" aria-hidden><Chevron /></span>
-          ) : (
-            <button
-              type="button"
-              id={`flecha-${u.id}`}
-              className={`flecha-universal${abierto ? ' abierta' : ''}`}
-              aria-expanded={abierto}
-              aria-controls={abierto && u.referencias.length > 0 ? u.referencias.map((r) => idHija(u.id, r.id)).join(' ') : undefined}
-              aria-label={`${abierto ? 'Ocultar' : 'Mostrar'} referencias de ${resumen}`}
-              onClick={(e) => { e.stopPropagation(); alternar(u) }}
-            >
-              <Chevron />
-            </button>
-          )}
-          <span className="solo-lector">Universal </span>
-          <strong>{u.codigo}</strong>
-          <span className="chip chip-universal">{refs}</span>
-        </div>
-        <div role="cell" data-etiqueta="Descripción" className="corta" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
-        <div role="cell" data-etiqueta="Proveedor" className="corta" title={u.proveedores.map((p) => p.nombre).join(', ')}>{textoProveedores(u)}</div>
-        {completa && <div role="cell" className="corta" title={u.categoria?.nombre}>{u.categoria?.nombre}</div>}
-        {/* S-82 (ajuste): precio, costo e IVA son de cada referencia: en el universal quedan vacíos. */}
-        <div role="cell" className="col-numero celda-vacia" />
-        {verCostos.ultimo && <div role="cell" className="col-numero celda-vacia" />}
-        {verIva && (completa || modo === 'tarjetas') && <div role="cell" className="col-numero celda-vacia" />}
-        <div role="cell" data-etiqueta="Existencia" className={u.existencia_total === 0 ? 'agotado col-numero celda-existencia' : 'col-numero celda-existencia'} title="Suma de sus referencias">
-          {u.bajo_minimo && !esMostrador && (
-            <span className="chip bajo-minimo" title={`Mínimo ${u.minimo_efectivo ?? ''} sobre la suma${u.minimo_origen === 'general' ? ' (general)' : ''}`}>Bajo mínimo</span>
-          )}
-          <strong>{u.existencia_total}</strong>
-        </div>
-        {puedeGestionar && fijo && <div role="cell" />}
-        {puedeGestionar && !fijo && (
-          <div role="cell" className="acciones-fila">
-            <button type="button" className="icono-accion" aria-label={`Editar universal ${u.codigo}`} title="Editar universal" onClick={(e) => { e.stopPropagation(); setUniversalEditando(u) }}>
-              <Icono nombre="editar" />
-            </button>
-            {esAdmin && (
-              <Link className="icono-accion" to={`/admin/auditoria?tabla=codigos_universales&registro_id=${u.id}`} aria-label={`Historial del universal ${u.codigo}`} title="Historial" onClick={(e) => e.stopPropagation()}>
-                <Icono nombre="auditoria" />
-              </Link>
-            )}
-          </div>
-        )}
-      </>
-    )
-  }
 
   return (
     <div className="pagina-tabla-fija">
@@ -671,7 +428,7 @@ export default function Productos() {
             // referencias. Es una copia visual de su fila: sin botones ni ids, fuera del lector de pantalla.
             <div className="universal-fijo" style={{ height: alto, marginBottom: -alto }} aria-hidden onClick={() => alternar(universalFijo)}>
               <div className="tabla-rejilla tabla-fila fila-universal desplegada" style={{ height: alto }}>
-                {filaUniversal(universalFijo, true)}
+                {<CeldasUniversal u={universalFijo} fijo desplegado={desplegados.has(universalFijo.id)} modo={modo} verCostos={verCostos} verIva={verIva} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />}
               </div>
             </div>
           )}
@@ -692,7 +449,7 @@ export default function Productos() {
                           onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) alternar(u) }}
                           onKeyDown={(e) => plegarConEsc(e, u)}
                         >
-                          {filaUniversal(u)}
+                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} verIva={verIva} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />
                         </div>
                       )
                     }
@@ -707,7 +464,23 @@ export default function Productos() {
                         style={{ height: alto }}
                         onKeyDown={hija ? (e) => plegarConEsc(e, f.u) : undefined}
                       >
-                        {celdasReferencia(r)}
+                        <CeldasReferencia
+                          r={r}
+                          modo={modo}
+                          verCostos={verCostos}
+                          verIva={verIva}
+                          esAdmin={esAdmin}
+                          esMostrador={esMostrador}
+                          puedeGestionar={puedeGestionar}
+                          confirmando={confirmando}
+                          errorFila={errorFila}
+                          cambiandoEstado={cambiarEstado.isPending}
+                          onEditar={editar}
+                          onCambiarEstado={(ref, accion) => cambiarEstado.mutate({ r: ref, accion })}
+                          onPedirDesactivar={(id) => { setErrorFila(null); setConfirmando(id) }}
+                          onCancelarDesactivar={() => { setConfirmando(null); enfocarCampo() }}
+                          onCerrarError={() => { setErrorFila(null); enfocarCampo() }}
+                        />
                       </div>
                     )
                   })}
@@ -754,119 +527,5 @@ export default function Productos() {
         />
       )}
     </div>
-  )
-}
-
-/**
- * S-71: último costo de compra (neto unitario sin IVA), solo el valor; la fecha está en el
- * historial. Con ver-historial-costos (admin, logística) es enlace al historial; para el mostrador, texto.
- */
-function CeldaUltimoCosto({ r, conEnlace }: { r: Referencia; conEnlace: boolean }) {
-  const c = r.ultimo_costo
-  if (!c) return <span className="costos-sin-dato" title="Sin compras confirmadas">—</span>
-  const valor = `$ ${formatoNumero(c.valor)}`
-  return conEnlace
-    ? <Link to={`${RUTA_COSTOS}?referencia=${r.id}`} title={`Ver el historial de costos de ${r.codigo_referencia}`}>{valor}</Link>
-    : <span>{valor}</span>
-}
-
-function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number | null; inicial: Formulario; onListo: (guardada: Referencia | undefined) => void; onCerrar: () => void }) {
-  const [f, setF] = useState(inicial)
-  /** S-25: códigos consultados al salir del campo (aviso si existen con otro proveedor). */
-  const [consultados, setConsultados] = useState<string[]>([])
-  const consultar = () => setConsultados([f.codigo_referencia, f.codigo_fabricante])
-  const categorias = useCategorias()
-  const categoria = categorias.data?.find((c) => String(c.id) === f.categoria_id)
-  const admiteUniversal = categoria?.admite_codigo_universal ?? false
-
-  const guardar = useMutation({
-    mutationFn: async () => {
-      const conUniversal = admiteUniversal && f.codigo_universal_id !== ''
-      const datos = {
-        ...f,
-        precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
-        codigo_fabricante: f.codigo_fabricante.trim() || null,
-        calidad: f.calidad || null,
-        codigo_universal_id: conUniversal ? Number(f.codigo_universal_id) : null,
-        // RF-22: con universal, el mínimo es del universal; la referencia no lleva uno propio.
-        stock_minimo: conUniversal || f.stock_minimo.trim() === '' ? null : Number(f.stock_minimo),
-      }
-      const r = id ? await api.put<Referencia | { data: Referencia }>(`/referencias/${id}`, datos) : await api.post<Referencia | { data: Referencia }>('/referencias', datos)
-      return 'data' in r.data ? r.data.data : r.data
-    },
-    onSuccess: (guardada) => onListo(guardada),
-  })
-
-  const errorPrecioVenta = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
-  const universalElegido = admiteUniversal && f.codigo_universal_id !== ''
-  const errorMinimo = errorStockMinimo(f.stock_minimo)
-  const campo = (k: keyof Formulario) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
-
-  return (
-    // Marco compartido: X de cerrar, Escape, foco atrapado y bloqueo del scroll.
-    <Dialogo
-      titulo={id ? 'Editar referencia' : 'Nueva referencia'}
-      pendiente={guardar.isPending}
-      onCerrar={onCerrar}
-      onEnviar={() => guardar.mutate()}
-      pie={(
-        <>
-          <BotonCancelar />
-          <button type="submit" className="primario" disabled={guardar.isPending || errorPrecioVenta !== null || (!universalElegido && errorMinimo !== null)}>Guardar</button>
-        </>
-      )}
-    >
-      <DialogoSeccion>
-        <label>Referencia del proveedor
-          <input required={f.codigo_fabricante.trim() === ''} maxLength={80} aria-describedby={f.codigo_fabricante.trim() ? 'referencia-ayuda' : undefined} onBlur={consultar} {...campo('codigo_referencia')} />
-        </label>
-        {f.codigo_fabricante.trim() !== '' && (
-          <p id="referencia-ayuda" className="ayuda">Si el producto no trae otra referencia, déjela vacía y se usará el código de barras.</p>
-        )}
-        <label>Código de barras o QR del producto (si lo trae)
-          <input maxLength={120} autoComplete="off" onBlur={consultar} {...campo('codigo_fabricante')} />
-        </label>
-        <AvisoCoincidencias codigos={consultados} proveedorId={f.proveedor_id || null} accion={id ? 'guardarla' : 'crearla'} />
-        <label>Descripción<input required {...campo('descripcion')} /></label>
-        <label>Calidad
-          <select {...campo('calidad')}>
-            <option value="">—</option>
-            <option value="fino">Fino</option>
-            <option value="generico">Genérico</option>
-          </select>
-        </label>
-        <label>Proveedor
-          <SelectorProveedor required permitirCrear value={f.proveedor_id} onChange={(proveedor_id) => setF((v) => ({ ...v, proveedor_id }))} />
-        </label>
-        <SelectorCategoria value={f.categoria_id} onChange={(categoria_id) => setF((v) => {
-          // S-106: solo al crear; al editar no se toca la descripción.
-          const nombre = (x: string) => categorias.data?.find((c) => String(c.id) === x)?.nombre
-          return { ...v, categoria_id, descripcion: id === null ? descripcionAlElegirCategoria(v.descripcion, nombre(v.categoria_id), nombre(categoria_id)) : v.descripcion }
-        })} />
-        {admiteUniversal && (
-          // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
-          <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />
-        )}
-        <label>Precio de venta
-          <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
-        </label>
-        <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
-          {errorPrecioVenta ?? 'Con IVA incluido. Mayor que 0: una referencia sin precio no se puede vender.'}
-        </p>
-        {universalElegido ? (
-          <p className="ayuda">Stock mínimo: se define en el código universal y se evalúa sobre la suma de sus referencias.</p>
-        ) : (
-          <>
-            <label>Stock mínimo (opcional)
-              <input type="number" min="0" max="9999" step="1" inputMode="numeric" aria-invalid={errorMinimo !== null} aria-describedby="stock-minimo-ayuda" {...campo('stock_minimo')} />
-            </label>
-            <p id="stock-minimo-ayuda" className={errorMinimo ? 'ayuda error' : 'ayuda'}>
-              {errorMinimo ?? 'Vacío = usa el general; 0 = este producto no maneja stock mínimo.'}
-            </p>
-          </>
-        )}
-        {guardar.isError && <AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina>}
-      </DialogoSeccion>
-    </Dialogo>
   )
 }
