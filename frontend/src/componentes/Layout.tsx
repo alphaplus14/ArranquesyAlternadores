@@ -147,7 +147,7 @@ export default function Layout() {
             usuario={usuario}
             onEditarCuenta={usuario.rol === 'admin' ? () => setEditandoCuenta(true) : undefined}
             onPreferencias={admitePreferencias(usuario.rol) ? () => setEditandoPreferencias(true) : undefined}
-            onSalir={() => salir()}
+            onSalir={() => { void salir().catch(() => {}) }}
           />
         )}
       </header>

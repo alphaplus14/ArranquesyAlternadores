@@ -37,10 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const salir = useCallback(async () => {
-    await api.post('/logout')
-    limpiarCache()
-    iniciarPreferencias(null)
-    setUsuario(null)
+    try {
+      await api.post('/logout')
+    } finally {
+      // Aunque el servidor responda 401/419 (sesión ya vencida), el cliente no conserva nada de la sesión.
+      limpiarCache()
+      iniciarPreferencias(null)
+      setUsuario(null)
+    }
   }, [])
 
   // Igual que el backend: el admin entra a todos los módulos.

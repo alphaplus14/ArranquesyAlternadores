@@ -62,4 +62,17 @@ describe('AuthProvider y la caché entre sesiones (C1)', () => {
     expect(result.current.usuario).toBeNull()
     expect(queryClient.getQueryData(['ventas', 'abiertas'])).toBeUndefined()
   })
+
+  it('si POST /logout falla (401/419) igual se limpian la caché y el usuario', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: mostrador })
+    vi.mocked(api.post).mockRejectedValue(new Error('419'))
+
+    const { result } = renderHook(() => useAuth(), { wrapper: envolver })
+    await waitFor(() => expect(result.current.usuario).not.toBeNull())
+    queryClient.setQueryData(['ventas', 'abiertas'], [{ id: 77 }])
+    await act(async () => { await result.current.salir().catch(() => {}) })
+
+    expect(result.current.usuario).toBeNull()
+    expect(queryClient.getQueryData(['ventas', 'abiertas'])).toBeUndefined()
+  })
 })
