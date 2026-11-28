@@ -6,8 +6,8 @@ import { NOMBRE_RANGO, type FilaCartera, type PaginaInforme, type RangoAntigueda
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import BotonFila from '../../componentes/BotonFila'
-import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Medida from '../../componentes/Medida'
+import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import { hoy } from '../../componentes/fechas'
 import { infoPagina } from '../../api/tipos'
@@ -75,34 +75,44 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
 
   return (
-    <div className="pila">
+    <div className="pila pagina-compacta pagina-tabla-fija">
       <div className="pagina-encabezado">
         <h1>{t.titulo}</h1>
         <p>{t.ayuda}</p>
       </div>
 
-      <div className="medidas">
+      <Resumen
+        clave={`${t.clave}-resumen`}
+        compacto={(
+          <>
+            <span>{activos > 0 ? 'Saldo (filtrado)' : 'Saldo'} <strong>{totales ? pesos(totales.saldo) : '—'}</strong></span>
+            <span className={totales && Number(totales.vencido) > 0 ? 'resumen-agotados' : ''}>Vencido <strong>{totales ? pesos(totales.vencido) : '—'}</strong></span>
+            <span>Con saldo <strong>{totales?.con_saldo ?? '—'}</strong></span>
+          </>
+        )}
+      >
         <Medida etiqueta={activos > 0 ? 'Saldo (lo filtrado)' : 'Saldo total'} valor={totales ? pesos(totales.saldo) : '—'} tono="azul" icono="billetera" />
         <Medida etiqueta="Vencido" valor={totales ? pesos(totales.vencido) : '—'} pie={totales ? `${pctVencido} % del saldo` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Titulares con saldo" valor={totales?.con_saldo ?? '—'} tono="verde" icono="persona" />
-      </div>
+      </Resumen>
 
-      <section className="tarjeta-pagina">
+      <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
           busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: t.buscar }}
           activos={activos}
           onLimpiar={limpiar}
+          clase="barra-lista"
         >
           <CampoFiltro etiqueta="Corte">
             <input type="date" max={hoy()} value={corte} onChange={(e) => fijar({ corte: e.target.value === hoy() ? '' : e.target.value })} />
           </CampoFiltro>
-          <ControlSegmentado<Estado>
-            id={`${t.clave}-estado`}
-            etiqueta="Estado"
-            valor={f.estado as Estado}
-            onCambio={(estado) => fijar({ estado })}
-            opciones={[{ valor: 'todos', texto: 'Todos' }, { valor: 'con_vencido', texto: 'Con vencido' }, { valor: 'al_dia', texto: 'Al día' }]}
-          />
+          <CampoFiltro etiqueta="Estado">
+            <select value={f.estado as Estado} onChange={(e) => fijar({ estado: e.target.value })}>
+              <option value="todos">Todos</option>
+              <option value="con_vencido">Con vencido</option>
+              <option value="al_dia">Al día</option>
+            </select>
+          </CampoFiltro>
           <CampoFiltro etiqueta="Antigüedad">
             <select value={f.antiguedad} onChange={(e) => fijar({ antiguedad: e.target.value })}>
               <option value="cualquiera">Cualquiera</option>
@@ -119,7 +129,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
             </select>
           </CampoFiltro>
           {de === 'clientes' && (
-            <label className="check barra-filtros-check">
+            <label className="casilla barra-filtros-check">
               <input type="checkbox" checked={!!f.a_favor} onChange={(e) => fijar({ a_favor: e.target.checked ? '1' : '' })} /> Con saldo a favor
             </label>
           )}
@@ -127,7 +137,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable">
+        <div className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>

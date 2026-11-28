@@ -7,8 +7,8 @@ import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { DialogoMovimiento } from '../../componentes/Cartera'
 import BotonFila from '../../componentes/BotonFila'
-import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Medida from '../../componentes/Medida'
+import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
@@ -44,7 +44,7 @@ export default function Vencimientos() {
   const info = data ? infoPagina(data) : null
 
   return (
-    <div className="pila">
+    <div className="pila pagina-compacta pagina-tabla-fija">
       <div className="pagina-encabezado">
         <h1>Vencimientos</h1>
         <p>
@@ -54,35 +54,37 @@ export default function Vencimientos() {
         </p>
       </div>
 
-      <div className="medidas">
+      <Resumen
+        clave="vencimientos-resumen"
+        compacto={(
+          <>
+            <span className={totales && totales.vencidas.cantidad > 0 ? 'resumen-agotados' : ''}>Vencidas <strong>{totales ? totales.vencidas.cantidad : '—'}</strong></span>
+            <span>Por vencer <strong>{totales ? totales.por_vencer.cantidad : '—'}</strong></span>
+            <span>Pendiente <strong>{totales ? pesos(totales.todas.pendiente) : '—'}</strong></span>
+          </>
+        )}
+      >
         <Medida etiqueta="Vencidas" valor={totales ? totales.vencidas.cantidad : '—'} pie={totales ? pesos(totales.vencidas.pendiente) : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Por vencer" valor={totales ? totales.por_vencer.cantidad : '—'} pie={totales ? pesos(totales.por_vencer.pendiente) : undefined} tono="amarillo" icono="auditoria" />
         <Medida etiqueta="Pendiente total" valor={totales ? pesos(totales.todas.pendiente) : '—'} tono="azul" icono="caja" />
-      </div>
+      </Resumen>
 
-      <section className="tarjeta-pagina">
-        <div className="fila-titulo">
-          <h2>Documentos</h2>
-        </div>
-        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar}>
-          <ControlSegmentado<Filtro>
-            id="filtro-vencimientos"
-            etiqueta="Tipo"
-            valor={filtro}
-            onCambio={(v) => fijar({ tipo: v })}
-            opciones={[
-              { valor: 'todas', texto: 'Todo' },
-              { valor: 'por_pagar', texto: 'Por pagar' },
-              { valor: 'por_cobrar', texto: 'Por cobrar' },
-            ]}
-          />
-          <ControlSegmentado<Estado>
-            id="estado-vencimientos"
-            etiqueta="Estado"
-            valor={f.estado as Estado}
-            onCambio={(v) => fijar({ estado: v })}
-            opciones={[{ valor: 'todos', texto: 'Todas' }, { valor: 'vencidas', texto: 'Vencidas' }, { valor: 'por_vencer', texto: 'Por vencer' }]}
-          />
+      <section className="tarjeta-pagina tarjeta-tabla">
+        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista">
+          <CampoFiltro etiqueta="Tipo">
+            <select value={filtro} onChange={(e) => fijar({ tipo: e.target.value })}>
+              <option value="todas">Todo</option>
+              <option value="por_pagar">Por pagar</option>
+              <option value="por_cobrar">Por cobrar</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Estado">
+            <select value={f.estado as Estado} onChange={(e) => fijar({ estado: e.target.value })}>
+              <option value="todos">Todas</option>
+              <option value="vencidas">Vencidas</option>
+              <option value="por_vencer">Por vencer</option>
+            </select>
+          </CampoFiltro>
           <CampoFiltro etiqueta="Vence desde">
             <input type="date" max={f.vence_hasta || undefined} value={f.vence_desde} onChange={(e) => fijar({ vence_desde: e.target.value })} />
           </CampoFiltro>
@@ -100,7 +102,7 @@ export default function Vencimientos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable">
+        <div className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
