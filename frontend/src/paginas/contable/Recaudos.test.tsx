@@ -39,7 +39,7 @@ function abrir() {
   return render(<QueryClientProvider client={qc}><MemoryRouter><Recaudos /></MemoryRouter></QueryClientProvider>)
 }
 
-describe('Recaudos de cartera SAS', () => {
+describe('Recaudos de cartera', () => {
   it('7 columnas, documento con tipo y número juntos, y sin fila de total', async () => {
     const { container } = abrir()
     await screen.findAllByText('Pagó en mostrador')
@@ -67,5 +67,20 @@ describe('Recaudos de cartera SAS', () => {
     expect(etiquetas.slice(-2)).toEqual(['Tipo', 'Cuenta'])
     await userEvent.setup().click(screen.getByRole('button', { name: /Ver el motivo de la anulación/ }))
     expect(await screen.findByText('«Valor mal digitado»', { selector: 'p' })).toBeTruthy()
+  })
+
+  it('con error de carga muestra el aviso y no «Cargando…» a la vez', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/recaudos-documento') throw new Error('Sin conexión')
+      return { data: { data: [] } }
+    })
+    abrir()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByText('Cargando…')).toBeNull()
+  })
+
+  it('el título coincide con el del menú', async () => {
+    abrir()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recaudos de cartera' })).toBeTruthy()
   })
 })

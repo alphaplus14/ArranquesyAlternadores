@@ -94,6 +94,9 @@ export default function MovimientosPorProducto() {
   const activos = [f.q, f.tipo, f.desde || f.hasta, f.proveedor, f.usuario, f.metodo, referencia || universal].filter(Boolean).length
   const masActivos = [f.proveedor, f.usuario, f.metodo].filter(Boolean).length
   const total = lista.data?.total ?? 0
+  // «Más filtros» lo abre quien lo pulsa (o un filtro que llega desde la URL); no se cierra solo.
+  const [masAbierto, setMasAbierto] = useState(masActivos > 0)
+  useEffect(() => { if (masActivos > 0) setMasAbierto(true) }, [masActivos])
 
   return (
     <>
@@ -128,7 +131,7 @@ export default function MovimientosPorProducto() {
           </select>
         </CampoFiltro>
       </BarraFiltros>
-      <details className="movimientos-mas" open={masActivos > 0 || undefined}>
+      <details className="movimientos-mas" open={masAbierto} onToggle={(e) => setMasAbierto(e.currentTarget.open)}>
         <summary>Más filtros{masActivos > 0 ? ` (${masActivos})` : ''}</summary>
         <div className="movimientos-mas-campos">
           <div className="barra-filtros-campo">

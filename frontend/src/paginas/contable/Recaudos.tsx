@@ -99,7 +99,7 @@ export default function Recaudos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="recaudos" />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
-          {!data && <div className="cargando">Cargando…</div>}
+          {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && (
             <table className="recaudo-tabla">
               <colgroup>

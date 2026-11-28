@@ -36,7 +36,7 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
 }
 
 /** El buscador suelto, para pantallas que lo quieren en otra posición de la barra (p. ej. después de los selects). */
-export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 'Buscar' }: { id?: string; valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }) {
+export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 'Buscar', maxLength }: { id?: string; valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string; maxLength?: number }) {
   const propio = useId()
   const id = idProp ?? propio
   const [texto, setTexto] = useState(valor)
@@ -53,7 +53,7 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
       <span className="etiqueta-campo">{etiqueta}</span>
       <span className="campo-unico">
         <Icono nombre="buscar" />
-        <input id={id} type="search" autoComplete="off" placeholder={placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <input id={id} type="search" autoComplete="off" maxLength={maxLength} placeholder={placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
         {texto && (
           <button type="button" className="busca-limpiar" aria-label="Limpiar la búsqueda" onClick={() => { setTexto(''); ultimo.current = ''; onCambio('') }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>

@@ -120,7 +120,7 @@ export default function Agotados() {
               {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </CampoFiltro>
-          <Buscador valor={q} onCambio={(v) => fijar({ q: v })} etiqueta="Producto" placeholder="Código o descripción (mín. 2 letras)" />
+          <Buscador valor={q} onCambio={(v) => fijar({ q: v })} etiqueta="Producto" placeholder="Código o descripción (mín. 2 caracteres)" maxLength={60} />
         </BarraFiltros>
 
         {actual.error && actual.filas.length === 0 && <ErrorCarga onReintentar={actual.reintentar} />}

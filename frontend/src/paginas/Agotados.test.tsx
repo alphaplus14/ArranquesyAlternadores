@@ -85,4 +85,10 @@ describe('Agotados: filtros activos', () => {
     abrir('/agotados?q=AR')
     expect(await screen.findByText('1 filtro activo')).toBeTruthy()
   })
+
+  it('el buscador limita a 60 caracteres y pide «mín. 2 caracteres»', async () => {
+    abrir()
+    const campo = await screen.findByPlaceholderText(/mín\. 2 caracteres/) as HTMLInputElement
+    expect(campo.maxLength).toBe(60)
+  })
 })

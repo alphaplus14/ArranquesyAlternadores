@@ -91,4 +91,17 @@ describe('S-87: Movimientos por producto', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     await waitFor(() => expect(campo.value).toBe(''))
   })
+
+  it('«Más filtros» abierto a mano no se cierra solo al elegir un filtro, y se abre si llega uno por la URL', async () => {
+    montar('/?metodo=digitado')
+    await screen.findByRole('table')
+    const mas = screen.getByText(/Más filtros/).closest('details')!
+    expect(mas.open).toBe(true)
+    const u = userEvent.setup()
+    await u.click(mas.querySelector('summary')!)
+    await waitFor(() => expect(mas.open).toBe(false))
+    await u.selectOptions(screen.getByLabelText('Tipo'), 'reverso')
+    await waitFor(() => expect(llamadasMov().at(-1)![1].params).toMatchObject({ tipo: 'reverso' }))
+    expect(mas.open).toBe(false)
+  })
 })

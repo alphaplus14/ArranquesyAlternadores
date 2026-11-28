@@ -2472,7 +2472,7 @@ select {
 }
 select:disabled { background-color: var(--suave-fondo); cursor: not-allowed; }
 input:disabled, textarea:disabled { background-color: var(--suave-fondo); cursor: not-allowed; }
-input::placeholder, textarea::placeholder { color: var(--suave); opacity: 0.85; }
+input::placeholder, textarea::placeholder { color: var(--suave); opacity: 1; } /* #5C6B86 sobre blanco: 5,4:1 */
 textarea { border-radius: 8px; }
 input[type='date'] { min-width: 10.5rem; }
 
