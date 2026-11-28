@@ -70,7 +70,10 @@ export default function Layout() {
           ],
         }
       : null,
-    { etiqueta: 'Productos', items: [{ to: '/productos', texto: 'Inventario', icono: 'caja', fin: true }] },
+    // El backend (/inventario, /categorias) es de admin, logística y mostrador; el contable no lo ve.
+    tieneRol('logistica', 'mostrador')
+      ? { etiqueta: 'Productos', items: [{ to: '/productos', texto: 'Inventario', icono: 'caja', fin: true }] }
+      : null,
     tieneRol('logistica')
       ? {
           etiqueta: 'Logística',

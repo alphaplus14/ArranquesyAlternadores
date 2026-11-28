@@ -52,7 +52,9 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<Navigate to={usuario ? rutaInicio(usuario.rol) : '/login'} replace />} />
-        <Route path="/productos" element={<Productos />} />
+        <Route element={<ConRol roles={['logistica', 'mostrador']} />}>
+          <Route path="/productos" element={<Productos />} />
+        </Route>
         {/* S-82: los universales viven en Inventario; los enlaces viejos llevan allá (con el grupo desplegado). */}
         <Route path={RUTA_UNIVERSALES} element={<Navigate to="/productos" replace />} />
         <Route path={`${RUTA_UNIVERSALES}/:id`} element={<RedirigirUniversal />} />
