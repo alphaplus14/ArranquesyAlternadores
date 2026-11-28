@@ -7,6 +7,7 @@ import type { Categoria, Opcion, Pagina, Proveedor } from '../../api/tipos'
 import Icono from '../../componentes/Icono'
 import Paginacion from '../../componentes/Paginacion'
 import DialogoProveedor from '../../componentes/DialogoProveedor'
+import { nitConDv } from '../../componentes/digitoVerificacion'
 import { filtrarProveedores } from '../../componentes/filtroProveedores'
 import { useCategorias, useProveedores } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
@@ -130,7 +131,7 @@ function ListaProveedores({ filas, cargando }: { filas: Proveedor[]; cargando: b
             {visibles.map((p) => (
               <tr key={p.id}>
                 <td data-etiqueta="Nombre"><strong>{p.nombre}</strong></td>
-                <td data-etiqueta="NIT">{p.nit ? <span className="mono">{p.nit}</span> : <span className="chip sin-nit">Sin NIT</span>}</td>
+                <td data-etiqueta="NIT">{p.nit ? <span className="mono">{nitConDv(p.nit, p.dv)}</span> : <span className="chip sin-nit">Sin NIT</span>}</td>
                 <td data-etiqueta="Asesor">{p.asesor ?? <span className="suave">—</span>}</td>
                 <td className="col-accion">
                   <button type="button" className="accion" aria-label={`Editar ${p.nombre}`} onClick={() => { setAviso(null); setDialogo({ proveedor: p }) }}>Editar</button>

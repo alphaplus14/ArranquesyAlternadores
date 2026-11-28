@@ -33,6 +33,8 @@ export interface Opcion {
 /** RF-16: plazo_dias solo prellena el vencimiento de las compras a crédito. */
 export interface Proveedor extends Opcion {
   nit?: string | null
+  /** RF-04 / RF-20: dígito de verificación del NIT, calculado por el backend (null si el NIT es antiguo e inválido). */
+  dv?: number | null
   /** S-29: nombre del asesor comercial (opcional). */
   asesor?: string | null
   plazo_dias?: number | null

@@ -4,6 +4,8 @@ import { AvisoPagina } from './AvisoPagina'
 import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../api/cliente'
 import type { Proveedor } from '../api/tipos'
+import { calcularDv, dvDeNit, MAX_DIGITOS_NIT, MIN_DIGITOS_NIT, separarNit } from './digitoVerificacion'
+import { normalizarNit } from './filtroProveedores'
 import DialogoApilado from './DialogoApilado'
 import BotonCancelar from './BotonCancelar'
 
@@ -26,6 +28,11 @@ function existenteDe(error: unknown): { id: number; nombre: string } | null {
  * Proveedores y categorías). Si el texto escrito en el selector parece un NIT va al NIT y el foco a Nombre; si
  * no, al revés. Editar: solo el admin (Proveedores y categorías); el NIT también es obligatorio (un proveedor
  * antiguo sin NIT lo recibe al editarlo). Un NIT o nombre repetido ofrece usar el existente.
+ *
+ * RF-04 / RF-20: junto al NIT aparece solo el dígito de verificación (DV), calculado en vivo (el backend
+ * lo calcula y valida de verdad). El nombre se digita a mano (sin consulta externa) y el plazo en días
+ * lo llena logística, vacío por defecto. Si el NIT ya es de un proveedor de la lista cacheada, se avisa
+ * mientras se digita, sin esperar al 422. Un NIT antiguo que se deja igual no se vuelve a validar.
  */
 export default function DialogoProveedor({ proveedor, texto = '', onGuardado, onUsar, textoUsar = 'Usar ese proveedor', onCerrar }: {
   /** Con proveedor, edita; sin él, crea. */
@@ -38,6 +45,7 @@ export default function DialogoProveedor({ proveedor, texto = '', onGuardado, on
   onCerrar: () => void
 }) {
   const qc = useQueryClient()
+  const lista = qc.getQueryData<Proveedor[]>(['proveedores'])
   const editando = proveedor !== undefined
   const esNit = !editando && PARECE_NIT.test(texto.trim())
   const [f, setF] = useState(editando
@@ -66,16 +74,31 @@ export default function DialogoProveedor({ proveedor, texto = '', onGuardado, on
   })
 
   const errores = guardar.isError ? erroresCampo(guardar.error) : {}
-  const existente = guardar.isError ? existenteDe(guardar.error) : null
   const general = guardar.isError && Object.keys(errores).length === 0 ? mensajeError(guardar.error) : null
   const nitInvalido = f.nit.trim() !== '' && !FORMATO_NIT.test(f.nit.trim())
   const plazoInvalido = f.plazo_dias !== '' && (!/^\d+$/.test(f.plazo_dias) || Number(f.plazo_dias) > 365)
-  const listo = f.nombre.trim() !== '' && f.nit.trim() !== '' && !nitInvalido && !plazoInvalido && !guardar.isPending
+  // RF-04 / RF-20: la base (sin el DV pegado) tiene de 5 a 15 dígitos y el DV pegado coincide con el calculado.
+  const nitSinCambios = editando && !!proveedor.nit && f.nit.trim() === proveedor.nit.trim()
+  const { base, dv: dvPegado } = separarNit(f.nit)
+  const dv = nitInvalido ? null : dvDeNit(f.nit)
+  const dvNoCoincide = dv !== null && dvPegado !== null && dvPegado !== dv && !nitSinCambios
+  const baseFueraDeRango = !nitInvalido && f.nit.trim() !== '' && !nitSinCambios && (base.length < MIN_DIGITOS_NIT || base.length > MAX_DIGITOS_NIT)
+  // Mismo criterio que el backend: el NIT con o sin su DV es el mismo proveedor.
+  const vivo = (() => {
+    if (nitInvalido || base === '' || !lista) return null
+    const candidatos = new Set([normalizarNit(f.nit), base, ...(dv === null ? [] : [`${base}${calcularDv(base)}`])])
+    return lista.find((p) => p.id !== proveedor?.id && p.nit && candidatos.has(normalizarNit(p.nit))) ?? null
+  })()
+  const existente = (guardar.isError ? existenteDe(guardar.error) : null) ?? (vivo ? { id: vivo.id, nombre: vivo.nombre } : null)
+  const listo = f.nombre.trim() !== '' && f.nit.trim() !== '' && !nitInvalido && !dvNoCoincide && !baseFueraDeRango && !plazoInvalido && !guardar.isPending
   const campo = (k: keyof typeof f) => ({
     value: f[k],
     onChange: (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); guardar.reset() },
   })
-  const errorNit = errores.nit ?? (nitInvalido ? 'Solo números, puntos, guion y espacios.' : null)
+  const errorNit = errores.nit
+    ?? (nitInvalido ? 'Solo números, puntos, guion y espacios.' : null)
+    ?? (dvNoCoincide ? `El dígito de verificación no coincide: debería ser ${dv}.` : null)
+    ?? (base.length > MAX_DIGITOS_NIT && !nitSinCambios && !nitInvalido ? `El NIT no puede tener más de ${MAX_DIGITOS_NIT} dígitos, sin contar el dígito de verificación.` : null)
   const sinNitAntes = editando && !proveedor.nit
 
   return (
@@ -112,8 +135,11 @@ export default function DialogoProveedor({ proveedor, texto = '', onGuardado, on
         />
         {errorNit
           ? <small id="proveedor-nit-ayuda" className="ayuda error">{errorNit}</small>
-          : <small id="proveedor-nit-ayuda" className="ayuda">{sinNitAntes ? 'Este proveedor no tenía NIT: escríbalo para guardar.' : 'Una vez guardado no se puede borrar, solo cambiar.'}</small>}
+          : <small id="proveedor-nit-ayuda" className="ayuda">{sinNitAntes ? 'Este proveedor no tenía NIT: escríbalo para guardar.' : `Sin el dígito de verificación (${MIN_DIGITOS_NIT} a ${MAX_DIGITOS_NIT} dígitos). Una vez guardado no se puede borrar, solo cambiar.`}</small>}
       </label>
+      <p className="ayuda">
+        <output aria-live="polite" data-testid="dv-nit">Dígito de verificación: <strong>{dv ?? '—'}</strong></output>
+      </p>
       <label>
         <span className="etiqueta-campo">Nombre del asesor (opcional)</span>
         <input maxLength={120} autoComplete="off" aria-invalid={!!errores.asesor} aria-describedby={errores.asesor ? 'proveedor-asesor-error' : undefined} {...campo('asesor')} />
