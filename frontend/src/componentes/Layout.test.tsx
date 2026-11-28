@@ -51,7 +51,7 @@ describe('menú por rol (I2)', () => {
 
   it('el contable solo ve su módulo (sin Inventario ni Compras)', () => {
     const items = menu('contable')
-    expect(items).toEqual(expect.arrayContaining(['Vencimientos', 'Informes', 'Recaudos de cartera']))
+    expect(items).toEqual(expect.arrayContaining(['Vencimientos', 'Informes', 'Recaudos de cartera SAS']))
     expect(items).not.toContain('Inventario')
     expect(items).not.toContain('Compras')
   })

@@ -81,6 +81,6 @@ describe('Recaudos de cartera', () => {
 
   it('el título coincide con el del menú', async () => {
     abrir()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Recaudos de cartera' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recaudos de cartera SAS' })).toBeTruthy()
   })
 })
