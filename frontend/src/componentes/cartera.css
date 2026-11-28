@@ -19,3 +19,11 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .chip.por-vencer { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
 .menu-contador { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--peligro); color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
 .documentos-pendientes td .enlace { white-space: nowrap; }
+
+/* S-110: botones de cuenta del pago a proveedor (Efectivo, Bancolombia, Caja Social). */
+.grupo-cuenta { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.grupo-cuenta legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+.opciones-cuenta { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcion-cuenta { flex: 1 1 8rem; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
+.opcion-cuenta.elegida { border: 2px solid var(--primario); background: var(--suave-fondo); }
+.opcion-cuenta:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }

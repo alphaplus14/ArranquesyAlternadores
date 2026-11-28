@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../api/cliente'
-import { etiquetaCuenta, NOMBRE_MEDIO_DINERO, NOMBRE_RANGO, type MovimientoDinero, type RangoAntiguedad, type ResumenSaldo } from '../api/tipos'
-import { useCuentasPago } from '../hooks/useCatalogos'
+import { NOMBRE_MEDIO_DINERO, NOMBRE_RANGO, type MovimientoDinero, type RangoAntiguedad, type ResumenSaldo } from '../api/tipos'
+import { useCuentasPagoProveedor } from '../hooks/useCatalogos'
 import { useAvisoTexto } from './Avisos'
 import BotonFila from './BotonFila'
+import ErrorCarga from './ErrorCarga'
 import Dialogo, { DialogoSeccion } from './Dialogo'
 import { fechaCorta, hoy } from './fechas'
 import { formatoNumero, leerNumero, pesos } from './numeros'
@@ -128,10 +129,12 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
   // S-67: el valor se muestra con separador de miles.
   const [valor, setValor] = useState(formatoNumero(Math.round(Number(documento.pendiente))))
   const [cuenta, setCuenta] = useState<number | ''>('')
-  const cuentas = useCuentasPago()
-  const cuentaElegida = cuenta !== '' ? cuenta : (cuentas.data?.find((c) => c.tipo === 'efectivo')?.id ?? '')
+  // S-110: solo se paga desde las cuentas habilitadas; Efectivo viene marcada.
+  const cuentas = useCuentasPagoProveedor()
+  const lista = cuentas.data ?? []
+  const cuentaElegida: number | '' = cuenta !== '' ? cuenta : (lista.find((c) => c.tipo === 'efectivo') ?? lista.at(0))?.id ?? ''
+  const esEfectivo = lista.find((c) => c.id === cuentaElegida)?.tipo === 'efectivo'
   const [referencia, setReferencia] = useState('')
-  const [nota, setNota] = useState('')
 
   const numero = leerNumero(valor)
   const errorValor = valor.trim() === '' ? null
@@ -144,8 +147,7 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
       fecha,
       valor: numero,
       cuenta_pago_id: cuentaElegida,
-      referencia: referencia.trim() || null,
-      nota: nota.trim() || null,
+      referencia: esEfectivo ? null : referencia.trim() || null,
       ingreso_id: documento.id,
     })).data,
     onSuccess: onGuardado,
@@ -178,41 +180,58 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
           <span aria-hidden="true">·</span>
           <span>Pendiente <strong>{pesos(documento.pendiente)}</strong></span>
         </p>
-        <label>Valor
-          <CampoMoneda
-            autoFocus
-            required
-            aria-invalid={!!(errorValor ?? errores.valor)}
-            aria-describedby="movimiento-valor-ayuda"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-          />
-          <small id="movimiento-valor-ayuda" className={errorValor ?? errores.valor ? 'ayuda error' : 'ayuda'}>
-            {errorValor ?? errores.valor ?? (numero === null ? `Hasta ${pesos(documento.pendiente)}.`
-              : cancela ? 'Cancela la factura.' : 'Pago parcial: la factura sigue con saldo.')}
-          </small>
-        </label>
+        <fieldset className="grupo-cuenta">
+          <legend>Pagar desde</legend>
+          {cuentas.isLoading ? <p className="ayuda" role="status">Cargando cuentas…</p>
+            : cuentas.isError ? <ErrorCarga texto="No se pudieron cargar las cuentas." onReintentar={() => { void cuentas.refetch() }} />
+            : lista.length === 0 ? <p className="aviso info" role="status">No hay cuentas habilitadas para pagar a proveedores. Pida al administrador que las habilite en Catálogos de caja.</p>
+            : (
+              <div className="opciones-cuenta" role="radiogroup" aria-label="Cuenta de donde sale el pago">
+                {lista.map((c) => {
+                  const marcada = c.id === cuentaElegida
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={marcada}
+                      className={marcada ? 'opcion-cuenta elegida' : 'opcion-cuenta'}
+                      onClick={() => setCuenta(c.id)}
+                    >
+                      {marcada && <span aria-hidden>✓ </span>}{c.nombre}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          {errores.cuenta_pago_id && <small className="ayuda error" role="alert">{errores.cuenta_pago_id}</small>}
+        </fieldset>
         <div className="campos-dos">
+          <label>Valor
+            <CampoMoneda
+              autoFocus
+              required
+              aria-invalid={!!(errorValor ?? errores.valor)}
+              aria-describedby="movimiento-valor-ayuda"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+            />
+          </label>
           <label>Fecha
             <input type="date" required max={hoy()} aria-invalid={!!errores.fecha} value={fecha} onChange={(e) => setFecha(e.target.value)} />
             {errores.fecha && <small className="ayuda error">{errores.fecha}</small>}
           </label>
-          <label>Cuenta
-            <select value={cuentaElegida} aria-invalid={!!errores.cuenta_pago_id} onChange={(e) => setCuenta(e.target.value === '' ? '' : Number(e.target.value))}>
-              {cuentaElegida === '' && <option value="">{cuentas.isLoading ? 'Cargando cuentas…' : 'Elija la cuenta…'}</option>}
-              {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{etiquetaCuenta(c, true)}</option>)}
-            </select>
-            {errores.cuenta_pago_id && <small className="ayuda error">{errores.cuenta_pago_id}</small>}
-          </label>
         </div>
-        <label>Referencia (opcional)
-          <input maxLength={60} placeholder="N.º de transferencia, cheque o recibo" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
-          {errores.referencia && <small className="ayuda error">{errores.referencia}</small>}
-        </label>
-        <label>Nota (opcional)
-          <input maxLength={255} value={nota} onChange={(e) => setNota(e.target.value)} />
-        </label>
-        <p className="ayuda">Un movimiento guardado no se edita ni se borra; si hay un error, el administrador lo anula con un motivo.</p>
+        <small id="movimiento-valor-ayuda" className={errorValor ?? errores.valor ? 'ayuda error' : 'ayuda'}>
+          {errorValor ?? errores.valor ?? (numero === null ? `Hasta ${pesos(documento.pendiente)}.`
+            : cancela ? 'Cancela la factura.' : 'Pago parcial: la factura sigue con saldo.')}
+        </small>
+        {!esEfectivo && cuentaElegida !== '' && (
+          <label>N.º de transferencia o comprobante (opcional)
+            <input maxLength={60} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+            {errores.referencia && <small className="ayuda error">{errores.referencia}</small>}
+          </label>
+        )}
       </DialogoSeccion>
     </Dialogo>
   )

@@ -48,7 +48,7 @@ function Cuentas() {
     onSuccess: () => { setNombre(''); setDueno(''); setDuenoNuevo(''); refrescar() },
   })
   const editar = useMutation({
-    mutationFn: ({ id, cambios }: { id: number; cambios: { nombre?: string; activa?: boolean; propietario_id?: number | null } }) => api.put(`/cuentas-pago/${id}`, cambios),
+    mutationFn: ({ id, cambios }: { id: number; cambios: { nombre?: string; activa?: boolean; propietario_id?: number | null; paga_proveedores?: boolean } }) => api.put(`/cuentas-pago/${id}`, cambios),
     onSuccess: refrescar,
   })
   useAvisoTexto(editar.isError ? mensajeError(editar.error) : null)
@@ -81,7 +81,7 @@ function Cuentas() {
       {tipo === 'billetera' && <p className="ayuda">El nombre distingue la cuenta (Nequi Dayana, Daviplata Dayana). El dueño agrupa los saldos.</p>}
       {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
       <table className="tabla-caja">
-        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
+        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Paga a proveedores</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>
           {(cuentas.data ?? []).map((c) => (
             <FilaEditable
@@ -102,6 +102,17 @@ function Cuentas() {
                   <option value="">Sin dueño</option>
                   {(duenos.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.activo ? '' : ' (inactivo)'}</option>)}
                 </select>
+              ) : '—'}
+              paga={c.tipo === 'efectivo' || c.tipo === 'banco' ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    aria-label={`Paga a proveedores: ${c.nombre}`}
+                    checked={c.paga_proveedores}
+                    disabled={editar.isPending}
+                    onChange={(e) => editar.mutate({ id: c.id, cambios: { paga_proveedores: e.target.checked } })}
+                  />
+                </label>
               ) : '—'}
             />
           ))}
@@ -167,10 +178,12 @@ function Categorias() {
   )
 }
 
-function FilaEditable({ nombre, detalle, dueno, activa, pendiente, onRenombrar, onActivar }: {
+function FilaEditable({ nombre, detalle, dueno, paga, activa, pendiente, onRenombrar, onActivar }: {
   nombre: string
   detalle?: string
   dueno?: ReactNode
+  /** S-110: casilla «Paga a proveedores» (solo cuentas de pago). */
+  paga?: ReactNode
   activa: boolean
   pendiente: boolean
   onRenombrar: (nombre: string) => void
@@ -192,6 +205,7 @@ function FilaEditable({ nombre, detalle, dueno, activa, pendiente, onRenombrar, 
       </td>
       {detalle !== undefined && <td>{detalle}</td>}
       {dueno !== undefined && <td>{dueno}</td>}
+      {paga !== undefined && <td>{paga}</td>}
       <td><span className={activa ? 'chip cerrada' : 'chip'}>{activa ? 'Activa' : 'Inactiva'}</span></td>
       <td className="acciones-fila">
         {!editando && <button type="button" className="enlace" onClick={() => setEditando(true)}>Renombrar</button>}

@@ -19,6 +19,14 @@ export const useCuentasPago = (incluirInactivas = false) =>
     staleTime: cincoMinutos,
   })
 
+/** S-110: cuentas activas habilitadas para pagar a proveedores (Efectivo, Bancolombia, Caja Social), en orden. */
+export const useCuentasPagoProveedor = () =>
+  useQuery({
+    queryKey: ['cuentas-pago', 'pago_proveedor'],
+    queryFn: async () => (await api.get<{ data: CuentaPago[] }>('/cuentas-pago', { params: { para: 'pago_proveedor' } })).data.data,
+    staleTime: cincoMinutos,
+  })
+
 /** S-88: dueños de billetera (activos; el admin, con inactivos para asignarlos). */
 export const usePropietarios = (incluirInactivas = false) =>
   useQuery({
