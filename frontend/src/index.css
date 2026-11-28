@@ -249,7 +249,6 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   background: var(--panel);
   box-shadow: var(--sombra-barra);
 }
-.resumen:not(.abierto) + .tarjeta-pagina .tabla-scroll { max-height: calc(100vh - 15rem); }
 .medida {
   grid-column: span 3;
   background: var(--panel);
@@ -393,7 +392,6 @@ label.check { flex-direction: row; align-items: center; }
 .tabla-rejilla .acciones-fila { justify-self: end; }
 .tabla-rejilla .col-numero,
 .tabla-rejilla [role=columnheader].col-numero { text-align: right; justify-self: end; }
-.tabla-scroll { max-height: calc(100vh - 22rem); overflow: auto; }
 .tabla-contenedor.filas-compactas .tabla-cabeza { height: 36px; }
 .tabla-contenedor.filas-compactas a.icono-accion,
 .tabla-contenedor.filas-compactas button.icono-accion {
@@ -604,18 +602,13 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .detalle-compra.corrigiendo > .panel-correccion { flex: 1 1 auto; min-height: 0; }
 .panel-correccion > .ingreso-tabla { flex: 1 1 auto; min-height: 12rem; overflow: auto; }
 .panel-correccion > .ingreso-barra { position: static; box-shadow: none; margin-top: 0; }
-@media (max-width: 768px), (max-height: 600px) {
-  .detalle-compra.corrigiendo { height: auto; overflow: visible; }
-  .detalle-compra.corrigiendo > .panel-correccion { overflow: visible; }
-  .panel-correccion > .ingreso-tabla { min-height: 0; }
-}
 /* El historial de correcciones bajo el documento: alto propio y su propio scroll. */
 .detalle-compra > .panel.historial-correcciones-panel { flex: 0 1 auto; max-height: 35%; overflow: auto; display: block; }
 /* Todo lo que queda sobre la tabla conserva su alto; solo la tabla absorbe el espacio y se desplaza. */
 .detalle-compra > .panel > * { flex: none; }
 .detalle-compra .tabla-desplazable {
   flex: 0 1 auto;
-  min-height: 0;
+  min-height: 12rem;
   overflow: auto;
 }
 .detalle-compra .tabla-lineas { margin-top: 0; border-collapse: separate; border-spacing: 0; }
@@ -639,6 +632,13 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .detalle-compra .ingreso-barra { flex: none; }
 @media (max-width: 960px) {
   .detalle-compra { height: calc(100dvh - 4rem - 24px); }
+}
+/* Móvil o ventana baja: el alto fijo dejaría la tabla aplastada; la página hace scroll una sola vez (va después de las reglas base). */
+@media (max-width: 768px), (max-height: 600px) {
+  .detalle-compra { height: auto; overflow: visible; }
+  .detalle-compra > .panel, .detalle-compra > .panel-correccion { overflow: visible; }
+  .detalle-compra .tabla-desplazable { overflow-x: auto; overflow-y: visible; min-height: 0; }
+  .panel-correccion > .ingreso-tabla { min-height: 0; }
 }
 @media (max-width: 720px) {
   .totales .totales-total { margin-left: 0; }
@@ -898,7 +898,7 @@ button.pestana.activa .pestana-cuenta { background: var(--acento-suave); color: 
 .catalogo-barra .formulario { margin: 0; flex: 1; min-width: 260px; }
 .catalogo-barra .busca input, .catalogo-barra .boton-alta { min-height: 44px; box-sizing: border-box; font-size: 1rem; }
 .catalogo-aviso { margin: 12px 18px 0; }
-.tabla-marcos-scroll { max-height: calc(100vh - 22rem); overflow: auto; padding: 0 12px 8px; }
+.tabla-marcos-scroll { overflow-x: auto; padding: 0 12px 8px; }
 .tabla-marcos {
   width: 100%;
   border-collapse: separate;
@@ -1298,7 +1298,6 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
    El borde inferior del color del panel hace de separación sin cambiar el alto de la fila. */
 .listado-tarjetas .tabla-contenedor { border: none; box-shadow: none; background: transparent; }
 .listado-tarjetas .tabla-cabeza { display: none; }
-.listado-tarjetas .tabla-scroll { max-height: 70vh; }
 .listado-tarjetas .tabla-rejilla.tabla-fila {
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 10px 12px; overflow: hidden;
   border: 0; border-bottom: 10px solid var(--panel); border-radius: 10px;
@@ -1477,6 +1476,8 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .ajustes-motivo { grid-template-columns: 1fr; }
   .filtros-ajustes label { flex: 1 1 140px; min-width: 0; }
   .filtros-ajustes select, .filtros-ajustes input { width: 100%; box-sizing: border-box; }
+  /* Apilada, la tabla es una lista de tarjetas: el marco del contenedor sobra. */
+  .tabla-desplazable:has(> .tabla-apilable) { border: 0; background: transparent; overflow: visible; }
   .tabla-apilable thead { display: none; }
   .tabla-apilable, .tabla-apilable tbody, .tabla-apilable tr, .tabla-apilable td { display: block; width: 100%; box-sizing: border-box; }
   .tabla-apilable tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
@@ -1850,8 +1851,10 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .cierre-dia { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--borde); display: grid; gap: 10px; }
 .caja-historial { margin-top: 12px; color: var(--suave); }
 .caja-historial ul { padding-left: 18px; margin: 8px 0 0; }
-.tabla-mes-scroll { overflow: auto; max-height: calc(100vh - 16rem); }
+.tabla-mes-scroll { overflow-x: auto; }
 .tabla-mes th, .tabla-mes td { white-space: nowrap; }
+.tabla-mes td.col-observacion { white-space: normal; min-width: 12rem; max-width: 20rem; }
+.tabla-mes td.boton-fila-columna, .tabla-mes th.boton-fila-columna { text-align: left; }
 .tabla-mes thead th { position: sticky; top: 0; z-index: 1; }
 .tabla-mes tr.sin-cerrar td:first-child .chip { margin-left: 6px; }
 .tabla-mes tfoot td { font-weight: 700; background: #E7EDF8; }
@@ -2289,10 +2292,10 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Solo la tarjeta de la lista (`.tarjeta-tabla`) se encoge; las demás conservan su alto. */
 .pagina-tabla-fija > .tarjeta-tabla { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .pagina-tabla-fija > .tarjeta-tabla > * { flex: 0 0 auto; }
-.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 0; }
+.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
 /* Inventario: la tabla virtualizada va dentro de .tabla-contenedor, que también se encoge. */
 .pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { flex: 0 1 auto; min-height: 0; }
+.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
 .tabla-viva.llena { max-height: none; overflow: auto; }
 /* El foco con teclado no queda tapado por el encabezado fijo de la tabla. */
 .tabla-viva.llena { scroll-padding-top: 3rem; }
@@ -2301,7 +2304,8 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Móvil o ventana baja: el alto fijo dejaría la tabla con menos de 12 rem; la página hace scroll normal. */
 @media (max-width: 768px), (max-height: 600px) {
   .pagina-tabla-fija { height: auto; }
-  .pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { max-height: none; overflow: visible; overflow-x: auto; }
+  .pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena,
+  .pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { max-height: none; min-height: 0; overflow: visible; overflow-x: auto; }
 }
 
 /*
@@ -2506,6 +2510,7 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
 .tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
+.tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
 
 /* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
 .titulo-con-medida.rojo h2 { color: var(--texto); }
