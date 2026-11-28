@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * RF-01 / RF-02. `existencia` no es asignable en masa: solo la cambian los servicios de inventario.
@@ -67,6 +68,18 @@ class Referencia extends Model
             $datos = array_diff(array_keys($r->getDirty()), ['existencia', 'updated_at', 'editada_en']);
             if (! $r->exists || $datos !== []) {
                 $r->editada_en = now();
+            }
+        });
+
+        // La edición de una hija mueve a su universal (y al anterior, si cambió) en el orden «editados».
+        // Con query builder: no dispara eventos ni auditoría, y el increment de existencia no pasa por aquí.
+        static::saved(function (Referencia $r) {
+            if (! $r->wasChanged('editada_en') && ! $r->wasRecentlyCreated) {
+                return;
+            }
+            $ids = array_filter(array_unique([$r->codigo_universal_id, $r->getPrevious()['codigo_universal_id'] ?? null]));
+            if ($ids !== []) {
+                DB::table('codigos_universales')->whereIn('id', $ids)->update(['updated_at' => now()]);
             }
         });
     }

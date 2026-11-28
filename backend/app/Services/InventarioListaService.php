@@ -201,17 +201,19 @@ class InventarioListaService
             ->orWhere('u.descripcion', 'like', '%'.addcslashes($q, '%_\\').'%');
 
         return DB::table('codigos_universales as u')
-            // «Editado» del universal = lo último entre su propia edición y la de cualquiera de sus referencias.
-            ->selectRaw("'universal' as tipo, u.id, u.codigo as orden, ".($editados
-                ? 'GREATEST(u.updated_at, COALESCE((select max(r.editada_en) from referencias r where r.codigo_universal_id = u.id), u.updated_at))'
-                : 'NULL').' as editado')
-            // RF-02: existencia del universal = suma de sus referencias visibles (todas las del proveedor, sin filtrar por él).
-            ->when($conExistencia !== null, function (Builder $x) use ($conExistencia, $conInactivas) {
-                $suma = '(select coalesce(sum(r.existencia), 0) from referencias r where r.codigo_universal_id = u.id'.($conInactivas ? '' : ' and r.activo = 1').')';
-
-                return $x->whereRaw($suma.($conExistencia === 'con' ? ' > 0' : ' <= 0'));
-            })
-            ->when($categoriaId, fn (Builder $x, $v) => $x->where('u.categoria_id', $v))
+            // «Editado» del universal = su updated_at. Referencia::saved lo actualiza cuando se editan los datos
+            // de una hija (no con ventas ni ingresos): sin subconsulta por universal, que a 15.000 universales
+            // pasaba de 500 ms.
+            ->selectRaw("'universal' as tipo, u.id, u.codigo as orden, ".($editados ? 'u.updated_at' : 'NULL').' as editado')
+            // RF-02: la existencia del universal es la suma de sus referencias visibles (todos los proveedores);
+            // como ninguna es negativa, «con existencia» = alguna con más de 0 y «sin» = ninguna. Un EXISTS
+            // sale al primer hallazgo con el índice (codigo_universal_id, existencia), sin sumar por universal.
+            ->when($conExistencia !== null, fn (Builder $x) => $x->{$conExistencia === 'con' ? 'whereExists' : 'whereNotExists'}(
+                fn (Builder $e) => $e->selectRaw('1')->from('referencias as rx')
+                    ->whereColumn('rx.codigo_universal_id', 'u.id')
+                    ->where('rx.existencia', '>', 0)
+                    ->when(! $conInactivas, fn (Builder $y) => $y->where('rx.activo', true)),
+            ))
             ->when($universalId !== null, fn (Builder $x) => $x->where('u.id', $universalId), function (Builder $x) use ($q, $proveedorId, $conReferencia, $sinReferencias, $propioUniversal) {
                 $visible = fn (Builder $w) => $w->whereExists($conReferencia(false))
                     ->when(! $proveedorId, fn (Builder $o) => $o->orWhere($sinReferencias));

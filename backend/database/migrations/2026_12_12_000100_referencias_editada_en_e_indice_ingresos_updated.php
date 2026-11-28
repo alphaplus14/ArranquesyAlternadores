@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * S-xx propuesto (RF-01, S-91): orden «más recientemente editados».
+ * S-107 provisional (RF-01, RF-04, S-91): orden «más recientemente editados».
  * - `referencias.editada_en`: cuándo se editaron los DATOS de la referencia. `updated_at` no sirve
  *   porque cada venta o ingreso mueve la existencia con increment y lo actualiza.
  *   Relleno inicial con updated_at. No destructiva.

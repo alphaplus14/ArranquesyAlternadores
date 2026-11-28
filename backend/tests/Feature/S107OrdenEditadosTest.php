@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /*
- * Orden «más recientemente editados» (S-xx propuesto; RF-01, S-82, S-91): `referencias.editada_en`
+ * Orden «más recientemente editados» (S-107 provisional; RF-01, RF-04, S-82, S-91): `referencias.editada_en`
  * se mueve solo al editar los DATOS de la referencia (no con ventas ni ingresos); Compras ordena por
  * ingresos.updated_at y filtra por proveedor, estado y tipo.
  */
@@ -32,7 +32,7 @@ function s107Fijar(string $codigo, string $fecha): void
     DB::table('referencias')->where('codigo_referencia', $codigo)->update(['editada_en' => $fecha]);
 }
 
-it('S-xx (RF-01): orden=editados pone primero la referencia editada más reciente y orden inválido da 422', function () {
+it('S-107 (RF-01): orden=editados pone primero la referencia editada más reciente y orden inválido da 422', function () {
     actuarComo(Rol::Logistica);
     DB::table('referencias')->update(['editada_en' => '2020-01-01 00:00:00']);
     DB::table('codigos_universales')->update(['updated_at' => '2020-01-01 00:00:00']);
@@ -45,7 +45,7 @@ it('S-xx (RF-01): orden=editados pone primero la referencia editada más recient
     s107Inventario(['con_existencia' => 'raro'])->assertStatus(422);
 });
 
-it('S-xx: editar una referencia la sube; una venta o un ingreso no cambian editada_en ni el orden', function () {
+it('S-107: editar una referencia la sube; una venta o un ingreso no cambian editada_en ni el orden', function () {
     actuarComo(Rol::Logistica);
     DB::table('referencias')->update(['editada_en' => '2020-01-01 00:00:00']);
     DB::table('codigos_universales')->update(['updated_at' => '2020-01-01 00:00:00']);
@@ -67,7 +67,7 @@ it('S-xx: editar una referencia la sube; una venta o un ingreso no cambian edita
     expect(Auditoria::where('tabla', 'referencias')->where('registro_id', $r->id)->where('campo', 'editada_en')->count())->toBe(0);
 });
 
-it('S-xx: editar una referencia hija sube su universal', function () {
+it('S-107: editar una referencia hija sube su universal', function () {
     actuarComo(Rol::Logistica);
     DB::table('referencias')->update(['editada_en' => '2020-01-01 00:00:00']);
     DB::table('codigos_universales')->update(['updated_at' => '2020-01-01 00:00:00']);
@@ -78,7 +78,23 @@ it('S-xx: editar una referencia hija sube su universal', function () {
     expect($primero['tipo'])->toBe('universal')->and($primero['codigo'])->toBe('IM204');
 });
 
-it('S-xx: mostrador ignora orden=editados y no recibe editada_en', function () {
+it('S-107: mover una referencia de universal sube a los dos, y una venta no mueve al universal', function () {
+    actuarComo(Rol::Logistica);
+    DB::table('codigos_universales')->update(['updated_at' => '2020-01-01 00:00:00']);
+    $hija = referencia('RN-4410');
+    $antes = $hija->codigo_universal_id;
+
+    venderComoMostrador('RN-4410');
+    expect(DB::table('codigos_universales')->where('id', $antes)->value('updated_at'))->toStartWith('2020-01-01');
+
+    $otro = DB::table('codigos_universales')->where('id', '!=', $antes)->value('id');
+    actuarComo(Rol::Logistica);
+    $hija->fresh()->update(['codigo_universal_id' => $otro]);
+
+    expect(DB::table('codigos_universales')->whereIn('id', [$antes, $otro])->pluck('updated_at')->every(fn ($f) => ! str_starts_with($f, '2020')))->toBeTrue();
+});
+
+it('S-107: mostrador ignora orden=editados y no recibe editada_en', function () {
     actuarComo(Rol::Logistica);
     $porCodigo = s107Codigos(s107Inventario()->json('data'));
     s107Fijar('ARR-12V-9D', '2030-01-01 00:00:00');
@@ -90,7 +106,7 @@ it('S-xx: mostrador ignora orden=editados y no recibe editada_en', function () {
     expect($suelta)->not->toHaveKey('editada_en');
 });
 
-it('S-xx: con_existencia filtra referencias sueltas y universales por su suma', function () {
+it('S-107: con_existencia filtra referencias sueltas y universales por su suma', function () {
     actuarComo(Rol::Logistica);
     $r = referencia('ARR-12V-9D');
     DB::table('referencias')->where('id', $r->id)->update(['existencia' => 0]);
@@ -101,7 +117,7 @@ it('S-xx: con_existencia filtra referencias sueltas y universales por su suma', 
         ->and($sin)->toContain('ARR-12V-9D')->not->toContain('IM204');
 });
 
-it('S-xx: la migración rellenó editada_en con updated_at', function () {
+it('S-107: la migración rellenó editada_en con updated_at', function () {
     expect(Referencia::whereNull('editada_en')->count())->toBe(0);
 });
 
@@ -120,7 +136,7 @@ function s107Numeros(array $params): array
         ->values()->all();
 }
 
-it('S-xx (S-91): Compras ordena por última edición y filtra por proveedor, estado y tipo', function () {
+it('S-107 (S-91): Compras ordena por última edición y filtra por proveedor, estado y tipo', function () {
     actuarComo(Rol::Logistica);
     $a = Proveedor::factory()->create();
     $b = Proveedor::factory()->create();
@@ -143,7 +159,7 @@ it('S-xx (S-91): Compras ordena por última edición y filtra por proveedor, est
     expect($meses)->toBe([['mes' => '2030-01', 'total' => 1]]);
 });
 
-it('S-xx: editar un borrador mueve ingresos.updated_at y lo sube en el orden editados; mostrador 403', function () {
+it('S-107: editar un borrador mueve ingresos.updated_at y lo sube en el orden editados; mostrador 403', function () {
     actuarComo(Rol::Logistica);
     $p = Proveedor::factory()->create();
     $x = s107Compra($p, 'X-1', 'factura', '2030-02-01', 'borrador');
