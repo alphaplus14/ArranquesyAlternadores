@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, pedirCsrf } from '../api/cliente'
+import { limpiarCache } from '../api/queryClient'
 import type { Rol, Usuario } from '../api/tipos'
 import { iniciarPreferencias } from '../preferencias/preferencias'
 
@@ -30,12 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const entrar = useCallback(async (usuario: string, password: string) => {
     await pedirCsrf()
     const r = await api.post<Usuario>('/login', { usuario, password })
+    limpiarCache() // C1: nada de lo que dejó la sesión anterior
     iniciarPreferencias(r.data.rol, r.data.preferencias)
     setUsuario(r.data)
   }, [])
 
   const salir = useCallback(async () => {
     await api.post('/logout')
+    limpiarCache()
     iniciarPreferencias(null)
     setUsuario(null)
   }, [])
