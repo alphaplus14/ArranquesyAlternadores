@@ -1,16 +1,15 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/cliente'
 import type { FilaBajoMinimo, Pagina, Referencia } from '../api/tipos'
 import { useCategorias, useProveedores } from '../hooks/useCatalogos'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
 import Medida from '../componentes/Medida'
 import Resumen from '../componentes/Resumen'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
 import ErrorCarga from '../componentes/ErrorCarga'
-import ControlSegmentado from '../componentes/ControlSegmentado'
+import BarraFiltros, { Buscador, CampoFiltro, VacioFiltros } from '../componentes/BarraFiltros'
 
 type Vista = 'agotados' | 'bajo-minimo'
 
@@ -20,38 +19,46 @@ const VISTAS: { valor: Vista; texto: string }[] = [
 ]
 
 /**
- * RF-08 / S-47: referencias activas con existencia 0, de todos los proveedores por defecto (proveedor
- * y categoría acotan); una agotada cuyo universal tiene existencia en otras referencias se marca
- * (regla 2). RF-22: productos con existencia igual o menor a su stock mínimo (universales por la suma
- * de sus referencias). Solo en pantalla.
+ * RF-08 / S-47: referencias activas con existencia 0, de todos los proveedores por defecto (proveedor,
+ * categoría y producto acotan); una agotada cuyo universal tiene existencia en otras referencias se
+ * marca (regla 2). RF-22: productos con existencia igual o menor a su stock mínimo (universales por la
+ * suma de sus referencias). Solo en pantalla. Una sola lista con un solo scroll, el de la tabla (S-91).
  */
 export default function Agotados() {
-  const [params, setParams] = useSearchParams()
-  // S-28: la pantalla es de logística y admin (ruta protegida); las dos pestañas para ambos.
-  const vista: Vista = params.get('vista') === 'bajo-minimo' ? 'bajo-minimo' : 'agotados'
+  // Filtros en la URL (se conservan al volver). `vista` solo aparece cuando no es la de agotados.
+  const { filtros: f, fijar } = useFiltrosUrl({ vista: 'agotados', proveedor: '', categoria: '', q: '' })
+  // S-28: la pantalla es de logística y admin (ruta protegida); los dos informes para ambos.
+  const vista: Vista = f.vista === 'bajo-minimo' ? 'bajo-minimo' : 'agotados'
+  const proveedorId = f.proveedor
+  const categoriaId = f.categoria
+  const q = f.q
+  // El servidor pide al menos 2 caracteres para buscar un producto (422 con 1).
+  const termino = q.trim().length >= 2 ? q.trim() : ''
   const proveedores = useProveedores()
   const categorias = useCategorias()
-  // Los filtros se comparten entre las dos pestañas.
-  const [proveedorId, setProveedorId] = useState('')
-  const [categoriaId, setCategoriaId] = useState('')
+  const hayFiltros = Boolean(proveedorId || categoriaId || termino)
+  const activos = [proveedorId, categoriaId, q].filter(Boolean).length
+  const limpiar = () => fijar({ proveedor: '', categoria: '', q: '' })
+
+  const params = { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, q: termino || undefined }
 
   const agotados = useListaPaginada<Referencia>({
-    clave: ['agotados', proveedorId, categoriaId],
-    filtros: [proveedorId, categoriaId],
+    clave: ['agotados', proveedorId, categoriaId, termino],
+    filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'agotados',
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<Referencia>>('/reportes/agotados', {
-      params: { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, page: pagina, por_pagina: porPagina },
+      params: { ...params, page: pagina, por_pagina: porPagina },
     })).data,
   })
 
   const bajo = useListaPaginada<FilaBajoMinimo>({
-    clave: ['bajo-minimo', proveedorId, categoriaId],
-    filtros: [proveedorId, categoriaId],
+    clave: ['bajo-minimo', proveedorId, categoriaId, termino],
+    filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'bajo-minimo',
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<FilaBajoMinimo>>('/reportes/bajo-minimo', {
-      params: { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, page: pagina, por_pagina: porPagina },
+      params: { ...params, page: pagina, por_pagina: porPagina },
     })).data,
   })
 
@@ -59,16 +66,16 @@ export default function Agotados() {
   const categoria = categorias.data?.find((c) => String(c.id) === categoriaId)
   const actual = vista === 'agotados' ? agotados : bajo
   const info = actual.info
-  const faltanteTotal = bajo.filas.reduce((s, f) => s + f.faltante, 0)
+  const faltanteTotal = bajo.filas.reduce((s, x) => s + x.faltante, 0)
 
   return (
-    <div className="pila pagina-agotados">
+    <div className="pila pagina-agotados pagina-tabla-fija">
       <div className="pagina-encabezado">
         <h1>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</h1>
         <p>
           {vista === 'agotados'
-            ? 'Referencias con existencia cero de todos los proveedores. Filtre por proveedor o categoría para acotar.'
-            : 'Productos con existencia igual o menor a su stock mínimo. Los universales se evalúan por la suma de sus referencias.'}
+            ? 'Referencias con existencia cero de todos los proveedores. Filtre para acotar.'
+            : 'Productos con existencia igual o menor a su stock mínimo (universales por la suma de sus referencias).'}
         </p>
       </div>
       <Resumen
@@ -89,39 +96,39 @@ export default function Agotados() {
           ? <Medida etiqueta="En esta página" valor={agotados.resultado ? agotados.filas.length : '—'} tono="verde" icono="caja" />
           : <Medida etiqueta="Faltante (página)" valor={bajo.resultado ? faltanteTotal.toLocaleString('es-CO') : '—'} tono="verde" icono="caja" />}
       </Resumen>
-      <section className="tarjeta-pagina">
-        <ControlSegmentado
-          id="vista-agotados"
-          etiqueta="Informe"
-          opciones={VISTAS}
-          valor={vista}
-          onCambio={(v) => setParams(v === 'agotados' ? {} : { vista: v }, { replace: true })}
-        />
-        <div className="formulario en-linea filtros-informe">
-          <label>Proveedor
+      <section className="tarjeta-pagina tarjeta-tabla">
+        {/* Informe | Proveedor | Categoría | Producto | Limpiar, en una línea. */}
+        <BarraFiltros clase="barra-lista" activos={activos} onLimpiar={limpiar}>
+          <CampoFiltro etiqueta="Informe">
+            <select value={vista} onChange={(e) => fijar({ vista: e.target.value })}>
+              {VISTAS.map((v) => <option key={v.valor} value={v.valor}>{v.texto}</option>)}
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Proveedor">
             <SelectorProveedor
               className="filtro"
               aria-label="Proveedor"
               value={proveedorId}
-              onChange={setProveedorId}
+              onChange={(v) => fijar({ proveedor: v })}
               placeholder="Todos los proveedores"
               limpiable
             />
-          </label>
-          <label>Categoría
-            <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Categoría">
+            <select value={categoriaId} onChange={(e) => fijar({ categoria: e.target.value })}>
               <option value="">Todas</option>
               {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
-          </label>
-        </div>
+          </CampoFiltro>
+          <Buscador valor={q} onCambio={(v) => fijar({ q: v })} etiqueta="Producto" placeholder="Código o descripción (mín. 2 letras)" />
+        </BarraFiltros>
+
+        {actual.error && actual.filas.length === 0 && <ErrorCarga onReintentar={actual.reintentar} />}
 
         {vista === 'agotados' ? (
           <>
-            {agotados.error && <ErrorCarga onReintentar={agotados.reintentar} />}
-            {agotados.resultado && (
-              <>
-                <div className="tabla-viva">
+            {agotados.resultado && agotados.filas.length > 0 && (
+              <div className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">
                   <caption className="solo-lector">Referencias agotadas, por proveedor y código</caption>
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
@@ -150,55 +157,61 @@ export default function Agotados() {
                     ))}
                   </tbody>
                 </table>
-                </div>
-                {agotados.filas.length === 0 && (
-                  <p className="vacio">{proveedor ? 'Este proveedor no tiene agotados' : 'No hay agotados'}{categoria ? ' en esa categoría' : ''}.</p>
-                )}
-                <Paginacion pagina={agotados.resultado} onCambiar={agotados.irA} />
-              </>
+              </div>
             )}
+            {agotados.resultado && agotados.filas.length === 0 && (
+              <p className="vacio">
+                <VacioFiltros hayFiltros={hayFiltros} sinFiltros="No hay agotados." onLimpiar={limpiar} />
+              </p>
+            )}
+            <Paginacion pagina={agotados.resultado} onCambiar={agotados.irA} />
           </>
         ) : (
           <>
-            {bajo.error && <ErrorCarga onReintentar={bajo.reintentar} />}
-            {bajo.resultado && (
-              <div className="tabla-viva">
-              <table className="tabla-apilable tabla-bajo-minimo">
-                <caption className="solo-lector">Productos bajo mínimo, mayor faltante primero</caption>
-                <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th className="col-numero">Existencia</th><th className="col-numero">Mínimo</th><th className="col-numero">Faltante</th></tr></thead>
-                <tbody>
-                  {bajo.filas.map((f) => (
-                    <tr key={`${f.tipo}-${f.id}`}>
-                      <td data-etiqueta="Código">
-                        <span>
-                          <strong>{f.codigo}</strong>{' '}
-                          {f.tipo === 'universal' ? <span className="chip">Universal</span> : <ChipCalidad calidad={f.calidad} />}
-                        </span>
-                      </td>
-                      <td data-etiqueta="Descripción">{f.descripcion ?? '—'}</td>
-                      <td data-etiqueta="Proveedor">
-                        {f.proveedor ? f.proveedor.nombre : (
-                          <ul className="desglose-minimo" aria-label={`Desglose de ${f.codigo}`}>
-                            {f.referencias?.map((r) => (
-                              <li key={r.id}><strong>{r.codigo_referencia}</strong> · {r.proveedor.nombre} · {r.existencia}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                      <td data-etiqueta="Categoría">{f.categoria.nombre}</td>
-                      <td data-etiqueta="Existencia" className={f.existencia === 0 ? 'col-numero agotado' : 'col-numero'}>{f.existencia}</td>
-                      <td data-etiqueta="Mínimo" className="col-numero">
-                        <span>{f.minimo} <small className="origen-minimo">{f.origen === 'general' ? 'general' : 'propio'}</small></span>
-                      </td>
-                      <td data-etiqueta="Faltante" className="col-numero"><strong>{f.faltante}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {bajo.resultado && bajo.filas.length > 0 && (
+              <div className="tabla-desplazable tabla-viva llena" aria-busy={bajo.cargando}>
+                <table className="tabla-apilable tabla-bajo-minimo">
+                  <caption className="solo-lector">Productos bajo mínimo, mayor faltante primero</caption>
+                  <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th className="col-numero">Existencia</th><th className="col-numero">Mínimo</th><th className="col-numero">Faltante</th></tr></thead>
+                  <tbody>
+                    {bajo.filas.map((fila) => (
+                      <tr key={`${fila.tipo}-${fila.id}`}>
+                        <td data-etiqueta="Código">
+                          <span>
+                            <strong>{fila.codigo}</strong>{' '}
+                            {fila.tipo === 'universal' ? <span className="chip">Universal</span> : <ChipCalidad calidad={fila.calidad} />}
+                          </span>
+                        </td>
+                        <td data-etiqueta="Descripción">{fila.descripcion ?? '—'}</td>
+                        <td data-etiqueta="Proveedor">
+                          {fila.proveedor ? fila.proveedor.nombre : (
+                            <ul className="desglose-minimo" aria-label={`Desglose de ${fila.codigo}`}>
+                              {fila.referencias?.map((r) => (
+                                <li key={r.id}><strong>{r.codigo_referencia}</strong> · {r.proveedor.nombre} · {r.existencia}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                        <td data-etiqueta="Categoría">{fila.categoria.nombre}</td>
+                        <td data-etiqueta="Existencia" className={fila.existencia === 0 ? 'col-numero agotado' : 'col-numero'}>{fila.existencia}</td>
+                        <td data-etiqueta="Mínimo" className="col-numero">
+                          <span>{fila.minimo} <small className="origen-minimo">{fila.origen === 'general' ? 'general' : 'propio'}</small></span>
+                        </td>
+                        <td data-etiqueta="Faltante" className="col-numero"><strong>{fila.faltante}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
             {bajo.resultado && bajo.filas.length === 0 && (
-              <p className="vacio">Nada bajo mínimo con estos filtros. Si nadie tiene mínimo, el administrador puede fijar uno general en Configuración.</p>
+              <p className="vacio">
+                <VacioFiltros
+                  hayFiltros={hayFiltros}
+                  sinFiltros="Nada bajo mínimo. Si nadie tiene mínimo, el administrador puede fijar uno general en Configuración."
+                  onLimpiar={limpiar}
+                />
+              </p>
             )}
             <Paginacion pagina={bajo.resultado} onCambiar={bajo.irA} />
           </>

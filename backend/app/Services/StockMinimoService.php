@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Configuracion;
 use App\Models\Referencia;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -103,13 +104,14 @@ class StockMinimoService
      * faltante. Todo en SQL y paginado; sin LIKE. Filtro por proveedor: la referencia es de ese
      * proveedor o el universal tiene una referencia activa de él (la suma sigue siendo de todas).
      *
-     * @param  array{proveedor_id?: int|string|null, categoria_id?: int|string|null}  $filtros
+     * @param  array{proveedor_id?: int|string|null, categoria_id?: int|string|null, q?: string|null}  $filtros
      */
     public function bajoMinimo(array $filtros, int $porPagina = 50): LengthAwarePaginator
     {
         $general = max(0, (int) $this->valorGeneral());
         $proveedorId = $filtros['proveedor_id'] ?? null;
         $categoriaId = $filtros['categoria_id'] ?? null;
+        $texto = trim((string) ($filtros['q'] ?? ''));
 
         // Tope: nadie puede estar bajo mínimo con existencia mayor al mayor mínimo posible.
         // Con él, (activo, existencia) acota las referencias por rango (MAX usa el índice).
@@ -125,7 +127,8 @@ class StockMinimoService
             ->whereRaw("{$this->minimoSql('r')} > 0", [$general])
             ->whereRaw("r.existencia <= {$this->minimoSql('r')}", [$general])
             ->when($proveedorId, fn ($q, $v) => $q->where('r.proveedor_id', $v))
-            ->when($categoriaId, fn ($q, $v) => $q->where('r.categoria_id', $v));
+            ->when($categoriaId, fn ($q, $v) => $q->where('r.categoria_id', $v))
+            ->when($texto !== '', fn ($q) => $q->whereIn('r.id', $this->idsReferenciasQue($texto)));
 
         $universales = DB::table('codigos_universales as u')
             ->join('referencias as r', fn ($j) => $j->on('r.codigo_universal_id', '=', 'u.id')->where('r.activo', true))
@@ -138,6 +141,17 @@ class StockMinimoService
                 ->whereColumn('rp.codigo_universal_id', 'u.id')
                 ->where('rp.activo', true)
                 ->where('rp.proveedor_id', $v)))
+            // Producto: el universal coincide por su código o descripción, o por una referencia suya.
+            ->when($texto !== '', fn ($q) => $q->where(function ($w) use ($texto) {
+                $patron = addcslashes($texto, '%_\\');
+                $w->where('u.codigo', 'like', $patron.'%')
+                    ->orWhere('u.descripcion', 'like', '%'.$patron.'%')
+                    ->orWhereExists(fn (Builder $e) => $e
+                        ->selectRaw('1')->from('referencias as rq')
+                        ->whereColumn('rq.codigo_universal_id', 'u.id')
+                        ->where('rq.activo', true)
+                        ->whereIn('rq.id', $this->idsReferenciasQue($texto)));
+            }))
             ->groupBy('u.id', 'u.codigo', 'u.descripcion', 'u.categoria_id', 'c.nombre', 'u.stock_minimo')
             ->havingRaw('SUM(r.existencia) <= MAX('.$this->minimoSql('u').')', [$general]);
 
@@ -165,6 +179,12 @@ class StockMinimoService
             'faltante' => (int) $f->faltante,
             'referencias' => $f->tipo === 'universal' ? ($desglose[$f->id] ?? []) : null,
         ]);
+    }
+
+    /** Ids de las referencias que coinciden con el texto (misma búsqueda que Inventario), sin su orden. */
+    private function idsReferenciasQue(string $texto): EloquentBuilder
+    {
+        return Referencia::query()->select('referencias.id')->buscarTexto($texto)->reorder();
     }
 
     /** Mínimo efectivo en SQL (0 = sin mínimo). Un placeholder: el general. */

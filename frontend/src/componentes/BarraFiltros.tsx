@@ -35,7 +35,10 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
   )
 }
 
-function Buscador({ id, valor, onCambio, placeholder, etiqueta = 'Buscar' }: { id: string; valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }) {
+/** El buscador suelto, para pantallas que lo quieren en otra posición de la barra (p. ej. después de los selects). */
+export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 'Buscar' }: { id?: string; valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }) {
+  const propio = useId()
+  const id = idProp ?? propio
   const [texto, setTexto] = useState(valor)
   const retardado = useDebounce(texto.trim(), 300)
   const ultimo = useRef(valor)

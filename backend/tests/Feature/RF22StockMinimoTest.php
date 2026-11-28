@@ -264,3 +264,38 @@ it('RF-08 / RF-22: Agotados acepta el filtro de categoría', function () {
     $this->getJson("/api/reportes/agotados?proveedor_id={$prov}&categoria_id=".referencia('ARR-12V-9D')->categoria_id)
         ->assertOk()->assertJsonCount(0, 'data');
 });
+
+it('RF-22: el filtro q de Bajo mínimo busca referencias sueltas y universales (por código o por una referencia suya)', function () {
+    minimoGeneral(1000); // todo producto con existencia queda bajo mínimo
+    actuarComo(Rol::Logistica);
+
+    $todos = codigosBajoMinimo();
+    expect($todos)->toContain('IM204')->and($todos)->not->toContain('RN-4410');
+
+    // Por el código del universal.
+    expect(codigosBajoMinimo(['q' => 'IM204']))->toBe(['IM204']);
+    // Por el código de una referencia hija: sale su universal, con la suma de TODAS sus referencias.
+    $porHija = collect($this->getJson('/api/reportes/bajo-minimo?q=RN-4410')->assertOk()->json('data'));
+    expect($porHija->pluck('codigo')->all())->toContain('IM204')
+        ->and($porHija->firstWhere('codigo', 'IM204')['existencia'])->toBe(6);
+    // Una referencia suelta, por su código.
+    $suelta = collect($this->getJson('/api/reportes/bajo-minimo')->json('data'))->firstWhere('tipo', 'referencia');
+    expect($suelta)->not->toBeNull()
+        ->and(codigosBajoMinimo(['q' => $suelta['codigo']]))->toContain($suelta['codigo'])
+        ->and(codigosBajoMinimo(['q' => $suelta['codigo']]))->not->toContain('IM204');
+    // Combinado con categoría que no corresponde: vacío.
+    $otra = \App\Models\Categoria::factory()->create();
+    expect(codigosBajoMinimo(['q' => 'IM204', 'categoria_id' => $otra->id]))->toBe([]);
+    // Nada coincide.
+    expect(codigosBajoMinimo(['q' => 'NOEXISTE']))->toBe([]);
+});
+
+it('RF-22: q de 1 carácter responde 422 y mostrador y contable reciben 403 en Bajo mínimo', function () {
+    actuarComo(Rol::Logistica);
+    $this->getJson('/api/reportes/bajo-minimo?q=A')->assertUnprocessable()->assertJsonValidationErrors('q');
+
+    foreach ([Rol::Mostrador, Rol::Contable] as $rol) {
+        actuarComo($rol);
+        $this->getJson('/api/reportes/bajo-minimo?q=IM204')->assertForbidden();
+    }
+});

@@ -38,6 +38,7 @@ class ReporteController extends Controller
         $filtros = $request->validate([
             'proveedor_id' => ['nullable', 'integer', 'exists:proveedores,id'],
             'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
+            'q' => ['nullable', 'string', 'min:2', 'max:60'], // filtro por producto (código o descripción)
         ]);
 
         return response()->json($servicio->bajoMinimo($filtros, min((int) $request->query('por_pagina', 50), 200)));
@@ -49,6 +50,7 @@ class ReporteController extends Controller
         $filtros = $request->validate([
             'proveedor_id' => ['nullable', 'integer', 'exists:proveedores,id'],
             'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'], // RF-22: mismo filtro que Bajo mínimo
+            'q' => ['nullable', 'string', 'min:2', 'max:60'], // filtro por producto, igual que en Bajo mínimo
         ]);
 
         return AgotadoResource::collection($this->reportes->agotados($filtros, min(max((int) $request->query('por_pagina', 50), 1), 200)));

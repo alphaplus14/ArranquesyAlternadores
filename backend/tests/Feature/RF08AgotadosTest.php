@@ -167,3 +167,34 @@ it('RF-08: una referencia que se agota por venta aparece en el reporte', functio
     expect(codigosAgotados(['proveedor_id' => referencia('ARR-12V-9D')->proveedor_id]))->toContain('ARR-12V-9D', 'SEN-TEMP-01')
         ->and(codigosAgotados())->toContain('ARR-12V-9D', 'SEN-TEMP-01');
 });
+
+it('RF-08: el filtro q busca por código (prefijo), se combina con proveedor y categoría y no altera el orden', function () {
+    $alfa = Proveedor::factory()->create(['nombre' => 'Alfa importaciones']);
+    $zeta = Proveedor::factory()->create(['nombre' => 'Zeta repuestos']);
+    $cat = Categoria::factory()->create();
+    refAgotados('ZQX-200', $zeta, $cat, extra: ['descripcion' => 'BENDIX ARRANQUE']);
+    refAgotados('ZQX-100', $zeta, $cat, extra: ['descripcion' => 'BENDIX ARRANQUE']);
+    refAgotados('ZQX-300', $alfa, null, extra: ['descripcion' => 'RELAY']);
+    refAgotados('OTRA-1', $alfa, null, extra: ['descripcion' => 'OTRA COSA']);
+    actuarComo(Rol::Logistica);
+
+    // Por código (prefijo); proveedor, luego código.
+    expect(codigosAgotados(['q' => 'ZQX']))->toBe(['ZQX-300', 'ZQX-100', 'ZQX-200']);
+    // (La búsqueda por descripción usa el FULLTEXT de InnoDB, que no ve filas sin confirmar: la cubre tests/Busqueda.)
+    // Combinado con proveedor y con categoría.
+    expect(codigosAgotados(['q' => 'ZQX', 'proveedor_id' => $alfa->id]))->toBe(['ZQX-300'])
+        ->and(codigosAgotados(['q' => 'ZQX', 'categoria_id' => $cat->id]))->toBe(['ZQX-100', 'ZQX-200']);
+    // Nada coincide: lista vacía, no error.
+    expect(codigosAgotados(['q' => 'NOEXISTE']))->toBe([]);
+});
+
+it('RF-08: q de 1 carácter o de más de 60 responde 422; mostrador y contable reciben 403', function () {
+    actuarComo(Rol::Logistica);
+    agotados(['q' => 'A'])->assertUnprocessable()->assertJsonValidationErrors('q');
+    agotados(['q' => str_repeat('a', 61)])->assertUnprocessable()->assertJsonValidationErrors('q');
+
+    foreach ([Rol::Mostrador, Rol::Contable] as $rol) {
+        actuarComo($rol);
+        agotados(['q' => 'ZQX'])->assertForbidden();
+    }
+});

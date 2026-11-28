@@ -2575,3 +2575,11 @@ p.vacio {
 .tabla-compras td:nth-child(5), .tabla-compras td .chip { white-space: nowrap; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
 .titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }
+
+/* Agotados y Bajo mínimo (S-91): una sola lista; la tabla toma el alto libre y solo ella hace scroll. */
+.pagina-agotados.pagina-tabla-fija .resumen.abierto + .tarjeta-tabla .tabla-viva.llena { max-height: none; }
+.pagina-agotados .tarjeta-tabla { padding: 10px 12px; }
+.pagina-agotados .barra-filtros { margin: 0 0 8px; gap: 8px 12px; }
+.pagina-agotados .barra-filtros-campo { min-width: 10rem; }
+.pagina-agotados .barra-filtros-busqueda { min-width: 14rem; }
+.pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }

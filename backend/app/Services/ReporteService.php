@@ -51,6 +51,9 @@ class ReporteService
             ->activas()
             ->when($filtros['proveedor_id'] ?? null, fn ($q, $v) => $q->where('referencias.proveedor_id', $v))
             ->when($filtros['categoria_id'] ?? null, fn ($q, $v) => $q->where('referencias.categoria_id', $v))
+            // Filtro por producto: scopeBuscarTexto agrega su propio orden por relevancia; se descarta
+            // y se repone el orden estable proveedor, código, id.
+            ->when($filtros['q'] ?? null, fn ($q, $v) => $q->buscarTexto($v)->reorder())
             ->with(['proveedor:id,nombre', 'categoria:id,nombre,admite_codigo_universal', 'codigoUniversal:id,codigo'])
             ->orderBy('p.nombre')
             ->orderBy('referencias.codigo_referencia')
