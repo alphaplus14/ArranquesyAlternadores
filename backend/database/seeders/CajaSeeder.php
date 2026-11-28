@@ -46,6 +46,9 @@ class CajaSeeder extends Seeder
             CuentaPago::firstOrCreate(['nombre' => $nombre], ['tipo' => $tipo]);
         }
 
+        // S-110: solo se paga a proveedores desde Efectivo, Bancolombia y Caja Social.
+        CuentaPago::query()->whereIn('nombre', ['Efectivo', 'Bancolombia', 'Caja Social'])->update(['paga_proveedores' => true]);
+
         foreach (self::CATEGORIAS as $grupo => $nombres) {
             foreach ($nombres as $nombre) {
                 CategoriaCaja::firstOrCreate(['nombre' => $nombre, 'grupo' => $grupo]);

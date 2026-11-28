@@ -21,8 +21,15 @@ class CuentaPagoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        // S-110: ?para=pago_proveedor devuelve solo las cuentas activas habilitadas para pagar a proveedores.
+        $request->validate(['para' => ['sometimes', Rule::in(['pago_proveedor'])]], ['para.in' => 'El filtro «para» no es válido.']);
+
         return response()->json([
-            'data' => $this->cuentas->catalogo($request->user()->rol, $request->boolean('incluir_inactivas')),
+            'data' => $this->cuentas->catalogo(
+                $request->user()->rol,
+                $request->boolean('incluir_inactivas'),
+                $request->query('para') === 'pago_proveedor',
+            ),
         ]);
     }
 
@@ -47,6 +54,8 @@ class CuentaPagoController extends Controller
             'nombre' => [$parcial, 'string', 'min:2', 'max:60', Rule::unique('cuentas_pago', 'nombre')->ignore($cuenta?->id)],
             'tipo' => [$parcial, Rule::in(TipoCuentaPago::valores())],
             'activa' => ['sometimes', 'boolean'],
+            // S-110: solo en efectivo o banco; otro tipo responde 422 en el servicio.
+            'paga_proveedores' => ['sometimes', 'boolean'],
             // S-88: opcional. Solo una billetera lo conserva; otro tipo responde 422 en el servicio.
             'propietario_id' => ['sometimes', 'nullable', 'integer', Rule::exists('propietarios', 'id')->where('activo', true)],
         ], [

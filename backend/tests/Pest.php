@@ -87,7 +87,13 @@ function cuentaEfectivo(): CuentaPago
 /** RF-24 (S-48): una cuenta de banco activa (la del seeder o una nueva). */
 function cuentaBanco(): CuentaPago
 {
-    return CuentaPago::firstOrCreate(['nombre' => 'Bancolombia'], ['tipo' => 'banco']);
+    $cuenta = CuentaPago::firstOrCreate(['nombre' => 'Bancolombia'], ['tipo' => 'banco']);
+    // S-110: Bancolombia paga a proveedores (los tests de pagos la usan).
+    if (! $cuenta->paga_proveedores) {
+        $cuenta->forceFill(['paga_proveedores' => true])->save();
+    }
+
+    return $cuenta;
 }
 
 /**
