@@ -112,6 +112,7 @@ export default function Cartera() {
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
+          <div className="tabla-desplazable">
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
             <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
@@ -157,6 +158,7 @@ export default function Cartera() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
         <Paginacion pagina={resultado} onCambiar={irA} />
         {info && info.total > 0 && <p className="ayuda">Mostrando {filas.length} de {info.total} clientes.</p>}

@@ -80,6 +80,7 @@ function Cuentas() {
       </form>
       {tipo === 'billetera' && <p className="ayuda">El nombre distingue la cuenta (Nequi Dayana, Daviplata Dayana). El dueño agrupa los saldos.</p>}
       {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
+      <div className="tabla-desplazable">
       <table className="tabla-caja">
         <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Paga a proveedores</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>
@@ -118,6 +119,7 @@ function Cuentas() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }
@@ -157,6 +159,7 @@ function Categorias() {
         return (
           <details key={g} className="grupo-categorias" open={g === 'vario'}>
             <summary>{NOMBRE_GRUPO_CAJA[g]} <span className="pestana-cuenta">{filas.length}</span></summary>
+            <div className="tabla-desplazable">
             <table className="tabla-caja">
               <tbody>
                 {filas.map((c) => (
@@ -171,6 +174,7 @@ function Categorias() {
                 ))}
               </tbody>
             </table>
+            </div>
           </details>
         )
       })}

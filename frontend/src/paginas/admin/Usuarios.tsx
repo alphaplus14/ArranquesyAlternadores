@@ -112,6 +112,7 @@ export default function Usuarios() {
 
       <section className="tarjeta-pagina">
       <h2>Listado</h2>
+      <div className="tabla-desplazable">
       <table>
         <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Contraseña</th></tr></thead>
         <tbody>
@@ -161,6 +162,7 @@ export default function Usuarios() {
           ))}
         </tbody>
       </table>
+      </div>
       <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
 

@@ -59,6 +59,7 @@ export default function EmpleadosCaja() {
         </label>
       </div>
 
+      <div className="tabla-desplazable">
       <table className="tabla-apilable tabla-empleados">
         <thead><tr><th>Nombre</th><th className="col-numero">Saldo</th><th>Último movimiento</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>
@@ -80,6 +81,7 @@ export default function EmpleadosCaja() {
           {filas.length === 0 && !cargando && <tr><td colSpan={5} className="vacio">Sin empleados para esta búsqueda.</td></tr>}
         </tbody>
       </table>
+      </div>
       <Paginacion pagina={resultado} onCambiar={irA} />
 
       {creando && <DialogoNuevoEmpleado onCerrar={() => setCreando(false)} onCreado={() => { setCreando(false); refrescar() }} />}

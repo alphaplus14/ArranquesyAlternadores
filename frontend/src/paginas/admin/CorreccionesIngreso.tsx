@@ -53,6 +53,7 @@ export default function CorreccionesIngreso() {
           </select>
         </div>
         {error && <ErrorCarga onReintentar={reintentar} />}
+        <div className="tabla-desplazable">
         <table className="tabla-apilable tabla-correcciones">
           <thead>
             <tr><th>Fecha</th><th>Usuario</th><th>Ingreso</th><th>Proveedor</th><th>Motivo</th><th className="col-numero">Unidades</th><th className="col-numero">Total</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr>
@@ -91,6 +92,7 @@ export default function CorreccionesIngreso() {
             {filas.length === 0 && !cargando && !error && <tr><td colSpan={8} className="vacio">Sin correcciones para estos filtros.</td></tr>}
           </tbody>
         </table>
+        </div>
         <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
     </div>
