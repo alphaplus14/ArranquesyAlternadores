@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * RF-01, RF-04, S-107 (provisional): el orden «más recientemente editados» de Inventario calcula, por
+ * RF-01, RF-04, S-109 (provisional): el orden «más recientemente editados» de Inventario calcula, por
  * universal, MAX(editada_en) de sus referencias: el índice (codigo_universal_id, editada_en) lo resuelve sin
  * leer la tabla. El filtro «con/sin existencia» y la visibilidad del universal (alguna referencia activa)
  * usan EXISTS: el índice (codigo_universal_id, activo, existencia) los resuelve sin leer filas.
