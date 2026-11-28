@@ -83,4 +83,12 @@ describe('S-87: Movimientos por producto', () => {
     montar('/?tipo=baja')
     expect(await screen.findByText(/Nada coincide con estos filtros/)).toBeTruthy()
   })
+
+  it('«Limpiar filtros» vacía también el campo de búsqueda', async () => {
+    montar('/?q=ARR&tipo=venta')
+    const campo = screen.getByLabelText('Buscar un producto') as HTMLInputElement
+    expect(campo.value).toBe('ARR')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    await waitFor(() => expect(campo.value).toBe(''))
+  })
 })

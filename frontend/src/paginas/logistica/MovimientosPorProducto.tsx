@@ -215,7 +215,6 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
   onReferencia: (r: Referencia) => void
   onUniversal: (u: UniversalOpcion) => void
 }) {
-  const campo = useRef<HTMLInputElement>(null)
   const [escrito, setEscrito] = useState(texto)
   const termino = useDebounce(escrito.trim(), 300)
   const activo = termino.length >= 2
@@ -223,6 +222,15 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
   enUrl.current = texto
   const alTexto = useRef(onTexto)
   alTexto.current = onTexto
+  // Si el texto cambia desde afuera (Limpiar filtros, atrás), el campo lo sigue.
+  const ultimoUrl = useRef(texto)
+  const valorEnviado = useRef('')
+  valorEnviado.current = termino.length >= 2 ? termino : ''
+  useEffect(() => {
+    if (texto === ultimoUrl.current) return
+    ultimoUrl.current = texto
+    if (texto !== valorEnviado.current) setEscrito(texto)
+  }, [texto])
   useEffect(() => {
     const valor = termino.length >= 2 ? termino : ''
     if (valor !== enUrl.current) alTexto.current(valor)
@@ -241,7 +249,7 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
     queryFn: async () => (await api.get<Pagina<UniversalOpcion>>('/codigos-universales', { params: { q: termino, por_pagina: 5 } })).data.data,
     enabled: activo,
   })
-  const limpiar = () => { setEscrito(''); if (campo.current) campo.current.value = '' }
+  const limpiar = () => setEscrito('')
   const lista = activo ? referencias.data ?? [] : []
   const unis = activo ? universales.data ?? [] : []
 
@@ -250,14 +258,13 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
       <div className="campo-unico">
         <Icono nombre="buscar" />
         <input
-          ref={campo}
           className="escaner"
           placeholder="Busque un producto por código de referencia o de fabricante"
           aria-label="Buscar un producto"
           autoComplete="off"
           maxLength={60}
-          defaultValue={texto}
-          onInput={(e) => setEscrito(e.currentTarget.value)}
+          value={escrito}
+          onChange={(e) => setEscrito(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar() } }}
         />
       </div>
