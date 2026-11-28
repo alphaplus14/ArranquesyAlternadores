@@ -1273,9 +1273,9 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 .campo-linea { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
 .detalle-compra .tabla-lineas:not(.tabla-correccion) .campo-linea input,
 .detalle-compra .tabla-lineas:not(.tabla-correccion) .campo-linea select {
-  width: 100%; min-width: 0; max-width: 100%; padding: 4px 8px; background: #fff; border: 1px solid #8FA0BE;
+  width: 100%; min-width: 0; max-width: 100%; padding: 4px 8px; background-color: #fff; border: 1px solid #8FA0BE;
 }
-.campo-linea input, .campo-linea select { width: 104px; padding: 4px 8px; background: #fff; border: 1px solid #8FA0BE; }
+.campo-linea input, .campo-linea select { width: 104px; padding: 4px 8px; background-color: #fff; border: 1px solid #8FA0BE; }
 .campo-linea .ayuda { max-width: 100%; white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea { white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea button { padding: 4px 8px; }
