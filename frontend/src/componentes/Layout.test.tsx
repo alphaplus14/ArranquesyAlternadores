@@ -1,0 +1,65 @@
+import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// I2: qué ve cada rol en el menú lateral (el backend decide de verdad; esto fija lo que se muestra).
+const rol = vi.hoisted(() => ({ actual: 'mostrador' as string }))
+vi.mock('../auth/AuthProvider', () => ({
+  useAuth: () => ({
+    usuario: { id: 1, name: 'Prueba', usuario: 'p', rol: rol.actual, preferencias: {} },
+    tieneRol: (...roles: string[]) => rol.actual === 'admin' || roles.includes(rol.actual),
+    salir: vi.fn(async () => {}),
+    actualizarUsuario: vi.fn(),
+  }),
+}))
+vi.mock('../hooks/useVencimientos', () => ({ useVencimientos: () => ({ data: undefined }) }))
+vi.mock('../hooks/useVerCostos', () => ({ useVerCostos: () => ({ historial: true, ultimo: true }) }))
+vi.mock('../hooks/useVentasAbiertas', () => ({
+  useVentasAbiertas: () => ({ data: [] }),
+  esDeDiaAnterior: () => false,
+}))
+vi.mock('../preferencias/preferencias', async (original) => ({ ...(await original<typeof import('../preferencias/preferencias')>()), useMenuPlegado: () => false }))
+
+import Layout from './Layout'
+
+function menu(r: string) {
+  rol.actual = r
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={qc}><Layout /></QueryClientProvider></MemoryRouter>)
+  const nav = screen.getByRole('navigation', { name: 'Módulos' })
+  return Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim() ?? '')
+}
+
+describe('menú por rol (I2)', () => {
+  beforeEach(() => { rol.actual = 'mostrador' })
+
+  it('el mostrador vende y cierra caja, pero no ve Compras, Consulta ni Administración', () => {
+    const items = menu('mostrador')
+    expect(items).toEqual(expect.arrayContaining(['Venta', 'Cartera', 'Caja', 'Inventario']))
+    expect(items).not.toContain('Compras')
+    expect(items).not.toContain('Panel')
+    expect(items).not.toContain('Usuarios')
+  })
+
+  it('logística ve Compras, Etiquetas y Movimientos, y no Venta ni Administración', () => {
+    const items = menu('logistica')
+    expect(items).toEqual(expect.arrayContaining(['Compras', 'Etiquetas', 'Movimientos', 'Inventario']))
+    expect(items).not.toContain('Venta')
+    expect(items).not.toContain('Usuarios')
+  })
+
+  it('el contable solo ve su módulo (sin Inventario ni Compras)', () => {
+    const items = menu('contable')
+    expect(items).toEqual(expect.arrayContaining(['Vencimientos', 'Informes', 'Recaudos de cartera']))
+    expect(items).not.toContain('Inventario')
+    expect(items).not.toContain('Compras')
+  })
+
+  it('el admin tiene Panel y Administración, no vende (S-43) y su historial se llama «Historial de movimientos»', () => {
+    const items = menu('admin')
+    expect(items).toEqual(expect.arrayContaining(['Panel', 'Usuarios', 'Historial de movimientos', 'Compras']))
+    expect(items).not.toContain('Venta')
+    expect(items).not.toContain('Etiquetas')
+  })
+})
