@@ -13,12 +13,13 @@ use Illuminate\Http\Request;
  * RF-08 (filtro de agotados) / RF-11. RF-16: plazo_dias prellena el vencimiento de las compras.
  * S-24: crear es de admin y logística (rutas); editar y borrar, solo del admin.
  * S-29: NIT obligatorio al crear y asesor opcional (ProveedorRequest).
+ * RF-04/RF-20: `dv` (dígito de verificación del NIT) lo calcula el modelo; el mostrador no lo recibe.
  * S-83: el mostrador no recibe `nit` ni `asesor` (solo filtra por nombre); admin, logística y
  * contable los reciben igual que antes. `show`, `update` y `destroy` son solo del admin (rutas).
  */
 class ProveedorController extends Controller
 {
-    private const CAMPOS = ['id', 'nombre', 'nit', 'asesor', 'plazo_dias'];
+    private const CAMPOS = ['id', 'nombre', 'nit', 'dv', 'asesor', 'plazo_dias'];
 
     /** S-83: campos que ve el mostrador. */
     private const CAMPOS_MOSTRADOR = ['id', 'nombre', 'plazo_dias'];
