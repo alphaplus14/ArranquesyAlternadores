@@ -161,14 +161,15 @@ it('RF-15 (h): valor 0 o negativo, fecha futura, cliente inactivo y anular dos v
     expect(AbonoCliente::count())->toBe(1)->and(AbonoAnulacion::count())->toBe(1);
 });
 
-it('RF-15 (i) / criterio 7: mostrador y admin registran abonos; solo admin anula; logística 403 en todo', function () {
+it('RF-15 (i) / criterio 7: mostrador y admin registran abonos; el mostrador anula solo los de hoy (S-104); logística 403 en todo', function () {
     $cliente = Cliente::factory()->create();
     ventaCredito($cliente, [100]);
 
     actuarComo(Rol::Mostrador);
     $abonoId = abonar($cliente, 10)->assertCreated()->json('abono.id');
     $this->getJson('/api/cartera')->assertOk();
-    $this->postJson("/api/abonos/{$abonoId}/anulaciones", ['motivo' => 'No'])->assertForbidden();
+    // S-104: el mostrador ya puede anular un abono de hoy, pero el motivo exige 3 caracteres.
+    $this->postJson("/api/abonos/{$abonoId}/anulaciones", ['motivo' => 'No'])->assertUnprocessable()->assertJsonValidationErrors('motivo');
 
     actuarComo(Rol::Logistica);
     $this->getJson('/api/cartera')->assertForbidden();

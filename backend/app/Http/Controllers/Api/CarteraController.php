@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AbonoResource;
 use App\Models\Cliente;
+use App\Services\AbonoService;
+use App\Services\CajaService;
 use App\Services\CarteraService;
+use App\Support\RangoFechas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -70,6 +73,14 @@ class CarteraController extends Controller
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
         ]);
 
-        return response()->json($this->cartera->estadoCuenta($cliente, $datos['desde'] ?? null, $datos['hasta'] ?? null));
+        $estado = $this->cartera->estadoCuenta($cliente, $datos['desde'] ?? null, $datos['hasta'] ?? null);
+        // S-104: quién puede anular cada abono (la misma regla de AbonoService) y si la caja de hoy está cerrada.
+        $usuario = $request->user();
+        $estado['movimientos'] = collect($estado['movimientos'])->map(fn (array $m) => $m['tipo'] === 'abono'
+            ? [...$m, 'puede_anular' => AbonoService::puedeAnular($usuario, $m['dia'], (bool) $m['anulado'])]
+            : $m)->all();
+        $estado['caja_hoy_cerrada'] = app(CajaService::class)->cierreVigente(RangoFechas::hoy()) !== null;
+
+        return response()->json($estado);
     }
 }

@@ -147,7 +147,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::match(['put', 'patch'], '/clientes/{cliente}', [ClienteController::class, 'update']); // RF-13
 
-        Route::post('/abonos/{abono}/anulaciones', [AbonoController::class, 'anular']); // RF-15
 
         // RF-17 / S-27: anular un pago sigue siendo solo del admin.
         Route::post('/pagos/{pago}/anulaciones', [PagoController::class, 'anular']);
@@ -236,14 +235,15 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // RF-15 / RF-18 (S-30): cartera de clientes. Admin y mostrador; logística 403. Los abonos no
-    // tienen rutas para editar ni borrar; anularlos es solo del admin.
+    // tienen rutas para editar ni borrar. S-104: los anula el admin (cualquiera) y el mostrador (solo
+    // los de hoy; la regla está en AbonoService::anular).
     Route::middleware('rol:admin,mostrador')->group(function () {
         Route::get('/cartera', [CarteraController::class, 'index'])->middleware('medir:500')->name('cartera');
         Route::post('/clientes/{cliente}/abonos', [AbonoController::class, 'store']);
         Route::get('/clientes/{cliente}/cartera', [CarteraController::class, 'show']); // RF-18
         Route::get('/clientes/{cliente}/estado-cuenta', [CarteraController::class, 'estadoCuenta']); // RF-18
     });
-    Route::post('/abonos/{abono}/anulaciones', [AbonoController::class, 'anular'])->middleware('rol:admin');
+    Route::post('/abonos/{abono}/anulaciones', [AbonoController::class, 'anular'])->middleware('rol:admin,mostrador');
 
     // Módulo de mostrador: venta = descargue (RF-06, RF-12) y reversos (RF-07).
     // S-43: consultar y reversar con motivo (regla 8): mostrador y admin.
