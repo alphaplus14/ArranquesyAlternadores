@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Configuracion;
 use App\Models\Referencia;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +111,8 @@ class StockMinimoService
         $proveedorId = $filtros['proveedor_id'] ?? null;
         $categoriaId = $filtros['categoria_id'] ?? null;
         $texto = trim((string) ($filtros['q'] ?? ''));
+        // Producto (q): UNA sola búsqueda de referencias; de ahí salen los ids sueltos y los universales.
+        [$idsSueltas, $idsUniversales] = $texto !== '' ? $this->coincidencias($texto) : [[], []];
 
         // Tope: nadie puede estar bajo mínimo con existencia mayor al mayor mínimo posible.
         // Con él, (activo, existencia) acota las referencias por rango (MAX usa el índice).
@@ -128,7 +129,7 @@ class StockMinimoService
             ->whereRaw("r.existencia <= {$this->minimoSql('r')}", [$general])
             ->when($proveedorId, fn ($q, $v) => $q->where('r.proveedor_id', $v))
             ->when($categoriaId, fn ($q, $v) => $q->where('r.categoria_id', $v))
-            ->when($texto !== '', fn ($q) => $q->whereIn('r.id', $this->idsReferenciasQue($texto)));
+            ->when($texto !== '', fn ($q) => $q->whereIn('r.id', $idsSueltas));
 
         $universales = DB::table('codigos_universales as u')
             ->join('referencias as r', fn ($j) => $j->on('r.codigo_universal_id', '=', 'u.id')->where('r.activo', true))
@@ -141,17 +142,8 @@ class StockMinimoService
                 ->whereColumn('rp.codigo_universal_id', 'u.id')
                 ->where('rp.activo', true)
                 ->where('rp.proveedor_id', $v)))
-            // Producto: el universal coincide por su código o descripción, o por una referencia suya.
-            ->when($texto !== '', fn ($q) => $q->where(function ($w) use ($texto) {
-                $patron = addcslashes($texto, '%_\\');
-                $w->where('u.codigo', 'like', $patron.'%')
-                    ->orWhere('u.descripcion', 'like', '%'.$patron.'%')
-                    ->orWhereExists(fn (Builder $e) => $e
-                        ->selectRaw('1')->from('referencias as rq')
-                        ->whereColumn('rq.codigo_universal_id', 'u.id')
-                        ->where('rq.activo', true)
-                        ->whereIn('rq.id', $this->idsReferenciasQue($texto)));
-            }))
+            // Producto: universales cuyo código, descripción o referencia coinciden (ids ya calculados).
+            ->when($texto !== '', fn ($q) => $q->whereIn('u.id', $idsUniversales))
             ->groupBy('u.id', 'u.codigo', 'u.descripcion', 'u.categoria_id', 'c.nombre', 'u.stock_minimo')
             ->havingRaw('SUM(r.existencia) <= MAX('.$this->minimoSql('u').')', [$general]);
 
@@ -181,10 +173,25 @@ class StockMinimoService
         ]);
     }
 
-    /** Ids de las referencias que coinciden con el texto (misma búsqueda que Inventario), sin su orden. */
-    private function idsReferenciasQue(string $texto): EloquentBuilder
+    /**
+     * Producto (q): una sola búsqueda de referencias activas (la misma de Inventario) y, de ahí, los ids
+     * de las sueltas y de los universales a los que pertenecen; más los universales que coinciden por su
+     * propio código (prefijo, índice) o descripción (tabla pequeña, una sola pasada).
+     *
+     * @return array{0: list<int>, 1: list<int>} [ids de referencias sin universal, ids de universales]
+     */
+    private function coincidencias(string $texto): array
     {
-        return Referencia::query()->select('referencias.id')->buscarTexto($texto)->reorder();
+        $refs = Referencia::query()->activas()->buscarTexto($texto)->reorder()->get(['referencias.id', 'referencias.codigo_universal_id']);
+        $patron = addcslashes($texto, '%_\\');
+        $propios = DB::table('codigos_universales')
+            ->where(fn ($w) => $w->where('codigo', 'like', $patron.'%')->orWhere('descripcion', 'like', '%'.$patron.'%'))
+            ->pluck('id');
+
+        return [
+            $refs->whereNull('codigo_universal_id')->pluck('id')->map(fn ($i) => (int) $i)->all(),
+            $refs->pluck('codigo_universal_id')->filter()->merge($propios)->map(fn ($i) => (int) $i)->unique()->values()->all(),
+        ];
     }
 
     /** Mínimo efectivo en SQL (0 = sin mínimo). Un placeholder: el general. */

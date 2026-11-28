@@ -299,3 +299,12 @@ it('RF-22: q de 1 carácter responde 422 y mostrador y contable reciben 403 en B
         $this->getJson('/api/reportes/bajo-minimo?q=IM204')->assertForbidden();
     }
 });
+
+it('RF-22: el filtro q de Bajo mínimo encuentra un universal por su propia descripción', function () {
+    minimoGeneral(1000);
+    actuarComo(Rol::Logistica);
+    CodigoUniversal::where('codigo', 'IM204')->update(['descripcion' => 'REGULADOR ZZUNIVERSALX 12V']);
+
+    expect(codigosBajoMinimo(['q' => 'zzuniversalx']))->toBe(['IM204'])
+        ->and(codigosBajoMinimo(['q' => 'zzuniversalx', 'proveedor_id' => referencia('RN-4410')->proveedor_id]))->toBe(['IM204']);
+});
