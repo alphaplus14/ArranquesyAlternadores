@@ -30,6 +30,8 @@ class AbonoResource extends JsonResource
             'referencia' => $this->referencia,
             'nota' => $this->nota,
             'created_at' => $this->created_at,
+            // S-105: nombre del cliente cuando el abono se lista fuera de su cartera (Caja del día).
+            'cliente' => $this->whenLoaded('cliente', fn () => $this->cliente ? ['id' => $this->cliente->id, 'nombre' => $this->cliente->nombre] : null),
             'usuario' => $this->whenLoaded('usuario', fn () => ['id' => $this->usuario->id, 'name' => $this->usuario->name]),
             'anulado' => $this->relationLoaded('anulacion') ? $this->anulacion !== null : null,
             // S-104: solo informativo (la regla la aplica AbonoService::anular). Sin consultas: usa la anulación cargada.

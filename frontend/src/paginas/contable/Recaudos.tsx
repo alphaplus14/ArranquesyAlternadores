@@ -52,7 +52,7 @@ export default function Recaudos() {
     <div className="pila pagina-compacta pagina-tabla-fija">
       <div className="pagina-encabezado">
         <h1>Recaudos de cartera SAS</h1>
-        <p>Cobros de facturas y remisiones a crédito de Contapyme registrados en la caja del mostrador. Los anulados no suman.</p>
+        <p>Cobros de facturas y remisiones a crédito de Contapyme registrados en la caja del mostrador. Los anulados no suman. Los abonos de clientes con cartera en el sistema están en Cartera de clientes y en el informe Cartera recuperada.</p>
       </div>
 
       <Resumen

@@ -103,8 +103,13 @@ class IngresoController extends Controller
             'codigo' => ['required', 'string', 'max:120'],
             // S-25: para resolver un "Código ambiguo", la referencia elegida entre las opciones.
             'referencia_id' => ['sometimes', 'nullable', 'integer'],
+            // S-107: costo de la línea cuando esta lectura la crea (al crear la referencia desde el ingreso).
+            'costo_unitario' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:9999999999'],
+        ], [
+            'costo_unitario.gt' => 'El costo neto debe ser mayor que 0.',
+            'costo_unitario.numeric' => 'El costo neto debe ser un número.',
         ]);
-        $item = $this->servicio->escanear($ingreso, $datos['codigo'], $datos['referencia_id'] ?? null);
+        $item = $this->servicio->escanear($ingreso, $datos['codigo'], $datos['referencia_id'] ?? null, isset($datos['costo_unitario']) ? (string) $datos['costo_unitario'] : null);
         $creado = $item->wasRecentlyCreated;
         $cuerpo = (new IngresoResource($this->cargar($ingreso)))->resolve($request);
         $cuerpo['item_escaneado_id'] = $item->id;

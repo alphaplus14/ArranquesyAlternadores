@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, mensajeError } from '../../api/cliente'
-import { type AperturaCaja, type CierreCaja, type DiaCaja, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../api/tipos'
+import { type Abono, type AperturaCaja, type CierreCaja, type DiaCaja, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
 import BotonFila from '../../componentes/BotonFila'
@@ -14,7 +14,9 @@ import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 import { RUTA_CAJA_ADMIN } from '../../rutas'
 import { ResumenPorCuenta, DesgloseEfectivo } from './cierre/ResumenCaja'
 import { DialogoApertura, TextoApertura } from './cierre/DialogoApertura'
-import { ListaMovimientos } from './cierre/ListaMovimientos'
+import { ListaMovimientos, textoDocumentoAbono } from './cierre/ListaMovimientos'
+import DialogoRecaudoHenry from '../../componentes/caja/DialogoRecaudoHenry'
+import DialogoAnularAbono from '../../componentes/cartera/DialogoAnularAbono'
 import { CierreGuardado, FormularioCierre } from './cierre/FormularioCierre'
 import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
@@ -54,6 +56,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const [recaudando, setRecaudando] = useState(false)
   const [conEmpleados, setConEmpleados] = useState(false)
   const [anulandoRecaudo, setAnulandoRecaudo] = useState<RecaudoDocumento | null>(null)
+  /** S-105: «Recaudo de cartera Henry» (abono real de un cliente) y la anulación de uno de esos abonos. */
+  const [abonandoHenry, setAbonandoHenry] = useState(false)
+  const [anulandoAbono, setAnulandoAbono] = useState<Abono | null>(null)
   const [reabriendo, setReabriendo] = useState<CierreCaja | null>(null)
   /** S-84: diálogo "Cambiar apertura" / "Abrir caja". */
   const [cambiandoApertura, setCambiandoApertura] = useState(false)
@@ -166,15 +171,22 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 resumen={r}
                 movimientos={d.movimientos}
                 recaudos={d.recaudos ?? []}
+                abonos={d.abonos ?? []}
+                abonosTotales={d.abonos_totales}
                 movimientosEmpleado={d.movimientos_empleado ?? []}
                 onAgregar={puedeEscribir ? () => setAgregando(true) : undefined}
-                // S-76: recaudo de documentos solo con la caja abierta (apertura registrada) y el día sin cerrar.
-                onRecaudo={puedeEscribir && !!r.apertura ? () => setRecaudando(true) : undefined}
+                // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
+                // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
+                onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
+                motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
+                onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
+                motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
                 // RF-27: préstamos y abonos de empleados entran siempre a la caja de hoy (S-56): solo en el
                 // día de hoy, con apertura y sin cerrar. Solo el mostrador (el admin ve la caja en consulta).
                 onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
                 onAnular={puedeEscribir ? setAnulando : undefined}
                 onAnularRecaudo={puedeEscribir ? setAnulandoRecaudo : undefined}
+                onAnularAbono={puedeEscribir ? setAnulandoAbono : undefined}
               />
 
               <section className="tarjeta-pagina caja-panel caja-panel-cierre" aria-labelledby="caja-titulo-cierre">
@@ -245,6 +257,34 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           }}
         />
       )}
+      {abonandoHenry && (
+        <DialogoRecaudoHenry
+          onCerrar={() => setAbonandoHenry(false)}
+          onGuardado={(abono, resumen) => {
+            setAbonandoHenry(false)
+            // El saldo, el historial del cliente y la caja del día se actualizan.
+            refrescar()
+            qc.invalidateQueries({ queryKey: ['cartera'] })
+            qc.invalidateQueries({ queryKey: ['cartera-cliente', abono.cliente_id] })
+            avisos.mostrar('ok', `Abono de ${pesos(abono.valor)} registrado a ${textoDocumentoAbono(abono)} de ${resumen.cliente?.nombre ?? 'el cliente'}.`, undefined, 5000)
+          }}
+        />
+      )}
+      {anulandoAbono && (
+        <DialogoAnularAbono
+          abono={{ id: anulandoAbono.id, fecha: anulandoAbono.fecha, valor: anulandoAbono.valor, medio: anulandoAbono.medio, referencia: anulandoAbono.referencia, aplicadoA: anulandoAbono.aplicado_a }}
+          cliente={anulandoAbono.cliente?.nombre}
+          onCerrar={() => setAnulandoAbono(null)}
+          onAnulado={() => {
+            const a = anulandoAbono
+            setAnulandoAbono(null)
+            refrescar()
+            qc.invalidateQueries({ queryKey: ['cartera'] })
+            qc.invalidateQueries({ queryKey: ['cartera-cliente', a.cliente_id] })
+            avisos.mostrar('ok', 'Abono anulado.', undefined, 5000)
+          }}
+        />
+      )}
       {anulandoRecaudo && (
         <DialogoAnular
           titulo="Anular recaudo"
@@ -284,16 +324,25 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
 }
 
 /** Columna izquierda: pestañas "Movimientos" | "Por cuenta"; cada una desplaza su propio contenido. */
-function PanelMovimientos({ resumen: r, movimientos, recaudos, movimientosEmpleado, onAgregar, onRecaudo, onEmpleados, onAnular, onAnularRecaudo }: {
+export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAgregar, onRecaudo, motivoRecaudo, onHenry, motivoHenry, onEmpleados, onAnular, onAnularRecaudo, onAnularAbono }: {
   resumen: ResumenCaja
   movimientos: MovimientoCaja[]
   recaudos: RecaudoDocumento[]
+  /** S-105: abonos de clientes del día (los registrados con «Recaudo de cartera Henry» y desde Cartera). */
+  abonos: Abono[]
+  abonosTotales?: { cantidad: number; total: string }
   movimientosEmpleado: MovimientoEmpleadoDia[]
   onAgregar?: () => void
+  /** S-76: «Recaudo de cartera SAS» (facturas de Contapyme). `motivo*` = por qué está deshabilitado. */
   onRecaudo?: () => void
+  motivoRecaudo?: string
+  /** S-105: «Recaudo de cartera Henry» (abono real de un cliente). */
+  onHenry?: () => void
+  motivoHenry?: string
   onEmpleados?: () => void
   onAnular?: (m: MovimientoCaja) => void
   onAnularRecaudo?: (r: RecaudoDocumento) => void
+  onAnularAbono?: (a: Abono) => void
 }) {
   const [pestana, setPestana] = useState<'movimientos' | 'cuentas'>('movimientos')
   const pestanas = [
@@ -325,21 +374,30 @@ function PanelMovimientos({ resumen: r, movimientos, recaudos, movimientosEmplea
               onClick={() => setPestana(p.clave)}
             >
               {p.texto}
-              {p.clave === 'movimientos' && <span className="pestana-cuenta">{movimientos.length + recaudos.length + movimientosEmpleado.length}</span>}
+              {p.clave === 'movimientos' && <span className="pestana-cuenta">{movimientos.length + recaudos.length + abonos.length + movimientosEmpleado.length}</span>}
             </button>
           ))}
         </div>
-        {(onAgregar || onRecaudo || onEmpleados) && (
+        {(onAgregar || onRecaudo || onHenry || onEmpleados) && (
           <div className="recaudo-acciones">
             {onEmpleados && <button type="button" className="secundario boton-44" onClick={onEmpleados}>Empleados</button>}
-            {onRecaudo && <button type="button" className="secundario boton-44" onClick={onRecaudo}>Recaudo de cartera</button>}
+            {onRecaudo && (
+              <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo} onClick={onRecaudo}>
+                Recaudo de cartera SAS{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
+              </button>
+            )}
+            {onHenry && (
+              <button type="button" className="secundario boton-44" disabled={!!motivoHenry} title={motivoHenry} onClick={onHenry}>
+                Recaudo de cartera Henry{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
+              </button>
+            )}
             {onAgregar && <button type="button" className="primario boton-44" onClick={onAgregar}>Agregar movimiento</button>}
           </div>
         )}
       </div>
       <div className="caja-panel-cuerpo" role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
-          ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} />
+          ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
           : <ResumenPorCuenta resumen={r} />}
       </div>
     </section>

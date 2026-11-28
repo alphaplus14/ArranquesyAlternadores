@@ -174,11 +174,15 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
   const [nombre, setNombre] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
-  const [edicion, setEdicion] = useState<{ id: number; nombre: string } | null>(null)
+  const [edicion, setEdicion] = useState<{ id: number; nombre: string; prefijo?: string } | null>(null)
 
   const refrescar = () => qc.invalidateQueries({ queryKey: [clave] })
   const crear = useMutation({ mutationFn: () => api.post(`/${ruta}`, { nombre }), onSuccess: () => { setNombre(''); refrescar() } })
-  const renombrar = useMutation({ mutationFn: (e: { id: number; nombre: string }) => api.patch(`/${ruta}/${e.id}`, { nombre: e.nombre }), onSuccess: () => { setEdicion(null); refrescar() } })
+  // S-108: en categorías se edita también el prefijo de descripción (vacío = el nombre de la categoría).
+  const renombrar = useMutation({
+    mutationFn: (e: { id: number; nombre: string; prefijo?: string }) => api.patch(`/${ruta}/${e.id}`, esCategoria ? { nombre: e.nombre, prefijo_descripcion: (e.prefijo ?? '').trim() } : { nombre: e.nombre }),
+    onSuccess: () => { setEdicion(null); refrescar() },
+  })
   const error = crear.error ?? renombrar.error
   useAvisoTexto(error ? mensajeError(error) : null)
 
@@ -195,7 +199,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
     ? { data: enPantalla, current_page: actual, last_page: ultima, total: visibles.length }
     : undefined
 
-  const columnas = esCategoria ? 3 : 2
+  const columnas = esCategoria ? 4 : 2
 
   return (
     <div role="tabpanel" id="panel-catalogo" aria-labelledby={`pestana-${clave}`}>
@@ -220,6 +224,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
             <tr>
               <th>Nombre</th>
               {esCategoria && <th>Código universal</th>}
+              {esCategoria && <th>Prefijo de descripción</th>}
               <th className="col-accion">Acciones</th>
             </tr>
           </thead>
@@ -242,9 +247,21 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                   <td colSpan={columnas}>
                     <form className="edicion-fila" onSubmit={(e) => { e.preventDefault(); renombrar.mutate(edicion) }}>
                       <input autoFocus required value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} aria-label={`Nuevo nombre de ${f.nombre}`} />
+                      {esCategoria && (
+                        <input
+                          maxLength={60}
+                          autoComplete="off"
+                          placeholder="Prefijo de descripción"
+                          value={edicion.prefijo ?? ''}
+                          onChange={(e) => setEdicion({ ...edicion, prefijo: e.target.value })}
+                          aria-label={`Prefijo de descripción de ${f.nombre}`}
+                          aria-describedby="ayuda-prefijo-descripcion"
+                        />
+                      )}
                       <button className="primario" disabled={renombrar.isPending}>Guardar</button>
                       <button type="button" className="secundario" onClick={() => setEdicion(null)}>Cancelar</button>
                     </form>
+                    {esCategoria && <p id="ayuda-prefijo-descripcion" className="ayuda">Texto que se antepone a la descripción de las referencias nuevas. Vacío = el nombre de la categoría</p>}
                   </td>
                 ) : (
                   <>
@@ -256,13 +273,20 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                           : <span className="suave">No</span>}
                       </td>
                     )}
+                    {esCategoria && (
+                      <td>
+                        {'prefijo_descripcion' in f && f.prefijo_descripcion
+                          ? <strong>{f.prefijo_descripcion}</strong>
+                          : <span className="suave">Usa el nombre</span>}
+                      </td>
+                    )}
                     <td className="col-accion">
                       <button
                         type="button"
                         className="icono-accion"
-                        title="Renombrar"
-                        aria-label={`Renombrar ${f.nombre}`}
-                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre })}
+                        title={esCategoria ? 'Editar' : 'Renombrar'}
+                        aria-label={esCategoria ? `Editar ${f.nombre}` : `Renombrar ${f.nombre}`}
+                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre, prefijo: 'prefijo_descripcion' in f ? (f.prefijo_descripcion ?? '') : undefined })}
                       >
                         <Icono nombre="editar" />
                       </button>

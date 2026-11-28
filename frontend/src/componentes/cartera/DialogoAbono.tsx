@@ -35,7 +35,7 @@ const porVencimiento = (a: VentaCartera, b: VentaCartera) =>
  * de la venta. Cuenta donde entra (RF-24, S-48: el medio lo deriva el backend). El backend vuelve a
  * validar con la venta bloqueada. La respuesta trae el resumen nuevo del cliente.
  */
-export default function DialogoAbono({ cliente, saldo, ventaInicial, onGuardado, onCerrar }: {
+export default function DialogoAbono({ cliente, saldo, ventaInicial, onGuardado, onCerrar, onAtras }: {
   cliente: { id: number; nombre: string }
   /** Saldo actual (texto en pesos); negativo = saldo a favor de abonos antiguos. */
   saldo: string
@@ -43,6 +43,8 @@ export default function DialogoAbono({ cliente, saldo, ventaInicial, onGuardado,
   ventaInicial?: VentaCartera
   onGuardado: (abono: Abono, resumen: ResumenCartera) => void
   onCerrar: () => void
+  /** S-105: si viene, el pie ofrece «Atrás» (el flujo de la Caja vuelve a elegir cliente); «Cancelar» sigue cerrando todo. */
+  onAtras?: () => void
 }) {
   const hoy = hoyEnBogota()
   const [f, setF] = useState({ fecha: hoy, cuenta: '' as number | '', referencia: '', nota: '' })
@@ -131,6 +133,7 @@ export default function DialogoAbono({ cliente, saldo, ventaInicial, onGuardado,
       onEnviar={() => { if (listo && !guardar.isPending) guardar.mutate() }}
       pie={(
         <>
+          {onAtras && <button type="button" className="secundario" disabled={guardar.isPending} onClick={onAtras}>Atrás</button>}
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
           <button type="submit" className="primario" disabled={!listo || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Registrar abono'}</button>
         </>

@@ -1604,6 +1604,18 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 .opcion-factura.elegida { border: 2px solid var(--primario); background: var(--suave-fondo); }
 .opcion-factura-linea { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .opcion-factura small { color: var(--suave); }
+/* S-105: elegir el cliente en «Recaudo de cartera Henry» (combobox con lista de clientes con saldo). */
+.henry-buscar { display: flex; flex-direction: column; gap: 4px; }
+.henry-buscar .busca input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; padding-left: 34px; }
+.henry-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 15rem; overflow-y: auto; }
+.henry-opcion { min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.henry-opcion.activa { background: var(--suave-fondo); box-shadow: inset 0 0 0 1px var(--primario); }
+.henry-opcion.elegida { border: 2px solid var(--primario); }
+.henry-opcion-linea { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.henry-opcion small { color: var(--suave); }
+.henry-elegido { margin: 0; }
+/* Origen del recaudo en Movimientos (SAS = documento de Contapyme; Henry = abono de un cliente del sistema). */
+.chip-origen { margin-left: 4px; font-size: 0.7rem; padding: 1px 7px; vertical-align: middle; }
 .desglose-dirigido, .aplicado-a { color: var(--suave); }
 .dialogo-apilado select { min-height: 44px; } /* táctil: igual que los campos de texto del diálogo */
 /* S-34: devoluciones con código de proveedor: elegir la venta. */

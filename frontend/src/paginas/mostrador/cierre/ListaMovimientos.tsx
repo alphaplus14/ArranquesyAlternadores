@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
+import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
 import { pesos } from '../../../componentes/numeros'
@@ -8,9 +8,23 @@ import { formatearFechaHora } from '../../../utilidades/fechas'
 type FiltroMovimientos = 'todos' | 'gastos' | 'ingresos' | 'recaudos' | 'empleados'
 
 /** S-76: una fila de la lista: movimiento de caja, recaudo de documento o (RF-27) préstamo o abono de empleado, en orden de registro. */
-type FilaMovimiento = { clase: 'movimiento'; m: MovimientoCaja } | { clase: 'recaudo'; r: RecaudoDocumento } | { clase: 'empleado'; e: MovimientoEmpleadoDia }
+type FilaMovimiento =
+  | { clase: 'movimiento'; m: MovimientoCaja }
+  | { clase: 'recaudo'; r: RecaudoDocumento }
+  | { clase: 'abono'; a: Abono }
+  | { clase: 'empleado'; e: MovimientoEmpleadoDia }
 
-const creadaEn = (f: FilaMovimiento) => (f.clase === 'movimiento' ? f.m.created_at : f.clase === 'recaudo' ? f.r.created_at : f.e.created_at)
+const creadaEn = (f: FilaMovimiento) => (f.clase === 'movimiento' ? f.m.created_at : f.clase === 'recaudo' ? f.r.created_at : f.clase === 'abono' ? f.a.created_at : f.e.created_at)
+
+/** S-105: «la factura FE-1042» / «la venta #12» (la factura sale de "Venta #12 · FE-1042"); un abono antiguo sin venta es «general». */
+export function textoDocumentoAbono(a: Pick<Abono, 'aplicado_a'>): string {
+  const factura = a.aplicado_a.split(' · ')[1]
+  if (factura) return `la factura ${factura}`
+  return a.aplicado_a === 'General' ? 'las ventas más antiguas' : `la ${a.aplicado_a.replace(/^Venta /, 'venta ')}`
+}
+
+/** Suma de dos valores en pesos (con 2 decimales) sin arrastrar errores de punto flotante. */
+const sumar = (a: string, b: string) => ((Math.round(Number(a) * 100) + Math.round(Number(b) * 100)) / 100).toFixed(2)
 
 const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo === 'ingreso_externo'
 
@@ -29,18 +43,24 @@ const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
  * S-75: filtro Todos / Gastos / Ingresos con cantidad y total (del servidor, sin anulados) y pie de
  * totales siempre visible. El filtro es en el cliente: la lista ya viene en la misma respuesta.
  */
-export function ListaMovimientos({ movimientos, recaudos, movimientosEmpleado, totales, onAnular, onAnularRecaudo }: {
+export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, totales, onAnular, onAnularRecaudo, onAnularAbono }: {
   movimientos: MovimientoCaja[]
   recaudos: RecaudoDocumento[]
+  abonos: Abono[]
+  abonosTotales?: { cantidad: number; total: string }
   movimientosEmpleado: MovimientoEmpleadoDia[]
   totales?: ResumenCaja['totales_movimientos']
   onAnular?: (m: MovimientoCaja) => void
   onAnularRecaudo?: (r: RecaudoDocumento) => void
+  onAnularAbono?: (a: Abono) => void
 }) {
   const [filtro, setFiltro] = useState<FiltroMovimientos>('todos')
   const gastos = totales?.gastos ?? { cantidad: 0, total: '0' }
   const ingresos = totales?.ingresos ?? { cantidad: 0, total: '0' }
-  const totalRecaudos = totales?.recaudos ?? { cantidad: 0, total: '0' }
+  // «Recaudos» = recaudos de documento (SAS, S-76) + abonos de clientes (Henry, S-105). Solo se muestran juntos:
+  // el cuadre ya cuenta ambos en `recaudo` y no se toca.
+  const recaudosSas = totales?.recaudos ?? { cantidad: 0, total: '0' }
+  const totalRecaudos = { cantidad: recaudosSas.cantidad + (abonosTotales?.cantidad ?? 0), total: sumar(recaudosSas.total, abonosTotales?.total ?? '0') }
   // RF-27: préstamos y abonos de empleados (sin anulados); ni gasto ni ingreso.
   const cero = { cantidad: 0, total: '0' }
   const emp = totales?.empleados ?? { prestamos: cero, abonos_caja: cero, abonos_nomina: cero }
@@ -49,18 +69,19 @@ export function ListaMovimientos({ movimientos, recaudos, movimientosEmpleado, t
   const filas = useMemo<FilaMovimiento[]>(() => [
     ...movimientos.map((m) => ({ clase: 'movimiento' as const, m })),
     ...recaudos.map((r) => ({ clase: 'recaudo' as const, r })),
+    ...abonos.map((a) => ({ clase: 'abono' as const, a })),
     ...movimientosEmpleado.map((e) => ({ clase: 'empleado' as const, e })),
   ].sort((a, b) => {
     const x = creadaEn(a)
     const y = creadaEn(b)
     return x < y ? -1 : x > y ? 1 : 0
-  }), [movimientos, recaudos, movimientosEmpleado])
+  }), [movimientos, recaudos, abonos, movimientosEmpleado])
   const visibles = filtro === 'todos' ? filas : filas.filter((f) => (
-    filtro === 'recaudos' ? f.clase === 'recaudo'
+    filtro === 'recaudos' ? f.clase === 'recaudo' || f.clase === 'abono'
       : filtro === 'empleados' ? f.clase === 'empleado'
         : f.clase === 'movimiento' && esIngreso(f.m) === (filtro === 'ingresos')
   ))
-  const columnas = onAnular || onAnularRecaudo ? 5 : 4
+  const columnas = onAnular || onAnularRecaudo || onAnularAbono ? 5 : 4
   const filaTotal = (tipo: 'gastos' | 'ingresos' | 'recaudos') => (
     <tr key={tipo} className={`caja-total caja-total-${tipo}`}>
       <th scope="row" colSpan={3}>{tipo === 'gastos' ? 'Total gastos' : tipo === 'ingresos' ? 'Total ingresos' : 'Total recaudos'}</th>
@@ -93,6 +114,8 @@ export function ListaMovimientos({ movimientos, recaudos, movimientosEmpleado, t
       <tbody>
         {visibles.map((f) => f.clase === 'recaudo' ? (
           <FilaRecaudo key={`r-${f.r.id}`} r={f.r} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
+        ) : f.clase === 'abono' ? (
+          <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} conAccion={columnas === 5} onAnular={onAnularAbono} />
         ) : f.clase === 'empleado' ? (
           <FilaEmpleado key={`e-${f.e.id}`} e={f.e} conAccion={columnas === 5} />
         ) : (
@@ -147,7 +170,7 @@ function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; con
 function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccion: boolean; onAnular?: (r: RecaudoDocumento) => void }) {
   return (
     <tr className={r.anulacion ? 'reversado recaudo-fila' : 'recaudo-fila'}>
-      <td>Recaudo de cartera<small className="bloque">{r.documento}</small></td>
+      <td>Recaudo de cartera <span className="chip chip-origen" title="Factura de Contapyme: solo se anota el cobro">SAS</span><small className="bloque">{r.documento}</small></td>
       <td>
         {r.observacion && <span className="recaudo-observacion">{r.observacion}</span>}
         <small className="bloque">{r.usuario.name} · {formatearFechaHora(r.created_at)}</small>
@@ -156,6 +179,35 @@ function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccio
       <td>{r.cuenta.nombre}</td>
       <td className="col-numero">+{pesos(r.valor)}</td>
       {conAccion && <td>{onAnular && !r.anulacion && <BotonFila variante="anular" compacto descripcion={`Anular el recaudo ${r.documento}`} onClick={() => onAnular(r)} />}</td>}
+    </tr>
+  )
+}
+
+/**
+ * S-105: abono de un cliente con cartera en el sistema («Henry») en la lista del día. Es un abono real
+ * (ya cuenta en el recaudo del cuadre); «Anular» sigue la regla de S-104 que informa `puede_anular`: el
+ * mostrador anula los de hoy y, de días anteriores, solo el administrador.
+ */
+function FilaAbonoCaja({ a, conAccion, onAnular }: { a: Abono; conAccion: boolean; onAnular?: (a: Abono) => void }) {
+  const anulado = a.anulado === true
+  return (
+    <tr className={anulado ? 'reversado recaudo-fila' : 'recaudo-fila'}>
+      <td>Recaudo de cartera <span className="chip chip-origen" title="Abono de un cliente con cartera en el sistema">Henry</span></td>
+      <td>
+        Abono · {a.cliente?.nombre ?? 'Cliente'} · {textoDocumentoAbono(a).replace(/^la /, '')}
+        {a.referencia && <small className="bloque">Ref. {a.referencia}</small>}
+        <small className="bloque">{a.usuario?.name ?? '—'} · {formatearFechaHora(a.created_at)}</small>
+        {a.anulacion && <small className="bloque">Anulado por {a.anulacion.usuario?.name ?? '—'}: «{a.anulacion.motivo}»</small>}
+      </td>
+      <td>{a.cuenta?.nombre ?? '—'}</td>
+      <td className="col-numero">+{pesos(a.valor)}</td>
+      {conAccion && (
+        <td>
+          {!anulado && onAnular && (a.puede_anular
+            ? <BotonFila variante="anular" compacto descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
+            : <small className="ayuda anular-no-disponible" title="Los abonos de días anteriores los anula el administrador.">Solo el administrador puede anularlo</small>)}
+        </td>
+      )}
     </tr>
   )
 }

@@ -341,7 +341,7 @@ export default function Productos() {
       >
             <article className="medida">
               <div>
-                <span className="medida-etiqueta">Resultados</span>
+                <span className="medida-etiqueta">Registros</span>
                 <strong className="medida-numero">{info ? info.total.toLocaleString('es-CO') : '—'}</strong>
               </div>
               <span className="medida-icono azul"><Icono nombre="caja" /></span>

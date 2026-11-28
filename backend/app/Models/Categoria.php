@@ -14,7 +14,8 @@ class Categoria extends Model
 
     protected $table = 'categorias';
 
-    protected $fillable = ['nombre', 'admite_codigo_universal'];
+    /** S-108: `prefijo_descripcion` = texto que se antepone a la descripción de las referencias nuevas (vacío = el nombre). */
+    protected $fillable = ['nombre', 'prefijo_descripcion', 'admite_codigo_universal'];
 
     protected function casts(): array
     {

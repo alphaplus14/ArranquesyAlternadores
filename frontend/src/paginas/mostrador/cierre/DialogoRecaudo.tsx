@@ -37,8 +37,8 @@ export function DialogoRecaudo({ fecha, onCerrar, onGuardado }: { fecha: string;
 
   return (
     <Dialogo
-      titulo="Recaudo de cartera"
-      descripcion="Para facturas a crédito que no están en ventas a crédito del sistema."
+      titulo="Recaudo de cartera SAS"
+      descripcion="Facturas de Contapyme que no están en el sistema: solo se anota el cobro, no baja la cartera."
       variante="ancha"
       onCerrar={onCerrar}
       pendiente={guardar.isPending}
