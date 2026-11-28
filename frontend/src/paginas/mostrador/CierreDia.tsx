@@ -481,8 +481,10 @@ function TextoApertura({ apertura: a, cerrado }: { apertura: AperturaCaja; cerra
 
 /**
  * S-84: "Cambiar apertura" (o "Abrir caja" el primer día). El valor se precarga con la apertura
- * actual; "Usar la del cierre anterior" pone lo que dejó el último cierre. El motivo es siempre
- * obligatorio, de 3 a 200 caracteres (lo valida el servidor; aquí solo se anticipa).
+ * actual; "Usar la del cierre anterior" pone lo que dejó el último cierre.
+ * S-100: el motivo (3 a 200) es obligatorio si el valor difiere de eso o si se modifica un cambio
+ * manual ya guardado (también para volver al arrastre); el primer día sin cierres es opcional. Lo
+ * decide y valida el servidor; aquí solo se anticipa.
  */
 export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuardada }: {
   fecha: string
@@ -498,12 +500,19 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
   const [motivo, setMotivo] = useState(apertura?.origen === 'manual' ? apertura.motivo ?? '' : '')
   const n = leerNumero(valor)
   const valido = n !== null && !Number.isNaN(n) && n >= 0 && Math.round(n * 100) === n * 100
-  const motivoFalta = motivo.trim().length < 3
+  const difiere = arrastre !== null && valido && Math.abs((n ?? 0) - Number(arrastre)) >= 0.005
   const primerDia = !apertura
+  // S-100: un cambio manual vigente que se modifica (cualquier valor distinto del vigente).
+  const manualVigente = apertura?.origen === 'manual'
+  const cambiaManual = manualVigente && valido && Math.abs((n ?? 0) - Number(apertura?.valor ?? 0)) >= 0.005
+  const motivoObligatorio = arrastre !== null && (difiere || cambiaManual)
+  const motivoFalta = motivoObligatorio && motivo.trim().length < 3
+  // Igual al arrastre sin cambio previo: no hay nada que guardar.
+  const nadaQueCambiar = arrastre !== null && valido && !difiere && !manualVigente
   const campoMotivo = useRef<HTMLInputElement>(null)
 
   const guardar = useMutation({
-    mutationFn: async () => (await api.put<{ apertura: AperturaCaja | null }>(`/caja/dias/${fecha}/apertura`, { valor: n, motivo: motivo.trim() })).data,
+    mutationFn: async () => (await api.put<{ apertura: AperturaCaja | null }>(`/caja/dias/${fecha}/apertura`, { valor: n, motivo: motivo.trim() || null })).data,
     onSuccess: (d) => onGuardada(d.apertura),
   })
   const errores: Record<string, string> = guardar.isError ? erroresCampo(guardar.error) : {}
@@ -513,12 +522,11 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
   }
   const general = guardar.isError && Object.keys(errores).length === 0 ? mensajeError(guardar.error) : null
   const enviar = () => {
-    if (!valido) return
-    // S-84: el motivo es siempre obligatorio; vacío o corto → el foco va al motivo.
+    // S-100: obligatorio y vacío → el foco va al motivo.
     if (motivoFalta) { campoMotivo.current?.focus(); return }
-    if (!guardar.isPending) guardar.mutate()
+    if (valido && !nadaQueCambiar && !guardar.isPending) guardar.mutate()
   }
-  const razon = valido && motivoFalta ? 'Falta el motivo' : null
+  const razon = !valido ? null : nadaQueCambiar ? null : motivoFalta ? 'Falta el motivo' : null
 
   return (
     <Dialogo
@@ -532,7 +540,7 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
         <>
           {razon && <small className="ayuda apertura-razon" role="status">{razon}</small>}
           <BotonCancelar />
-          <button type="submit" className="primario" disabled={!valido || motivoFalta || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar apertura'}</button>
+          <button type="submit" className="primario" disabled={!valido || motivoFalta || nadaQueCambiar || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar apertura'}</button>
         </>
       )}
     >
@@ -560,12 +568,15 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
           </button>
         )}
         <label htmlFor="apertura-motivo">
-          <span className="etiqueta-campo">Motivo<span className="obligatorio" aria-hidden="true">*</span></span>
+          <span className="etiqueta-campo">
+            Motivo{motivoObligatorio && <span className="obligatorio" aria-hidden="true">*</span>}
+            {motivoObligatorio && <span className="contador-motivo" aria-hidden="true">{motivo.trim().length}/200</span>}
+          </span>
         </label>
         <input
           ref={campoMotivo}
           id="apertura-motivo"
-          required
+          required={motivoObligatorio}
           maxLength={200}
           value={motivo}
           aria-invalid={(motivoFalta && motivo !== '') || !!errores.motivo}
@@ -573,8 +584,9 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
           onChange={(e) => { setMotivo(e.target.value); guardar.reset() }}
         />
         <small id="apertura-motivo-ayuda" className={errores.motivo ? 'ayuda error' : 'ayuda'}>
-          {errores.motivo ?? `Obligatorio, de 3 a 200 caracteres (${motivo.trim().length}/200). Por ejemplo: se retiró dinero de la caja.`}
+          {errores.motivo ?? (motivoObligatorio ? 'Explique por qué cambia la apertura (mín. 3 caracteres).' : 'Opcional.')}
         </small>
+        {nadaQueCambiar && <p className="ayuda" role="status">Es la misma apertura del cierre anterior; no hay nada que cambiar.</p>}
         {(general || errores.fecha) && <AvisoPagina tono="error">{general ?? errores.fecha}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

@@ -322,9 +322,7 @@ export default function CarteraCliente() {
                         {m.venta_id ? (
                           <BotonFila variante="ver" to={`/mostrador/venta?venta=${m.venta_id}`} etiqueta="Ver venta" descripcion={`Ver la venta #${m.venta_id}`} />
                         ) : null}
-                        {esAdmin && m.tipo === 'abono' && !m.anulado && (
-                          <button type="button" className="secundario boton-44" onClick={() => { setAviso(null); setAnulando(m) }}>Anular</button>
-                        )}
+                        <AccionAnularAbono m={m} cajaCerrada={!!cuenta.data?.caja_hoy_cerrada} esAdmin={esAdmin} onAnular={() => { setAviso(null); setAnulando(m) }} />
                       </td>
                     </tr>
                   ))}
@@ -353,11 +351,15 @@ export default function CarteraCliente() {
       )}
       {anulando?.abono_id && (
         <DialogoAnularAbono
-          abono={{ id: anulando.abono_id, fecha: anulando.dia, valor: anulando.abono, medio: anulando.medio ?? 'otro', referencia: anulando.referencia }}
+          abono={{ id: anulando.abono_id, fecha: anulando.dia, valor: anulando.abono, medio: anulando.medio ?? 'otro', referencia: anulando.referencia, aplicadoA: anulando.aplicado_a }}
+          cliente={c.nombre}
+          saldoActual={resumen.saldo}
           onCerrar={() => setAnulando(null)}
           onAnulado={(nuevo) => {
             qc.setQueryData<DetalleCartera>(['cartera-cliente', id], (d) => (d ? { ...d, resumen: nuevo } : d))
             refrescar()
+            // S-104: la anulación resta en la caja de hoy.
+            qc.invalidateQueries({ queryKey: ['caja'] })
             setAviso(`Abono anulado. Saldo: ${textoSaldo(nuevo.saldo)}.`)
             setAnulando(null)
           }}
@@ -366,3 +368,25 @@ export default function CarteraCliente() {
     </div>
   )
 }
+
+/**
+ * S-104: «Anular» de un abono del estado de cuenta. La regla la decide el servidor (`puede_anular`);
+ * aquí solo se muestra: deshabilitado con la caja de hoy cerrada; para el mostrador, un abono de otro
+ * día dice que lo anula el administrador.
+ */
+export function AccionAnularAbono({ m, cajaCerrada, esAdmin, onAnular }: { m: MovimientoCuenta; cajaCerrada: boolean; esAdmin: boolean; onAnular: () => void }) {
+  if (m.tipo !== 'abono' || m.anulado) return null
+  if (!m.puede_anular) {
+    return esAdmin ? null : <small className="ayuda anular-no-disponible" title="Los abonos de días anteriores los anula el administrador.">Solo el administrador puede anularlo</small>
+  }
+  if (cajaCerrada) {
+    return (
+      <span className="anular-no-disponible" title="La caja de hoy está cerrada: no se anulan abonos.">
+        <BotonFila variante="anular" disabled descripcion={`Anular el abono de ${pesos(m.abono)}: la caja de hoy está cerrada`} />
+        <small className="ayuda">La caja de hoy está cerrada</small>
+      </span>
+    )
+  }
+  return <BotonFila variante="anular" descripcion={`Anular el abono de ${pesos(m.abono)} del ${fechaCorta(m.dia)}`} onClick={onAnular} />
+}
+

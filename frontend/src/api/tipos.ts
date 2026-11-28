@@ -520,6 +520,8 @@ export interface Abono {
   nota: string | null
   created_at: string
   usuario?: { id: number; name: string }
+  /** S-104: el usuario actual puede anularlo (admin: cualquiera vigente; mostrador: los de hoy). Informativo. */
+  puede_anular?: boolean
   anulado: boolean | null
   anulacion?: { id: number; motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
 }
@@ -570,6 +572,8 @@ export interface MovimientoCuenta {
   nota?: string | null
   motivo?: string
   usuario?: string | null
+  /** S-104: solo en abonos; el usuario actual puede anularlo. */
+  puede_anular?: boolean
   anulado?: boolean
   anulacion?: { motivo: string; usuario: string | null; fecha: string } | null
   /** S-32 (abonos): "General" o "Venta #11 · FE-1042". */
@@ -586,6 +590,8 @@ export interface EstadoCuenta {
   saldo_inicial: string
   movimientos: MovimientoCuenta[]
   saldo_final: string
+  /** S-104: con la caja de hoy cerrada no se anulan abonos. */
+  caja_hoy_cerrada?: boolean
 }
 
 /** S-40: una venta abierta en el listado (GET /ventas?estado=abierta). */

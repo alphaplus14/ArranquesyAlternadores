@@ -12,6 +12,7 @@ import SelectorCategoria from '../../componentes/SelectorCategoria'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import AvisoCoincidencias from '../../componentes/AvisoCoincidencias'
 import BotonCancelar from '../../componentes/BotonCancelar'
+import { descripcionAlElegirCategoria, prefijoCategoria } from '../../utilidades/descripcionCategoria'
 
 function Candado() {
   return (
@@ -41,6 +42,9 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
   const categorias = useCategorias()
   const campoCategoria = useRef<HTMLSelectElement>(null)
   const campoCalidad = useRef<HTMLSelectElement>(null)
+  const campoDescripcion = useRef<HTMLInputElement>(null)
+  /** S-106: el campo Descripción ya fue tocado (no se avisa antes). */
+  const [descripcionTocada, setDescripcionTocada] = useState(false)
   const [f, setF] = useState({ calidad: '', categoria_id: '', descripcion: '', precio_venta: '', codigo_universal_id: '' })
   // S-25: el código leído puede ser el de barras del producto o la referencia del proveedor.
   // De 8 a 14 dígitos se toma como código de barras; si no, como referencia.
@@ -55,6 +59,20 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
   }, [])
   const categoria = categorias.data?.find((c) => String(c.id) === f.categoria_id)
   const admiteUniversal = categoria?.admite_codigo_universal ?? false
+
+  // S-106: la descripción se prellena con el nombre de la categoría (en mayúscula, como la guarda el servidor, S-85).
+  const nombreDe = (id: string) => categorias.data?.find((x) => String(x.id) === id)?.nombre
+  const prefijoDe = (id: string) => prefijoCategoria(nombreDe(id))
+  const elegirCategoria = (categoria_id: string) => setF((v) => ({
+    ...v, categoria_id, codigo_universal_id: '',
+    descripcion: descripcionAlElegirCategoria(v.descripcion, nombreDe(v.categoria_id), nombreDe(categoria_id)),
+  }))
+  const enfocarDescripcion = () => {
+    const el = campoDescripcion.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }
 
   const crear = useMutation({
     mutationFn: async () => (await api.post<Referencia>('/referencias', {
@@ -72,7 +90,9 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
   })
 
   const errorPrecio = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
-  const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && f.precio_venta !== '' && errorPrecio === null
+  const soloPrefijo = f.descripcion.trim() === prefijoDe(f.categoria_id).trim()
+  const errorDescripcion = descripcionTocada && f.categoria_id !== '' && soloPrefijo ? 'Agregue el vehículo o el detalle (p. ej. RENAULT 9)' : null
+  const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !soloPrefijo && f.precio_venta !== '' && errorPrecio === null
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
   return (
@@ -140,8 +160,8 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
           selectRef={campoCategoria}
           autoFocus
           value={f.categoria_id}
-          onChange={(categoria_id) => setF((v) => ({ ...v, categoria_id, codigo_universal_id: '' }))}
-          alElegir={() => campoCalidad.current?.focus()}
+          onChange={elegirCategoria}
+          alElegir={enfocarDescripcion}
         />
         <label>Calidad (opcional)
           <select ref={campoCalidad} {...campo('calidad')}>
@@ -161,7 +181,19 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
         ) : f.categoria_id !== '' && (
           <p className="ayuda">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro que el administrador haya marcado), pídale que active esa opción en Proveedores y categorías.</p>
         )}
-        <label>Descripción<input required maxLength={255} {...campo('descripcion')} /></label>
+        <label>Descripción
+          <input
+            ref={campoDescripcion}
+            required
+            maxLength={255}
+            aria-invalid={errorDescripcion !== null}
+            aria-describedby="descripcion-ayuda"
+            value={f.descripcion}
+            onChange={(e) => { setDescripcionTocada(true); setF({ ...f, descripcion: e.target.value }) }}
+            onBlur={() => setDescripcionTocada(true)}
+          />
+        </label>
+        <p id="descripcion-ayuda" className={errorDescripcion ? 'ayuda error' : 'ayuda'}>{errorDescripcion ?? 'Se completa con la categoría; escriba solo el vehículo o el detalle'}</p>
         <label>Precio de venta
           <CampoMoneda required aria-invalid={errorPrecio !== null} {...campo('precio_venta')} />
         </label>

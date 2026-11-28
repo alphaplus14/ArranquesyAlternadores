@@ -2448,3 +2448,6 @@ tr.reversado td.sin-tachar .chip, tr.reversado td.sin-tachar small { text-decora
 .contador-motivo { margin-left: 8px; color: var(--suave); font-weight: 500; font-size: 0.8rem; }
 .apertura-razon { margin-right: auto; color: var(--aviso); font-weight: 600; }
 
+/* S-104: «Anular» no disponible (abono de otro día o caja cerrada): texto pequeño en la celda. */
+.anular-no-disponible { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+

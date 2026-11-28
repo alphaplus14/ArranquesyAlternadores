@@ -1,3 +1,4 @@
+import { descripcionAlElegirCategoria } from '../utilidades/descripcionCategoria'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
@@ -88,7 +89,14 @@ export default function FichaReferencia(props: FichaReferenciaProps) {
   const setCampo = (k: keyof Valores, valor: string) => {
     setF((actual) => {
       const siguiente = { ...actual, [k]: valor }
-      if (k === 'categoria_id') siguiente.codigo_universal_id = ''
+      if (k === 'categoria_id') {
+        siguiente.codigo_universal_id = ''
+        // S-106: solo al crear; al editar no se toca la descripción.
+        if (id === null) {
+          const nombre = (v: string) => categorias.data?.find((c) => String(c.id) === v)?.nombre
+          siguiente.descripcion = descripcionAlElegirCategoria(actual.descripcion, nombre(actual.categoria_id), nombre(valor))
+        }
+      }
       return siguiente
     })
   }

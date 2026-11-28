@@ -668,7 +668,7 @@ function FilaEnEdicion({ it, fila, onCambiar, onGuardar, onCancelar, onSalir }: 
 }
 
 /** Cifras del backend (TotalesIngreso). En el borrador van detrás de «Ver desglose»; el total vive en la barra. */
-function CifrasIngreso({ ingreso: i, borrador }: { ingreso: Ingreso; borrador: boolean }) {
+export function CifrasIngreso({ ingreso: i, borrador }: { ingreso: Ingreso; borrador: boolean }) {
   const t = i.totales
   if (!t) return null
   const pendiente = Number(t.descuento_pendiente)
@@ -684,7 +684,6 @@ function CifrasIngreso({ ingreso: i, borrador }: { ingreso: Ingreso; borrador: b
       <div><span>IVA</span><strong>{pesos(t.iva)}</strong></div>
       <div><span>Ítems sin IVA</span><strong>{t.lineas_sin_iva}</strong></div>
       <div className="totales-total"><span>Total</span><strong>{pesos(borrador ? t.total_visible : t.total)}</strong></div>
-      {i.total && <div><span>Total guardado al confirmar</span><strong>{pesos(i.total)}</strong></div>}
     </div>
   )
 }

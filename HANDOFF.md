@@ -1,15 +1,13 @@
 # HANDOFF — Arranques (28-nov-2026)
 
-**Objetivo:** reflejar en la documentación el motivo siempre obligatorio al cambiar la apertura de caja (S-84, RF-25).
+**Objetivo:** integrar en `cesar` la rama `agente/backend-s88-tests` de Franklin.
 
-**Hecho:** el backend (commit 0a046fe) exige motivo de 3 a 200 caracteres en cualquier `PUT /api/caja/dias/{fecha}/apertura`, aunque el valor sea igual al automático o sea el primer día. Se quitaron la excepción «sin motivo si es igual», el motivo opcional del primer día y el motivo automático. Docs actualizadas.
+**Hecho:** merge de `origin/agente/backend-s88-tests` en `cesar`: cartera con período (S-102), desglose del universal fijo en Inventario (S-103), avisos que se cierran solos con barra de tiempo y `AvisoPagina` (S-65), dueño de las billeteras oculto al mostrador (S-88), menú del admin desplegado (S-70), historial de ajustes y ajustes de Compras, Agotados y Costos. El S-102 de César (anular abonos de hoy) pasó a **S-104**.
 
-**Hecho también:** el frontend de la apertura pide siempre el motivo (`CierreDia.tsx`, `DialogoApertura.test.tsx`). Merge con `origin/cesar` hecho (S-94 a S-101 de César; mis S-94/S-95 ahora S-102/S-103; S-100 superado por S-84).
+**Decisión de César (28-nov-2026):** se conserva **S-100**: el motivo de la apertura de caja es obligatorio solo si el valor difiere del arrastre o si se modifica un cambio manual; opcional el primer día; igual al arrastre sin cambio previo no crea fila. Se revirtió el «motivo siempre obligatorio» de S-84 (commits 0a046fe y 7bf4a34 de Franklin) en `CajaService::fijarApertura`, `CierreDia.tsx` (`DialogoApertura`), las pruebas (`S100MotivoAperturaTest` vuelve; se quita `S84MotivoAperturaSiempreTest`), `CLAUDE.md`, la adenda v1.2 (criterio 5) y `docs/supuestos.md` (S-49, S-84, S-100).
 
-**Decisiones:** sigue siendo S-84; sin numeración nueva. Filas viejas pueden mostrarse como `arrastre`.
+**Archivos:** los del merge; `HANDOFF.md`.
 
-**Archivos:** `docs/supuestos.md` (S-84, S-49 nota), `CLAUDE.md` (regla 17 y supuestos), `HANDOFF.md`.
+**Verificar:** `cd backend && php artisan test --parallel`; `cd frontend && npm run lint && npm run build && npx vitest run`.
 
-**Verificar:** `cd backend && vendor/bin/pest --filter=apertura`.
-
-**Siguiente paso:** probar el cambio de apertura en el navegador.
+**Siguiente paso:** avisar a Franklin de que S-100 se mantiene y de la renumeración (S-104).

@@ -238,7 +238,8 @@ it('S-79: contable paga y no anula; admin anula; mostrador abona y no anula; log
 
     actuarComo(Rol::Mostrador);
     $abono = abonar($cliente, 10, ['venta_id' => $venta])->assertCreated()->json('abono.id');
-    $this->postJson("/api/abonos/{$abono}/anulaciones", ['motivo' => 'Error'])->assertForbidden();
+    // S-104: el mostrador anula los abonos de hoy.
+    $this->postJson("/api/abonos/{$abono}/anulaciones", ['motivo' => 'Error'])->assertCreated();
     pagar($ref->proveedor_id, 10, ['ingreso_id' => $factura->id])->assertForbidden();
 
     actuarComo(Rol::Logistica);
@@ -247,5 +248,6 @@ it('S-79: contable paga y no anula; admin anula; mostrador abona y no anula; log
 
     actuarComo(Rol::Admin);
     $this->postJson("/api/pagos/{$pago}/anulaciones", ['motivo' => 'Error'])->assertCreated();
-    $this->postJson("/api/abonos/{$abono}/anulaciones", ['motivo' => 'Error'])->assertCreated();
+    // El abono ya lo anuló el mostrador (S-104): una segunda anulación no entra.
+    $this->postJson("/api/abonos/{$abono}/anulaciones", ['motivo' => 'Error'])->assertUnprocessable();
 });

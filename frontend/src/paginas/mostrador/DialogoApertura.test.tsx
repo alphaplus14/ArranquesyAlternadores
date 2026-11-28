@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AperturaCaja } from '../../api/tipos'
 import { DialogoApertura } from './CierreDia'
 
-// S-84: el motivo de la apertura es siempre obligatorio en la pantalla (el servidor también lo valida).
+// S-100: cuándo es obligatorio el motivo de la apertura en la pantalla (el servidor también lo valida).
 function abrir(apertura: AperturaCaja | null) {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -20,14 +20,11 @@ const arrastre = (extra: Partial<AperturaCaja> = {}): AperturaCaja => ({
   motivo: null, fijado_por: null, fijado_at: null, hay_dias_sin_cerrar: false, ...extra,
 })
 
-describe('S-84: el motivo de la apertura es siempre obligatorio', () => {
-  it('igual al arrastre: Guardar sigue deshabilitado hasta tener un motivo de 3 caracteres', async () => {
-    const { usuario, guardar } = abrir(arrastre())
+describe('S-100: motivo de la apertura', () => {
+  it('igual al arrastre sin cambio previo: «nada que cambiar» y Guardar deshabilitado', () => {
+    const { guardar } = abrir(arrastre())
+    expect(screen.getByText('Es la misma apertura del cierre anterior; no hay nada que cambiar.')).toBeTruthy()
     expect(guardar.disabled).toBe(true)
-    await usuario.type(screen.getByLabelText(/Motivo/), 'ab')
-    expect(guardar.disabled).toBe(true)
-    await usuario.type(screen.getByLabelText(/Motivo/), 'c')
-    expect(guardar.disabled).toBe(false)
   })
 
   it('distinto del arrastre: el botón se habilita solo con un motivo de 3 caracteres o más', async () => {
@@ -38,6 +35,7 @@ describe('S-84: el motivo de la apertura es siempre obligatorio', () => {
 
     expect(guardar.disabled).toBe(true)
     expect(screen.getByText('Falta el motivo')).toBeTruthy()
+    expect(screen.getByText('Explique por qué cambia la apertura (mín. 3 caracteres).')).toBeTruthy()
     await usuario.type(screen.getByLabelText(/Motivo/), 'Re')
     expect(guardar.disabled).toBe(true)
     await usuario.type(screen.getByLabelText(/Motivo/), 't')
@@ -54,11 +52,10 @@ describe('S-84: el motivo de la apertura es siempre obligatorio', () => {
     expect(guardar.disabled).toBe(false)
   })
 
-  it('el primer día sin cierres el motivo también es obligatorio', async () => {
+  it('el primer día sin cierres el motivo es opcional', async () => {
     const { usuario, guardar } = abrir(null)
     await usuario.type(screen.getByLabelText(/Efectivo de apertura/), '50000')
-    expect(guardar.disabled).toBe(true)
-    await usuario.type(screen.getByLabelText(/Motivo/), 'Primer día')
     expect(guardar.disabled).toBe(false)
+    expect(screen.getByText('Opcional.')).toBeTruthy()
   })
 })

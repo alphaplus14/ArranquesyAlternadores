@@ -127,3 +127,9 @@ select.costos-select {
 /* RF-02: el desglose del universal queda fijo arriba, bajo la barra, mientras se recorre el historial. */
 .costos-cabecera-fija { position: sticky; top: calc(4rem + 8px); z-index: 5; box-shadow: var(--sombra-barra); }
 .costos-cabecera-fija .costos-desglose { max-height: 30vh; overflow-y: auto; }
+
+/* S-91: con producto la página es de alto fijo; la tabla nunca queda aplastada (mínimo ~12 rem, y si no cabe la página hace scroll). */
+.costos-pantalla.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { min-height: 12rem; }
+@media (max-width: 768px), (max-height: 600px) {
+  .costos-pantalla.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { min-height: 0; }
+}

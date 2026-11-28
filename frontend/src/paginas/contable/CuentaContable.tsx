@@ -40,6 +40,8 @@ interface MovimientoHistorial {
   ingreso?: { id: number; tipo: string; numero_documento: string } | null
   /** Cliente: "Venta #11 · FE-1042" o "General". */
   aplicado_a?: string
+  /** S-104: en abonos, el usuario actual puede anularlo (los pagos no lo traen). */
+  puede_anular?: boolean
   anulacion?: { motivo: string; created_at: string; usuario?: { id: number; name: string } | null } | null
 }
 
@@ -300,7 +302,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
                 </td>
                 {esAdmin && (
                   <td className="boton-fila-columna">
-                    {!m.anulacion && (
+                    {!m.anulacion && (m.puede_anular ?? true) && (
                       <BotonFila variante="anular" descripcion={`Anular el ${nombre} de ${pesos(m.valor)} del ${fechaCorta(m.fecha)} de ${titular}`} onClick={() => setAnulando(m)} />
                     )}
                   </td>

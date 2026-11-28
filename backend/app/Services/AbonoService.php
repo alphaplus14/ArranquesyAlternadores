@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\EstadoVenta;
 use App\Enums\FormaPago;
 use App\Enums\MedioPago;
+use App\Enums\Rol;
 use App\Exceptions\ReglaInventarioException;
 use App\Models\AbonoAnulacion;
 use App\Models\AbonoCliente;
@@ -126,20 +127,43 @@ class AbonoService
     }
 
     /** Solo admin (ruta). No se anula dos veces: 422 (y UNIQUE(abono_id) como última barrera). */
+    /**
+     * S-104 (ajusta S-30): quién puede anular un abono vigente. El admin, cualquiera; el mostrador,
+     * solo los de hoy. La caja abierta se exige aparte (S-53). Único lugar de la regla: la usan
+     * anular(), AbonoResource (`puede_anular`) y el estado de cuenta.
+     */
+    public static function puedeAnular(?User $usuario, string $fechaAbono, bool $anulado): bool
+    {
+        if ($anulado || $usuario === null) {
+            return false;
+        }
+
+        return $usuario->rol === Rol::Admin || ($usuario->rol === Rol::Mostrador && $fechaAbono === RangoFechas::hoy());
+    }
+
     public function anular(AbonoCliente $abono, string $motivo, User $usuario): AbonoAnulacion
     {
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 3 || mb_strlen($motivo) > 500) {
+            throw new ReglaInventarioException('Escriba el motivo de la anulación (entre 3 y 500 caracteres).', 422, ['errors' => ['motivo' => ['Escriba el motivo de la anulación (entre 3 y 500 caracteres).']]]);
+        }
+
         return DB::transaction(function () use ($abono, $motivo, $usuario) {
             $abono = AbonoCliente::query()->lockForUpdate()->findOrFail($abono->id);
 
             if (AbonoAnulacion::where('abono_id', $abono->id)->exists()) {
                 throw new ReglaInventarioException('Este abono ya fue anulado.', 422);
             }
+            // S-104: el mostrador solo anula los abonos de hoy (no se salta desde la API).
+            if (! self::puedeAnular($usuario, $abono->fecha->toDateString(), false)) {
+                throw new ReglaInventarioException('Solo el administrador puede anular abonos de días anteriores.', 403);
+            }
             // S-53: la anulación resta en la caja de hoy.
             $this->caja->exigirDiaAbierto('anular abonos');
 
             return AbonoAnulacion::create([
                 'abono_id' => $abono->id,
-                'motivo' => trim($motivo),
+                'motivo' => $motivo,
                 'usuario_id' => $usuario->id,
             ]);
         });

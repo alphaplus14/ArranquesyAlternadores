@@ -1,3 +1,4 @@
+import { descripcionAlElegirCategoria } from '../utilidades/descripcionCategoria'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AvisoPagina } from '../componentes/AvisoPagina'
@@ -837,7 +838,11 @@ function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: number |
         <label>Proveedor
           <SelectorProveedor required permitirCrear value={f.proveedor_id} onChange={(proveedor_id) => setF((v) => ({ ...v, proveedor_id }))} />
         </label>
-        <SelectorCategoria value={f.categoria_id} onChange={(categoria_id) => setF((v) => ({ ...v, categoria_id }))} />
+        <SelectorCategoria value={f.categoria_id} onChange={(categoria_id) => setF((v) => {
+          // S-106: solo al crear; al editar no se toca la descripción.
+          const nombre = (x: string) => categorias.data?.find((c) => String(c.id) === x)?.nombre
+          return { ...v, categoria_id, descripcion: id === null ? descripcionAlElegirCategoria(v.descripcion, nombre(v.categoria_id), nombre(categoria_id)) : v.descripcion }
+        })} />
         {admiteUniversal && (
           // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
           <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />

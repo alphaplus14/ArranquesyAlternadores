@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\AbonoCliente;
+use App\Services\AbonoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,6 +32,8 @@ class AbonoResource extends JsonResource
             'created_at' => $this->created_at,
             'usuario' => $this->whenLoaded('usuario', fn () => ['id' => $this->usuario->id, 'name' => $this->usuario->name]),
             'anulado' => $this->relationLoaded('anulacion') ? $this->anulacion !== null : null,
+            // S-104: solo informativo (la regla la aplica AbonoService::anular). Sin consultas: usa la anulación cargada.
+            'puede_anular' => AbonoService::puedeAnular($request->user(), (string) $this->fecha?->toDateString(), $this->relationLoaded('anulacion') && $this->anulacion !== null),
             'anulacion' => $this->whenLoaded('anulacion', fn () => $this->anulacion ? [
                 'id' => $this->anulacion->id,
                 'motivo' => $this->anulacion->motivo,

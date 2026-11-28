@@ -202,7 +202,7 @@ it('S-32 (i): los filtros de estado y el vencido de la lista coinciden con el de
         ->and($fila['proximo_vencimiento'])->toBeNull();
 });
 
-it('S-32 (j): mostrador y admin registran abonos dirigidos; solo admin anula; logística 403; sin PUT ni DELETE', function () {
+it('S-32 (j): mostrador y admin registran abonos dirigidos; el mostrador anula los de hoy (S-104); logística 403; sin PUT ni DELETE', function () {
     [$cliente, $vieja, $nueva] = dosVentas();
 
     actuarComo(Rol::Logistica);
@@ -210,15 +210,15 @@ it('S-32 (j): mostrador y admin registran abonos dirigidos; solo admin anula; lo
 
     actuarComo(Rol::Mostrador);
     $id = abonar($cliente, 5, ['venta_id' => $nueva])->assertCreated()->json('abono.id');
-    $this->postJson("/api/abonos/{$id}/anulaciones", ['motivo' => 'Error'])->assertForbidden();
+    $this->postJson("/api/abonos/{$id}/anulaciones", ['motivo' => 'Error'])->assertCreated(); // S-104: abono de hoy
     // No hay ruta para editar ni borrar abonos (el vínculo no se edita).
     expect($this->putJson("/api/abonos/{$id}", ['venta_id' => $vieja])->status())->toBeIn([404, 405])
         ->and($this->patchJson("/api/abonos/{$id}", ['venta_id' => $vieja])->status())->toBeIn([404, 405])
         ->and($this->deleteJson("/api/abonos/{$id}")->status())->toBeIn([404, 405]);
 
     actuarComo(Rol::Admin);
-    abonar($cliente, 5, ['venta_id' => $nueva])->assertCreated();
-    $this->postJson("/api/abonos/{$id}/anulaciones", ['motivo' => 'Error'])->assertCreated();
+    $otro = abonar($cliente, 5, ['venta_id' => $nueva])->assertCreated()->json('abono.id');
+    $this->postJson("/api/abonos/{$otro}/anulaciones", ['motivo' => 'Error'])->assertCreated();
 
     expect(AbonoCliente::find($id)->venta_id)->toBe($nueva);
 });
