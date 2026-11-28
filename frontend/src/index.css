@@ -1503,7 +1503,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
 .campo-configuracion { max-width: 420px; }
 .campo-configuracion input { min-height: 44px; }
 .filtros-informe { margin-top: 12px; align-items: flex-end; }
-.filtros-informe select { min-height: 40px; }
+.filtros-informe select { min-height: var(--alto-control); min-width: 12rem; }
 .filtros-informe .selector.filtro { width: 260px; }
 .desglose-minimo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; }
 .desglose-minimo li { overflow-wrap: anywhere; }
@@ -2451,3 +2451,125 @@ tr.reversado td.sin-tachar .chip, tr.reversado td.sin-tachar small { text-decora
 /* S-104: «Anular» no disponible (abono de otro día o caja cerrada): texto pequeño en la celda. */
 .anular-no-disponible { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 
+/* ==========================================================================
+   Consistencia visual de Logística (campos, casillas, tablas, chips, líneas de compra).
+   Solo presentación: misma altura, radio, flecha y color de acento en todos los controles.
+   ========================================================================== */
+:root {
+  --alto-control: 44px;        /* campos y selects de formularios y filtros */
+  --alto-control-tabla: 38px;  /* campos dentro de una tabla (líneas de compra) */
+}
+
+/* Campos de texto, fecha, número y selects: una sola altura. */
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select) {
+  min-height: var(--alto-control);
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+/* Select: misma flecha en todas las pantallas (antes algunos usaban la nativa del sistema). */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235C6B86' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+select:disabled { background-color: var(--suave-fondo); cursor: not-allowed; }
+input:disabled, textarea:disabled { background-color: var(--suave-fondo); cursor: not-allowed; }
+input::placeholder, textarea::placeholder { color: var(--suave); opacity: 0.85; }
+textarea { border-radius: 8px; }
+input[type='date'] { min-width: 10.5rem; }
+
+/* Casillas y radios: color de la marca y tamaño táctil; la etiqueta en una fila, no apilada. */
+input[type='checkbox'], input[type='radio'] {
+  accent-color: var(--primario);
+  width: 18px; height: 18px; margin: 0; flex: none; cursor: pointer;
+}
+label:has(> input[type='checkbox']), label:has(> input[type='radio']), label.casilla {
+  flex-direction: row; align-items: center; gap: 8px;
+  min-height: 44px; color: var(--texto); font-size: 0.95rem; cursor: pointer;
+}
+td > input[type='checkbox'] { display: block; }
+
+/* Tamaños de etiqueta: tres opciones tipo botón, la elegida con borde y fondo de acento. */
+.tamanos { border: 0; padding: 0; gap: 8px 10px; margin: 12px 0; }
+.tamanos legend { padding: 0 0 6px; font-size: 0.85rem; color: var(--suave); }
+.tamanos label {
+  padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: #fff;
+}
+.tamanos label:hover { border-color: color-mix(in srgb, var(--primario) 45%, var(--borde)); }
+.tamanos label:has(input:checked) { border-color: var(--primario); background: var(--acento-suave); font-weight: 600; }
+.tamanos label:has(input:focus-visible) { outline: 2px solid var(--resalte); outline-offset: 2px; }
+
+/* Tablas: todas con el mismo marco (borde, radio y fondo) y cifras alineadas. */
+.tabla-viva, .tabla-desplazable {
+  border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel);
+}
+.tabla-viva table, .tabla-desplazable table { margin-top: 0; }
+.tabla-viva tbody tr:last-child td { border-bottom: 0; }
+td, th { font-variant-numeric: tabular-nums; }
+.tabla-compras th:nth-child(1), .tabla-compras td:nth-child(1),
+.tabla-compras th:nth-child(7), .tabla-compras td:nth-child(7) { text-align: right; }
+
+/* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
+.titulo-con-medida.rojo h2 { color: var(--texto); }
+
+/* Chips y estados: algo más grandes para leerse a distancia. */
+.chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
+
+/* Totales compactos del detalle de compra: mismas cifras, legibles. */
+.totales.compacto span { font-size: 0.75rem; }
+.totales.compacto strong { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.totales.compacto .totales-total strong { font-size: 1.1rem; }
+
+/* Estado vacío con más presencia. */
+p.vacio {
+  margin: 12px 0 0; padding: 28px 16px; border: 1px dashed var(--borde);
+  border-radius: var(--radio); background: var(--suave-fondo);
+}
+
+/* Líneas de compra: la tabla no se reacomoda al editar (antes, al pulsar el IVA o el costo, el
+   control más ancho movía las columnas y partía la descripción de las demás filas). Columnas de
+   ancho fijo; el valor y su editor miden lo mismo. */
+.tabla-lineas td, .tabla-lineas th { padding-left: 10px; padding-right: 10px; }
+.tabla-lineas .fila-edicion td { vertical-align: middle; }
+.tabla-lineas .campo-linea { min-width: 0; width: 100%; }
+.tabla-lineas .campo-linea input, .tabla-lineas .campo-linea select,
+.tabla-lineas input.celda-numero, .tabla-lineas select {
+  width: 100%; min-height: var(--alto-control-tabla); padding-top: 4px; padding-bottom: 4px;
+}
+.tabla-lineas .campo-linea input, .tabla-lineas input.celda-numero { text-align: right; }
+.tabla-lineas .campo-linea select, .tabla-lineas select { padding-left: 8px; text-align-last: right; padding-right: 30px; background-position: right 8px center; background-size: 14px; }
+.tabla-lineas .acciones-linea button.primario, .tabla-lineas .acciones-linea button.secundario { min-height: var(--alto-control-tabla); }
+.tabla-lineas .acciones-linea .icono-accion { width: 2.25rem; height: 2.25rem; }
+.tabla-lineas td.acciones-linea .enlace { display: inline-flex; align-items: center; min-height: var(--alto-control-tabla); padding: 0 6px; }
+.tabla-lineas button.celda-editable {
+  width: 100%; min-height: var(--alto-control-tabla); box-sizing: border-box; min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tabla-lineas button.celda-editable:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+@media (min-width: 721px) {
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) { table-layout: fixed; min-width: 860px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(2) { width: 96px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(3) { width: 140px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(4) { width: 108px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(5) { width: 120px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(6) { width: 120px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(7) { width: 110px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 190px; }
+}
+
+/* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
+.tabla-viva { min-height: 6rem; }
+.tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
+/* Filtros: cada campo con su etiqueta arriba y todos alineados por su base. */
+.formulario.en-linea.filtros-informe { align-items: flex-end; }
+/* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
+.tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }
+.tabla-compras td:nth-child(5), .tabla-compras td .chip { white-space: nowrap; }
+/* El icono de título también en el color de marca (el rojo queda para peligro). */
+.titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }
