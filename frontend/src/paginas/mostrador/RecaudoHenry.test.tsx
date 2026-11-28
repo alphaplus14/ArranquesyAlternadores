@@ -1,0 +1,238 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Abono, RecaudoDocumento, ResumenCaja } from '../../api/tipos'
+
+// S-105 (RF-15, RF-26; S-76, S-77, S-104): «Recaudo de cartera SAS» y «Recaudo de cartera Henry» en la Caja.
+const get = vi.hoisted(() => vi.fn())
+const post = vi.hoisted(() => vi.fn())
+vi.mock('../../api/cliente', async (original) => {
+  const real = await original<typeof import('../../api/cliente')>()
+  return { ...real, api: { ...real.api, get, post } }
+})
+
+import DialogoRecaudoHenry from '../../componentes/caja/DialogoRecaudoHenry'
+import { PanelMovimientos } from './CierreDia'
+
+function conConsultas(hijo: ReactNode) {
+  return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{hijo}</QueryClientProvider>
+}
+
+const fila = (id: number, nombre: string, documento: string, saldo: string, activo = true) => ({
+  cliente: { id, nombre, documento, telefono: null, plazo_dias: 30, activo }, saldo,
+})
+const CLIENTES = [
+  fila(1, 'Talleres Henry', '900111', '80000'),
+  fila(2, 'Cliente Inactivo', '900222', '50000', false),
+  fila(3, 'Cliente Sin Saldo', '900333', '0'),
+  fila(4, 'Taller Norte', '900444', '120000'),
+]
+const venta = (id: number, factura: string, pendiente: string) => ({
+  id, factura_contapyme: factura, tipo_documento: 'factura', documento: `Factura N.º ${factura}`, cerrada_at: '2026-11-01T15:00:00Z', vence_el: '2026-12-01',
+  total: pendiente, aplicado: '0.00', aplicado_dirigido: '0.00', aplicado_general: '0.00', pendiente, estado: 'al_dia', estado_texto: 'Faltan 4 d', dias_vencida: 0, rango: null,
+})
+const VENTAS: Record<number, ReturnType<typeof venta>[]> = {
+  1: [venta(11, 'FE-1042', '80000.00')],
+  4: [venta(41, 'FE-2001', '70000.00'), venta(42, 'FE-2002', '50000.00')],
+}
+
+beforeEach(() => {
+  get.mockReset()
+  post.mockReset()
+  get.mockImplementation(async (url: string, opciones?: { params?: { busqueda?: string } }) => {
+    if (url === '/cartera') return { data: { data: opciones?.params?.busqueda === 'zz' ? [] : CLIENTES } }
+    if (url === '/cuentas-pago') return { data: { data: [{ id: 1, nombre: 'Efectivo', tipo: 'efectivo', activa: true }] } }
+    const m = /^\/clientes\/(\d+)\/cartera$/.exec(url)
+    if (m) return { data: { resumen: {}, ventas: VENTAS[Number(m[1])] ?? [], ventas_total: 1, abonos: [] } }
+    throw new Error(`GET inesperado ${url}`)
+  })
+})
+
+function abrirFlujo() {
+  const onCerrar = vi.fn()
+  const onGuardado = vi.fn()
+  render(conConsultas(<DialogoRecaudoHenry onCerrar={onCerrar} onGuardado={onGuardado} />))
+  return { usuario: userEvent.setup(), onCerrar, onGuardado, buscador: screen.getByRole('combobox') }
+}
+
+describe('S-105: «Recaudo de cartera Henry», paso 1 (elegir el cliente)', () => {
+  it('pide al menos 2 letras y solo lista clientes activos con saldo, con nombre, documento y saldo', async () => {
+    const { usuario, buscador } = abrirFlujo()
+    expect(screen.getByText('Escriba al menos 2 letras del nombre o del documento.')).toBeTruthy()
+
+    await usuario.type(buscador, 't')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(get).not.toHaveBeenCalledWith('/cartera', expect.anything())
+
+    await usuario.type(buscador, 'a')
+    const opciones = await screen.findAllByRole('option')
+    expect(opciones).toHaveLength(2) // sin el inactivo ni el que no debe nada
+    expect(opciones[0].textContent).toMatch(/Talleres Henry/)
+    expect(opciones[0].textContent).toMatch(/debe \$\s*80\.000/)
+    expect(opciones[0].textContent).toMatch(/900111/)
+    expect(screen.queryByText(/Cliente Inactivo/)).toBeNull()
+    expect(screen.queryByText(/Cliente Sin Saldo/)).toBeNull()
+    expect(get).toHaveBeenCalledWith('/cartera', { params: { busqueda: 'ta', solo_con_saldo: 1, por_pagina: 20 } })
+  })
+
+  it('sin coincidencias avisa «Ningún cliente con saldo coincide»', async () => {
+    const { usuario, buscador } = abrirFlujo()
+    await usuario.type(buscador, 'zz')
+    expect(await screen.findByText('Ningún cliente con saldo coincide')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('con el teclado: flecha abajo y Enter eligen el cliente y abren el abono con sus facturas', async () => {
+    const { usuario, buscador } = abrirFlujo()
+    await usuario.type(buscador, 'ta')
+    await screen.findAllByRole('option')
+
+    await usuario.keyboard('{ArrowDown}{Enter}')
+
+    expect(await screen.findByText('Registrar abono · Taller Norte')).toBeTruthy()
+    const facturas = await screen.findAllByRole('radio')
+    expect(facturas).toHaveLength(2)
+    // Abono dirigido (S-77): la que vence primero queda elegida y se puede cambiar.
+    expect(facturas.filter((f) => f.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+  })
+})
+
+describe('S-105: pasos 2 y 3 (facturas y abono) con el diálogo del módulo Cartera', () => {
+  async function elegirTalleresHenry() {
+    const f = abrirFlujo()
+    await f.usuario.type(f.buscador, 'ta')
+    await f.usuario.click((await screen.findAllByRole('option'))[0])
+    await screen.findByText('Registrar abono · Talleres Henry')
+    return f
+  }
+
+  it('un cliente con una sola factura la trae elegida y el abono se registra a esa factura', async () => {
+    post.mockResolvedValue({ data: { abono: { id: 99, cliente_id: 1, valor: '80000.00', aplicado_a: 'Venta #11 · FE-1042' }, resumen: { cliente: { nombre: 'Talleres Henry' } } } })
+    const { usuario, onGuardado } = await elegirTalleresHenry()
+
+    const radios = await screen.findAllByRole('radio')
+    expect(radios).toHaveLength(1)
+    expect(radios[0].getAttribute('aria-checked')).toBe('true')
+
+    await usuario.click(screen.getByRole('button', { name: 'Registrar abono' }))
+
+    await vi.waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(post).toHaveBeenCalledWith('/clientes/1/abonos', expect.objectContaining({ venta_id: 11, valor: 80000, cuenta_pago_id: 1 }))
+  })
+
+  it('«Atrás» vuelve a elegir cliente con el cliente conservado; «Cancelar» cierra todo', async () => {
+    const { usuario, onCerrar } = await elegirTalleresHenry()
+
+    await usuario.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(screen.queryByText('Registrar abono · Talleres Henry')).toBeNull()
+    expect(screen.getByText(/Cliente elegido:/).textContent).toMatch(/Talleres Henry/)
+    const continuar = screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement
+    expect(continuar.disabled).toBe(false)
+
+    await usuario.click(continuar)
+    await screen.findByText('Registrar abono · Talleres Henry')
+    // Con el abono encima también está el «Cancelar» del paso 1 (en pantalla queda inerte): se toca el del abono.
+    await usuario.click(within(screen.getByRole('dialog', { name: /Registrar abono/ })).getByRole('button', { name: 'Cancelar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ───────── Botones y lista de Movimientos ─────────
+const resumen = {
+  totales_movimientos: {
+    gastos: { cantidad: 0, total: '0' }, ingresos: { cantidad: 0, total: '0' },
+    recaudos: { cantidad: 1, total: '20000.00' },
+    empleados: { prestamos: { cantidad: 0, total: '0' }, abonos_caja: { cantidad: 0, total: '0' }, abonos_nomina: { cantidad: 0, total: '0' } },
+  },
+} as unknown as ResumenCaja
+
+const recaudo = {
+  id: 2, fecha: '2026-11-27', tipo_documento: 'factura', numero_documento: '900', documento: 'Factura N.º 900', valor: '20000.00',
+  cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, observacion: null, usuario: { id: 3, name: 'Mostrador' }, created_at: '2026-11-27T14:00:00Z', anulacion: null,
+} as RecaudoDocumento
+
+const abono = (extra: Partial<Abono> = {}): Abono => ({
+  id: 7, cliente_id: 1, venta_id: 11, aplicado_a: 'Venta #11 · FE-1042', fecha: '2026-11-27', valor: '30000.00', medio: 'efectivo',
+  cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, referencia: null, nota: null, created_at: '2026-11-27T15:00:00Z',
+  usuario: { id: 3, name: 'Mostrador' }, cliente: { id: 1, nombre: 'Talleres Henry' }, puede_anular: true, anulado: false, anulacion: null, ...extra,
+})
+
+function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0]> = {}) {
+  const props = {
+    resumen, movimientos: [], recaudos: [recaudo], abonos: [abono()], abonosTotales: { cantidad: 1, total: '30000.00' }, movimientosEmpleado: [],
+    onAgregar: vi.fn(), onRecaudo: vi.fn(), onHenry: vi.fn(), onEmpleados: vi.fn(), onAnular: vi.fn(), onAnularRecaudo: vi.fn(), onAnularAbono: vi.fn(), ...extra,
+  }
+  render(<PanelMovimientos {...props} />)
+  return { usuario: userEvent.setup(), props }
+}
+
+describe('S-105: botones de la Caja', () => {
+  it('Empleados, Recaudo de cartera SAS, Recaudo de cartera Henry y Agregar movimiento, en ese orden', () => {
+    panel()
+    const nombres = screen.getAllByRole('button').map((b) => b.textContent ?? '')
+    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo de cartera SAS', 'Recaudo de cartera Henry', 'Agregar movimiento'])
+  })
+
+  it('con el día cerrado o en otra fecha, los recaudos se ven deshabilitados con su motivo', () => {
+    panel({ motivoRecaudo: 'El día está cerrado', motivoHenry: 'Los abonos se registran con la fecha de hoy' })
+    const sas = screen.getByRole('button', { name: /Recaudo de cartera SAS/ }) as HTMLButtonElement
+    const henry = screen.getByRole('button', { name: /Recaudo de cartera Henry/ }) as HTMLButtonElement
+    expect(sas.disabled).toBe(true)
+    expect(sas.title).toBe('El día está cerrado')
+    expect(henry.disabled).toBe(true)
+    expect(henry.title).toBe('Los abonos se registran con la fecha de hoy')
+  })
+
+  it('habilitados, cada botón abre lo suyo', async () => {
+    const { usuario, props } = panel()
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera SAS' }))
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera Henry' }))
+    expect(props.onRecaudo).toHaveBeenCalledTimes(1)
+    expect(props.onHenry).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin los manejadores (admin, solo consulta) no hay botones de recaudo', () => {
+    panel({ onAgregar: undefined, onRecaudo: undefined, onHenry: undefined, onEmpleados: undefined, onAnular: undefined, onAnularRecaudo: undefined, onAnularAbono: undefined })
+    expect(screen.queryByRole('button', { name: /Recaudo de cartera/ })).toBeNull()
+  })
+})
+
+describe('S-105: «Recaudos» en Movimientos', () => {
+  it('junta los recaudos SAS y los abonos Henry, con su chip de origen y el total de ambos', async () => {
+    const { usuario } = panel()
+    await usuario.click(screen.getByRole('radio', { name: /Recaudos \(2\)/ }))
+
+    const tabla = screen.getByRole('table')
+    expect(within(tabla).getByText('SAS')).toBeTruthy()
+    expect(within(tabla).getByText('Henry')).toBeTruthy()
+    expect(within(tabla).getByText(/Abono · Talleres Henry · factura FE-1042/)).toBeTruthy()
+    expect(within(tabla).getByText(/Factura N\.º 900/)).toBeTruthy()
+    const total = within(tabla).getByText('Total recaudos').closest('tr') as HTMLElement
+    expect(total.textContent).toMatch(/\+\$\s*50\.000/)
+    expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
+  })
+
+  it('«Anular» sale según puede_anular: botón si puede, texto si es de un día anterior y nada si ya está anulado', async () => {
+    const vigente = panel()
+    await vigente.usuario.click(screen.getByRole('button', { name: /Anular el abono de .*30\.000 de Talleres Henry/ }))
+    expect(vigente.props.onAnularAbono).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }))
+  })
+
+  it('un abono de un día anterior dice que lo anula el administrador', () => {
+    panel({ abonos: [abono({ puede_anular: false })] })
+    expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
+    expect(screen.getByText('Solo el administrador puede anularlo')).toBeTruthy()
+  })
+
+  it('un abono anulado sigue visible, sin acción', () => {
+    panel({
+      abonos: [abono({ anulado: true, puede_anular: false, anulacion: { id: 1, motivo: 'Error de registro', created_at: '2026-11-27T16:00:00Z', usuario: { id: 3, name: 'Mostrador' } } })],
+      abonosTotales: { cantidad: 0, total: '0.00' },
+    })
+    expect(screen.getByText(/Anulado por Mostrador: «Error de registro»/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
+    expect(screen.queryByText('Solo el administrador puede anularlo')).toBeNull()
+  })
+})

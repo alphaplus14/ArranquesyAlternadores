@@ -50,7 +50,8 @@ export default function Recaudos() {
   return (
     <div className="pila pagina-tabla-fija">
       <div className="pagina-encabezado">
-        <h1>Recaudos de cartera</h1>
+        <h1>Recaudos de cartera SAS</h1>
+        <p>Los abonos de clientes con cartera en el sistema están en Cartera de clientes y en el informe Cartera recuperada.</p>
       </div>
 
       <section className="tarjeta-pagina tarjeta-tabla">

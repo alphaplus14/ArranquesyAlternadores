@@ -520,6 +520,8 @@ export interface Abono {
   nota: string | null
   created_at: string
   usuario?: { id: number; name: string }
+  /** S-105: solo cuando el abono se lista fuera de su cartera (Caja del día). */
+  cliente?: { id: number; nombre: string } | null
   /** S-104: el usuario actual puede anularlo (admin: cualquiera vigente; mostrador: los de hoy). Informativo. */
   puede_anular?: boolean
   anulado: boolean | null
@@ -1216,6 +1218,10 @@ export interface DiaCaja {
   recaudos: RecaudoDocumento[]
   /** RF-27: préstamos y abonos de empleados del día (sin la apertura); nunca saldos (S-57). */
   movimientos_empleado?: MovimientoEmpleadoDia[]
+  /** S-105: abonos de clientes registrados ese día (anulados incluidos), con su cliente y `puede_anular`. */
+  abonos?: Abono[]
+  /** S-105: cantidad y total de los abonos vigentes del día; solo para «Recaudos (N)». */
+  abonos_totales?: { cantidad: number; total: string }
   cierre: CierreCaja | null
   cierres_reabiertos: CierreCaja[]
   ventas_abiertas: { id: number; forma_pago: FormaPago; items_count: number; usuario: string | null }[]

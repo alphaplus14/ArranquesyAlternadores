@@ -105,7 +105,7 @@ export default function Layout() {
             { to: '/contable/cuentas-por-pagar', texto: 'Cuentas por pagar', icono: 'ingreso', tambien: ['/contable/proveedores'] },
             { to: '/contable/cartera', texto: 'Cartera de clientes', icono: 'persona', tambien: ['/contable/clientes'] },
             { to: '/contable/informes', texto: 'Informes', icono: 'auditoria' },
-            { to: '/contable/recaudos', texto: 'Recaudos de cartera', icono: 'billetera' }, // S-76
+            { to: '/contable/recaudos', texto: 'Recaudos de cartera SAS', icono: 'billetera' }, // S-76; S-105: SAS
           ],
         }
       : null,

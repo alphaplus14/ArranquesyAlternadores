@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AbonoResource;
 use App\Http\Resources\CierreCajaResource;
 use App\Http\Resources\MovimientoCajaResource;
 use App\Http\Resources\MovimientoEmpleadoResource;
 use App\Http\Resources\RecaudoDocumentoResource;
+use App\Models\AbonoCliente;
 use App\Models\CierreCaja;
 use App\Models\MovimientoCaja;
 use App\Models\MovimientoEmpleado;
@@ -46,6 +48,14 @@ class CajaController extends Controller
             ->with('cuenta:id,nombre,tipo', 'usuario:id,name', 'anulacion.usuario:id,name')
             ->orderBy('id')
             ->get();
+        // S-105: abonos de clientes registrados ese día (su día de caja es el de registro, como en
+        // CajaService), anulados incluidos. Solo para listarlos: el cuadre ya los cuenta en `recaudo`.
+        $abonos = AbonoCliente::query()
+            ->where('created_at', '>=', RangoFechas::inicio($fecha))->where('created_at', '<', RangoFechas::finExclusivo($fecha))
+            ->with('cliente:id,nombre', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'venta:id,factura_contapyme', 'anulacion.usuario:id,name')
+            ->orderBy('id')
+            ->get();
+        $abonosVigentes = $abonos->filter(fn (AbonoCliente $a) => $a->anulacion === null);
         // RF-27: préstamos y abonos de empleados del día (también por nómina), sin la apertura (no toca
         // la caja). Solo nombre del empleado: nunca su saldo (S-57).
         $empleados = MovimientoEmpleado::query()
@@ -67,6 +77,12 @@ class CajaController extends Controller
             'resumen' => $resumen,
             'movimientos' => MovimientoCajaResource::collection($movimientos),
             'recaudos' => RecaudoDocumentoResource::collection($recaudos),
+            'abonos' => AbonoResource::collection($abonos),
+            // S-105: cantidad y total de los abonos vigentes (para «Recaudos (N)» de Movimientos); solo informativo.
+            'abonos_totales' => [
+                'cantidad' => $abonosVigentes->count(),
+                'total' => CajaService::dinero($abonosVigentes->reduce(fn (string $s, AbonoCliente $a) => bcadd($s, (string) $a->valor, 2), '0')),
+            ],
             'movimientos_empleado' => MovimientoEmpleadoResource::collection($empleados),
             'cierre' => $vigente ? new CierreCajaResource($vigente) : null,
             'cierres_reabiertos' => CierreCajaResource::collection($cierres->filter(fn (CierreCaja $c) => $c->reapertura !== null)->values()),
