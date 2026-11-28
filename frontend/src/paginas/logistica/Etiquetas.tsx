@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import { useAvisoTexto } from '../../componentes/Avisos'
 import type { Unidad } from '../../api/tipos'
 import ChipCalidad from '../../componentes/ChipCalidad'
-
-// Tamaños definidos en el backend (config/etiquetas.php, supuesto S-05).
-interface Tamano { clave: string; nombre: string; ancho: number; alto: number }
+import { useImprimirEtiquetas, useTamanosEtiqueta } from '../../hooks/useEtiquetas'
 
 /** RF-03: una etiqueta por unidad, en el tamaño que elige quien imprime y pega. */
 export default function Etiquetas() {
@@ -16,11 +14,7 @@ export default function Etiquetas() {
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
   const [tamano, setTamano] = useState('pequeno')
 
-  const tamanos = useQuery({
-    queryKey: ['etiquetas', 'tamanos'],
-    queryFn: async () => (await api.get<Tamano[]>('/etiquetas/tamanos')).data,
-    staleTime: Infinity,
-  })
+  const tamanos = useTamanosEtiqueta()
 
   const unidades = useQuery({
     queryKey: ['ingreso', ingresoId, 'unidades'],
@@ -37,13 +31,7 @@ export default function Etiquetas() {
     setSeleccion(new Set(elegibles.map((u) => u.id)))
   }, [unidades.data, soloPendientes])
 
-  const imprimir = useMutation({
-    mutationFn: async () => {
-      const r = await api.post('/etiquetas', { unidad_ids: [...seleccion], tamano }, { responseType: 'blob' })
-      return URL.createObjectURL(r.data as Blob)
-    },
-    onSuccess: (url) => window.open(url, '_blank'),
-  })
+  const imprimir = useImprimirEtiquetas()
   useAvisoTexto(unidades.isError ? mensajeError(unidades.error) : null)
   useAvisoTexto(imprimir.isError ? mensajeError(imprimir.error) : null)
 
@@ -99,9 +87,10 @@ export default function Etiquetas() {
           </div>
 
           <div className="acciones">
-            <button className="primario" disabled={seleccion.size === 0 || imprimir.isPending} onClick={() => imprimir.mutate()}>
+            <button className="primario" disabled={seleccion.size === 0 || imprimir.isPending} onClick={() => imprimir.mutate({ unidad_ids: [...seleccion], tamano })}>
               Generar PDF ({seleccion.size} etiquetas)
             </button>
+            {imprimir.enlace && <a className="enlace" href={imprimir.enlace} target="_blank" rel="noreferrer">Abrir PDF</a>}
           </div>
         </>
       )}
