@@ -2399,8 +2399,6 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .recuperado-cuenta-barra { width: 80px; height: 6px; border-radius: 999px; background: var(--suave-fondo); overflow: hidden; display: inline-block; }
 .recuperado-cuenta-barra > span { display: block; height: 100%; background: var(--acento); }
 .recuperado-por-cuenta small { color: var(--suave); }
-.vista-recuperada { margin: 0; }
-.vista-recuperada button.segmento { min-height: 44px; white-space: nowrap; }
 
 /* S-98: base de caja en el panel del cierre: tono neutro, separada del cuadre. */
 .caja-desglose .caja-base dt, .caja-desglose .caja-base dd, .cierre-guardado .caja-base dt, .cierre-guardado .caja-base dd { color: var(--suave); font-weight: 500; }
@@ -2586,3 +2584,21 @@ p.vacio {
 .pagina-compacta .tarjeta-tabla { padding: 10px 12px; }
 .pagina-compacta .barra-filtros { margin: 0 0 8px; gap: 8px 12px; }
 .pagina-compacta .barra-filtros-campo { min-width: 9rem; }
+
+/*
+ * Informes (contable): barra uniforme. Cuadrícula de columnas iguales (mín. 12 rem): el buscador ocupa dos,
+ * cada campo llena su celda a 44 px (incluidos el selector de proveedor y el de cliente) y "Limpiar filtros"
+ * va al final. En pantallas angostas, una columna.
+ */
+.barra-filtros.barra-uniforme { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: end; gap: 10px 14px; }
+.barra-uniforme > .barra-filtros-busqueda { grid-column: span 2; flex: none; }
+.barra-uniforme > .barra-filtros-campo { min-width: 0; width: 100%; }
+.barra-uniforme .barra-filtros-campo > input, .barra-uniforme .barra-filtros-campo > select,
+.barra-uniforme .barra-filtros-campo .selector, .barra-uniforme .barra-filtros-campo .selector.filtro,
+.barra-uniforme .barra-filtros-campo .selector input, .barra-uniforme .filtro-elegido { width: 100%; box-sizing: border-box; min-height: 44px; }
+.barra-uniforme .filtro-cliente { min-width: 0; }
+.barra-uniforme > .barra-filtros-limpiar { grid-column: -2 / -1; margin-left: 0; justify-self: end; }
+@media (max-width: 560px) {
+  .barra-uniforme > .barra-filtros-busqueda { grid-column: auto; }
+  .barra-uniforme > .barra-filtros-limpiar { grid-column: auto; justify-self: stretch; }
+}

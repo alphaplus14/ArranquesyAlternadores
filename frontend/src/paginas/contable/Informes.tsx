@@ -115,17 +115,16 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
+          clase="barra-uniforme"
         >
           {recuperada && (
             <>
-              <ControlSegmentado<Vista>
-                id="informe-vista"
-                etiqueta="Vista"
-                clase="vista-recuperada"
-                valor={vista}
-                onCambio={(v) => fijar({ vista: v, orden: '' })}
-                opciones={[{ valor: 'detalle', texto: 'Detalle' }, { valor: 'por_cliente', texto: 'Por cliente' }]}
-              />
+              <CampoFiltro etiqueta="Vista">
+                <select value={vista} onChange={(e) => fijar({ vista: e.target.value, orden: '' })}>
+                  <option value="detalle">Detalle</option>
+                  <option value="por_cliente">Por cliente</option>
+                </select>
+              </CampoFiltro>
               <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
               <CampoFiltro etiqueta="Cuenta">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
