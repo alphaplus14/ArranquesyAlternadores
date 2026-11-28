@@ -2504,8 +2504,7 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva table, .tabla-desplazable table { margin-top: 0; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
-.tabla-compras th:nth-child(1), .tabla-compras td:nth-child(1),
-.tabla-compras th:nth-child(7), .tabla-compras td:nth-child(7) { text-align: right; }
+.tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
 
 /* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
 .titulo-con-medida.rojo h2 { color: var(--texto); }
@@ -2560,7 +2559,7 @@ p.vacio {
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
 .tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }
-.tabla-compras td:nth-child(5), .tabla-compras td .chip { white-space: nowrap; }
+.tabla-compras .col-unidades, .tabla-compras .col-estado, .tabla-compras td .chip { white-space: nowrap; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
 .titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }
 

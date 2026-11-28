@@ -224,20 +224,20 @@ export default function Ingresos() {
         ) : (
         <div className="tabla-desplazable tabla-viva llena" aria-busy={lista.isFetching}>
         <table className="tabla-compras">
-          <thead><tr><th>#</th><th className="col-fecha">Fecha</th><th>Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th>Unidades</th><th>Estado</th><th>Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th>Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th>Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
-                <td>{i.id}</td>
+                <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
                 <td>{TIPO[i.tipo] ?? i.tipo}</td>
                 <td>
                   {i.numero_documento}
                   {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
                 </td>
-                <td>{i.proveedor.nombre}{i.proveedor.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</td>
-                <td>{i.unidades ?? 0}</td>
-                <td><span className={`chip ${i.estado}`}>{i.estado}</span></td>
+                <td className="col-proveedor">{i.proveedor.nombre}{i.proveedor.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</td>
+                <td className="col-unidades">{i.unidades ?? 0}</td>
+                <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
                 <td>{i.usuario.name}</td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
                 <td className="boton-fila-columna boton-fila-icono">

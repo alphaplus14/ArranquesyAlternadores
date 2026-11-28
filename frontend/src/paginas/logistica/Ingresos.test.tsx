@@ -88,4 +88,15 @@ describe('Compras: filtros y orden', () => {
     expect(await screen.findByText('Aún no hay compras.')).toBeTruthy()
     expect(screen.queryByText(/Nada coincide/)).toBeNull()
   })
+
+  it('la alineación de la tabla va por clases de columna, no por posición', async () => {
+    montar()
+    const tabla = await screen.findByRole('table')
+    const cab = within(tabla).getAllByRole('columnheader')
+    const clase = (t: string) => cab.find((c) => c.textContent === t)!.className
+    expect(clase('#')).toContain('col-id')
+    expect(clase('Unidades')).toContain('col-unidades')
+    expect(clase('Estado')).toContain('col-estado')
+    expect(clase('Proveedor')).toContain('col-proveedor')
+  })
 })
