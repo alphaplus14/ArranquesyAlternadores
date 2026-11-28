@@ -16,6 +16,7 @@ import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../
 import { useProveedores } from '../../hooks/useCatalogos'
 import Paginacion from '../../componentes/Paginacion'
 import Icono from '../../componentes/Icono'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import BotonFila from '../../componentes/BotonFila'
 import BotonCancelar from '../../componentes/BotonCancelar'
 
@@ -58,11 +59,11 @@ export default function Ingresos() {
     requestAnimationFrame(() => botonNuevo.current?.focus())
   }, [])
 
-  // S-91: filtros y página en la URL (?q=&mes=&borradores=1&corregidos=1&desde=&hasta=&page=), con
+  // S-91: filtros y página en la URL (?q=&mes=&borradores=1&corregidos=1&desde=&hasta=&proveedor=&estado=&tipo=&orden=&page=), con
   // los valores por defecto omitidos, para volver de un documento sin perder el estado. Todo filtra
   // en el servidor; cambiar un filtro vuelve a la página 1.
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl(
-    { q: '', mes: '', borradores: '', corregidos: '', desde: '', hasta: '' }, '', 'page',
+    { q: '', mes: '', borradores: '', corregidos: '', desde: '', hasta: '', proveedor: '', estado: '', tipo: '', orden: '' }, '', 'page',
   )
   // S-91: período "Por mes" (select Mes) o "Personalizada" (Desde/Hasta). Con fechas en la URL abre
   // solo en Personalizada; mes y fechas no conviven: elegir uno limpia el otro.
@@ -79,9 +80,14 @@ export default function Ingresos() {
     q: f.q || undefined,
     borradores: f.borradores ? 1 : undefined,
     corregidos: f.corregidos ? 1 : undefined,
+    proveedor_id: f.proveedor || undefined,
+    estado: f.estado || undefined,
+    tipo: f.tipo || undefined,
   }
   const paramsEscritos = {
     ...filtrosServidor,
+    orden: f.orden === 'editados' ? 'editados' : undefined, // por defecto, por fecha del documento
+
     mes: f.mes || undefined,
     desde: f.mes ? undefined : f.desde || undefined,
     hasta: f.mes ? undefined : f.hasta || undefined,
@@ -143,6 +149,30 @@ export default function Ingresos() {
           onLimpiar={limpiarTodo}
           clase="barra-compras"
         >
+          <div className="barra-filtros-campo">
+            <span className="etiqueta-campo" aria-hidden>Proveedor</span>
+            <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(v) => fijar({ proveedor: v })} opcionTodos="Todos los proveedores" />
+          </div>
+          <CampoFiltro etiqueta="Estado">
+            <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="borrador">Borrador</option>
+              <option value="confirmado">Confirmado</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Tipo">
+            <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="factura">Factura</option>
+              <option value="remision">Remisión</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Orden">
+            <select value={f.orden === 'editados' ? 'editados' : 'fecha'} onChange={(e) => fijar({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
+              <option value="fecha">Fecha del documento</option>
+              <option value="editados">Más recientemente editados</option>
+            </select>
+          </CampoFiltro>
           <CampoFiltro etiqueta="Mes">
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
               <option value="">Todos los meses</option>
@@ -184,7 +214,9 @@ export default function Ingresos() {
           </label>
         </BarraFiltros>
         {info && <TextoResultados mostrando={filas.length} total={info.total} de="documentos" />}
-        {!resultado ? (
+        {!resultado && lista.isError ? (
+          <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />
+        ) : !resultado ? (
           <div className="cargando">Cargando…</div>
         ) : filas.length === 0 ? (
           <p className="vacio"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>

@@ -1102,7 +1102,11 @@ class IngresoService
             $bloqueado = Ingreso::query()->lockForUpdate()->findOrFail($ingreso->id);
             $this->exigirBorrador($bloqueado);
 
-            return $cambio($bloqueado);
+            $resultado = $cambio($bloqueado);
+            // S-91: editar encabezado o líneas del borrador cuenta como edición del documento (orden «editados»).
+            $bloqueado->touch();
+
+            return $resultado;
         });
     }
 

@@ -42,7 +42,7 @@ class InventarioListaService
     ) {}
 
     /**
-     * @param  array{q?: ?string, proveedor_id?: ?int, categoria_id?: ?int, tipo?: ?string, universal_id?: ?int, inactivas?: bool}  $filtros
+     * @param  array{q?: ?string, proveedor_id?: ?int, categoria_id?: ?int, tipo?: ?string, universal_id?: ?int, inactivas?: bool, orden?: ?string, con_existencia?: ?string}  $filtros
      * @return array<string, mixed>
      */
     public function listar(array $filtros, User $usuario, Request $peticion, int $porPagina, int $pagina): array
@@ -53,6 +53,9 @@ class InventarioListaService
         $categoriaId = $filtros['categoria_id'] ?? null;
         $universalId = $filtros['universal_id'] ?? null;
         $tipo = $filtros['tipo'] ?? null;
+        $conExistencia = $filtros['con_existencia'] ?? null; // 'con' | 'sin'
+        // Orden «editados»: solo logística y admin (a mostrador no se le da editada_en y se ignora).
+        $editados = ($filtros['orden'] ?? null) === 'editados' && $usuario->rol !== Rol::Mostrador;
 
         /** Filtros comunes sobre `referencias` (sin la búsqueda). */
         $filtrosReferencia = fn (EloquentBuilder|Builder $r) => $r
@@ -63,14 +66,16 @@ class InventarioListaService
         $partes = [];
         if ($universalId === null && $tipo !== 'universales') {
             $partes[] = Referencia::query()
-                ->selectRaw("'referencia' as tipo, referencias.id, referencias.codigo_referencia as orden")
+                ->selectRaw("'referencia' as tipo, referencias.id, referencias.codigo_referencia as orden, ".($editados ? 'referencias.editada_en' : 'NULL')." as editado")
                 ->whereNull('referencias.codigo_universal_id')
                 ->tap($filtrosReferencia)
+                ->when($conExistencia === 'con', fn ($x) => $x->where('referencias.existencia', '>', 0))
+                ->when($conExistencia === 'sin', fn ($x) => $x->where('referencias.existencia', '<=', 0))
                 ->when($q !== '', fn ($x) => $x->buscarTexto($q)->reorder())
                 ->toBase();
         }
         if ($tipo !== 'sin_universal') {
-            $partes[] = $this->consultaUniversales($q, $universalId, $categoriaId, $proveedorId, $filtrosReferencia);
+            $partes[] = $this->consultaUniversales($q, $universalId, $categoriaId, $proveedorId, $filtrosReferencia, $conExistencia, $editados, $conInactivas);
         }
 
         $union = array_shift($partes);
@@ -78,7 +83,11 @@ class InventarioListaService
             $union->unionAll($parte);
         }
         $paginador = DB::query()->fromSub($union, 'items')
-            ->orderBy('orden')->orderBy('tipo')->orderBy('id')
+            ->when(
+                $editados,
+                fn ($x) => $x->orderByDesc('editado')->orderBy('tipo')->orderByDesc('id'),
+                fn ($x) => $x->orderBy('orden')->orderBy('tipo')->orderBy('id'),
+            )
             ->paginate($porPagina, ['tipo', 'id'], 'page', $pagina);
 
         $items = $paginador->getCollection();
@@ -180,7 +189,7 @@ class InventarioListaService
      * o que coinciden ellos mismos por código o descripción. Un universal todavía sin referencias
      * sale solo sin filtro de proveedor (no tiene ninguna de él).
      */
-    private function consultaUniversales(string $q, ?int $universalId, ?int $categoriaId, ?int $proveedorId, \Closure $filtrosReferencia): Builder
+    private function consultaUniversales(string $q, ?int $universalId, ?int $categoriaId, ?int $proveedorId, \Closure $filtrosReferencia, ?string $conExistencia = null, bool $editados = false, bool $conInactivas = false): Builder
     {
         $conReferencia = fn (bool $conBusqueda) => fn (Builder $e) => $e->selectRaw('1')
             ->from('referencias')
@@ -192,7 +201,16 @@ class InventarioListaService
             ->orWhere('u.descripcion', 'like', '%'.addcslashes($q, '%_\\').'%');
 
         return DB::table('codigos_universales as u')
-            ->selectRaw("'universal' as tipo, u.id, u.codigo as orden")
+            // «Editado» del universal = lo último entre su propia edición y la de cualquiera de sus referencias.
+            ->selectRaw("'universal' as tipo, u.id, u.codigo as orden, ".($editados
+                ? 'GREATEST(u.updated_at, COALESCE((select max(r.editada_en) from referencias r where r.codigo_universal_id = u.id), u.updated_at))'
+                : 'NULL').' as editado')
+            // RF-02: existencia del universal = suma de sus referencias visibles (todas las del proveedor, sin filtrar por él).
+            ->when($conExistencia !== null, function (Builder $x) use ($conExistencia, $conInactivas) {
+                $suma = '(select coalesce(sum(r.existencia), 0) from referencias r where r.codigo_universal_id = u.id'.($conInactivas ? '' : ' and r.activo = 1').')';
+
+                return $x->whereRaw($suma.($conExistencia === 'con' ? ' > 0' : ' <= 0'));
+            })
             ->when($categoriaId, fn (Builder $x, $v) => $x->where('u.categoria_id', $v))
             ->when($universalId !== null, fn (Builder $x) => $x->where('u.id', $universalId), function (Builder $x) use ($q, $proveedorId, $conReferencia, $sinReferencias, $propioUniversal) {
                 $visible = fn (Builder $w) => $w->whereExists($conReferencia(false))

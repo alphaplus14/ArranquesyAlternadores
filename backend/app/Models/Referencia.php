@@ -50,10 +50,31 @@ class Referencia extends Model
             'existencia' => 'integer',
             'activo' => 'boolean',
             'stock_minimo' => 'integer',
+            'editada_en' => 'datetime',
         ];
     }
 
     protected $attributes = ['activo' => true];
+
+    /**
+     * Orden «más recientemente editados» (Inventario): `editada_en` se fija al crear y al guardar
+     * cambios en los DATOS de la referencia. Los cambios de existencia (increment de InventarioService
+     * no dispara eventos) y los de updated_at no cuentan, y no se audita (no es un dato del negocio).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Referencia $r) {
+            $datos = array_diff(array_keys($r->getDirty()), ['existencia', 'updated_at', 'editada_en']);
+            if (! $r->exists || $datos !== []) {
+                $r->editada_en = now();
+            }
+        });
+    }
+
+    protected function camposSinAuditoria(): array
+    {
+        return ['editada_en'];
+    }
 
     /** S-26 / RF-11: la creación también queda en auditoría (admin y logística crean). */
     protected function auditaCreacion(): bool

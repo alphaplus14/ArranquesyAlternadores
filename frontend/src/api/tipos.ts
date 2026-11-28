@@ -92,7 +92,15 @@ export interface Referencia {
   unidades_disponibles?: Unidad[]
   /** S-71: solo en el listado de Inventario y con permiso; null = sin compras confirmadas. */
   ultimo_costo?: UltimoCosto | null
+  /** Orden «más recientemente editados»: cuándo se editaron los datos. Solo logística y admin. */
+  editada_en?: string | null
 }
+
+/** GET /inventario: orden por código o por última edición (mostrador lo ignora); filtro por existencia. */
+export type OrdenInventario = 'codigo' | 'editados'
+export type ConExistencia = 'con' | 'sin'
+/** GET /ingresos: por fecha del documento o por última edición. */
+export type OrdenCompras = 'fecha' | 'editados'
 
 /**
  * S-82: universal en el listado de Inventario (fila agrupadora). Existencia = suma de sus referencias
