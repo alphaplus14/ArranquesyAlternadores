@@ -41,7 +41,7 @@ class ReporteController extends Controller
             'q' => ['nullable', 'string', 'min:2', 'max:60'], // filtro por producto (código o descripción)
         ]);
 
-        return response()->json($servicio->bajoMinimo($filtros, min((int) $request->query('por_pagina', 50), 200)));
+        return response()->json($servicio->bajoMinimo($filtros, min(max((int) $request->query('por_pagina', 50), 1), 200)));
     }
 
     /** RF-08 / S-47: agotados de todos los proveedores por defecto; proveedor y categoría acotan. */
