@@ -5,6 +5,7 @@ import { api, mensajeError } from '../api/cliente'
 import { NOMBRE_CALIDAD, type ConExistencia, type ItemInventario, type OrdenInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
 import Icono from '../componentes/Icono'
+import ErrorCarga from '../componentes/ErrorCarga'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import DialogoUniversal from '../componentes/DialogoUniversal'
@@ -52,7 +53,7 @@ export default function Productos() {
   const [q, setQ] = useState('')
   const [proveedorId, setProveedorId] = useState('')
   // Orden, existencia, tipo y categoría viven en la URL (se conservan al volver). El mostrador no ordena por edición.
-  const categoriaId = params.get('categoria') ?? ''
+  const categoriaId = ((v) => (v && /^\d+$/.test(v) ? v : ''))(params.get('categoria'))
   const orden: OrdenInventario = !esMostrador && params.get('orden') === 'editados' ? 'editados' : 'codigo'
   const existencia = ((v) => (v === 'con' || v === 'sin' ? v : '') as ConExistencia | '')(params.get('existencia'))
   const tipoLista = ((v) => (v === 'universales' || v === 'sin_universal' ? v : '') as '' | 'universales' | 'sin_universal')(params.get('tipo'))
@@ -76,7 +77,7 @@ export default function Productos() {
   const lectorRef = useRef<HTMLInputElement>(null)
   const termino = useDebounce(q.trim())
 
-  const { filas: items, resultado, info, pagina, irA, cargando } = useListaPaginada<ItemInventario>({
+  const { filas: items, resultado, info, pagina, irA, cargando, error: errorCarga, reintentar } = useListaPaginada<ItemInventario>({
     clave: ['inventario', termino, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
     filtros: [q, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
     prefetch: true,
@@ -220,6 +221,9 @@ export default function Productos() {
       const porBarras = data.unidad ? [] : lista.filter((r) => r.codigo_fabricante === codigo || r.codigo_referencia.toUpperCase() === codigo.toUpperCase())
       const ids = porBarras.length > 1 ? porBarras.map((r) => r.id) : [referencia.id]
       const filtro = porBarras.length > 1 || referencia.codigo_fabricante === codigo ? codigo : referencia.codigo_referencia
+      // Los demás filtros podrían ocultar lo encontrado: el escaneo los limpia.
+      fijarFiltro({ existencia: '', tipo: '', categoria: '' })
+      setProveedorId('')
       setResaltadas(ids)
       setUniversalResaltado(null)
       setQ(filtro)
@@ -265,7 +269,7 @@ export default function Productos() {
     if (lectorRef.current) lectorRef.current.value = ''
     scanner.reiniciar()
     setQ('')
-    fijarFiltro({ categoria: '' })
+    fijarFiltro({ categoria: '', existencia: '', tipo: '', orden: '' })
     setResaltadas([])
     setUniversalResaltado(null)
     irA(1)
@@ -468,7 +472,8 @@ export default function Productos() {
             </div>
           )}
           <div>
-            {filas.length === 0 && !cargando && <div className="vacio">Sin productos para esta búsqueda.</div>}
+            {errorCarga && <ErrorCarga texto="No se pudo cargar el inventario." onReintentar={reintentar} />}
+            {filas.length === 0 && !cargando && !errorCarga && <div className="vacio">Sin productos para esta búsqueda.</div>}
             {filas.length > 0 && (
               <div style={{ height: ventana.altoTotal }}>
                 <div style={{ transform: `translateY(${ventana.desplazamiento}px)` }}>

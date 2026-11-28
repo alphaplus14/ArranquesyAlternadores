@@ -106,4 +106,48 @@ describe('Inventario: orden y filtros', () => {
     await u.click(await screen.findByRole('button', { name: 'Limpiar la búsqueda' }))
     await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe(''))
   })
+
+  it('una categoría no numérica de la URL no se envía', async () => {
+    montar('/?categoria=abc')
+    await screen.findByText('ARR-12V')
+    expect(llamadas()[0][1].params.categoria_id).toBeUndefined()
+  })
+
+  it('quitar el filtro (X) limpia también existencia, tipo y orden', async () => {
+    montar('/?existencia=con&tipo=sin_universal&orden=editados&categoria=3')
+    await screen.findByText('ARR-12V')
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ab')
+    await u.click(await screen.findByRole('button', { name: 'Limpiar la búsqueda' }))
+    await waitFor(() => {
+      expect((screen.getByLabelText('Existencia') as HTMLSelectElement).value).toBe('')
+      expect((screen.getByLabelText('Tipo') as HTMLSelectElement).value).toBe('')
+      expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('codigo')
+    })
+  })
+
+  it('al localizar un código con éxito se limpian existencia, tipo y categoría que lo ocultarían', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') return pagina([referencia])
+      if (url === '/buscar') return { data: { unidad: null, referencias: [referencia] } }
+      if (url === '/categorias') return { data: [] }
+      return { data: [] }
+    })
+    montar('/?existencia=sin&tipo=universales&categoria=3')
+    await screen.findByText('ARR-12V')
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
+    await waitFor(() => expect((screen.getByLabelText('Existencia') as HTMLSelectElement).value).toBe(''))
+    expect((screen.getByLabelText('Tipo') as HTMLSelectElement).value).toBe('')
+  })
+
+  it('si el listado falla muestra el aviso con Reintentar', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') throw new Error('Sin conexión')
+      return { data: [] }
+    })
+    montar()
+    const aviso = await screen.findByRole('alert')
+    expect(within(aviso).getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
 })
