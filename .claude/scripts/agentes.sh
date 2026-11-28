@@ -2,7 +2,7 @@
 # Worktrees aislados para los agentes del orquestador (ver .claude/ORQUESTACION.md).
 #
 #   bash .claude/scripts/agentes.sh crear <nombre> [--sin-front] [--sin-back] [--desde <rama o commit>]
-#   bash .claude/scripts/agentes.sh tests [argumentos de php artisan test]
+#   bash .claude/scripts/agentes.sh tests [argumentos de php artisan test]   (con candado por base: una sola corrida a la vez)
 #   bash .claude/scripts/agentes.sh listar
 #   bash .claude/scripts/agentes.sh borrar <nombre>
 #
@@ -87,6 +87,63 @@ crear() {
     echo "Tests:     cd \"$dir\" && bash .claude/scripts/agentes.sh tests [--filter=...]"
 }
 
+# Candado por base de datos de pruebas: dos corridas de Pest sobre la misma base se pisan (migrate:fresh y
+# truncados simultáneos dan fallos falsos 1146/1054/1412). El candado es un directorio (mkdir es atómico)
+# con el PID de la corrida; si ese proceso ya no vive, el candado se rompe solo. Se libera al terminar,
+# con Ctrl+C o al matar el script (trap).
+CANDADOS="${ARRANQUES_CANDADOS:-${TMPDIR:-/tmp}/arranques-candados}"
+CANDADO=""
+
+liberar_candado() {
+    if [ -n "$CANDADO" ] && [ "$(cat "$CANDADO/pid" 2>/dev/null)" = "$$" ]; then
+        rm -rf "$CANDADO"
+    fi
+    CANDADO=""
+}
+
+# Vivo = el PID existe; sin archivo de PID (la corrida acaba de crear el candado) cuenta como vivo hasta 1 minuto.
+candado_vigente() {
+    local dir="$1" pid
+    pid="$(cat "$dir/pid" 2>/dev/null || true)"
+    if [ -z "$pid" ]; then
+        [ -z "$(find "$dir" -maxdepth 0 -mmin +1 2>/dev/null)" ]
+        return
+    fi
+    kill -0 "$pid" 2>/dev/null
+}
+
+tomar_candado() {
+    local base="$1" dir="$CANDADOS/$1" intento
+    mkdir -p "$CANDADOS"
+    for intento in 1 2; do
+        if mkdir "$dir" 2>/dev/null; then
+            echo "$$" > "$dir/pid"
+            echo "$(date '+%H:%M:%S') $(git rev-parse --show-toplevel)" > "$dir/info"
+            CANDADO="$dir"
+            trap liberar_candado EXIT
+            trap 'liberar_candado; exit 130' INT
+            trap 'liberar_candado; exit 143' TERM
+            return 0
+        fi
+        if candado_vigente "$dir"; then
+            fallar "otra corrida de Pest ya usa la base $base (PID $(cat "$dir/pid" 2>/dev/null || echo '?'), desde $(cat "$dir/info" 2>/dev/null || echo 'hace un momento')). Dos corridas sobre la misma base se pisan; espere a que termine."
+        fi
+        # Candado huérfano: se aparta con un mv (atómico: solo una corrida lo logra) y se vuelve a intentar.
+        local pid_viejo apartado="$dir.huerfano.$$"
+        pid_viejo="$(cat "$dir/pid" 2>/dev/null || true)"
+        if mv "$dir" "$apartado" 2>/dev/null; then
+            if [ "$(cat "$apartado/pid" 2>/dev/null || true)" != "$pid_viejo" ]; then
+                # Se apartó un candado que otra corrida acababa de tomar: se devuelve y se aborta.
+                mv "$apartado" "$dir" 2>/dev/null || true
+                fallar "otra corrida de Pest acaba de tomar la base $base; espere a que termine."
+            fi
+            rm -rf "$apartado"
+            echo "agentes.sh: se rompió el candado huérfano de la base $base (PID ${pid_viejo:-?} ya no vive)." >&2
+        fi
+    done
+    fallar "no pude tomar el candado de la base $base; reintente."
+}
+
 tests() {
     local raiz actual base
     raiz="$(principal)"
@@ -98,9 +155,14 @@ tests() {
     fi
     [[ "$base" == inventario_test* ]] || fallar "base inesperada '$base'."
     exigir_mysql
+    tomar_candado "$base"
     sql "CREATE DATABASE IF NOT EXISTS \`$base\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
     echo "Pest contra $base"
-    cd "$actual/backend" && DB_DATABASE="$base" php artisan test "$@"
+    # Sin exec ni "&&" final: el trap EXIT debe correr al terminar para liberar el candado.
+    local codigo=0
+    (cd "$actual/backend" && DB_DATABASE="$base" php artisan test "$@") || codigo=$?
+    liberar_candado
+    return "$codigo"
 }
 
 listar() {
