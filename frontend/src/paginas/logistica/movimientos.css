@@ -1,0 +1,16 @@
+/* S-87: Movimientos → «Por producto». Solo presentación; la tabla es `.tabla-datos` (componentes/tablaDatos.css). */
+.movimientos-pantalla { gap: 10px; }
+.movimientos-pantalla .costos-buscador { position: relative; }
+.movimientos-mas { border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); }
+.movimientos-mas > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 14px; font-weight: 600; }
+.movimientos-mas > summary:focus-visible { outline: 2px solid var(--foco, currentColor); outline-offset: 2px; }
+.movimientos-mas[open] > summary { border-bottom: 1px solid var(--borde); }
+.movimientos-mas-campos { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; align-items: flex-end; }
+.movimientos-fecha { display: block; }
+.movimientos-fecha-hora { display: block; color: var(--suave); font-size: 0.8rem; }
+.movimientos-metodo { display: block; color: var(--suave); font-size: 0.78rem; }
+
+/* Historial y Por producto: la tarjeta apila sus piezas y solo la tabla hace scroll (patrón S-91). */
+.panel-movimientos { display: flex; flex-direction: column; gap: 10px; }
+.filtros-compactos { margin: 0; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; }
+.filtros-compactos label { margin: 0; }

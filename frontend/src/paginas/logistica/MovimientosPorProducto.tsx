@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import type { MetodoCaptura, MovimientoInventario, Pagina, Referencia, TipoMovimientoInventario, Usuario } from '../../api/tipos'
@@ -8,11 +7,16 @@ import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
 import Paginacion from '../../componentes/Paginacion'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
+import BarraFiltros, { CampoFiltro, VacioFiltros } from '../../componentes/BarraFiltros'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { useDebounce } from '../../hooks/useDebounce'
+import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useMovimientosInventario, type FiltrosMovimientos } from '../../hooks/useMovimientosInventario'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
-import { formatearFechaHora } from '../../utilidades/fechas'
+import { formatearFecha, formatearHora } from '../../utilidades/fechas'
 import '../consulta/costos.css'
+import '../../componentes/tablaDatos.css'
+import './movimientos.css'
 
 /** RF-21 (S-87): nombre legible de cada tipo de movimiento (ingreso = compra confirmada). */
 const NOMBRE_TIPO: Record<TipoMovimientoInventario, string> = {
@@ -29,50 +33,36 @@ const NOMBRE_METODO: Record<MetodoCaptura, string> = { escaneado: 'Escaneado', d
 interface Busqueda { referencias: Referencia[] | { data: Referencia[] } }
 interface UniversalOpcion { id: number; codigo: string; descripcion: string | null }
 
+const POR_DEFECTO = {
+  referencia: '', universal: '', producto: '', q: '', tipo: '', desde: '', hasta: '', proveedor: '', usuario: '', metodo: '',
+}
+
 /**
  * S-87: todos los movimientos de un producto (compras, ventas, reversos, salidas, reintegros y entradas por ajuste),
- * con filtros que viven en la URL. Solo consulta, solo en pantalla. Admin y logística.
+ * con filtros que viven en la URL (useFiltrosUrl; mismos parámetros de siempre). Solo consulta, solo en pantalla.
+ * Admin y logística. Un solo scroll: el de la tabla (`pagina-tabla-fija`, S-91).
  */
 export default function MovimientosPorProducto() {
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
-  const [params, setParams] = useSearchParams()
-  const referencia = params.get('referencia') ?? ''
-  const universal = referencia ? '' : params.get('universal') ?? ''
-  const nombreProducto = params.get('producto') ?? ''
-  const q = params.get('q') ?? ''
-  const tipo = params.get('tipo') ?? ''
-  const desde = params.get('desde') ?? ''
-  const hasta = params.get('hasta') ?? ''
-  const proveedor = params.get('proveedor') ?? ''
-  const usuarioId = params.get('usuario') ?? ''
-  const metodo = params.get('metodo') ?? ''
-  const pagina = Math.max(1, Number(params.get('page')) || 1)
+  const { filtros: f, fijar, pagina, irA, limpiar } = useFiltrosUrl(POR_DEFECTO, '', 'page')
+  const referencia = f.referencia
+  const universal = referencia ? '' : f.universal
+  const q = f.q
   const porPagina = useFilasPorPagina(20, 100)
-
-  /** Cambiar un filtro vuelve a la página 1. */
-  const elegir = (cambios: Record<string, string | null>) => setParams((actual) => {
-    const p = new URLSearchParams(actual)
-    for (const [k, v] of Object.entries(cambios)) {
-      if (v) p.set(k, v)
-      else p.delete(k)
-    }
-    if (!('page' in cambios)) p.delete('page')
-    return p
-  }, { replace: true })
 
   const filtros: FiltrosMovimientos = {
     referencia_id: referencia,
     universal_id: universal,
     q: q.length >= 2 ? q : '',
-    tipo,
-    desde,
-    hasta,
-    proveedor_id: proveedor,
-    usuario_id: usuarioId,
-    metodo_captura: metodo,
+    tipo: f.tipo,
+    desde: f.desde,
+    hasta: f.hasta,
+    proveedor_id: f.proveedor,
+    usuario_id: f.usuario,
+    metodo_captura: f.metodo,
   }
-  const rangoMalo = desde !== '' && hasta !== '' && desde > hasta
+  const rangoMalo = f.desde !== '' && f.hasta !== '' && f.desde > f.hasta
   const lista = useMovimientosInventario(filtros, pagina, porPagina, !rangoMalo)
   const filas = lista.data?.data ?? []
 
@@ -97,109 +87,120 @@ export default function MovimientosPorProducto() {
     : Object.entries(vistos).map(([id, name]) => ({ id: Number(id), name }))
 
   const etiquetaProducto = referencia
-    ? (nombreProducto || `Referencia #${referencia}`)
-    : universal ? (nombreProducto || `Universal #${universal}`) : ''
+    ? (f.producto || `Referencia #${referencia}`)
+    : universal ? (f.producto || `Universal #${universal}`) : ''
+
+  // Período = un filtro (Desde y Hasta juntos); el producto elegido también cuenta.
+  const activos = [f.q, f.tipo, f.desde || f.hasta, f.proveedor, f.usuario, f.metodo, referencia || universal].filter(Boolean).length
+  const masActivos = [f.proveedor, f.usuario, f.metodo].filter(Boolean).length
+  const total = lista.data?.total ?? 0
 
   return (
-    <div className="ajustes-seccion costos-pantalla">
-      <BuscadorProducto
-        texto={q}
-        onTexto={(t) => elegir({ q: t || null })}
-        onReferencia={(r) => elegir({ referencia: String(r.id), universal: null, producto: r.codigo_referencia })}
-        onUniversal={(u) => elegir({ universal: String(u.id), referencia: null, producto: `Universal ${u.codigo}` })}
-      />
-      {etiquetaProducto && (
-        <p className="ayuda">
-          Producto: <strong>{etiquetaProducto}</strong>{' '}
-          <button type="button" className="enlace" onClick={() => elegir({ referencia: null, universal: null, producto: null })}>Quitar</button>
-        </p>
-      )}
-      <div className="costos-filtros">
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Tipo</span>
-          <select className="costos-select" value={tipo} onChange={(e) => elegir({ tipo: e.target.value || null })}>
+    <>
+      <div className="tabla-datos-cabecera">
+        <div className="tabla-datos-titulo">
+          <h2>Por producto</h2>
+          {lista.data && <span className="tabla-datos-conteo" aria-live="polite">{total.toLocaleString('es-CO')} {total === 1 ? 'movimiento' : 'movimientos'}</span>}
+        </div>
+        {etiquetaProducto && (
+          <p className="ayuda movimientos-producto">
+            Producto: <strong>{etiquetaProducto}</strong>{' '}
+            <button type="button" className="enlace" onClick={() => fijar({ referencia: '', universal: '', producto: '' })}>Quitar</button>
+          </p>
+        )}
+      </div>
+      <BarraFiltros
+        periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
+        activos={activos}
+        onLimpiar={limpiar}
+        clase="barra-movimientos"
+      >
+        <BuscadorProducto
+          texto={q}
+          onTexto={(t) => fijar({ q: t })}
+          onReferencia={(r) => fijar({ referencia: String(r.id), universal: '', producto: r.codigo_referencia })}
+          onUniversal={(u) => fijar({ universal: String(u.id), referencia: '', producto: `Universal ${u.codigo}` })}
+        />
+        <CampoFiltro etiqueta="Tipo">
+          <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
             <option value="">Todos los tipos</option>
             {TIPOS.map((t) => <option key={t} value={t}>{NOMBRE_TIPO[t]}</option>)}
           </select>
-        </label>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Desde</span>
-          <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
-        </label>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Hasta</span>
-          <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
-        </label>
-        <div className="costos-campo costos-campo-proveedor">
-          <span className="costos-campo-etiqueta" aria-hidden>Proveedor</span>
-          <SelectorProveedor
-            className="filtro costos-filtro"
-            aria-label="Proveedor"
-            value={proveedor}
-            onChange={(v) => elegir({ proveedor: v || null })}
-            opcionTodos="Todos los proveedores"
-          />
+        </CampoFiltro>
+      </BarraFiltros>
+      <details className="movimientos-mas" open={masActivos > 0 || undefined}>
+        <summary>Más filtros{masActivos > 0 ? ` (${masActivos})` : ''}</summary>
+        <div className="movimientos-mas-campos">
+          <div className="barra-filtros-campo">
+            <span className="etiqueta-campo" aria-hidden>Proveedor</span>
+            <SelectorProveedor
+              className="filtro"
+              aria-label="Proveedor"
+              value={f.proveedor}
+              onChange={(v) => fijar({ proveedor: v })}
+              opcionTodos="Todos los proveedores"
+            />
+          </div>
+          <CampoFiltro etiqueta="Usuario">
+            <select value={f.usuario} onChange={(e) => fijar({ usuario: e.target.value })}>
+              <option value="">Todos los usuarios</option>
+              {f.usuario && !opcionesUsuario.some((u) => String(u.id) === f.usuario) && <option value={f.usuario}>Usuario #{f.usuario}</option>}
+              {opcionesUsuario.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Método de captura">
+            <select value={f.metodo} onChange={(e) => fijar({ metodo: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="escaneado">Escaneado</option>
+              <option value="digitado">Digitado</option>
+            </select>
+          </CampoFiltro>
         </div>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Usuario</span>
-          <select className="costos-select" value={usuarioId} onChange={(e) => elegir({ usuario: e.target.value || null })}>
-            <option value="">Todos los usuarios</option>
-            {usuarioId && !opcionesUsuario.some((u) => String(u.id) === usuarioId) && <option value={usuarioId}>Usuario #{usuarioId}</option>}
-            {opcionesUsuario.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
-        </label>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Método de captura</span>
-          <select className="costos-select" value={metodo} onChange={(e) => elegir({ metodo: e.target.value || null })}>
-            <option value="">Todos</option>
-            <option value="escaneado">Escaneado</option>
-            <option value="digitado">Digitado</option>
-          </select>
-        </label>
-      </div>
+      </details>
 
       {rangoMalo ? (
         <p className="vacio">La fecha «Desde» no puede ser posterior a «Hasta».</p>
       ) : lista.isError && !lista.data ? (
-        <div className="aviso error" role="alert">
-          {mensajeError(lista.error)}{' '}
-          <button type="button" className="enlace" onClick={() => void lista.refetch()}>Reintentar</button>
-        </div>
+        <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />
       ) : !lista.data ? (
         <p className="cargando" role="status">Cargando…</p>
       ) : filas.length === 0 ? (
-        <p className="vacio">No hay movimientos con esos filtros</p>
+        <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros="Aún no hay movimientos." onLimpiar={limpiar} /></p>
       ) : (
-        <div className="tabla-viva" aria-busy={lista.isFetching}>
-          <table className={lista.isFetching ? 'tabla-apilable actualizando' : 'tabla-apilable'}>
+        <div className="tabla-viva llena" aria-busy={lista.isFetching}>
+          <table className={lista.isFetching ? 'tabla-datos tabla-apilable actualizando' : 'tabla-datos tabla-apilable'}>
             <caption className="solo-lector">Movimientos de inventario por producto</caption>
-            <thead><tr><th>Fecha y hora</th><th>Tipo</th><th>Producto</th><th>Unidad</th><th>Origen</th><th>Usuario</th><th>Método</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Unidad</th><th>Origen</th><th>Usuario</th></tr></thead>
             <tbody>
               {filas.map((m) => <Fila key={m.id} m={m} />)}
             </tbody>
           </table>
         </div>
       )}
-      {lista.isError && lista.data && <div className="aviso error" role="alert">{mensajeError(lista.error)}</div>}
-      {!rangoMalo && lista.data && <Paginacion pagina={lista.data} onCambiar={(n) => elegir({ page: n > 1 ? String(n) : null })} />}
-    </div>
+      {lista.isError && lista.data && <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />}
+      {!rangoMalo && lista.data && <Paginacion pagina={lista.data} onCambiar={irA} />}
+    </>
   )
 }
 
 function Fila({ m }: { m: MovimientoInventario }) {
   const r = m.referencia
+  const dia = formatearFecha(m.created_at)
+  const hora = formatearHora(m.created_at)
   return (
     <tr>
-      <td data-etiqueta="Fecha y hora">{formatearFechaHora(m.created_at)}</td>
+      <td data-etiqueta="Fecha"><span className="movimientos-fecha">{dia}</span>{hora && <span className="movimientos-fecha-hora">{hora}</span>}</td>
       <td data-etiqueta="Tipo"><span className={`chip mov-${m.tipo}`}>{NOMBRE_TIPO[m.tipo] ?? m.tipo}</span></td>
       <td data-etiqueta="Producto">
         <strong>{r.codigo_referencia}</strong> <ChipCalidad calidad={r.calidad} />
-        <div className="ayuda">{r.descripcion} · {r.proveedor.nombre}</div>
+        <span className="gris">{r.descripcion} · {r.proveedor.nombre}</span>
       </td>
       <td data-etiqueta="Unidad">{m.unidad ? <span className="mono">{m.unidad.codigo_barras}</span> : '—'}</td>
       <td data-etiqueta="Origen">{m.origen?.etiqueta ?? '—'}</td>
-      <td data-etiqueta="Usuario">{m.usuario?.name ?? '—'}</td>
-      <td data-etiqueta="Método">{m.metodo_captura ? NOMBRE_METODO[m.metodo_captura] : '—'}</td>
+      <td data-etiqueta="Usuario">
+        {m.usuario?.name ?? '—'}
+        {m.metodo_captura && <span className="movimientos-metodo">{NOMBRE_METODO[m.metodo_captura]}</span>}
+      </td>
     </tr>
   )
 }
