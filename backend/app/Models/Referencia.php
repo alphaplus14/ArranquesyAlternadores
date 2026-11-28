@@ -23,6 +23,9 @@ class Referencia extends Model
 
     protected $table = 'referencias';
 
+    /** Marca interna entre `saving` y `saved`: se editaron datos de la referencia (no existencia). No es columna. */
+    public bool $datosEditados = false;
+
     protected $fillable = [
         'codigo_referencia', 'codigo_fabricante', 'calidad', 'proveedor_id', 'categoria_id',
         'codigo_universal_id', 'descripcion', 'precio_venta', 'iva_venta_porcentaje',
@@ -66,7 +69,10 @@ class Referencia extends Model
     {
         static::saving(function (Referencia $r) {
             $datos = array_diff(array_keys($r->getDirty()), ['existencia', 'updated_at', 'editada_en']);
-            if (! $r->exists || $datos !== []) {
+            // No se confía en wasChanged('editada_en'): el timestamp es de segundos y una segunda edición en el
+            // mismo segundo lo deja igual, aunque los datos sí cambiaron.
+            $r->datosEditados = ! $r->exists || $datos !== [];
+            if ($r->datosEditados) {
                 $r->editada_en = now();
             }
         });
@@ -74,9 +80,10 @@ class Referencia extends Model
         // La edición de una hija mueve a su universal (y al anterior, si cambió) en el orden «editados».
         // Con query builder: no dispara eventos ni auditoría, y el increment de existencia no pasa por aquí.
         static::saved(function (Referencia $r) {
-            if (! $r->wasChanged('editada_en') && ! $r->wasRecentlyCreated) {
+            if (! $r->datosEditados) {
                 return;
             }
+            $r->datosEditados = false;
             $ids = array_filter(array_unique([$r->codigo_universal_id, $r->getPrevious()['codigo_universal_id'] ?? null]));
             if ($ids !== []) {
                 DB::table('codigos_universales')->whereIn('id', $ids)->update(['updated_at' => now()]);
