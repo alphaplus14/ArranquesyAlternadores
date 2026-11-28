@@ -2309,21 +2309,23 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 }
 
 /*
- * S-91 (ajuste): barra de Compras. El buscador toma el espacio libre de la fila (su texto de ejemplo
+ * S-91 (ajuste): barra de Compras; `.barra-lista` es la misma regla para otros listados (Cartera, Agotados, Contable). El buscador toma el espacio libre de la fila (su texto de ejemplo
  * se ve completo); Mes, Período, Desde/Hasta y las casillas conservan su ancho natural y quedan a la
  * derecha. Por debajo de 900 px el buscador va en su propia fila, a todo el ancho.
  */
-.barra-compras > * { flex: 0 0 auto; }
-.barra-compras > .barra-filtros-busqueda { flex: 1 1 22rem; min-width: 16rem; }
-.barra-compras .barra-filtros-busqueda .campo-unico, .barra-compras .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
+.barra-compras > *, .barra-lista > * { flex: 0 0 auto; }
+.barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 22rem; min-width: 16rem; }
+.barra-compras .barra-filtros-busqueda .campo-unico, .barra-compras .barra-filtros-busqueda input,
+.barra-lista .barra-filtros-busqueda .campo-unico, .barra-lista .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
 /* Los campos se alinean por arriba: el mensaje bajo Hasta crece hacia abajo y no mueve el campo. */
-.barra-compras { align-items: flex-start; }
-.barra-compras > .barra-filtros-check, .barra-compras > .barra-filtros-limpiar { align-self: flex-end; }
+.barra-compras, .barra-lista { align-items: flex-start; }
+.barra-compras > .barra-filtros-check, .barra-compras > .barra-filtros-limpiar,
+.barra-lista > .barra-filtros-check, .barra-lista > .barra-filtros-limpiar { align-self: flex-end; }
 .barra-compras .filtro-periodo { margin: 0; }
 .barra-compras .filtro-mes:disabled { opacity: 0.6; cursor: not-allowed; }
 .barra-compras .barra-filtros-campo > .ayuda.error { margin: 0; }
 @media (max-width: 899px) {
-  .barra-compras > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
+  .barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
 }
 
 /* S-91 (ajuste): sin la columna Pago, el ancho sobrante va a Documento y Proveedor (nombre y asesor). */
