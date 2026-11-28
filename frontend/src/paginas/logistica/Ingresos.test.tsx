@@ -41,7 +41,7 @@ describe('Compras: filtros y orden', () => {
     const meses = llamadas('/ingresos/meses')[0][1].params
     expect(meses).toMatchObject({ proveedor_id: '7', estado: 'borrador', tipo: 'remision' })
     expect(meses.orden).toBeUndefined()
-    expect(screen.getByText('4 filtros activos')).toBeTruthy()
+    expect(screen.getByText('3 filtros activos')).toBeTruthy() // el orden no es un filtro
   })
 
   it('por defecto ordena por fecha (sin parámetro orden) y elegir «Más recientemente editados» lo envía', async () => {
@@ -52,7 +52,7 @@ describe('Compras: filtros y orden', () => {
     expect(orden.value).toBe('fecha')
     await userEvent.setup().selectOptions(orden, 'editados')
     await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.orden).toBe('editados'))
-    expect(screen.getByText('1 filtro activo')).toBeTruthy()
+    expect(screen.queryByText(/filtros? activos?/)).toBeNull()
   })
 
   it('elegir Tipo y Estado consulta con esos valores', async () => {
@@ -72,5 +72,20 @@ describe('Compras: filtros y orden', () => {
     montar()
     const aviso = await screen.findByRole('alert')
     expect(within(aviso).getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('el enlace viejo ?borradores=1 se vuelve Estado = Borrador y no se envía borradores', async () => {
+    montar('/?borradores=1')
+    await waitFor(() => expect((screen.getByLabelText('Estado') as HTMLSelectElement).value).toBe('borrador'))
+    await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params).toMatchObject({ estado: 'borrador' }))
+    expect(llamadas('/ingresos').every(([, c]) => c.params.borradores === undefined)).toBe(true)
+    expect(screen.queryByRole('checkbox', { name: /Borradores/ })).toBeNull()
+  })
+
+  it('con solo orden=editados y sin documentos dice «Aún no hay compras», no «Nada coincide»', async () => {
+    get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina([]) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+    montar('/?orden=editados')
+    expect(await screen.findByText('Aún no hay compras.')).toBeTruthy()
+    expect(screen.queryByText(/Nada coincide/)).toBeNull()
   })
 })

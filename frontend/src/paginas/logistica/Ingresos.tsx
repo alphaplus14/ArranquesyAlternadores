@@ -59,7 +59,7 @@ export default function Ingresos() {
     requestAnimationFrame(() => botonNuevo.current?.focus())
   }, [])
 
-  // S-91: filtros y página en la URL (?q=&mes=&borradores=1&corregidos=1&desde=&hasta=&proveedor=&estado=&tipo=&orden=&page=), con
+  // S-91: filtros y página en la URL (?q=&mes=&corregidos=1&desde=&hasta=&proveedor=&estado=&tipo=&orden=&page=), con
   // los valores por defecto omitidos, para volver de un documento sin perder el estado. Todo filtra
   // en el servidor; cambiar un filtro vuelve a la página 1.
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl(
@@ -74,14 +74,18 @@ export default function Ingresos() {
     if (modo === 'personalizada') { setPersonalAbierta(true); fijar({ mes: '' }) } else { setPersonalAbierta(false); fijar({ desde: '', hasta: '' }) }
   }
   // El período cuenta una sola vez (Desde y Hasta son un filtro).
-  const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0)
+  // El orden no filtra (no cuenta como filtro activo); ?borradores=1 es un enlace viejo = estado Borrador.
+  const estadoActual = f.estado || (f.borradores === '1' ? 'borrador' : '')
+  useEffect(() => {
+    if (f.borradores === '1') fijar({ borradores: '', estado: f.estado || 'borrador' }, { conservarPagina: true })
+  }, [f.borradores, f.estado, fijar])
+  const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0) - (f.orden !== '' ? 1 : 0) - (f.borradores === '1' && f.estado !== '' ? 1 : 0)
   const porPagina = useFilasPorPagina(25) // S-70
   const filtrosServidor = {
     q: f.q || undefined,
-    borradores: f.borradores ? 1 : undefined,
     corregidos: f.corregidos ? 1 : undefined,
     proveedor_id: f.proveedor || undefined,
-    estado: f.estado || undefined,
+    estado: estadoActual || undefined,
     tipo: f.tipo || undefined,
   }
   const paramsEscritos = {
@@ -154,7 +158,7 @@ export default function Ingresos() {
             <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(v) => fijar({ proveedor: v })} opcionTodos="Todos los proveedores" />
           </div>
           <CampoFiltro etiqueta="Estado">
-            <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
+            <select value={estadoActual} onChange={(e) => fijar({ estado: e.target.value, borradores: '' })}>
               <option value="">Todos</option>
               <option value="borrador">Borrador</option>
               <option value="confirmado">Confirmado</option>
@@ -206,9 +210,6 @@ export default function Ingresos() {
               </label>
             </>
           )}
-          <label className="casilla barra-filtros-check">
-            <input type="checkbox" checked={f.borradores === '1'} onChange={(e) => fijar({ borradores: e.target.checked ? '1' : '' })} /> Borradores
-          </label>
           <label className="casilla barra-filtros-check">
             <input type="checkbox" checked={f.corregidos === '1'} onChange={(e) => fijar({ corregidos: e.target.checked ? '1' : '' })} /> Solo corregidas
           </label>
