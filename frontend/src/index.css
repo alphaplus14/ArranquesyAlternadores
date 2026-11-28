@@ -2039,8 +2039,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 /* S-76: recaudo de documentos (botón junto a "Agregar movimiento" y consulta del contable). */
 .recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .caja-total-recaudos td.col-numero { color: var(--ok); }
-.recaudo-medidas { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 4px 0 12px; }
-.recaudo-medidas .medida { grid-column: auto; }
+.recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recaudo-buscar { flex: 1 1 240px; }
 .recaudo-buscar input { width: 100%; box-sizing: border-box; }
 .caja-total-gastos td.col-numero { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
@@ -2412,17 +2411,16 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 /*
  * S-99: tabla de Recaudos sin scroll horizontal: ancho fijo de la tarjeta, anchos por columna, la
  * observación a 2 líneas y el motivo de la anulación a 1 (completos en el title y en «Ver motivo»).
- * En las anuladas solo van tachados fecha, tipo, número, valor y cuenta. Total fijo al pie del scroll.
+ * En las anuladas solo van tachados fecha, tipo, número, valor y cuenta. El total vive en el Resumen.
  * A 768 px o menos cada recaudo es una tarjeta.
  */
 .recaudo-tabla { table-layout: fixed; width: 100%; }
 .recaudo-tabla col.r-fecha { width: 9%; }
-.recaudo-tabla col.r-tipo { width: 9%; }
-.recaudo-tabla col.r-numero { width: 9%; }
-.recaudo-tabla col.r-valor { width: 11%; }
-.recaudo-tabla col.r-cuenta { width: 12%; }
-.recaudo-tabla col.r-observacion { width: 20%; }
-.recaudo-tabla col.r-usuario { width: 14%; }
+.recaudo-tabla col.r-documento { width: 13%; }
+.recaudo-tabla col.r-valor { width: 12%; }
+.recaudo-tabla col.r-cuenta { width: 13%; }
+.recaudo-tabla col.r-observacion { width: 22%; }
+.recaudo-tabla col.r-usuario { width: 15%; }
 .recaudo-tabla col.r-estado { width: 16%; }
 .recaudo-tabla td, .recaudo-tabla th { overflow-wrap: anywhere; }
 .recaudo-recorte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
@@ -2432,7 +2430,6 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .chip.anulado { background: var(--suave-fondo); color: var(--texto); font-weight: 600; }
 tr.reversado td.sin-tachar { text-decoration: none; }
 tr.reversado td.sin-tachar .chip, tr.reversado td.sin-tachar small { text-decoration: none; }
-.recaudo-tabla tr.recaudo-total td { position: sticky; bottom: 0; z-index: 1; background: var(--suave-fondo); }
 .recaudo-motivo-completo { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
 @media (max-width: 768px) {
   .recaudo-tabla colgroup, .recaudo-tabla thead { display: none; }
@@ -2443,8 +2440,6 @@ tr.reversado td.sin-tachar .chip, tr.reversado td.sin-tachar small { text-decora
   .recaudo-tabla td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; text-decoration: none; }
   .recaudo-tabla td[data-etiqueta] > * { min-width: 0; }
   .recaudo-tabla td.recaudo-estado { flex-direction: column; align-items: flex-end; }
-  .recaudo-tabla tr.recaudo-total td { position: static; }
-  .recaudo-tabla td.recaudo-total-relleno { display: none; }
 }
 
 /* S-100 (presentación): apertura cambiada a mano (una línea en el encabezado) y contador del motivo. */
