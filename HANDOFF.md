@@ -1,13 +1,17 @@
 # HANDOFF — Arranques (28-nov-2026)
 
-**Objetivo:** integrar en `cesar` la rama `agente/backend-s88-tests` de Franklin.
+**Objetivo:** `rf-21-modulo-contable` al día con `origin/cesar` y `agente/backend-s88-tests`.
 
-**Hecho:** merge de `origin/agente/backend-s88-tests` en `cesar`: cartera con período (S-102), desglose del universal fijo en Inventario (S-103), avisos que se cierran solos con barra de tiempo y `AvisoPagina` (S-65), dueño de las billeteras oculto al mostrador (S-88), menú del admin desplegado (S-70), historial de ajustes y ajustes de Compras, Agotados y Costos. El S-102 de César (anular abonos de hoy) pasó a **S-104**.
+**Hecho:** push 1 (e9bfe5a) y merges de ambas ramas, sin conflictos de código; solo `docs/supuestos.md` (mis S-94/S-95 quedan como S-102/S-103). Rige S-100 (motivo de apertura solo si cambia algo; el «siempre» de S-84 quedó revertido por César). CLAUDE.md con S-95, S-97, S-102 a S-106. Tests 875 ok, build y lint ok, vitest 38 ok (hizo falta `npm ci`).
 
-**Decisión de César (28-nov-2026):** se conserva **S-100**: el motivo de la apertura de caja es obligatorio solo si el valor difiere del arrastre o si se modifica un cambio manual; opcional el primer día; igual al arrastre sin cambio previo no crea fila. Se revirtió el «motivo siempre obligatorio» de S-84 (commits 0a046fe y 7bf4a34 de Franklin) en `CajaService::fijarApertura`, `CierreDia.tsx` (`DialogoApertura`), las pruebas (`S100MotivoAperturaTest` vuelve; se quita `S84MotivoAperturaSiempreTest`), `CLAUDE.md`, la adenda v1.2 (criterio 5) y `docs/supuestos.md` (S-49, S-84, S-100).
+**Pendiente:**
+- Probar en navegador (sticky del desglose, Cartera con rango, Caja).
+- `php artisan migrate` en `inventario`.
+- Confirmar S-86, S-95, S-105 y S-106.
+- Ramas viejas: `panel-*`, `diseno-logi`, `legal-datos`.
 
-**Archivos:** los del merge; `HANDOFF.md`.
+**Archivos:** `CLAUDE.md`, `HANDOFF.md`.
 
-**Verificar:** `cd backend && php artisan test --parallel`; `cd frontend && npm run lint && npm run build && npx vitest run`.
+**Verificar:** `bash .claude/scripts/agentes.sh tests`; en `frontend/`: `npm run build && npm run lint && npx vitest run`.
 
-**Siguiente paso:** avisar a Franklin de que S-100 se mantiene y de la renumeración (S-104).
+**Siguiente paso:** avisar a César de la numeración (S-102/S-103 míos).
