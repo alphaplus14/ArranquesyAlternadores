@@ -10,7 +10,7 @@ import BotonFila from '../../componentes/BotonFila'
 import Medida from '../../componentes/Medida'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
-import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Paginacion from '../../componentes/Paginacion'
@@ -72,8 +72,10 @@ export default function Informes() {
     placeholderData: (previo, consultaPrevia) => (consultaPrevia?.queryKey[1] === informe && consultaPrevia?.queryKey[2] === vista ? previo : undefined),
   })
   const info = data ? infoPagina(data) : null
-  // Ni el informe ni la vista cuentan como filtro activo.
-  const filtrosActivos = activos - (informe === 'compras' ? 0 : 1) - (vista === 'detalle' ? 0 : 1)
+  // Ni el informe ni la vista cuentan como filtro activo; en remisiones tampoco el período por defecto.
+  const fueraDeFiltro = (informe === 'compras' ? 0 : 1) + (vista === 'detalle' ? 0 : 1)
+    + (informe === 'remisiones-pendientes' ? Number(f.desde !== mes.desde) + Number(f.hasta !== mes.hasta) : 0)
+  const filtrosActivos = activos - fueraDeFiltro
   // Conserva el informe y la vista elegidos (un solo cambio de la URL).
   const limpiarFiltros = () => fijar({ desde: mes.desde, hasta: mes.hasta, ...SIN_FILTROS })
   const totalesRecuperados = recuperada && data ? (data as PaginaInforme<unknown, TotalesRecuperados>).totales : null

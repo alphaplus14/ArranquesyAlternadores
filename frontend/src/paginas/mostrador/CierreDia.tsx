@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
@@ -345,6 +346,9 @@ const CAMPOS_CUENTA = ['ventas', 'recaudo', 'otros_ingresos', 'ingresos_externos
  * qué cuenta para la meta va en un botón de información (popover accesible con teclado).
  */
 function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
+  // S-88: el dueño de las billeteras es del admin y del contable; el mostrador no lo ve.
+  const { usuario } = useAuth()
+  const verDueno = usuario?.rol === 'admin' || usuario?.rol === 'contable'
   const [todas, setTodas] = useState(false)
   const conValor = r.cuentas.filter((c) => CAMPOS_CUENTA.some((k) => Number(c[k]) !== 0)
     || Number(c.abonos_empleados ?? 0) !== 0 || Number(c.prestamos_empleados ?? 0) !== 0)
@@ -372,7 +376,7 @@ function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
           <tbody>
             {filas.map((c) => (
               <tr key={c.cuenta_pago_id ?? 'sin'}>
-                <td>{c.nombre}{c.propietario && <small className="bloque">{c.propietario}</small>}{c.ventas_sin_detalle && Number(c.ventas_sin_detalle) > 0 && <small className="bloque">Incluye {pesos(c.ventas_sin_detalle)} de ventas sin detalle de pago</small>}</td>
+                <td>{c.nombre}{verDueno && c.propietario && <small className="bloque">{c.propietario}</small>}{c.ventas_sin_detalle && Number(c.ventas_sin_detalle) > 0 && <small className="bloque">Incluye {pesos(c.ventas_sin_detalle)} de ventas sin detalle de pago</small>}</td>
                 <td className="col-numero">{pesos(c.ventas)}</td>
                 <td className="col-numero">{pesos(c.recaudo)}</td>
                 <td className="col-numero">{pesos(c.otros_ingresos)}</td>
@@ -389,7 +393,7 @@ function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
       {conValor.length < r.cuentas.length && (
         <button type="button" className="secundario boton-44 caja-ver-cuentas" onClick={() => setTodas((t) => !t)}>{todas ? 'Ver solo las cuentas con movimiento' : 'Ver todas las cuentas'}</button>
       )}
-      <TablaBilleteras grupos={r.billeteras ?? []} etiquetaNeto="Movimiento del día" />
+      {verDueno && <TablaBilleteras grupos={r.billeteras ?? []} etiquetaNeto="Movimiento del día" />}
     </div>
   )
 }
@@ -583,7 +587,7 @@ export function DialogoApertura({ fecha, apertura, base = '0', onCerrar, onGuard
           {errores.motivo ?? (motivoObligatorio ? 'Explique por qué cambia la apertura (mín. 3 caracteres).' : 'Opcional.')}
         </small>
         {nadaQueCambiar && <p className="ayuda" role="status">Es la misma apertura del cierre anterior; no hay nada que cambiar.</p>}
-        {(general || errores.fecha) && <div className="aviso error" role="alert">{general ?? errores.fecha}</div>}
+        {(general || errores.fecha) && <AvisoPagina tono="error">{general ?? errores.fecha}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
   )
@@ -880,7 +884,7 @@ export function FormularioCierre({ fecha, esperado, base = '0', bloqueado, onCer
           Agregar observación
         </button>
       )}
-      {cerrar.isError && !confirmando && <div className="aviso error" role="alert">{mensajeError(cerrar.error)}</div>}
+      {cerrar.isError && !confirmando && <AvisoPagina tono="error">{mensajeError(cerrar.error)}</AvisoPagina>}
       <button type="submit" className="primario boton-44 caja-boton-cerrar" disabled={!valido || bloqueado || faltaObservacion || cerrar.isPending}>Cerrar día</button>
     </form>
       {confirmando && (
@@ -981,7 +985,7 @@ function DialogoRecaudo({ fecha, onCerrar, onGuardado }: { fecha: string; onCerr
           <textarea maxLength={500} rows={2} value={observacion} aria-invalid={!!errores.observacion} onChange={(e) => setObservacion(e.target.value)} />
           {errores.observacion && <small className="ayuda error">{errores.observacion}</small>}
         </label>
-        {general && <div className="aviso error" role="alert">{general}</div>}
+        {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
   )
@@ -1080,7 +1084,7 @@ function DialogoMovimiento({ fecha, esperado, base, onCerrar, onGuardado }: {
           <input maxLength={60} placeholder="Ej: FVE-1234" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
         </label>
         {usaBase && <div className="aviso atencion" role="status">Este movimiento usaría la base de caja ({pesos(base)}).</div>}
-        {general && <div className="aviso error" role="alert">{general}</div>}
+        {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
   )
@@ -1261,7 +1265,7 @@ function DialogoEmpleados({ esperado = null, base = '0', onCerrar, onGuardado }:
           {errores.nota && <small className="ayuda error">{errores.nota}</small>}
         </label>
         {usaBase && <div className="aviso atencion" role="status">Este movimiento usaría la base de caja ({pesos(base)}).</div>}
-        {(general || errores.forma) && <div className="aviso error" role="alert">{general ?? errores.forma}</div>}
+        {(general || errores.forma) && <AvisoPagina tono="error">{general ?? errores.forma}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
   )

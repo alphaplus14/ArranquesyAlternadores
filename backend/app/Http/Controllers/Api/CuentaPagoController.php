@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\Rol;
 use App\Enums\TipoCuentaPago;
 use App\Http\Controllers\Controller;
 use App\Models\CuentaPago;
@@ -22,16 +21,8 @@ class CuentaPagoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $todas = $request->boolean('incluir_inactivas') && $request->user()->rol === Rol::Admin;
-
         return response()->json([
-            'data' => CuentaPago::query()
-                ->with('propietario:id,nombre')
-                ->when(! $todas, fn ($q) => $q->where('activa', true))
-                ->orderByRaw("FIELD(tipo, 'efectivo', 'banco', 'datafono', 'billetera')")
-                ->orderBy('nombre')
-                ->get(['id', 'nombre', 'tipo', 'activa', 'propietario_id'])
-                ->map->aCatalogo(),
+            'data' => $this->cuentas->catalogo($request->user()->rol, $request->boolean('incluir_inactivas')),
         ]);
     }
 

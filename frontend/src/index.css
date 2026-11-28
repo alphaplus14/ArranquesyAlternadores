@@ -485,13 +485,31 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
 .aviso-flotante {
-  position: fixed; z-index: 80; right: 24px; bottom: 24px;
+  z-index: 80; right: 24px; bottom: 24px;
   width: min(420px, calc(100% - 32px));
   display: flex; align-items: flex-start; gap: 10px;
   padding: 12px 10px 12px 14px; border-radius: 12px;
   font-weight: 600; box-shadow: 0 12px 32px rgba(14, 26, 51, 0.18);
   animation: aviso-entra 180ms ease-out;
+  position: fixed; overflow: hidden;
 }
+.aviso-icono {
+  flex: none; width: 1.5rem; height: 1.5rem; margin-top: 1px; border-radius: 999px;
+  display: grid; place-items: center; font-size: 0.85rem; font-weight: 800;
+}
+.aviso-flotante .aviso-icono { background: color-mix(in srgb, currentColor 16%, transparent); }
+.aviso-rotulo { display: block; font-size: 0.8rem; letter-spacing: 0.02em; opacity: 0.85; }
+.aviso-progreso {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: currentColor; opacity: 0.35; transform-origin: left;
+  animation-name: aviso-cuenta; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+@keyframes aviso-cuenta { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Banner dentro de la página que se va solo (AvisoPagina). */
+.aviso.temporal { position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 8px; animation: aviso-entra 180ms ease-out; }
+.aviso.temporal > .aviso-temporal-texto { flex: 1; min-width: 0; }
+.aviso.temporal .aviso-cerrar { width: 1.75rem; height: 1.75rem; margin: -4px -6px -4px 0; }
+.aviso.temporal.error .aviso-progreso, .aviso.temporal.ok .aviso-progreso, .aviso.temporal.atencion .aviso-progreso { opacity: 0.3; }
 .aviso-flotante.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso-flotante.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso-flotante.atencion { background: var(--aviso-fondo); color: var(--aviso); }
@@ -509,7 +527,8 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aviso-flotante { animation: none; }
+  .aviso-flotante, .aviso.temporal { animation: none; }
+  .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
 
 .paginacion { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 12px; color: var(--suave); font-size: 0.9rem; }
@@ -1298,6 +1317,9 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
  * izquierda (::after de cada fila, que también cubre el borde inferior) y una línea al final. Todas las
  * filas conservan el mismo alto (la lista sigue virtualizada).
  */
+/* RF-02: copia fija del universal desplegado, justo bajo la cabecera de la tabla (alto y margen en línea). */
+.universal-fijo { position: sticky; top: 44px; z-index: 1; cursor: pointer; background: var(--panel); box-shadow: 0 2px 6px rgb(0 0 0 / 0.12); }
+.tabla-contenedor.filas-compactas .universal-fijo { top: 36px; }
 .tabla-fila.fila-universal { cursor: pointer; background: var(--suave-fondo); }
 .tabla-fila.fila-universal:hover { background: var(--acento-suave); }
 .tabla-fila.fila-universal.resaltada { background: #FFF8DC; box-shadow: inset 3px 0 0 var(--resalte); }
@@ -1489,6 +1511,15 @@ tr.fila-con-error td { background: var(--error-fondo); }
 .tabla-bajo-minimo td, .tabla-bajo-minimo th { vertical-align: top; }
 /* S-47: agotada cuyo universal aún tiene existencia en otras referencias (regla 2). */
 .tabla-agotados td { vertical-align: top; }
+/* Agotados y mínimos: resumen más bajo (cuatro cifras en una fila, sin icono) para dar el alto a la tabla. */
+.pagina-agotados .resumen { margin-bottom: 8px; }
+.pagina-agotados .resumen.abierto .medidas { padding: 8px 12px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.pagina-agotados .medida { grid-column: auto; min-height: 0; padding: 6px 12px; }
+.pagina-agotados .medida-etiqueta { margin-bottom: 0; font-size: 0.82rem; }
+.pagina-agotados .medida-numero { font-size: 1.15rem; }
+.pagina-agotados .medida-icono { display: none; }
+.pagina-agotados .resumen.abierto + .tarjeta-pagina .tabla-scroll,
+.pagina-agotados .resumen.abierto + .tarjeta-pagina .tabla-viva { max-height: calc(100dvh - 21rem); }
 .agotado-codigo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .aviso-universal { color: var(--aviso); font-weight: 600; overflow-wrap: anywhere; cursor: help; }
 @media (max-width: 639px) {
@@ -2298,6 +2329,8 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* S-91 (ajuste): sin la columna Pago, el ancho sobrante va a Documento y Proveedor (nombre y asesor). */
 .tabla-compras .col-documento { width: 22%; }
 .tabla-compras .col-proveedor { width: 30%; }
+/* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
+.tabla-compras .col-fecha { white-space: nowrap; width: 7.5rem; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,
@@ -2410,7 +2443,7 @@ tr.reversado td.sin-tachar .chip, tr.reversado td.sin-tachar small { text-decora
   .recaudo-tabla td.recaudo-total-relleno { display: none; }
 }
 
-/* S-100: apertura cambiada a mano (una línea en el encabezado) y contador del motivo. */
+/* S-100 (presentación): apertura cambiada a mano (una línea en el encabezado) y contador del motivo. */
 .caja-apertura-cambio { display: block; max-width: 100%; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .contador-motivo { margin-left: 8px; color: var(--suave); font-weight: 500; font-size: 0.8rem; }
 .apertura-razon { margin-right: auto; color: var(--aviso); font-weight: 600; }

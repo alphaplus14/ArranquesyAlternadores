@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\GrupoCaja;
+use App\Enums\Rol;
 use App\Enums\TipoCuentaPago;
 use App\Exceptions\ReglaInventarioException;
 use App\Models\AperturaCaja;
@@ -291,7 +292,16 @@ class CajaService
      *
      * @return array<string, mixed>
      */
-    public function resumenDia(string $fecha): array
+    public function resumenDia(string $fecha, ?Rol $para = null): array
+    {
+        $resumen = $this->calcularResumenDia($fecha);
+
+        // S-88: el mostrador no recibe dueños ni saldos de billeteras.
+        return $para === Rol::Mostrador ? $this->sinDuenosNiSaldos($resumen) : $resumen;
+    }
+
+    /** @return array<string, mixed> */
+    private function calcularResumenDia(string $fecha): array
     {
         $cuentas = $this->cuentas();
         $agregados = $this->agregados($fecha, $fecha, $cuentas);
@@ -705,6 +715,24 @@ class CajaService
             $saldo[$id] = $fin;
         }
         $resumen['billeteras'] = $this->agruparBilleteras($cuentas, $neto, $saldo, $anteriores);
+
+        return $resumen;
+    }
+
+    /**
+     * S-88: el mostrador no ve de quién es cada billetera ni su saldo: se quitan `billeteras` y, en cada
+     * cuenta, `propietario_id`, `propietario`, `saldo_anterior` y `saldo`. Admin y contable los reciben.
+     *
+     * @param  array<string, mixed>  $resumen
+     * @return array<string, mixed>
+     */
+    public function sinDuenosNiSaldos(array $resumen): array
+    {
+        unset($resumen['billeteras']);
+        $resumen['cuentas'] = array_map(
+            fn (array $fila) => array_diff_key($fila, array_flip(['propietario_id', 'propietario', 'saldo_anterior', 'saldo'])),
+            $resumen['cuentas'] ?? [],
+        );
 
         return $resumen;
     }

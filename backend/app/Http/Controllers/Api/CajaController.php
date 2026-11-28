@@ -59,11 +59,12 @@ class CajaController extends Controller
             ->orderByDesc('id')
             ->get();
         $vigente = $cierres->first(fn (CierreCaja $c) => $c->reapertura === null);
+        $resumen = $this->caja->resumenDia($fecha, request()->user()?->rol);
 
         return response()->json([
             'fecha' => $fecha,
             'hoy' => RangoFechas::hoy(),
-            'resumen' => $this->caja->resumenDia($fecha),
+            'resumen' => $resumen,
             'movimientos' => MovimientoCajaResource::collection($movimientos),
             'recaudos' => RecaudoDocumentoResource::collection($recaudos),
             'movimientos_empleado' => MovimientoEmpleadoResource::collection($empleados),
@@ -100,7 +101,8 @@ class CajaController extends Controller
     /**
      * S-84 ("Cambiar apertura"; antes S-49): el mostrador cambia a mano el efectivo con que abre la
      * caja de ese día (solo mientras no esté cerrado). Motivo obligatorio si difiere de la apertura del
-     * cierre anterior (lo valida CajaService). Responde la apertura efectiva.
+     * cierre anterior o si se modifica un cambio manual (S-100; lo valida CajaService). Responde la
+     * apertura efectiva.
      */
     public function fijarApertura(Request $request, string $fecha): JsonResponse
     {
