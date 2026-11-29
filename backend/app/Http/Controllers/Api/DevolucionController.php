@@ -76,7 +76,7 @@ class DevolucionController extends Controller
         return response()->json([
             ...(new DevolucionResource($items->first()))->resolve($request),
             'cantidad' => $items->count(),
-            'total' => number_format((float) $items->sum(fn ($i) => (float) $i->precio_unitario), 2, '.', ''),
+            'total' => $items->reduce(fn (string $t, $i) => bcadd($t, (string) $i->precio_unitario, 2), '0.00'),
             'devueltas' => $items->map(fn ($i) => $i->unidad->codigo_barras)->values(),
             'devueltas_ids' => $items->map(fn ($i) => $i->unidad->id)->values(),
             'saldo_cliente' => $r['saldo_antes'] === null ? null : ['antes' => $r['saldo_antes'], 'despues' => $r['saldo_despues']],
