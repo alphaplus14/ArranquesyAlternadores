@@ -187,21 +187,17 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
             : lista.length === 0 ? <p className="aviso info" role="status">No hay cuentas habilitadas para pagar a proveedores. Pida al administrador que las habilite en Catálogos de caja.</p>
             : (
               <div className="opciones-cuenta" role="radiogroup" aria-label="Cuenta de donde sale el pago">
-                {lista.map((c) => {
-                  const marcada = c.id === cuentaElegida
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={marcada}
-                      className={marcada ? 'opcion-cuenta elegida' : 'opcion-cuenta'}
-                      onClick={() => setCuenta(c.id)}
-                    >
-                      {marcada && <span aria-hidden>✓ </span>}{c.nombre}
-                    </button>
-                  )
-                })}
+                {lista.map((c) => (
+                  <label key={c.id} className="opcion-cuenta">
+                    <input
+                      type="radio"
+                      name="cuenta-pago-proveedor"
+                      checked={c.id === cuentaElegida}
+                      onChange={() => setCuenta(c.id)}
+                    />
+                    {c.nombre}
+                  </label>
+                ))}
               </div>
             )}
           {errores.cuenta_pago_id && <small className="ayuda error" role="alert">{errores.cuenta_pago_id}</small>}
