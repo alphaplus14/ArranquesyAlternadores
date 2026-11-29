@@ -212,7 +212,8 @@ export default function Panel() {
             />
           </label>
           <div className="panel-actualizado">
-            <button type="button" className="secundario boton-44" onClick={actualizar} disabled={actualizando || !activo}>
+            <button type="button" className="secundario boton-44 panel-actualizar" onClick={actualizar} disabled={actualizando || !activo}>
+              <Icono nombre="reactivar" />
               {actualizando ? 'Actualizando…' : 'Actualizar'}
             </button>
             {resumen.data && (
@@ -574,16 +575,14 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
     <article className={`panel-medida panel-kpi tono-${tono}`}>
       <span className={`panel-medida-icono tono-${tono}`} aria-hidden="true"><Icono nombre={icono} /></span>
       <div className="panel-kpi-cuerpo">
-        <div className="panel-kpi-cabeza">
-          <span className="panel-medida-etiqueta">{etiqueta}{ayuda}</span>
-          {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
-        </div>
+        <span className="panel-medida-etiqueta">{etiqueta}{ayuda}</span>
         <strong className={negativo ? 'panel-medida-valor negativo' : 'panel-medida-valor'} aria-label={etiquetaValor} title={sufijo ? `${valor} ${sufijo}` : valor}>
           <span className="panel-medida-cifra">{valor}</span>
           {sufijo ? <small>{sufijo}</small> : null}
         </strong>
-        {(linea || enlace) && (
+        {(variacion !== undefined || linea || enlace) && (
           <div className="panel-kpi-pie">
+            {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
             {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}
             {enlace ? <Link to={enlace.a} className="panel-medida-enlace">{enlace.texto}</Link> : null}
           </div>

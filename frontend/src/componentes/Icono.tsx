@@ -39,10 +39,10 @@ export type IconoNombre =
   | 'producto'
   | 'mas'
 
-/** Trazos propios. No hay fuente de iconos ni librería de UI. */
+/** Trazos propios, trazo continuo al estilo de un tablero (sin fuente de iconos). */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {trazos[nombre]}
     </svg>
   )
@@ -50,17 +50,17 @@ export default function Icono({ nombre }: { nombre: IconoNombre }) {
 
 const trazos: Record<IconoNombre, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
-  caja: <path d="M3 8l9-4 9 4-9 4-9-4zm0 0v8l9 4 9-4V8M12 12v8" />,
-  venta: <path d="M5 6h2l1.4 8.2a1 1 0 0 0 1 .8h7.8a1 1 0 0 0 1-.8L20 8H7M9 20h.01M17 20h.01" />,
-  ingreso: <path d="M8 4h8a1 1 0 0 1 1 1v15l-5-2.5L7 20V5a1 1 0 0 1 1-1z" />,
-  etiqueta: <path d="M4 12V5h7l9 9-7 7-9-9zM8.5 8.5h.01" />,
+  caja: <path d="M3.5 7.5 12 3.5l8.5 4L12 11.5 3.5 7.5zM3.5 7.5V16L12 20.5 20.5 16V7.5M12 11.5V20.5" />,
+  venta: <path d="M4 5h1.8l1.6 9.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.75L20 8H7.2M9 20.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zM17 20.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z" />,
+  ingreso: <path d="M8 3.5h8a1 1 0 0 1 1 1V20l-5-2.4L7 20V4.5a1 1 0 0 1 1-1z" />,
+  etiqueta: <path d="M3.5 12.2V4.5h7.6l9.2 9.2-7.6 7.6-9.2-9.1zM8.2 8.2h.01" />,
   universal: <path d="M9 8H6a3 3 0 0 0 0 6h3M15 8h3a3 3 0 0 1 0 6h-3M8 12h8" />,
   catalogo: <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H20v16H7.5A2.5 2.5 0 0 0 5 21.5zM5 5.5V21" />,
   usuarios: <path d="M16 19v-1.2A3.8 3.8 0 0 0 12.2 14H7.8A3.8 3.8 0 0 0 4 17.8V19M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1.2A3.8 3.8 0 0 0 17 14.2M16 5.1a3 3 0 0 1 0 5.8" />,
   auditoria: <path d="M8 6h11M8 12h11M8 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   agotados: <path d="M12 4l8 14H4L12 4zM12 10v4M12 16.5h.01" />,
-  panel: <path d="M4 20h16M6 16v-4M10 16V8M14 16v-6M18 16V5" />, // RF-23
-  'caja-diaria': <path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9zM6 10V5h8v5M14 7h4l2 3M8 14h3M14.5 14h.01M17 14h.01M8 17h8" />, // RF-25
+  panel: <path d="M4 19.5h16M7 16V10.5M12 16V6.5M17 16v-3.5" />, // RF-23
+  'caja-diaria': <path d="M4 9.5h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9zM3 9.5l2-4.5h14l2 4.5M9 14h2.2M15.2 14h.01M17.6 14h.01" />, // RF-25
   buscar: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />,
   persona: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" />,
   salir: <path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l-4-4 4-4M6 12h10" />,
@@ -74,7 +74,7 @@ const trazos: Record<IconoNombre, ReactNode> = {
   configuracion: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
   inventario: <path d="M9 3.5h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8.5 12h7M8.5 16h4.5" />,
   prohibido: <g><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></g>,
-  billetera: <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h14V9H6.5A2.5 2.5 0 0 1 4 7.5zM16.5 14h.01" />,
+  billetera: <path d="M3.5 8A2.5 2.5 0 0 1 6 5.5h12.5V8.5M3.5 8V17a2 2 0 0 0 2 2h14.5V8.5H6A2.5 2.5 0 0 1 3.5 8zM16.2 13.2h.01" />,
   reactivar: <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />,
   agrandar: <path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" />,
   achicar: <path d="M14 10l7-7M20 10h-6V4M4 20l7-7M10 14H4v6" />,
