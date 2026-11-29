@@ -1392,7 +1392,17 @@ button.texto-peligro { color: var(--peligro); border-color: var(--peligro); marg
 .barra-busqueda > .campo-unico { flex: 1 1 320px; }
 .barra-busqueda .selector.filtro { width: 240px; flex: none; }
 .barra-busqueda .selector.filtro input { min-height: 50px; }
-.barra-busqueda .controles-listado { margin-bottom: 8px; }
+/* Inventario (S-91): el buscador toma el ancho que sobra y los filtros (categoría, proveedor, ver inactivas) y las acciones de
+   gestión quedan en su misma línea, a su altura (50 px). `display: contents` deja cada grupo como hijo directo de la barra:
+   si no cabe todo, baja primero el grupo de acciones y no los filtros junto con ellas. */
+.barra-busqueda > .campo-unico { flex: 1 1 200px; }
+.barra-busqueda .controles-listado { display: contents; }
+.barra-busqueda .controles-filtros, .barra-busqueda .controles-acciones { margin-bottom: 8px; flex: 0 1 auto; }
+.barra-busqueda .controles-filtros select.filtro { width: 190px; min-height: 50px; }
+.barra-busqueda .controles-filtros .selector.filtro { width: 200px; }
+@media (max-width: 639px) {
+  .barra-busqueda .controles-filtros select.filtro, .barra-busqueda .controles-filtros .selector.filtro { width: 100%; }
+}
 .campo-unico { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
 .campo-unico > svg { position: absolute; left: 14px; color: var(--suave); pointer-events: none; }
 .campo-unico .escaner { margin-bottom: 8px; padding-left: 44px; padding-right: 46px; text-overflow: ellipsis; }
