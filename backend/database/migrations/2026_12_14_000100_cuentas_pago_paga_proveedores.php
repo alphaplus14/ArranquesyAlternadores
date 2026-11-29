@@ -15,9 +15,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('cuentas_pago', function (Blueprint $table) {
-            $table->boolean('paga_proveedores')->default(false)->after('activa');
-        });
+        // Idempotente: si la columna ya existe no se vuelve a crear (el marcado sí se reintenta).
+        if (! Schema::hasColumn('cuentas_pago', 'paga_proveedores')) {
+            Schema::table('cuentas_pago', function (Blueprint $table) {
+                $table->boolean('paga_proveedores')->default(false)->after('activa');
+            });
+        }
 
         $this->marcarExistentes();
     }
@@ -33,6 +36,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('cuentas_pago', 'paga_proveedores')) {
+            return;
+        }
         Schema::table('cuentas_pago', function (Blueprint $table) {
             $table->dropColumn('paga_proveedores');
         });
