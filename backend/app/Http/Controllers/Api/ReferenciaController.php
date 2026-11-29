@@ -10,6 +10,7 @@ use App\Models\Referencia;
 use App\Services\CostoCompraService;
 use App\Services\InventarioListaService;
 use App\Services\ReferenciaService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -126,9 +127,17 @@ class ReferenciaController extends Controller
         return (new ReferenciaResource($referencia->load(self::relaciones())))->response()->setStatusCode(201);
     }
 
-    public function show(Referencia $referencia): ReferenciaResource
+    public function show(Request $request, Referencia $referencia, CostoCompraService $costos): ReferenciaResource
     {
-        return new ReferenciaResource($referencia->load(self::relaciones()));
+        $referencia->load(self::relaciones());
+        // S-118: el detalle de un producto (Agotados y mínimos) pide su último costo con ?con_costo=1; la ficha por
+        // defecto no lo lleva (S-71). Mismo permiso del listado de Inventario: admin, logística y mostrador; el
+        // mostrador solo valor, sin documento.
+        if ($request->boolean('con_costo') && $request->user()?->can('ver-ultimo-costo')) {
+            $costos->adjuntarUltimoCosto(new Collection([$referencia]), conDocumento: $request->user()->can('ver-historial-costos'));
+        }
+
+        return new ReferenciaResource($referencia);
     }
 
     public function update(ReferenciaRequest $request, Referencia $referencia): ReferenciaResource
