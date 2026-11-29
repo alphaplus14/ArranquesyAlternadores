@@ -91,7 +91,6 @@ export default function Ingresos() {
   const paramsEscritos = {
     ...filtrosServidor,
     orden: f.orden === 'editados' ? 'editados' : undefined, // por defecto, por fecha del documento
-
     mes: f.mes || undefined,
     desde: f.mes ? undefined : f.desde || undefined,
     hasta: f.mes ? undefined : f.hasta || undefined,

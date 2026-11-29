@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 import { useAuth } from '../auth/AuthProvider'
+import { useAviso } from './Avisos'
 import { useVencimientos } from '../hooks/useVencimientos'
 import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, rutaInicio } from '../rutas'
 import { useVerCostos } from '../hooks/useVerCostos'
@@ -28,6 +30,13 @@ interface ItemMenu {
 
 export default function Layout() {
   const { usuario, salir, tieneRol } = useAuth()
+  const aviso = useAviso()
+  // 401/419 = sesión ya vencida (nada que avisar); sin respuesta = el servidor no se enteró del cierre.
+  const cerrarSesion = () => {
+    void salir().catch((e: unknown) => {
+      if (isAxiosError(e) && !e.response) aviso.mostrar('atencion', 'No se pudo cerrar la sesión en el servidor; cierre el navegador si el equipo es compartido.')
+    })
+  }
   const ubicacion = useLocation()
   const [abierto, setAbierto] = useState(true)
   const [editandoCuenta, setEditandoCuenta] = useState(false)
@@ -147,7 +156,7 @@ export default function Layout() {
             usuario={usuario}
             onEditarCuenta={usuario.rol === 'admin' ? () => setEditandoCuenta(true) : undefined}
             onPreferencias={admitePreferencias(usuario.rol) ? () => setEditandoPreferencias(true) : undefined}
-            onSalir={() => { void salir().catch(() => {}) }}
+            onSalir={cerrarSesion}
           />
         )}
       </header>

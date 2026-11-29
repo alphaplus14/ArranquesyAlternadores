@@ -5,6 +5,7 @@
  */
 
 export const MENSAJE_SIN_DETALLE = 'Agregue el vehículo o el detalle (p. ej. RENAULT 9)'
+export const AYUDA_SIN_DETALLE = 'Escriba el vehículo o el detalle (p. ej. RENAULT 9)'
 export const AYUDA_SIN_CATEGORIA = 'Elija la categoría y escriba el vehículo o el detalle'
 
 /** Prefijo de una categoría: su «prefijo de descripción» o, si no tiene, su nombre; en mayúscula. */
@@ -27,7 +28,8 @@ export function descripcionFinal(prefijo: string, escrita: string): string {
  * `error` = lo escrito dejó solo el prefijo (el servidor también lo rechaza).
  */
 export function vistaPreviaDescripcion(prefijo: string, escrita: string): { texto: string; error: boolean } {
-  if (prefijo === '' || escrita.trim() === '') return { texto: AYUDA_SIN_CATEGORIA, error: false }
+  if (prefijo === '') return { texto: AYUDA_SIN_CATEGORIA, error: false }
+  if (escrita.trim() === '') return { texto: AYUDA_SIN_DETALLE, error: false }
   const final = descripcionFinal(prefijo, escrita)
   if (final === prefijo) return { texto: MENSAJE_SIN_DETALLE, error: true }
   return { texto: `Se guardará como: ${final}`, error: false }

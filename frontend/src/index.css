@@ -368,7 +368,7 @@ label.check { flex-direction: row; align-items: center; }
   overflow: hidden;
   background: var(--panel);
 }
-.tabla-scroll.actualizando { opacity: 0.72; }
+.tabla-viva.actualizando { opacity: 0.72; }
 .tabla-rejilla {
   display: grid;
   /* Las columnas (--cols) las fija el listado según el ancho de la tarjeta: solo la descripción
@@ -608,7 +608,7 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .detalle-compra > .panel > * { flex: none; }
 .detalle-compra .tabla-desplazable {
   flex: 0 1 auto;
-  min-height: 12rem;
+  min-height: 6rem; /* listas cortas no dejan un vacío grande (las que llenan la página suben a 14 rem, S-91) */
   overflow: auto;
 }
 .detalle-compra .tabla-lineas { margin-top: 0; border-collapse: separate; border-spacing: 0; }
@@ -2562,8 +2562,7 @@ p.vacio.vacio-recuadro {
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 190px; }
 }
 
-/* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
-.tabla-viva { min-height: 6rem; }
+/* Tablas con marco: la acción de abajo respira. */
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
 .tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }

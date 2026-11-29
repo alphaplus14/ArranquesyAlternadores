@@ -21,7 +21,11 @@ const vacia = {
 
 beforeEach(() => {
   get.mockReset()
-  get.mockImplementation(async (url: string) => (url.startsWith('/reportes/') ? { data: vacia } : { data: [] }))
+  get.mockImplementation(async (url: string) => {
+    if (url.startsWith('/reportes/')) return { data: vacia }
+    if (url === '/cuentas-pago') return { data: { data: [] } }
+    return { data: [] }
+  })
 })
 
 function abrir(ruta: string) {
