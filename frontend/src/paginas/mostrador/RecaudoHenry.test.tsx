@@ -84,6 +84,17 @@ describe('S-105: «Recaudo de cartera Henry», paso 1 (elegir el cliente)', () =
     expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('al volver a escribir en el buscador se pierde el cliente elegido y Continuar se deshabilita', async () => {
+    const { usuario, buscador } = abrirFlujo()
+    await usuario.type(buscador, 'ta')
+    await usuario.click((await screen.findAllByRole('option'))[0])
+    expect(screen.getByText(/Cliente elegido:/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(false)
+    await usuario.type(buscador, 'l')
+    expect(screen.queryByText(/Cliente elegido:/)).toBeNull()
+    expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('con el teclado: flecha abajo y Enter eligen el cliente y abren el abono con sus facturas', async () => {
     const { usuario, buscador } = abrirFlujo()
     await usuario.type(buscador, 'ta')

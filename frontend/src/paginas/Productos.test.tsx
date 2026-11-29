@@ -154,6 +154,24 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
     await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe(''))
   })
 
+  it('al localizar un código se limpian también el universal y el orden de la URL', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') return pagina([referencia])
+      if (url === '/buscar') return { data: { unidad: null, referencias: [referencia] } }
+      return { data: [] }
+    })
+    montar('/?universal=7&orden=editados')
+    await screen.findByText('ARR-12V')
+    expect(llamadas().at(-1)?.[1].params).toMatchObject({ universal_id: '7', orden: 'editados' })
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
+    await waitFor(() => {
+      const p = llamadas().at(-1)?.[1].params
+      expect(p.universal_id).toBeUndefined()
+      expect(p.orden).toBeUndefined()
+    })
+  })
+
   it('si el listado falla muestra el aviso con Reintentar', async () => {
     get.mockImplementation(async (url: string) => {
       if (url === '/inventario') throw new Error('Sin conexión')
