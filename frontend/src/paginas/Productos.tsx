@@ -217,7 +217,7 @@ export default function Productos() {
       const ids = porBarras.length > 1 ? porBarras.map((r) => r.id) : [referencia.id]
       const filtro = porBarras.length > 1 || referencia.codigo_fabricante === codigo ? codigo : referencia.codigo_referencia
       // Los demás filtros podrían ocultar lo encontrado: el escaneo los limpia.
-      fijarFiltro({ categoria: '' })
+      fijarFiltro({ categoria: '', universal: '' })
       setProveedorId('')
       setResaltadas(ids)
       setUniversalResaltado(null)
