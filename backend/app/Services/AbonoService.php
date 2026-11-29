@@ -126,7 +126,6 @@ class AbonoService
         ]);
     }
 
-    /** Solo admin (ruta). No se anula dos veces: 422 (y UNIQUE(abono_id) como última barrera). */
     /**
      * S-104 (ajusta S-30): quién puede anular un abono vigente. El admin, cualquiera; el mostrador,
      * solo los de hoy. La caja abierta se exige aparte (S-53). Único lugar de la regla: la usan
