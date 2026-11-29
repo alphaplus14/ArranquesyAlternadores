@@ -13,6 +13,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Idempotente: no falla si la columna ya existe (base reparada a mano o migración reintentada).
+        if (Schema::hasColumn('categorias', 'prefijo_descripcion')) {
+            return;
+        }
         Schema::table('categorias', function (Blueprint $table) {
             $table->string('prefijo_descripcion', 60)->nullable()->after('nombre');
         });
@@ -20,6 +24,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('categorias', 'prefijo_descripcion')) {
+            return;
+        }
         Schema::table('categorias', function (Blueprint $table) {
             $table->dropColumn('prefijo_descripcion');
         });

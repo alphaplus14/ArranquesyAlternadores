@@ -15,9 +15,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('proveedores', function (Blueprint $table) {
-            $table->unsignedTinyInteger('dv')->nullable()->after('nit');
-        });
+        // Idempotente: si la columna ya existe no se vuelve a crear (el relleno sí se reintenta).
+        if (! Schema::hasColumn('proveedores', 'dv')) {
+            Schema::table('proveedores', function (Blueprint $table) {
+                $table->unsignedTinyInteger('dv')->nullable()->after('nit');
+            });
+        }
 
         DB::table('proveedores')->whereNotNull('nit')->orderBy('id')->chunkById(200, function ($filas) {
             foreach ($filas as $fila) {
@@ -31,6 +34,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('proveedores', 'dv')) {
+            return;
+        }
         Schema::table('proveedores', function (Blueprint $table) {
             $table->dropColumn('dv');
         });
