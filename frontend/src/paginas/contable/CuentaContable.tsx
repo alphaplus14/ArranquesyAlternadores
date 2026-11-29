@@ -18,6 +18,7 @@ import { formatearFechaHora } from '../../utilidades/fechas'
 import EstadoCuenta from './EstadoCuenta'
 import { invalidarCartera, urlVolver } from './cartera'
 import '../../componentes/cartera.css'
+import ErrorCarga from '../../componentes/ErrorCarga'
 
 /** Saldo de un titular (proveedor o cliente) con el contrato común de /saldo. */
 interface SaldoTitular extends ResumenSaldo {
@@ -83,7 +84,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   const fijarPestana = (p: Pestana) => setParams((a) => { const n = new URLSearchParams(a); if (p === 'facturas') n.delete('pestana'); else n.set('pestana', p); return n }, { replace: true })
   const botones = useRef<Record<Pestana, HTMLButtonElement | null>>({ facturas: null, historial: null, estado: null })
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: [c.tipo === 'proveedor' ? 'saldo-proveedor' : 'saldo-cliente', c.id],
     queryFn: async () => (await api.get<SaldoTitular & Record<string, unknown>>(c.rutaSaldo)).data,
   })
@@ -96,7 +97,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
     botones.current[PESTANAS[destino].valor]?.focus()
   }
 
-  if (!data) return <div className="cargando">Cargando…</div>
+  if (!data) return isError ? <ErrorCarga onReintentar={() => void refetch()} /> : <div className="cargando">Cargando…</div>
   const t = c.titular(data)
   const historial = c.tipo === 'proveedor' ? 'Historial de pagos' : 'Historial de abonos'
 
@@ -246,7 +247,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
   const [anulando, setAnulando] = useState<MovimientoHistorial | null>(null)
   const params = { desde: f.desde, hasta: f.hasta, estado: f.estado, cuenta_pago_id: f.cuenta || undefined, q: f.q || undefined }
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['historial-dinero', c.rutaHistorial, params, pagina],
     queryFn: async () => (await api.get<PaginaHistorial<MovimientoHistorial>>(c.rutaHistorial, { params: { ...params, page: pagina, por_pagina: 50 } })).data,
     placeholderData: (previo, consultaPrevia) => (consultaPrevia?.queryKey[1] === c.rutaHistorial ? previo : undefined),
@@ -281,6 +282,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
         </CampoFiltro>
       </BarraFiltros>
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={`${nombre}s`} />}
+      {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div className="tabla-desplazable">
         <table aria-busy={isFetching}>
           <thead>

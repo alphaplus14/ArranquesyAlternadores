@@ -54,6 +54,8 @@ class ReferenciaResource extends JsonResource
                 : null),
             'unidades_disponibles' => UnidadResource::collection($this->whenLoaded('unidades')),
             'updated_at' => $this->updated_at,
+            // Orden «editados»: solo logística y admin, nunca a mostrador.
+            'editada_en' => $this->when($verMinimo, fn () => $this->editada_en),
         ];
     }
 }

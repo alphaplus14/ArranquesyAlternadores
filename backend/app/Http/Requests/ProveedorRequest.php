@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Proveedor;
+use App\Support\DigitoVerificacion;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
@@ -15,12 +16,17 @@ use Illuminate\Validation\ValidationException;
  * proveedor".
  *
  * S-29: el NIT es obligatorio al crear. Al editar, un NIT ya guardado no se puede borrar (solo
- * cambiar); un proveedor antiguo sin NIT puede editarse sin enviarlo. No se valida el dígito de
- * verificación: solo dígitos, puntos, guion y espacios, hasta 30. El asesor es opcional.
+ * cambiar); un proveedor antiguo sin NIT puede editarse sin enviarlo. Solo dígitos, puntos, guion y
+ * espacios, hasta 30. El asesor es opcional.
+ *
+ * RF-04 / RF-20: el NIT (sin contar el DV) tiene de 5 a 15 dígitos; el DV lo calcula el modelo. Un DV
+ * pegado con guion final de un dígito ("900123456-8") se separa solo y, si no coincide con el calculado,
+ * 422 en `nit`: «El dígito de verificación no coincide: debería ser N.» Un NIT que ya estaba guardado y
+ * se reenvía igual no se vuelve a validar (un dato antiguo no bloquea editar el resto del proveedor).
  */
 class ProveedorRequest extends FormRequest
 {
-    public const FORMATO_NIT = '/^(?=.*\d)[\d.\-\s]+$/u';
+    public const FORMATO_NIT = DigitoVerificacion::FORMATO;
 
     private ?Proveedor $existente = null;
 
@@ -85,9 +91,18 @@ class ProveedorRequest extends FormRequest
             }
 
             $nit = $validator->errors()->has('nit') ? '' : Proveedor::normalizarNit($this->input('nit'));
+            if ($nit !== '' && ! $this->validarDigitoVerificacion($validator, $actual)) {
+                return;
+            }
             if ($nit !== '') {
+                // El mismo NIT con o sin su DV es el mismo proveedor ("900123456" = "900123456-8").
+                $candidatos = [$nit];
+                $base = DigitoVerificacion::separar($this->input('nit'))['base'];
+                if (DigitoVerificacion::baseValida($base)) {
+                    $candidatos = array_unique([...$candidatos, $base, $base.DigitoVerificacion::calcular($base)]);
+                }
                 $mismo = $otros()->whereNotNull('nit')
-                    ->whereRaw("LOWER(REPLACE(REPLACE(REPLACE(nit, '.', ''), '-', ''), ' ', '')) = ?", [$nit])
+                    ->whereRaw("LOWER(REPLACE(REPLACE(REPLACE(nit, '.', ''), '-', ''), ' ', '')) IN (".implode(',', array_fill(0, count($candidatos), '?')).')', array_values($candidatos))
                     ->first(['id', 'nombre']);
                 if ($mismo) {
                     $this->existente = $mismo;
@@ -95,6 +110,30 @@ class ProveedorRequest extends FormRequest
                 }
             }
         }];
+    }
+
+    /** RF-04 / RF-20: base de 5 a 15 dígitos y DV pegado correcto. Devuelve false si agregó un error. */
+    private function validarDigitoVerificacion(Validator $validator, ?Proveedor $actual): bool
+    {
+        $texto = (string) $this->input('nit');
+        if ($actual && $actual->nit !== null && trim($actual->nit) === $texto) {
+            return true;
+        }
+
+        ['base' => $base, 'dv' => $pegado] = DigitoVerificacion::separar($texto);
+        if (! DigitoVerificacion::baseValida($base)) {
+            $validator->errors()->add('nit', 'El NIT debe tener entre 5 y 15 dígitos, sin contar el dígito de verificación.');
+
+            return false;
+        }
+        $calculado = DigitoVerificacion::calcular($base);
+        if ($pegado !== null && $pegado !== $calculado) {
+            $validator->errors()->add('nit', "El dígito de verificación no coincide: debería ser {$calculado}.");
+
+            return false;
+        }
+
+        return true;
     }
 
     protected function failedValidation(Validator $validator): void

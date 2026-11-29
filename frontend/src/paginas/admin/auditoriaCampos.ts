@@ -25,6 +25,7 @@ export const ETIQUETAS_CAMPO: Record<string, string> = {
   // Proveedores, clientes, categorías, empleados, usuarios
   nombre: 'Nombre',
   nit: 'NIT',
+  dv: 'Dígito de verificación',
   asesor: 'Asesor',
   plazo_dias: 'Plazo (días)',
   documento: 'Documento',

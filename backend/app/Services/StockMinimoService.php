@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Configuracion;
 use App\Models\Referencia;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -103,13 +104,17 @@ class StockMinimoService
      * faltante. Todo en SQL y paginado; sin LIKE. Filtro por proveedor: la referencia es de ese
      * proveedor o el universal tiene una referencia activa de él (la suma sigue siendo de todas).
      *
-     * @param  array{proveedor_id?: int|string|null, categoria_id?: int|string|null}  $filtros
+     * @param  array{proveedor_id?: int|string|null, categoria_id?: int|string|null, q?: string|null}  $filtros
      */
     public function bajoMinimo(array $filtros, int $porPagina = 50): LengthAwarePaginator
     {
         $general = max(0, (int) $this->valorGeneral());
         $proveedorId = $filtros['proveedor_id'] ?? null;
         $categoriaId = $filtros['categoria_id'] ?? null;
+        $texto = trim((string) ($filtros['q'] ?? ''));
+        // Producto (q): subconsultas (sin cargar modelos ni mandar listas de ids: con un catálogo grande
+        // una lista pasa de los 65535 parámetros).
+        $sueltas = $texto !== '' ? $this->referenciasQueCoinciden($texto) : null;
 
         // Tope: nadie puede estar bajo mínimo con existencia mayor al mayor mínimo posible.
         // Con él, (activo, existencia) acota las referencias por rango (MAX usa el índice).
@@ -125,7 +130,8 @@ class StockMinimoService
             ->whereRaw("{$this->minimoSql('r')} > 0", [$general])
             ->whereRaw("r.existencia <= {$this->minimoSql('r')}", [$general])
             ->when($proveedorId, fn ($q, $v) => $q->where('r.proveedor_id', $v))
-            ->when($categoriaId, fn ($q, $v) => $q->where('r.categoria_id', $v));
+            ->when($categoriaId, fn ($q, $v) => $q->where('r.categoria_id', $v))
+            ->when($sueltas, fn ($q, $sub) => $q->whereIn('r.id', $sub));
 
         $universales = DB::table('codigos_universales as u')
             ->join('referencias as r', fn ($j) => $j->on('r.codigo_universal_id', '=', 'u.id')->where('r.activo', true))
@@ -138,6 +144,8 @@ class StockMinimoService
                 ->whereColumn('rp.codigo_universal_id', 'u.id')
                 ->where('rp.activo', true)
                 ->where('rp.proveedor_id', $v)))
+            // Producto: universales cuyo código, descripción o referencia coinciden (ids ya calculados).
+            ->when($texto !== '', fn ($q) => $this->filtrarUniversalesPorTexto($q, $texto))
             ->groupBy('u.id', 'u.codigo', 'u.descripcion', 'u.categoria_id', 'c.nombre', 'u.stock_minimo')
             ->havingRaw('SUM(r.existencia) <= MAX('.$this->minimoSql('u').')', [$general]);
 
@@ -147,6 +155,7 @@ class StockMinimoService
             ->orderByDesc('faltante')
             ->orderBy('codigo')
             ->orderBy('tipo')
+            ->orderBy('id') // desempate: el orden es estable entre páginas
             ->paginate($porPagina);
 
         $desglose = $this->desglose($pagina->getCollection()->where('tipo', 'universal')->pluck('id')->all());
@@ -165,6 +174,29 @@ class StockMinimoService
             'faltante' => (int) $f->faltante,
             'referencias' => $f->tipo === 'universal' ? ($desglose[$f->id] ?? []) : null,
         ]);
+    }
+
+    /** Producto (q): ids de las referencias activas que coinciden (la misma búsqueda de Inventario), como subconsulta. */
+    private function referenciasQueCoinciden(string $texto): EloquentBuilder
+    {
+        return Referencia::query()->activas()->buscarTexto($texto)->reorder()->select('referencias.id');
+    }
+
+    /**
+     * Producto (q): universales que coinciden por su propio código (prefijo, índice) o descripción, o porque
+     * una de sus referencias activas coincide. Una subconsulta con UNION envuelta en una tabla derivada
+     * (se materializa una vez y MySQL empieza por ella; un IN directo sobre el UNION se evalúa por fila).
+     * Nada se carga en PHP.
+     */
+    private function filtrarUniversalesPorTexto(Builder $consulta, string $texto): Builder
+    {
+        $patron = addcslashes($texto, '%_\\');
+        $coinciden = DB::table('codigos_universales')->select('id')
+            ->where(fn ($p) => $p->where('codigo', 'like', $patron.'%')->orWhere('descripcion', 'like', '%'.$patron.'%'))
+            ->union($this->referenciasQueCoinciden($texto)
+                ->whereNotNull('referencias.codigo_universal_id')->select('referencias.codigo_universal_id'));
+
+        return $consulta->whereIn('u.id', DB::query()->fromSub($coinciden, 'm')->select('m.id'));
     }
 
     /** Mínimo efectivo en SQL (0 = sin mínimo). Un placeholder: el general. */

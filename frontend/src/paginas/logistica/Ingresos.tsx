@@ -16,6 +16,7 @@ import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../
 import { useProveedores } from '../../hooks/useCatalogos'
 import Paginacion from '../../componentes/Paginacion'
 import Icono from '../../componentes/Icono'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import BotonFila from '../../componentes/BotonFila'
 import BotonCancelar from '../../componentes/BotonCancelar'
 
@@ -58,11 +59,11 @@ export default function Ingresos() {
     requestAnimationFrame(() => botonNuevo.current?.focus())
   }, [])
 
-  // S-91: filtros y página en la URL (?q=&mes=&borradores=1&corregidos=1&desde=&hasta=&page=), con
+  // S-91: filtros y página en la URL (?q=&mes=&corregidos=1&desde=&hasta=&proveedor=&estado=&tipo=&orden=&page=), con
   // los valores por defecto omitidos, para volver de un documento sin perder el estado. Todo filtra
   // en el servidor; cambiar un filtro vuelve a la página 1.
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl(
-    { q: '', mes: '', borradores: '', corregidos: '', desde: '', hasta: '' }, '', 'page',
+    { q: '', mes: '', borradores: '', corregidos: '', desde: '', hasta: '', proveedor: '', estado: '', tipo: '', orden: '' }, '', 'page',
   )
   // S-91: período "Por mes" (select Mes) o "Personalizada" (Desde/Hasta). Con fechas en la URL abre
   // solo en Personalizada; mes y fechas no conviven: elegir uno limpia el otro.
@@ -73,15 +74,24 @@ export default function Ingresos() {
     if (modo === 'personalizada') { setPersonalAbierta(true); fijar({ mes: '' }) } else { setPersonalAbierta(false); fijar({ desde: '', hasta: '' }) }
   }
   // El período cuenta una sola vez (Desde y Hasta son un filtro).
-  const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0)
+  // El orden no filtra (no cuenta como filtro activo); ?borradores=1 es un enlace viejo = estado Borrador.
+  const estadoActual = f.estado || (f.borradores === '1' ? 'borrador' : '')
+  useEffect(() => {
+    if (f.borradores === '1') fijar({ borradores: '', estado: f.estado || 'borrador' }, { conservarPagina: true })
+  }, [f.borradores, f.estado, fijar])
+  const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0) - (f.orden !== '' ? 1 : 0) - (f.borradores === '1' && f.estado !== '' ? 1 : 0)
   const porPagina = useFilasPorPagina(25) // S-70
   const filtrosServidor = {
     q: f.q || undefined,
-    borradores: f.borradores ? 1 : undefined,
     corregidos: f.corregidos ? 1 : undefined,
+    proveedor_id: f.proveedor || undefined,
+    estado: estadoActual || undefined,
+    tipo: f.tipo || undefined,
   }
   const paramsEscritos = {
     ...filtrosServidor,
+    orden: f.orden === 'editados' ? 'editados' : undefined, // por defecto, por fecha del documento
+
     mes: f.mes || undefined,
     desde: f.mes ? undefined : f.desde || undefined,
     hasta: f.mes ? undefined : f.hasta || undefined,
@@ -143,6 +153,30 @@ export default function Ingresos() {
           onLimpiar={limpiarTodo}
           clase="barra-compras"
         >
+          <div className="barra-filtros-campo">
+            <span className="etiqueta-campo" aria-hidden>Proveedor</span>
+            <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(v) => fijar({ proveedor: v })} opcionTodos="Todos los proveedores" />
+          </div>
+          <CampoFiltro etiqueta="Estado">
+            <select value={estadoActual} onChange={(e) => fijar({ estado: e.target.value, borradores: '' })}>
+              <option value="">Todos</option>
+              <option value="borrador">Borrador</option>
+              <option value="confirmado">Confirmado</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Tipo">
+            <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
+              <option value="">Todos</option>
+              <option value="factura">Factura</option>
+              <option value="remision">Remisión</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Orden">
+            <select value={f.orden === 'editados' ? 'editados' : 'fecha'} onChange={(e) => fijar({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
+              <option value="fecha">Fecha del documento</option>
+              <option value="editados">Más recientemente editados</option>
+            </select>
+          </CampoFiltro>
           <CampoFiltro etiqueta="Mes">
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
               <option value="">Todos los meses</option>
@@ -177,34 +211,33 @@ export default function Ingresos() {
             </>
           )}
           <label className="casilla barra-filtros-check">
-            <input type="checkbox" checked={f.borradores === '1'} onChange={(e) => fijar({ borradores: e.target.checked ? '1' : '' })} /> Borradores
-          </label>
-          <label className="casilla barra-filtros-check">
             <input type="checkbox" checked={f.corregidos === '1'} onChange={(e) => fijar({ corregidos: e.target.checked ? '1' : '' })} /> Solo corregidas
           </label>
         </BarraFiltros>
         {info && <TextoResultados mostrando={filas.length} total={info.total} de="documentos" />}
-        {!resultado ? (
+        {!resultado && lista.isError ? (
+          <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />
+        ) : !resultado ? (
           <div className="cargando">Cargando…</div>
         ) : filas.length === 0 ? (
-          <p className="vacio"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
+          <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
         ) : (
         <div className="tabla-desplazable tabla-viva llena" aria-busy={lista.isFetching}>
         <table className="tabla-compras">
-          <thead><tr><th>#</th><th className="col-fecha">Fecha</th><th>Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th>Unidades</th><th>Estado</th><th>Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th>Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th>Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
-                <td>{i.id}</td>
+                <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
                 <td>{TIPO[i.tipo] ?? i.tipo}</td>
                 <td>
                   {i.numero_documento}
                   {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
                 </td>
-                <td>{i.proveedor.nombre}{i.proveedor.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</td>
-                <td>{i.unidades ?? 0}</td>
-                <td><span className={`chip ${i.estado}`}>{i.estado}</span></td>
+                <td className="col-proveedor">{i.proveedor.nombre}{i.proveedor.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</td>
+                <td className="col-unidades">{i.unidades ?? 0}</td>
+                <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
                 <td>{i.usuario.name}</td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
                 <td className="boton-fila-columna boton-fila-icono">

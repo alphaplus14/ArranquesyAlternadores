@@ -66,13 +66,13 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
             <caption className="solo-lector">Cuadre mensual de caja de {mes}</caption>
             <thead>
               <tr>
+                <th className="boton-fila-columna"><span className="solo-lector">Acciones</span></th>
                 <th>Día</th>
                 <th className="col-numero">Apertura</th>
                 <th className="col-numero">Efectivo</th><th className="col-numero">Banco</th><th className="col-numero">Datáfono</th><th className="col-numero">Billetera</th>
                 <th className="col-numero">Crédito</th><th className="col-numero">Otros ingresos</th><th className="col-numero">Total</th>
                 <th className="col-numero">Egresos</th><th className="col-numero" title="Informativo: suma del efectivo neto del día desde el primer día del mes">Neto acumulado del mes</th><th className="col-numero">Meta</th>
                 <th className="col-numero">Faltante</th><th className="col-numero" title="Base fija de caja: queda en el cajón y no cuenta en el cuadre">Base</th><th className="col-numero" title="(Efectivo contado − base) − (apertura + efectivo neto del día)">Diferencia</th><th>Observación</th>
-                <th className="boton-fila-columna">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -82,6 +82,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
             {m.dias.length > 0 && (
               <tfoot>
                 <tr className="fila-total">
+                  <td className="boton-fila-columna" />
                   <td>Totales</td>
                   <td />
                   <td className="col-numero">{pesos(m.totales.ventas_efectivo)}</td>
@@ -98,7 +99,6 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
                   <td />
                   <td className="col-numero">{signo(m.totales.diferencia)}</td>
                   <td />
-                  <td className="boton-fila-columna" />
                 </tr>
               </tfoot>
             )}
@@ -114,6 +114,9 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
 function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) => void }) {
   return (
     <tr className={d.cerrado ? undefined : 'sin-cerrar'}>
+      <td className="boton-fila-columna">
+        <BotonFila variante="ver" etiqueta="Ver día" descripcion={`Ver la caja del ${etiquetaDia(d.fecha)} (${d.fecha})`} onClick={() => onVerDia(d.fecha)} />
+      </td>
       <td>
         {etiquetaDia(d.fecha)}
         {!d.cerrado && <span className="chip abierta">sin cerrar</span>}
@@ -144,10 +147,7 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
       <td className={Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{pesos(d.faltante_meta)}</td>
       <td className="col-numero suave">{pesos(d.base)}</td>
       <td className={d.diferencia !== null && Number(d.diferencia) !== 0 ? 'col-numero antes' : 'col-numero'}>{signo(d.diferencia)}</td>
-      <td>{d.observacion ?? ''}</td>
-      <td className="boton-fila-columna">
-        <BotonFila variante="ver" etiqueta="Ver día" descripcion={`Ver la caja del ${etiquetaDia(d.fecha)} (${d.fecha})`} onClick={() => onVerDia(d.fecha)} />
-      </td>
+      <td className="col-observacion" title={d.observacion ?? undefined}><span className="recaudo-recorte">{d.observacion ?? ''}</span></td>
     </tr>
   )
 }

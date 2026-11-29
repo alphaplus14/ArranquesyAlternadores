@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import type { ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import BarraFiltros, { CampoFiltro } from '../../componentes/BarraFiltros'
 import Medida from '../../componentes/Medida'
@@ -40,7 +41,7 @@ export default function Cartera() {
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
   const filtros = { termino, soloConSaldo, soloVencidos, corte, desde, hasta }
-  const { filas, resultado, info, irA, cargando } = useListaPaginada<ResumenCartera>({
+  const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
     filtros: { q, soloConSaldo, soloVencidos, corte, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
@@ -90,24 +91,28 @@ export default function Cartera() {
 
       <section className="tarjeta-pagina">
         <BarraFiltros
-          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, venta o factura', etiqueta: 'Buscar por cliente, documento, número de venta o factura de Contapyme' }}
+          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura de Contapyme', etiqueta: 'Buscar' }}
           periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }) }}
           activos={activos}
           onLimpiar={limpiar}
+          clase="barra-lista"
         >
           <CampoFiltro etiqueta="Corte al día">
             <input type="date" value={corte} max={hoyEnBogota()} onChange={(e) => fijar({ corte: e.target.value })} />
           </CampoFiltro>
-          <label className="check"><input type="checkbox" checked={soloConSaldo} onChange={(e) => fijar({ saldo: e.target.checked ? '1' : '0' })} /> Solo con saldo</label>
-          <label className="check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
+          <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloConSaldo} onChange={(e) => fijar({ saldo: e.target.checked ? '1' : '0' })} /> Solo con saldo</label>
+          <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
         {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
-        {filas.length === 0 ? (
-          <p className="vacio">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
+        {filas.length === 0 && error ? (
+          <ErrorCarga onReintentar={reintentar} />
+        ) : filas.length === 0 ? (
+          <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
+          <div className="tabla-desplazable">
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
             <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
@@ -153,6 +158,7 @@ export default function Cartera() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
         <Paginacion pagina={resultado} onCambiar={irA} />
         {info && info.total > 0 && <p className="ayuda">Mostrando {filas.length} de {info.total} clientes.</p>}

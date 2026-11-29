@@ -8,6 +8,7 @@ import SelectorProveedor from '../../componentes/SelectorProveedor'
 import DetalleCorreccion from '../../componentes/ingresos/DetalleCorreccion'
 import { pesos } from '../../componentes/numeros'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { formatearFechaHora } from '../../utilidades/fechas'
 
 /**
@@ -28,7 +29,7 @@ export default function CorreccionesIngreso() {
   })
 
   const filtros = { desde: desde || undefined, hasta: hasta || undefined, proveedor_id: proveedorId || undefined, usuario_id: usuarioId || undefined }
-  const { filas, resultado, irA, cargando } = useListaPaginada<CorreccionIngreso>({
+  const { filas, resultado, irA, cargando, error, reintentar } = useListaPaginada<CorreccionIngreso>({
     clave: ['correcciones-ingreso', filtros],
     filtros,
     porPagina: { defecto: 25 }, // S-70
@@ -51,6 +52,8 @@ export default function CorreccionesIngreso() {
             {usuarios.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         </div>
+        {error && <ErrorCarga onReintentar={reintentar} />}
+        <div className="tabla-desplazable">
         <table className="tabla-apilable tabla-correcciones">
           <thead>
             <tr><th>Fecha</th><th>Usuario</th><th>Ingreso</th><th>Proveedor</th><th>Motivo</th><th className="col-numero">Unidades</th><th className="col-numero">Total</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr>
@@ -86,9 +89,10 @@ export default function CorreccionesIngreso() {
                 )}
               </Fragment>
             ))}
-            {filas.length === 0 && !cargando && <tr><td colSpan={8} className="vacio">Sin correcciones para estos filtros.</td></tr>}
+            {filas.length === 0 && !cargando && !error && <tr><td colSpan={8} className="vacio">Sin correcciones para estos filtros.</td></tr>}
           </tbody>
         </table>
+        </div>
         <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
     </div>

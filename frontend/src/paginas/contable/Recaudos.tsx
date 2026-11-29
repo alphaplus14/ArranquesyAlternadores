@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
 import { etiquetaCuenta, NOMBRE_TIPO_DOCUMENTO, infoPagina, type PaginaInforme, type RecaudoDocumento, type TipoDocumentoVenta, type TotalesRecaudos } from '../../api/tipos'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
-import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Medida from '../../componentes/Medida'
+import Resumen from '../../componentes/Resumen'
 import BotonFila from '../../componentes/BotonFila'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
@@ -37,7 +38,7 @@ export default function Recaudos() {
     cuenta_pago_id: f.cuenta || undefined,
     q: f.q || undefined,
   }
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['recaudos-documento', params, pagina],
     queryFn: async () => (await api.get<PaginaInforme<RecaudoDocumento, TotalesRecaudos>>('/recaudos-documento', { params: { ...params, page: pagina, por_pagina: 50 } })).data,
     placeholderData: (previo) => previo,
@@ -48,11 +49,29 @@ export default function Recaudos() {
   const [viendo, setViendo] = useState<RecaudoDocumento | null>(null)
 
   return (
-    <div className="pila pagina-tabla-fija">
+    <div className="pila pagina-compacta pagina-tabla-fija">
       <div className="pagina-encabezado">
         <h1>Recaudos de cartera SAS</h1>
-        <p>Los abonos de clientes con cartera en el sistema están en Cartera de clientes y en el informe Cartera recuperada.</p>
+        <p>Cobros de facturas y remisiones a crédito de Contapyme registrados en la caja del mostrador. Los anulados no suman. Los abonos de clientes con cartera en el sistema están en Cartera de clientes y en el informe Cartera recuperada.</p>
       </div>
+
+      <Resumen
+        clave="recaudos-resumen"
+        compacto={(
+          <>
+            <span>Recaudado <strong>{t ? pesos(t.total_vigente) : '—'}</strong></span>
+            <span>Cantidad <strong>{t ? t.cantidad_vigente : '—'}</strong></span>
+          </>
+        )}
+      >
+        <Medida etiqueta="Total recaudado vigente" valor={t ? pesos(t.total_vigente) : '—'} tono="verde" icono="billetera" />
+        <Medida etiqueta="Cantidad" valor={t ? t.cantidad_vigente : '—'} tono="azul" icono="auditoria" />
+        {t && t.por_cuenta.length > 0 && (
+          <ul className="recaudo-chips" aria-label="Recaudado por cuenta">
+            {t.por_cuenta.map((c) => <li key={c.cuenta_pago_id}><span className="chip">{c.nombre} <strong>{pesos(c.total)}</strong></span></li>)}
+          </ul>
+        )}
+      </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
@@ -60,19 +79,16 @@ export default function Recaudos() {
           periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
           activos={activos}
           onLimpiar={limpiar}
+          clase="barra-lista"
         >
-          <ControlSegmentado<FiltroTipo>
-            id="recaudo-tipo"
-            etiqueta="Tipo de documento"
-            valor={f.tipo as FiltroTipo}
-            onCambio={(tipo) => fijar({ tipo })}
-            opciones={[
-              { valor: 'todos', texto: 'Todos' },
-              { valor: 'factura', texto: 'Facturas' },
-              { valor: 'remision', texto: 'Remisiones' },
-            ]}
-          />
-          <CampoFiltro etiqueta="Cuenta de pago">
+          <CampoFiltro etiqueta="Tipo">
+            <select value={f.tipo as FiltroTipo} onChange={(e) => fijar({ tipo: e.target.value })}>
+              <option value="todos">Todos</option>
+              <option value="factura">Facturas</option>
+              <option value="remision">Remisiones</option>
+            </select>
+          </CampoFiltro>
+          <CampoFiltro etiqueta="Cuenta">
             <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
               <option value="">Todas las cuentas</option>
               {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{etiquetaCuenta(c)}</option>)}
@@ -80,37 +96,27 @@ export default function Recaudos() {
           </CampoFiltro>
         </BarraFiltros>
 
-        {t && (
-          <div className="medidas recaudo-medidas">
-            <Medida etiqueta="Total recaudado vigente" valor={pesos(t.total_vigente)} tono="verde" icono="billetera" />
-            <Medida etiqueta="Cantidad" valor={t.cantidad_vigente} tono="azul" icono="auditoria" />
-            {t.por_cuenta.map((c) => (
-              <Medida key={c.cuenta_pago_id} etiqueta={c.nombre} valor={pesos(c.total)} tono="azul" icono="billetera" />
-            ))}
-          </div>
-        )}
-
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="recaudos" />}
+        {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
-          {!data && <div className="cargando">Cargando…</div>}
+          {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && (
             <table className="recaudo-tabla">
               <colgroup>
-                <col className="r-fecha" /><col className="r-tipo" /><col className="r-numero" /><col className="r-valor" />
+                <col className="r-fecha" /><col className="r-documento" /><col className="r-valor" />
                 <col className="r-cuenta" /><col className="r-observacion" /><col className="r-usuario" /><col className="r-estado" />
               </colgroup>
               <thead>
                 <tr>
-                  <th>Fecha</th><th>Tipo</th><th>N.º</th><th className="cifra">Valor</th><th>Cuenta</th><th>Observación</th><th>Registrado por</th><th>Estado</th>
+                  <th>Fecha</th><th>Documento</th><th className="cifra">Valor</th><th>Cuenta</th><th>Observación</th><th>Registrado por</th><th>Estado</th>
                 </tr>
               </thead>
               <tbody>
-                {data.data.length === 0 && <tr><td colSpan={8} className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros="No hay recaudos en el período." onLimpiar={limpiar} /></td></tr>}
+                {data.data.length === 0 && <tr><td colSpan={7} className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros="No hay recaudos en el período." onLimpiar={limpiar} /></td></tr>}
                 {data.data.map((r) => (
                   <tr key={r.id} className={r.anulacion ? 'reversado' : undefined}>
                     <td data-etiqueta="Fecha">{fechaCorta(r.fecha)}</td>
-                    <td data-etiqueta="Tipo">{NOMBRE_TIPO_DOCUMENTO[r.tipo_documento]}</td>
-                    <td data-etiqueta="N.º">{r.numero_documento}</td>
+                    <td data-etiqueta="Documento">{NOMBRE_TIPO_DOCUMENTO[r.tipo_documento]}<small className="bloque">N.º {r.numero_documento}</small></td>
                     <td data-etiqueta="Valor" className="cifra">{pesos(r.valor)}</td>
                     <td data-etiqueta="Cuenta">{r.cuenta.nombre}</td>
                     {/* S-99: 2 líneas como máximo; el texto completo sigue en el DOM (lector de pantalla) y en el title. */}
@@ -136,13 +142,6 @@ export default function Recaudos() {
                     </td>
                   </tr>
                 ))}
-                {data.data.length > 0 && t && (
-                  <tr className="fila-total recaudo-total">
-                    <td colSpan={3}>Total vigente del rango ({t.cantidad_vigente})</td>
-                    <td className="cifra">{pesos(t.total_vigente)}</td>
-                    <td colSpan={4} className="recaudo-total-relleno" />
-                  </tr>
-                )}
               </tbody>
             </table>
           )}

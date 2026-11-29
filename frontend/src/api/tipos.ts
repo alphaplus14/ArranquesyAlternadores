@@ -33,6 +33,8 @@ export interface Opcion {
 /** RF-16: plazo_dias solo prellena el vencimiento de las compras a crédito. */
 export interface Proveedor extends Opcion {
   nit?: string | null
+  /** RF-04 / RF-20: dígito de verificación del NIT, calculado por el backend (null si el NIT es antiguo e inválido). */
+  dv?: number | null
   /** S-29: nombre del asesor comercial (opcional). */
   asesor?: string | null
   plazo_dias?: number | null
@@ -94,7 +96,15 @@ export interface Referencia {
   unidades_disponibles?: Unidad[]
   /** S-71: solo en el listado de Inventario y con permiso; null = sin compras confirmadas. */
   ultimo_costo?: UltimoCosto | null
+  /** Orden «más recientemente editados»: cuándo se editaron los datos. Solo logística y admin. */
+  editada_en?: string | null
 }
+
+/** GET /inventario: orden por código o por última edición (mostrador lo ignora); filtro por existencia. */
+export type OrdenInventario = 'codigo' | 'editados'
+export type ConExistencia = 'con' | 'sin'
+/** GET /ingresos: por fecha del documento o por última edición. */
+export type OrdenCompras = 'fecha' | 'editados'
 
 /**
  * S-82: universal en el listado de Inventario (fila agrupadora). Existencia = suma de sus referencias
@@ -297,6 +307,8 @@ export interface CuentaPago {
   nombre: string
   tipo: TipoCuentaPago
   activa: boolean
+  /** S-110: se puede pagar a proveedores desde esta cuenta (solo efectivo y banco). */
+  paga_proveedores: boolean
   /** S-88: solo en billeteras; null si no tiene dueño o no es billetera. Ausente para el mostrador (no ve dueños). */
   propietario?: { id: number; nombre: string } | null
 }

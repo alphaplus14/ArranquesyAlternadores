@@ -18,15 +18,16 @@ class CuentaPago extends Model
 
     protected $table = 'cuentas_pago';
 
-    protected $fillable = ['nombre', 'tipo', 'activa', 'propietario_id'];
+    protected $fillable = ['nombre', 'tipo', 'activa', 'paga_proveedores', 'propietario_id'];
 
-    protected $attributes = ['activa' => true];
+    protected $attributes = ['activa' => true, 'paga_proveedores' => false];
 
     protected function casts(): array
     {
         return [
             'tipo' => TipoCuentaPago::class,
             'activa' => 'boolean',
+            'paga_proveedores' => 'boolean',
         ];
     }
 
@@ -48,6 +49,7 @@ class CuentaPago extends Model
             'nombre' => $this->nombre,
             'tipo' => $this->tipo,
             'activa' => $this->activa,
+            'paga_proveedores' => $this->paga_proveedores,
         ] + ($conDueno ? ['propietario' => $this->propietario === null ? null : [
             'id' => $this->propietario->id,
             'nombre' => $this->propietario->nombre,

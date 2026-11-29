@@ -1,0 +1,28 @@
+/*
+ * Tabla de datos (estilo Sakai/PrimeReact, sin dependencia): encabezado gris muy claro con texto
+ * pequeño en mayúsculas, filas con solo borde horizontal y hover suave, celdas de 10×14 px, números
+ * tabulares y chips como etiquetas. Barra superior con título y conteo a la izquierda y buscador a la
+ * derecha (`.tabla-datos-cabecera`). Solo presentación.
+ */
+.tabla-datos { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.tabla-datos thead th {
+  position: sticky; top: 0; z-index: 1;
+  padding: 10px 14px; text-align: left;
+  background: var(--suave-fondo); color: var(--suave);
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+}
+.tabla-datos tbody td { padding: 10px 14px; border-bottom: 1px solid var(--borde); vertical-align: top; background: var(--panel); }
+.tabla-datos tbody tr:hover td { background: var(--suave-fondo); }
+.tabla-datos .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-datos .gris, .tabla-datos small { display: block; color: var(--suave); font-size: 0.8rem; }
+.tabla-datos .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
+.tabla-datos .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; line-height: 1.4; white-space: nowrap; }
+
+.tabla-datos-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.tabla-datos-cabecera h2 { margin: 0; }
+.tabla-datos-titulo { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tabla-datos-conteo { color: var(--suave); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+/* Móvil: la tabla apilable de la app se encarga; aquí solo se evita el desborde. */
+@media (max-width: 768px) { .tabla-datos thead th, .tabla-datos tbody td { padding: 8px 10px; } }

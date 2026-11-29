@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * para el selector "Mes". Sin consultas por fila.
  *
  * Filtros (todos opcionales): q, borradores (bool), corregidos (bool), proveedor_id, estado,
- * mes (YYYY-MM; si llega, se ignoran desde/hasta), desde, hasta.
+ * tipo (factura|remision), orden (fecha|editados), mes (YYYY-MM; si llega, se ignoran desde/hasta), desde, hasta.
  */
 class ListadoIngresosService
 {
@@ -27,8 +27,11 @@ class ListadoIngresosService
             ->with(['proveedor:id,nombre,asesor', 'usuario:id,name', 'confirmadoPor:id,name']) // S-29: asesor bajo el nombre
             ->withSum('items as unidades', 'cantidad')
             ->withCount('correcciones') // RF-28
-            ->orderByDesc('fecha')
-            ->orderByDesc('id')
+            ->when(
+                ($filtros['orden'] ?? null) === 'editados',
+                fn ($q) => $q->orderByDesc('updated_at')->orderByDesc('id'), // índice (updated_at, id)
+                fn ($q) => $q->orderByDesc('fecha')->orderByDesc('id'),
+            )
             ->paginate($porPagina);
         $pagina->getCollection()->each(fn (Ingreso $i) => $i->setAttribute('corregido', $i->correcciones_count > 0));
 
@@ -60,6 +63,7 @@ class ListadoIngresosService
 
         return $q
             ->when($f['proveedor_id'] ?? null, fn ($q, $v) => $q->where('proveedor_id', $v))
+            ->when($f['tipo'] ?? null, fn ($q, $v) => $q->where('tipo', $v))
             ->when(($f['borradores'] ?? false) ? 'borrador' : ($f['estado'] ?? null), fn ($q, $v) => $q->where('estado', $v))
             ->when($f['corregidos'] ?? false, fn ($q) => $q->has('correcciones'))
             ->when($busqueda !== '', fn ($q) => $this->buscar($q, $busqueda))

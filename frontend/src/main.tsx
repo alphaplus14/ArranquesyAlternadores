@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from './api/queryClient'
 import { AuthProvider } from './auth/AuthProvider'
 import { AvisosProvider } from './componentes/Avisos'
 import App from './App'
@@ -21,12 +22,6 @@ window.addEventListener('vite:preloadError', (evento) => {
   if (ahora - ultima < 10_000) return
   evento.preventDefault()
   window.location.reload()
-})
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 10_000 },
-  },
 })
 
 createRoot(document.getElementById('root')!).render(

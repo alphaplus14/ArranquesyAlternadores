@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
 import {
   infoPagina, type FilaAbonoRecuperado, type FilaClienteRecuperado, type FilaCompra, type FilaRemisionPendiente, type FilaVentaCredito,
@@ -65,7 +66,7 @@ export default function Informes() {
       ? { desde: f.desde, hasta: f.hasta, cliente_id: f.cliente || undefined, tipo: f.tipo || undefined, estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined }
       : { proveedor_id: f.proveedor || undefined, antiguedad: f.antiguedad || undefined }
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['informe', informe, vista, params, porPagina, pagina],
     queryFn: async () => (await api.get<PaginaInforme<unknown, unknown>>(RUTA[informe], { params: { ...params, page: pagina, por_pagina: porPagina } })).data,
     // Solo se conservan los datos previos del mismo informe y vista: con otros, la forma de las filas cambia.
@@ -114,17 +115,16 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
+          clase="barra-uniforme"
         >
           {recuperada && (
             <>
-              <ControlSegmentado<Vista>
-                id="informe-vista"
-                etiqueta="Vista"
-                clase="vista-recuperada"
-                valor={vista}
-                onCambio={(v) => fijar({ vista: v, orden: '' })}
-                opciones={[{ valor: 'detalle', texto: 'Detalle' }, { valor: 'por_cliente', texto: 'Por cliente' }]}
-              />
+              <CampoFiltro etiqueta="Vista">
+                <select value={vista} onChange={(e) => fijar({ vista: e.target.value, orden: '' })}>
+                  <option value="detalle">Detalle</option>
+                  <option value="por_cliente">Por cliente</option>
+                </select>
+              </CampoFiltro>
               <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
               <CampoFiltro etiqueta="Cuenta">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
@@ -202,8 +202,9 @@ export default function Informes() {
           )}
         </BarraFiltros>
         {info && <TextoResultados mostrando={(data as Pagina<unknown>).data.length} total={info.total} />}
+        {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
         <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
-          {!data && <div className="cargando">Cargando…</div>}
+          {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && recuperada && vista === 'detalle' && <TablaRecuperadoDetalle datos={data as PaginaInforme<FilaAbonoRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && recuperada && vista === 'por_cliente' && <TablaRecuperadoClientes datos={data as PaginaInforme<FilaClienteRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && informe === 'compras' && <TablaCompras datos={data as PaginaInforme<FilaCompra>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}

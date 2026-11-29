@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * S-79: todo pago nuevo va a una factura o remisión a crédito elegida (`ingreso_id` obligatorio) y no
  * supera su pendiente; un documento recibe varios pagos parciales hasta cancelarse. Sin FIFO al
  * crear ni saldo a favor nuevo. Los pagos antiguos sin documento se siguen leyendo (CarteraService).
- * RF-24 (S-48): el pago sale de una cuenta activa y `medio` se deriva de su tipo. S-53: entra a la
+ * RF-24 (S-48, S-110): el pago sale de una cuenta activa habilitada (`paga_proveedores`) y `medio` se deriva de su tipo. S-53: entra a la
  * caja de hoy (día de registro), que no debe estar cerrada.
  */
 class PagoService
@@ -40,6 +40,10 @@ class PagoService
         $cuenta = CuentaPago::find($datos['cuenta_pago_id'] ?? null);
         if (! $cuenta || ! $cuenta->activa) {
             throw new ReglaInventarioException('Elija una cuenta activa.', 422, ['campo' => 'cuenta_pago_id']);
+        }
+        // S-110: segunda barrera, por si el servicio se llama sin pasar por el FormRequest.
+        if (! $cuenta->paga_proveedores) {
+            throw new ReglaInventarioException('Esa cuenta no se usa para pagar a proveedores. Elija una de la lista.', 422, ['campo' => 'cuenta_pago_id']);
         }
 
         $ingresoId = $datos['ingreso_id'] ?? null;

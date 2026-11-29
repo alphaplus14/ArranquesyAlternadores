@@ -565,7 +565,7 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
         <span className="panel-medida-etiqueta">{etiqueta}{ayuda}</span>
         {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
       </div>
-      <strong className={negativo ? 'panel-medida-valor negativo' : 'panel-medida-valor'} aria-label={etiquetaValor}>{valor}{sufijo ? <small> {sufijo}</small> : null}</strong>
+      <strong className={negativo ? 'panel-medida-valor negativo' : 'panel-medida-valor'} aria-label={etiquetaValor} title={sufijo ? `${valor} ${sufijo}` : valor}>{valor}{sufijo ? <small> {sufijo}</small> : null}</strong>
       {(linea || enlace) && (
         <div className="panel-kpi-pie">
           {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}

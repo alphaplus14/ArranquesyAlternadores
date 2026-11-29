@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * RF-01 / RF-02. `existencia` no es asignable en masa: solo la cambian los servicios de inventario.
@@ -21,6 +22,9 @@ class Referencia extends Model
     use Auditable, HasFactory;
 
     protected $table = 'referencias';
+
+    /** Marca interna entre `saving` y `saved`: se editaron datos de la referencia (no existencia). No es columna. */
+    public bool $datosEditados = false;
 
     protected $fillable = [
         'codigo_referencia', 'codigo_fabricante', 'calidad', 'proveedor_id', 'categoria_id',
@@ -50,10 +54,47 @@ class Referencia extends Model
             'existencia' => 'integer',
             'activo' => 'boolean',
             'stock_minimo' => 'integer',
+            'editada_en' => 'datetime',
         ];
     }
 
     protected $attributes = ['activo' => true];
+
+    /**
+     * Orden «más recientemente editados» (Inventario): `editada_en` se fija al crear y al guardar
+     * cambios en los DATOS de la referencia. Los cambios de existencia (increment de InventarioService
+     * no dispara eventos) y los de updated_at no cuentan, y no se audita (no es un dato del negocio).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Referencia $r) {
+            $datos = array_diff(array_keys($r->getDirty()), ['existencia', 'updated_at', 'editada_en']);
+            // No se confía en wasChanged('editada_en'): el timestamp es de segundos y una segunda edición en el
+            // mismo segundo lo deja igual, aunque los datos sí cambiaron.
+            $r->datosEditados = ! $r->exists || $datos !== [];
+            if ($r->datosEditados) {
+                $r->editada_en = now();
+            }
+        });
+
+        // La edición de una hija mueve a su universal (y al anterior, si cambió) en el orden «editados».
+        // Con query builder: no dispara eventos ni auditoría, y el increment de existencia no pasa por aquí.
+        static::saved(function (Referencia $r) {
+            if (! $r->datosEditados) {
+                return;
+            }
+            $r->datosEditados = false;
+            $ids = array_filter(array_unique([$r->codigo_universal_id, $r->getPrevious()['codigo_universal_id'] ?? null]));
+            if ($ids !== []) {
+                DB::table('codigos_universales')->whereIn('id', $ids)->update(['updated_at' => now()]);
+            }
+        });
+    }
+
+    protected function camposSinAuditoria(): array
+    {
+        return ['editada_en'];
+    }
 
     /** S-26 / RF-11: la creación también queda en auditoría (admin y logística crean). */
     protected function auditaCreacion(): bool

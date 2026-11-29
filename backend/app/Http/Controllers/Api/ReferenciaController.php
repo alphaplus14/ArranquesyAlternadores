@@ -69,6 +69,8 @@ class ReferenciaController extends Controller
             'universal_id' => ['nullable', 'integer'],
             'tipo' => ['nullable', 'in:todos,universales,sin_universal'],
             'inactivas' => ['nullable', 'boolean'],
+            'orden' => ['nullable', 'in:codigo,editados'],
+            'con_existencia' => ['nullable', 'in:con,sin'],
             'page' => ['nullable', 'integer', 'min:1'],
             'por_pagina' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
@@ -80,6 +82,8 @@ class ReferenciaController extends Controller
             'universal_id' => isset($datos['universal_id']) ? (int) $datos['universal_id'] : null,
             'tipo' => $datos['tipo'] ?? null,
             'inactivas' => $request->boolean('inactivas'),
+            'orden' => $datos['orden'] ?? null,
+            'con_existencia' => $datos['con_existencia'] ?? null,
         ], $request->user(), $request, (int) ($datos['por_pagina'] ?? 50), (int) ($datos['page'] ?? 1)));
     }
 

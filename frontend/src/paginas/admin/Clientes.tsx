@@ -116,6 +116,7 @@ export default function Clientes() {
             </select>
           </div>
         </div>
+        <div className="tabla-desplazable">
         <table className="tabla-apilable tabla-clientes">
           <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Plazo</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
           <tbody>
@@ -163,6 +164,7 @@ export default function Clientes() {
             {filas.length === 0 && !cargando && <tr><td colSpan={6} className="vacio">Sin clientes para esta búsqueda.</td></tr>}
           </tbody>
         </table>
+        </div>
         <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
     </div>

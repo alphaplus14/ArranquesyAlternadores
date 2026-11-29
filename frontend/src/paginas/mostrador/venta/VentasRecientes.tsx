@@ -1,0 +1,53 @@
+import { memo } from 'react'
+import { NOMBRE_TIPO_DOCUMENTO, type TipoDocumentoVenta, type Venta as TVenta } from '../../../api/tipos'
+import { formatearFechaHora } from '../../../utilidades/fechas'
+import { pesos } from '../../../componentes/numeros'
+
+/** Fila de "Ventas cerradas recientes" (GET /ventas?estado=cerrada). */
+export interface VentaReciente {
+  id: number
+  created_at: string
+  items_count: number
+  total: string | number
+  forma_pago: TVenta['forma_pago']
+  cliente: { id: number; nombre: string } | null
+  /** S-73: venta a crédito de solo valor. */
+  tipo_documento?: TipoDocumentoVenta | null
+  valor_total?: string | null
+  anulada?: boolean
+}
+
+/**
+ * Ventas cerradas recientes, al lado. Memoizada: un escaneo vuelve a pintar la venta 2 o 3 veces y
+ * esta lista no cambia (sus props son los datos en caché y setVentaId, ambos estables).
+ */
+export const VentasRecientes = memo(function VentasRecientes({ ventas, onElegir }: {
+  ventas: VentaReciente[] | undefined
+  onElegir: (id: number) => void
+}) {
+  return (
+    <aside className="panel lateral">
+      <h3>Ventas cerradas recientes</h3>
+      <ul className="lista lista-recientes">
+        {ventas?.map((r) => (
+          <li key={r.id}>
+            <span className="reciente-linea">
+              <button className="enlace" onClick={() => onElegir(r.id)}>#{r.id}</button>
+              {r.forma_pago === 'credito' ? <span className="chip credito">Crédito</span> : <span className="chip">Contado</span>}
+              {r.tipo_documento && <span className="credito-documento">{NOMBRE_TIPO_DOCUMENTO[r.tipo_documento]}</span>}
+              {r.forma_pago === 'credito' && <span className="reciente-cliente">{r.cliente?.nombre}</span>}
+            </span>
+            <small className={r.anulada ? 'reciente-detalle credito-anulada' : 'reciente-detalle'}>
+              {r.tipo_documento && r.valor_total
+                ? <span title="Valor total con IVA incluido">{pesos(r.valor_total)}</span>
+                : <>{r.items_count} {r.items_count === 1 ? 'ítem' : 'ítems'} · <span title="Total con IVA incluido">{pesos(r.total)}</span></>}
+              {' '}· {formatearFechaHora(r.created_at)}
+            </small>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+})
+
+export default VentasRecientes

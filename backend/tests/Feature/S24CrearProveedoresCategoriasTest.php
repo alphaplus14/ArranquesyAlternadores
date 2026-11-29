@@ -14,15 +14,15 @@ beforeEach(fn () => sembrarDemo());
 
 it('S-24 (a): logística y admin crean un proveedor; mostrador recibe 403', function () {
     actuarComo(Rol::Logistica);
-    $this->postJson('/api/proveedores', ['nombre' => 'Eléctricos Ochoa', 'nit' => ' 900.123.456-7 ', 'plazo_dias' => 45])
+    $this->postJson('/api/proveedores', ['nombre' => 'Eléctricos Ochoa', 'nit' => ' 900.123.456-8 ', 'plazo_dias' => 45])
         ->assertCreated()
-        ->assertExactJson(['id' => Proveedor::where('nombre', 'Eléctricos Ochoa')->value('id'), 'nombre' => 'Eléctricos Ochoa', 'nit' => '900.123.456-7', 'asesor' => null, 'plazo_dias' => 45]);
+        ->assertExactJson(['id' => Proveedor::where('nombre', 'Eléctricos Ochoa')->value('id'), 'nombre' => 'Eléctricos Ochoa', 'nit' => '900.123.456-8', 'dv' => 8, 'asesor' => null, 'plazo_dias' => 45]);
 
     actuarComo(Rol::Admin);
-    $this->postJson('/api/proveedores', ['nombre' => 'Baterías del Sur', 'nit' => '811.222.333-4'])->assertCreated();
+    $this->postJson('/api/proveedores', ['nombre' => 'Baterías del Sur', 'nit' => '811.222.333-2'])->assertCreated();
 
     actuarComo(Rol::Mostrador);
-    $this->postJson('/api/proveedores', ['nombre' => 'No debe existir', 'nit' => '811.000.000-1'])->assertForbidden();
+    $this->postJson('/api/proveedores', ['nombre' => 'No debe existir', 'nit' => '811.000.000-2'])->assertForbidden();
     expect(Proveedor::where('nombre', 'No debe existir')->exists())->toBeFalse();
 });
 
@@ -48,21 +48,21 @@ it('S-24 (c): un nombre de proveedor repetido con otras mayúsculas o tildes res
 
 it('S-24 (d): un NIT repetido en otra forma responde 422 con proveedor_existente_id', function (string $nit) {
     actuarComo(Rol::Logistica);
-    $existente = Proveedor::create(['nombre' => 'Repuestos Ochoa', 'nit' => '900.123.456-7']);
+    $existente = Proveedor::create(['nombre' => 'Repuestos Ochoa', 'nit' => '900.123.456-8']);
 
     $this->postJson('/api/proveedores', ['nombre' => 'Otro proveedor', 'nit' => $nit])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('nit')
         ->assertJsonPath('proveedor_existente_id', $existente->id)
         ->assertJsonPath('proveedor_existente', 'Repuestos Ochoa');
-})->with(['9001234567', '900 123 456 7', '900-123-456-7']);
+})->with(['9001234568', '900 123 456 8', '900-123-456-8', '900123456']);
 
 it('S-24 (e): plazo fuera de 0 a 365 responde 422; sin plazo se crea (S-29: el NIT sí es obligatorio)', function (mixed $plazo) {
     actuarComo(Rol::Logistica);
 
-    $this->postJson('/api/proveedores', ['nombre' => 'Con plazo raro', 'nit' => '811.333.444-5', 'plazo_dias' => $plazo])
+    $this->postJson('/api/proveedores', ['nombre' => 'Con plazo raro', 'nit' => '811.333.444-8', 'plazo_dias' => $plazo])
         ->assertUnprocessable()->assertJsonValidationErrors('plazo_dias');
-    $this->postJson('/api/proveedores', ['nombre' => 'Sin plazo', 'nit' => '811.333.444-5'])
+    $this->postJson('/api/proveedores', ['nombre' => 'Sin plazo', 'nit' => '811.333.444-8'])
         ->assertCreated()->assertJsonPath('asesor', null)->assertJsonPath('plazo_dias', null);
 })->with([-1, 366, 2.5]);
 
@@ -113,7 +113,7 @@ it('S-24 (i): un nombre de categoría repetido responde 422 con la categoría ex
 it('S-24 (j): crear un proveedor y una categoría queda en la auditoría', function () {
     $logistica = actuarComo(Rol::Logistica);
 
-    $proveedorId = $this->postJson('/api/proveedores', ['nombre' => 'Auditado SAS', 'nit' => '800-1'])->assertCreated()->json('id');
+    $proveedorId = $this->postJson('/api/proveedores', ['nombre' => 'Auditado SAS', 'nit' => '80010-6'])->assertCreated()->json('id');
     $categoriaId = $this->postJson('/api/categorias', ['nombre' => 'Auditada'])->assertCreated()->json('id');
 
     $filaProveedor = Auditoria::where(['tabla' => 'proveedores', 'registro_id' => $proveedorId, 'campo' => '*'])->first();
@@ -122,7 +122,7 @@ it('S-24 (j): crear un proveedor y una categoría queda en la auditoría', funct
     expect($filaProveedor)->not->toBeNull()
         ->and($filaProveedor->usuario_id)->toBe($logistica->id)
         ->and($filaProveedor->valor_anterior)->toBeNull()
-        ->and(json_decode($filaProveedor->valor_nuevo, true))->toMatchArray(['nombre' => 'Auditado SAS', 'nit' => '800-1'])
+        ->and(json_decode($filaProveedor->valor_nuevo, true))->toMatchArray(['nombre' => 'Auditado SAS', 'nit' => '80010-6'])
         ->and($filaCategoria)->not->toBeNull()
         ->and(json_decode($filaCategoria->valor_nuevo, true))->toMatchArray(['nombre' => 'Auditada']);
 });

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import type { Auditoria as TAuditoria, Pagina } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import Icono from '../../componentes/Icono'
 import Medida from '../../componentes/Medida'
@@ -33,7 +34,7 @@ export default function Auditoria() {
   const tabla = params.get('tabla') ?? ''
   const registroId = params.get('registro_id') ?? ''
 
-  const { filas, resultado, info, irA } = useListaPaginada<TAuditoria>({
+  const { filas, resultado, info, irA, error, reintentar } = useListaPaginada<TAuditoria>({
     clave: ['auditoria', tabla, registroId],
     filtros: [tabla, registroId],
     porPagina: { defecto: 50 }, // S-70
@@ -93,6 +94,7 @@ export default function Auditoria() {
             </label>
           </div>
         </div>
+      {error && <ErrorCarga onReintentar={reintentar} />}
       {/* Scroll horizontal propio: la página nunca se desborda. En < 768 px, cada fila es una tarjeta. */}
       <div className="tabla-auditoria-scroll">
         <table className="tabla-auditoria">

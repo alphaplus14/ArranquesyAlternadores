@@ -12,6 +12,7 @@ export default function TablaBilleteras({ grupos, etiquetaNeto }: { grupos: Grup
     <div className="billeteras-saldo">
       <h3>Billeteras por dueño</h3>
       <p className="ayuda">El saldo es la suma de lo que ha entrado y salido de cada billetera. No mueve el efectivo de la caja.</p>
+      <div className="tabla-desplazable">
       <table className="tabla-caja">
         <caption className="solo-lector">Saldos de billeteras por dueño</caption>
         <thead>
@@ -44,6 +45,7 @@ export default function TablaBilleteras({ grupos, etiquetaNeto }: { grupos: Grup
           </tbody>
         ))}
       </table>
+      </div>
     </div>
   )
 }

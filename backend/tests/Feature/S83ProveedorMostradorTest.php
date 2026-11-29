@@ -32,7 +32,7 @@ it('S-83: admin, logística y contable siguen recibiendo nit y asesor', function
 
     expect($p)->not->toBeNull()
         ->and($p['asesor'])->toBe('Mario')
-        ->and(array_keys($p))->toEqualCanonicalizing(['id', 'nombre', 'nit', 'asesor', 'plazo_dias']);
+        ->and(array_keys($p))->toEqualCanonicalizing(['id', 'nombre', 'nit', 'dv', 'asesor', 'plazo_dias']);
 })->with([
     'admin' => Rol::Admin,
     'logística' => Rol::Logistica,

@@ -15,7 +15,7 @@ vi.mock('../api/cliente', async (original) => {
 })
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ tieneRol: () => true, usuario: { rol: 'logistica' } }) }))
 
-import { FormularioReferencia } from './Productos'
+import { FormularioReferencia } from './inventario/FormularioReferencia'
 
 beforeEach(() => {
   get.mockReset()
