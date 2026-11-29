@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
-import { NOMBRE_CALIDAD, type ConExistencia, type ItemInventario, type OrdenInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
+import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
 import Icono from '../componentes/Icono'
 import ErrorCarga from '../componentes/ErrorCarga'
@@ -52,11 +52,9 @@ export default function Productos() {
   const [errorFila, setErrorFila] = useState<{ id: number; texto: string } | null>(null)
   const [q, setQ] = useState('')
   const [proveedorId, setProveedorId] = useState('')
-  // Orden, existencia, tipo y categoría viven en la URL (se conservan al volver). El mostrador no ordena por edición.
+  // La categoría vive en la URL (se conserva al volver). La lista siempre va por código y sin filtrar por existencia ni por tipo
+  // (RF-12, S-91: se quitaron esos tres selectores); un ?orden=, ?existencia= o ?tipo= viejo se ignora.
   const categoriaId = ((v) => (v && /^\d+$/.test(v) ? v : ''))(params.get('categoria'))
-  const orden: OrdenInventario = !esMostrador && params.get('orden') === 'editados' ? 'editados' : 'codigo'
-  const existencia = ((v) => (v === 'con' || v === 'sin' ? v : '') as ConExistencia | '')(params.get('existencia'))
-  const tipoLista = ((v) => (v === 'universales' || v === 'sin_universal' ? v : '') as '' | 'universales' | 'sin_universal')(params.get('tipo'))
   const fijarFiltro = (cambios: Record<string, string>) => setParams((p) => {
     const n = new URLSearchParams(p)
     for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k) }
@@ -78,17 +76,14 @@ export default function Productos() {
   const termino = useDebounce(q.trim())
 
   const { filas: items, resultado, info, pagina, irA, cargando, error: errorCarga, reintentar } = useListaPaginada<ItemInventario>({
-    clave: ['inventario', termino, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
-    filtros: [q, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId],
+    clave: ['inventario', termino, proveedorId, verInactivas, universalParam, categoriaId],
+    filtros: [q, proveedorId, verInactivas, universalParam, categoriaId],
     prefetch: true,
     porPagina: { defecto: POR_PAGINA }, // S-70
     traer: (n, porPagina) => traerInventario({
       q: termino || undefined,
       proveedor_id: proveedorId || undefined,
       categoria_id: categoriaId || undefined,
-      orden: orden === 'editados' ? 'editados' : undefined,
-      con_existencia: existencia || undefined,
-      tipo: tipoLista || undefined,
       // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
       inactivas: verInactivas ? 1 : undefined,
       universal_id: universalParam ?? undefined,
@@ -99,7 +94,7 @@ export default function Productos() {
 
   // S-82: al llegar otra página o filtro se pliega todo y se despliegan solos los grupos con
   // coincidencias de la búsqueda, el del enlace o el que contiene una referencia resaltada.
-  const claveLista = JSON.stringify([termino, proveedorId, verInactivas, universalParam, orden, existencia, tipoLista, categoriaId, pagina])
+  const claveLista = JSON.stringify([termino, proveedorId, verInactivas, universalParam, categoriaId, pagina])
   const claveAnterior = useRef(claveLista)
   useEffect(() => {
     const cambio = claveAnterior.current !== claveLista
@@ -152,7 +147,7 @@ export default function Productos() {
     if (!el) return
     el.scrollTop = 0
     sincronizar()
-  }, [pagina, termino, orden, existencia, tipoLista, categoriaId, scroller, sincronizar])
+  }, [pagina, termino, categoriaId, scroller, sincronizar])
   useEffect(() => {
     const el = scroller.current
     if (!el || (resaltadas.length === 0 && universalResaltado === null)) return
@@ -222,7 +217,7 @@ export default function Productos() {
       const ids = porBarras.length > 1 ? porBarras.map((r) => r.id) : [referencia.id]
       const filtro = porBarras.length > 1 || referencia.codigo_fabricante === codigo ? codigo : referencia.codigo_referencia
       // Los demás filtros podrían ocultar lo encontrado: el escaneo los limpia.
-      fijarFiltro({ existencia: '', tipo: '', categoria: '' })
+      fijarFiltro({ categoria: '' })
       setProveedorId('')
       setResaltadas(ids)
       setUniversalResaltado(null)
@@ -269,7 +264,7 @@ export default function Productos() {
     if (lectorRef.current) lectorRef.current.value = ''
     scanner.reiniciar()
     setQ('')
-    fijarFiltro({ categoria: '', existencia: '', tipo: '', orden: '' })
+    fijarFiltro({ categoria: '' })
     setResaltadas([])
     setUniversalResaltado(null)
     irA(1)
@@ -409,36 +404,24 @@ export default function Productos() {
             )}
           </div>
           <div className="controles-listado">
-            {!esMostrador && (
-              <select className="filtro" aria-label="Orden" value={orden} onChange={(e) => fijarFiltro({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
-                <option value="codigo">Orden: Código</option>
-                <option value="editados">Orden: Más recientemente editados</option>
+            <div className="controles-filtros">
+              <select className="filtro" aria-label="Categoría" value={categoriaId} onChange={(e) => fijarFiltro({ categoria: e.target.value })}>
+                <option value="">Todas las categorías</option>
+                {categoriaId && !(categorias.data ?? []).some((c) => String(c.id) === categoriaId) && <option value={categoriaId}>Categoría #{categoriaId}</option>}
+                {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
-            )}
-            <select className="filtro" aria-label="Existencia" value={existencia} onChange={(e) => fijarFiltro({ existencia: e.target.value })}>
-              <option value="">Con y sin existencia</option>
-              <option value="con">Con existencia</option>
-              <option value="sin">Sin existencia</option>
-            </select>
-            <select className="filtro" aria-label="Tipo" value={tipoLista} onChange={(e) => fijarFiltro({ tipo: e.target.value })}>
-              <option value="">Todos los tipos</option>
-              <option value="universales">Códigos universales</option>
-              <option value="sin_universal">Sin universal</option>
-            </select>
-            <select className="filtro" aria-label="Categoría" value={categoriaId} onChange={(e) => fijarFiltro({ categoria: e.target.value })}>
-              <option value="">Todas las categorías</option>
-              {categoriaId && !(categorias.data ?? []).some((c) => String(c.id) === categoriaId) && <option value={categoriaId}>Categoría #{categoriaId}</option>}
-              {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
-            <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
-            {puedeGestionar && (
-              <>
+              <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
+              {puedeGestionar && (
                 <label className="check ver-inactivas">
                   <input type="checkbox" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} /> Ver inactivas
                 </label>
+              )}
+            </div>
+            {puedeGestionar && (
+              <div className="controles-acciones">
                 <button type="button" className="secundario" onClick={() => setUniversalEditando('nuevo')}>Nuevo universal</button>
                 <button type="button" className="primario" onClick={() => setEditando({ id: null, datos: vacio })}>Nueva referencia</button>
-              </>
+              </div>
             )}
           </div>
         </div>

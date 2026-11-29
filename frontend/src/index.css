@@ -1424,7 +1424,11 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* S-26: controles del listado (proveedor, ver inactivas, nueva referencia), filas inactivas y
    confirmación/errores flotando sobre la fila (la fila tiene alto fijo por la virtualización). */
-.controles-listado { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 0 1 auto; }
+/* Inventario (S-91): los filtros (categoría, proveedor, ver inactivas) a la izquierda y las acciones (Nuevo universal, Nueva
+   referencia) a la derecha; si no caben en una fila, cada grupo envuelve por separado. */
+.controles-listado { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; flex: 1 1 auto; }
+.controles-filtros, .controles-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.controles-acciones { margin-left: auto; }
 .controles-listado .primario { min-height: 50px; }
 .ver-inactivas { white-space: nowrap; color: var(--texto); font-size: 0.9rem; gap: 6px; }
 .tabla-fila { position: relative; }
@@ -1442,9 +1446,9 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .listado-tarjetas .fila-flotante button { min-height: 44px; flex: 1; }
 .listado-tarjetas .acciones-fila .icono-accion { width: 44px; height: 44px; }
 @media (max-width: 639px) {
-  .controles-listado { width: 100%; }
-  .controles-listado .selector.filtro { width: 100%; }
-  .controles-listado .primario { flex: 1; min-height: 44px; }
+  .controles-listado, .controles-filtros, .controles-acciones { width: 100%; }
+  .controles-listado .selector.filtro, .controles-filtros select.filtro { width: 100%; }
+  .controles-listado .primario, .controles-acciones .secundario { flex: 1; min-height: 44px; }
 }
 
 
@@ -2328,11 +2332,28 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
 }
 
-/* S-91 (ajuste): sin la columna Pago, el ancho sobrante va a Documento y Proveedor (nombre y asesor). */
-.tabla-compras .col-documento { width: 22%; }
-.tabla-compras .col-proveedor { width: 30%; }
+/* Compras (S-91, presentación): desde 769 px las columnas tienen un ancho fijo que suma todo el ancho útil, sin huecos: el
+   sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
+   scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
+@media (min-width: 769px) {
+  .tabla-compras { table-layout: fixed; min-width: 60rem; }
+  .tabla-compras col.c-id { width: 4%; }
+  .tabla-compras col.c-fecha { width: 10%; }
+  .tabla-compras col.c-tipo { width: 8%; }
+  .tabla-compras col.c-documento { width: 17%; }
+  .tabla-compras col.c-proveedor { width: 23%; }
+  .tabla-compras col.c-unidades { width: 10%; }
+  .tabla-compras col.c-estado { width: 10%; }
+  .tabla-compras col.c-usuario { width: 11%; }
+  .tabla-compras col.c-accion { width: 3.5rem; }
+}
+@media (max-width: 768px) {
+  .tabla-compras .col-documento { width: 22%; }
+  .tabla-compras .col-proveedor { width: 30%; }
+  .tabla-compras .col-fecha { width: 7.5rem; }
+}
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha { white-space: nowrap; width: 7.5rem; }
+.tabla-compras .col-fecha { white-space: nowrap; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,
@@ -2509,8 +2530,22 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva table, .tabla-desplazable table { margin-top: 0; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
+/* Por debajo de 769 px la tabla conserva lo de antes: cifras a la derecha y el nombre del proveedor se parte. */
 .tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
 .tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 769px) {
+  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; #, Unidades y Estado centrados; la acción, a la derecha. */
+  .tabla-compras .col-id, .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
+  /* Filas de la misma altura con o sin «Asesor» o chip «Corregida»; todo centrado en vertical. */
+  .tabla-compras tbody td { height: 4rem; vertical-align: middle; }
+  .tabla-compras th { overflow: hidden; text-overflow: ellipsis; }
+  /* Texto largo: de una línea, con puntos suspensivos (el texto completo va en el title); el nombre del proveedor, hasta dos líneas. */
+  .tabla-compras .celda-recorte { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabla-compras .celda-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tabla-compras .celda-documento .celda-recorte { flex: 0 1 auto; }
+  .tabla-compras .celda-documento .chip { flex: none; }
+}
 
 /* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
 .titulo-con-medida.rojo h2 { color: var(--texto); }
