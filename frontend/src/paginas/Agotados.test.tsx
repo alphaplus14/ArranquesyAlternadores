@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// RF-08 / RF-22 / S-91: un solo select «Informe», filtros en una línea, filtro por producto (q) y
+// RF-08 / RF-22 / S-91 / S-118: control segmentado «Informe», filtros en una línea, filtro por producto (q) y
 // estados vacíos distintos para «no hay» y «nada coincide».
 const get = vi.hoisted(() => vi.fn())
 vi.mock('../api/cliente', async (original) => {
@@ -38,23 +38,39 @@ beforeEach(() => {
 })
 
 describe('Agotados y bajo mínimo', () => {
-  it('lleva el select «Informe» (sin control segmentado) y la página de alto fijo con tabla llena', async () => {
+  it('el informe es un control segmentado «Agotados» / «Bajo mínimo» con la opción activa marcada, y la página es de alto fijo', async () => {
     const { container } = abrir()
     await screen.findByText('ARR-1')
     expect(container.querySelector('.pagina-tabla-fija')).not.toBeNull()
     expect(container.querySelector('.tabla-viva.llena')).not.toBeNull()
-    expect(container.querySelector('[role="radiogroup"]')).toBeNull()
-    const informe = screen.getByLabelText('Informe') as HTMLSelectElement
-    expect(Array.from(informe.options).map((o) => o.text)).toEqual(['Agotados', 'Bajo mínimo'])
+    const grupo = screen.getByRole('radiogroup', { name: 'Informe' })
+    const opciones = Array.from(grupo.querySelectorAll('[role="radio"]'))
+    expect(opciones.map((o) => (o.textContent ?? '').replace('✓', '').trim())).toEqual(['Agotados', 'Bajo mínimo'])
+    expect(opciones.map((o) => o.getAttribute('aria-checked'))).toEqual(['true', 'false'])
     const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
     expect(etiquetas).toEqual(['Informe', 'Proveedor', 'Categoría', 'Producto'])
   })
 
-  it('cambiar a «Bajo mínimo» conserva ?vista= y pide el otro informe', async () => {
+  it('elegir «Bajo mínimo» cambia título, resumen y tabla, pide el otro informe y se maneja con teclado', async () => {
     abrir()
     await screen.findByText('ARR-1')
-    await userEvent.setup().selectOptions(screen.getByLabelText('Informe'), 'bajo-minimo')
+    expect(screen.getByRole('heading', { level: 1, name: 'Agotados' })).toBeTruthy()
+    const u = userEvent.setup()
+    screen.getByRole('radio', { name: /Agotados/ }).focus()
+    await u.keyboard('{ArrowRight}')
     await waitFor(() => expect(pedidos('/reportes/bajo-minimo').length).toBeGreaterThan(0))
+    expect(screen.getByRole('heading', { level: 1, name: 'Bajo mínimo' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Bajo mínimo/ }).getAttribute('aria-checked')).toBe('true')
+    await u.click(screen.getByRole('radio', { name: /Agotados/ }))
+    expect(await screen.findByText('ARR-1')).toBeTruthy()
+  })
+
+  it('al cambiar de informe se conservan proveedor, categoría y producto', async () => {
+    abrir('/agotados?proveedor=3&categoria=2&q=ARR')
+    await waitFor(() => expect(pedidos('/reportes/agotados').length).toBeGreaterThan(0))
+    await userEvent.setup().click(screen.getByRole('radio', { name: /Bajo mínimo/ }))
+    await waitFor(() => expect(pedidos('/reportes/bajo-minimo').length).toBeGreaterThan(0))
+    expect(pedidos('/reportes/bajo-minimo')[0][1].params).toMatchObject({ proveedor_id: '3', categoria_id: '2', q: 'ARR' })
   })
 
   it('el producto se envía como q solo con 2 o más caracteres, en los dos informes', async () => {

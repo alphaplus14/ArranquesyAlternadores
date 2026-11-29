@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { api } from '../api/cliente'
 import type { FilaBajoMinimo, Pagina, Referencia } from '../api/tipos'
 import { useCategorias, useProveedores } from '../hooks/useCatalogos'
@@ -9,6 +10,9 @@ import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
 import ErrorCarga from '../componentes/ErrorCarga'
+import ControlSegmentado from '../componentes/ControlSegmentado'
+import DetalleProducto, { type ProductoAbierto } from './DetalleProducto'
+import './detalleProducto.css'
 import BarraFiltros, { Buscador, CampoFiltro, VacioFiltros } from '../componentes/BarraFiltros'
 
 type Vista = 'agotados' | 'bajo-minimo'
@@ -34,6 +38,7 @@ export default function Agotados() {
   const q = f.q
   // El servidor pide al menos 2 caracteres para buscar un producto (422 con 1).
   const termino = q.trim().length >= 2 ? q.trim() : ''
+  const [abierto, setAbierto] = useState<ProductoAbierto | null>(null)
   const proveedores = useProveedores()
   const categorias = useCategorias()
   const hayFiltros = Boolean(proveedorId || categoriaId || termino)
@@ -99,11 +104,7 @@ export default function Agotados() {
       <section className="tarjeta-pagina tarjeta-tabla">
         {/* Informe | Proveedor | Categoría | Producto | Limpiar, en una línea. */}
         <BarraFiltros clase="barra-lista" activos={activos} onLimpiar={limpiar}>
-          <CampoFiltro etiqueta="Informe">
-            <select value={vista} onChange={(e) => fijar({ vista: e.target.value })}>
-              {VISTAS.map((v) => <option key={v.valor} value={v.valor}>{v.texto}</option>)}
-            </select>
-          </CampoFiltro>
+          <ControlSegmentado id="agotados-informe" etiqueta="Informe" opciones={VISTAS} valor={vista} onCambio={(v) => fijar({ vista: v })} />
           <CampoFiltro etiqueta="Proveedor">
             <SelectorProveedor
               className="filtro"
@@ -134,10 +135,10 @@ export default function Agotados() {
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
                   <tbody>
                     {agotados.filas.map((r) => (
-                      <tr key={r.id}>
+                      <tr key={r.id} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
                         <td data-etiqueta="Código">
                           <span className="agotado-codigo">
-                            <strong>{r.codigo_referencia}</strong>
+                            <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
                             {r.codigo_universal && (r.universal_existencia ?? 0) > 0 && (
                               <small
                                 className="aviso-universal"
@@ -175,10 +176,10 @@ export default function Agotados() {
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th className="col-numero">Existencia</th><th className="col-numero">Mínimo</th><th className="col-numero">Faltante</th></tr></thead>
                   <tbody>
                     {bajo.filas.map((fila) => (
-                      <tr key={`${fila.tipo}-${fila.id}`}>
+                      <tr key={`${fila.tipo}-${fila.id}`} onClick={() => setAbierto({ tipo: fila.tipo, id: fila.id })}>
                         <td data-etiqueta="Código">
                           <span>
-                            <strong>{fila.codigo}</strong>{' '}
+                            <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${fila.codigo}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: fila.tipo, id: fila.id }) }}>{fila.codigo}</button>{' '}
                             {fila.tipo === 'universal' ? <span className="chip">Universal</span> : <ChipCalidad calidad={fila.calidad} />}
                           </span>
                         </td>
@@ -217,6 +218,7 @@ export default function Agotados() {
           </>
         )}
       </section>
+      {abierto && <DetalleProducto producto={abierto} onCerrar={() => setAbierto(null)} />}
     </div>
   )
 }
