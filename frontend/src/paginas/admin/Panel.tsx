@@ -14,7 +14,7 @@ import FiltroPeriodo, { type ValorPeriodo } from '../../componentes/FiltroPeriod
 import Paginacion from '../../componentes/Paginacion'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import Columnas from '../../componentes/graficos/Columnas'
-import GraficoAreas from '../../componentes/graficos/GraficoAreas'
+import GraficoAreas, { type SerieArea } from '../../componentes/graficos/GraficoAreas'
 import { pesos } from '../../componentes/numeros'
 import { useCategorias } from '../../hooks/useCatalogos'
 import { RUTA_AJUSTES, RUTA_CARTERA } from '../../rutas'
@@ -56,6 +56,11 @@ function leerEntero(raw: string | null, min: number, max: number): number | null
   const n = Number(raw)
   return n >= min && n <= max ? n : null
 }
+/** Series del gráfico de ventas: estáticas, no se recrean en cada render. */
+const SERIES_VENTAS_DIA: SerieArea[] = [
+  { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado)' },
+  { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito)', rayas: true },
+]
 const NOMBRE_RANGO: Record<string, string> = { '0-30': '0-30 d', '31-90': '31-90 d', '91-180': '91-180 d', '181-365': '181-365 d', 'mas-365': '> 365 d' }
 const NOMBRE_REABASTECER = { agotada: 'Agotada', bajo_minimo: 'Bajo mínimo', cobertura_corta: 'Cobertura corta' } as const
 
@@ -206,17 +211,16 @@ export default function Panel() {
               limpiable
             />
           </label>
-          {resumen.data && (
-            <RangoPeriodo>
-              Del {formatearFecha(resumen.data.desde)} al {formatearFecha(resumen.data.hasta)} ({resumen.data.dias_periodo} días); se compara con
-              {' '}{formatearFecha(resumen.data.periodo_anterior.desde)} – {formatearFecha(resumen.data.periodo_anterior.hasta)}.
-            </RangoPeriodo>
-          )}
           <div className="panel-actualizado">
-            <Actualizado generado={resumen.data?.generado_at} />
             <button type="button" className="secundario boton-44" onClick={actualizar} disabled={actualizando || !activo}>
               {actualizando ? 'Actualizando…' : 'Actualizar'}
             </button>
+            {resumen.data && (
+              <RangoPeriodo>
+                Del {formatearFecha(resumen.data.desde)} al {formatearFecha(resumen.data.hasta)} ({resumen.data.dias_periodo} días); se compara con
+                {' '}{formatearFecha(resumen.data.periodo_anterior.desde)} – {formatearFecha(resumen.data.periodo_anterior.hasta)}.
+              </RangoPeriodo>
+            )}
           </div>
         </div>
         {errorFechas && <p className="aviso error" role="alert">{errorFechas}</p>}
@@ -255,16 +259,18 @@ export default function Panel() {
       <Bloque titulo="Ventas por día" consulta={porDia} esVacio={(d) => d.totales.ventas === 0} vacio="Sin ventas en el período." alto={200} clase="panel-bloque-grafico">
         {(d) => (
           <>
-            <p className="ayuda panel-grafico-total">Total {pesos(d.totales.total)}: contado {pesos(d.totales.contado)}, crédito {pesos(d.totales.credito)} · {unidades(d.totales.unidades)}.</p>
+            <div className="panel-cifras">
+              <Cifra etiqueta="Total" valor={pesos(d.totales.total)} />
+              <Cifra etiqueta="Contado" valor={pesos(d.totales.contado)} tono="contado" />
+              <Cifra etiqueta="Crédito" valor={pesos(d.totales.credito)} tono="credito" />
+              <Cifra etiqueta="Unidades" valor={miles(d.totales.unidades)} />
+            </div>
             <LienzoAdaptable>{(alto) => (
             <GraficoAreas
               alto={alto}
               leyendaArriba
               datos={d.serie.map((x) => ({ etiqueta: diaCorto(x.dia), detalle: formatearFecha(x.dia), valores: { contado: Number(x.contado), credito: Number(x.credito) } }))}
-              series={[
-                { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado)' },
-                { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito)', rayas: true },
-              ]}
+              series={SERIES_VENTAS_DIA}
               formato={(n) => pesos(n)}
               resumen={`Ventas por día del ${formatearFecha(d.desde)} al ${formatearFecha(d.hasta)}: total ${pesos(d.totales.total)}, contado ${pesos(d.totales.contado)} y crédito ${pesos(d.totales.credito)}`}
             />
@@ -277,7 +283,7 @@ export default function Panel() {
             <>
               <ul className="panel-reponer">
                 {d.filas.map((f) => (
-                  <li key={f.referencia.id}>
+                  <li key={f.referencia.id} className={`motivo-${f.motivo}`}>
                     {celdaRef(f.referencia)}
                     <span className={`chip motivo-${f.motivo}`}>{NOMBRE_REABASTECER[f.motivo]}</span>
                     <span className="panel-reponer-dato">{miles(f.existencia)} en stock · {cuenta(f.vendidas, 'vendida', 'vendidas')} · {f.existencia === 0 ? textoDias(0) : textoDias(Math.round(f.cobertura_dias))}</span>
@@ -307,14 +313,16 @@ export default function Panel() {
                   <caption className="solo-lector">Más vendidos, con margen estimado</caption>
                   <thead>
                     <tr>
+                      <th className="panel-puesto"><span className="solo-lector">Puesto</span><span aria-hidden>#</span></th>
                       <th>Referencia</th><th className="col-numero">Unidades</th><th className="col-numero">Valor (IVA incl.)</th>
                       <th className="col-numero">Margen $ estimado</th><th className="col-numero">Margen %</th><th className="col-numero">% del total</th>
                       {orden === 'valor' && <th>ABC</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {d.filas.map((f) => (
+                    {d.filas.map((f, i) => (
                       <tr key={f.referencia.id}>
+                        <td data-etiqueta="Puesto" className="panel-puesto">{i + 1}</td>
                         <td data-etiqueta="Referencia">{celdaRef(f.referencia)}</td>
                         <td data-etiqueta="Unidades" className="col-numero">{miles(f.unidades)}</td>
                         <td data-etiqueta="Valor" className="col-numero">{pesos(f.valor)}</td>
@@ -352,11 +360,15 @@ export default function Panel() {
         <div className="panel-stock">
         <EstadoConsulta consulta={estancado} vacio="Ninguna referencia con existencia lleva tanto tiempo sin venderse." esVacio={(d) => d.total === 0} alto={60} anidado>
           {(d) => (
-            <p className="panel-total-estancado">
-              <strong>{miles(d.totales.referencias)}</strong> {d.totales.referencias === 1 ? 'referencia' : 'referencias'} · <strong>{unidades(d.totales.unidades)}</strong> · <strong>{pesos(d.totales.valor_costo)}</strong> a costo
-              {d.totales.unidades_sin_costo > 0 && <> · {miles(d.totales.unidades_sin_costo)} sin costo</>}
-              <small> (sin venta desde el {formatearFecha(d.desde_limite)})</small>
-            </p>
+            <>
+              <div className="panel-cifras">
+                <Cifra etiqueta={d.totales.referencias === 1 ? 'Referencia' : 'Referencias'} valor={miles(d.totales.referencias)} />
+                <Cifra etiqueta="Unidades" valor={miles(d.totales.unidades)} />
+                <Cifra etiqueta="A costo" valor={pesos(d.totales.valor_costo)} />
+                {d.totales.unidades_sin_costo > 0 && <Cifra etiqueta="Sin costo" valor={miles(d.totales.unidades_sin_costo)} />}
+              </div>
+              <p className="ayuda panel-total-estancado">Sin venta desde el {formatearFecha(d.desde_limite)}.</p>
+            </>
           )}
         </EstadoConsulta>
         <EstadoConsulta consulta={antiguedad} anidado alto={160}>
@@ -560,25 +572,40 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
 }) {
   return (
     <article className={`panel-medida panel-kpi tono-${tono}`}>
-      <div className="panel-kpi-cabeza">
-        <span className={`panel-medida-icono tono-${tono}`}><Icono nombre={icono} /></span>
-        <span className="panel-medida-etiqueta">{etiqueta}{ayuda}</span>
-        {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
-      </div>
-      <strong className={negativo ? 'panel-medida-valor negativo' : 'panel-medida-valor'} aria-label={etiquetaValor} title={sufijo ? `${valor} ${sufijo}` : valor}>{valor}{sufijo ? <small> {sufijo}</small> : null}</strong>
-      {(linea || enlace) && (
-        <div className="panel-kpi-pie">
-          {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}
-          {enlace ? <Link to={enlace.a} className="panel-medida-enlace">{enlace.texto}</Link> : null}
+      <span className={`panel-medida-icono tono-${tono}`} aria-hidden="true"><Icono nombre={icono} /></span>
+      <div className="panel-kpi-cuerpo">
+        <div className="panel-kpi-cabeza">
+          <span className="panel-medida-etiqueta">{etiqueta}{ayuda}</span>
+          {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
         </div>
-      )}
+        <strong className={negativo ? 'panel-medida-valor negativo' : 'panel-medida-valor'} aria-label={etiquetaValor} title={sufijo ? `${valor} ${sufijo}` : valor}>
+          <span className="panel-medida-cifra">{valor}</span>
+          {sufijo ? <small>{sufijo}</small> : null}
+        </strong>
+        {(linea || enlace) && (
+          <div className="panel-kpi-pie">
+            {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}
+            {enlace ? <Link to={enlace.a} className="panel-medida-enlace">{enlace.texto}</Link> : null}
+          </div>
+        )}
+      </div>
     </article>
+  )
+}
+
+/** Cifra corta de un bloque: etiqueta arriba, valor abajo. */
+function Cifra({ etiqueta, valor, tono }: { etiqueta: string; valor: string; tono?: 'contado' | 'credito' }) {
+  return (
+    <p className={tono ? `panel-cifra ${tono}` : 'panel-cifra'}>
+      <span>{etiqueta}</span>
+      <strong>{valor}</strong>
+    </p>
   )
 }
 
 /** Variación con flecha y texto (no solo color). */
 function Variacion({ valor, sinSubida = false }: { valor: number | null; sinSubida?: boolean }) {
-  if (valor === null) return <span className="panel-variacion neutra">Sin base para comparar</span>
+  if (valor === null) return <span className="panel-variacion neutra" title="Sin base para comparar">Sin base para comparar</span>
   const clase = valor < 0 ? 'baja' : valor > 0 && !sinSubida ? 'sube' : 'neutra'
   const flecha = valor > 0 ? '▲' : valor < 0 ? '▼' : '='
   const frase = `${valor > 0 ? 'Sube' : valor < 0 ? 'Baja' : 'Igual'} ${pct(Math.abs(valor))} vs. período anterior`
@@ -611,32 +638,13 @@ function LienzoAdaptable({ children }: { children: (alto: number) => ReactNode }
   return <div ref={ref} className="panel-grafico">{children(alto)}</div>
 }
 
-/**
- * Rango del período en una línea dentro de la franja de filtros. Si no cabe, se corta con "…" y
- * aparece un icono de información con el texto completo (foco o puntero).
- */
+/** El rango del período no se escribe en la franja: queda en el icono, al lado de Actualizar. */
 function RangoPeriodo({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLSpanElement>(null)
   const id = useId()
-  const [cortado, setCortado] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const medir = () => setCortado(el.scrollWidth > el.clientWidth + 1)
-    medir()
-    const obs = new ResizeObserver(medir)
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [children])
   return (
-    <span className="panel-rango">
-      <span ref={ref} className="panel-rango-texto">{children}</span>
-      {cortado && (
-        <span className="ayuda-margen">
-          <button type="button" className="ayuda-icono" aria-label="Rango del período" aria-describedby={id}>i</button>
-          <span role="tooltip" id={id} className="ayuda-burbuja panel-rango-burbuja">{children}</span>
-        </span>
-      )}
+    <span className="ayuda-margen">
+      <button type="button" className="ayuda-icono" aria-label="Rango del período" aria-describedby={id}>i</button>
+      <span role="tooltip" id={id} className="ayuda-burbuja panel-rango-burbuja">{children}</span>
     </span>
   )
 }
@@ -649,17 +657,6 @@ function AyudaMargen() {
       <span role="tooltip" id={id} className="ayuda-burbuja">{TEXTO_MARGEN}</span>
     </span>
   )
-}
-
-function Actualizado({ generado }: { generado?: string }) {
-  const [, setTic] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setTic((n) => n + 1), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  if (!generado) return <span className="ayuda">Calculando…</span>
-  const minutos = Math.max(0, Math.floor((Date.now() - new Date(generado).getTime()) / 60_000))
-  return <span className="ayuda" aria-live="polite">Actualizado {minutos === 0 ? 'hace menos de un minuto' : `hace ${minutos} min`}</span>
 }
 
 /** Bloque con título, acciones, esqueleto de carga, vacío y error aislado (los demás bloques siguen). */
