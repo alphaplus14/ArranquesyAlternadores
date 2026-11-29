@@ -142,3 +142,27 @@ it('S-110: un pago por Caja Social no cambia el efectivo esperado y uno en efect
     pagar($proveedor, 25000, ['ingreso_id' => $factura, 'cuenta_pago_id' => cuentaEfectivo()->id])->assertCreated();
     expect($esperado())->toBe(bcsub($antes, '25000', 2));
 });
+
+it('S-110: al editar una cuenta se bloquean, en orden de id, ella y las que pagan a proveedores', function () {
+    actuarComo(Rol::Admin);
+    $sql = [];
+    DB::listen(function ($q) use (&$sql) {
+        if (stripos($q->sql, 'for update') !== false && str_contains($q->sql, 'cuentas_pago')) {
+            $sql[] = $q->sql;
+        }
+    });
+
+    $this->putJson('/api/cuentas-pago/'.s110Cuenta('Caja Social')->id, ['paga_proveedores' => false])->assertOk();
+
+    expect($sql)->not->toBeEmpty();
+    expect($sql[0])->toContain('paga_proveedores')->toContain('order by `id` asc');
+});
+
+it('S-110: pasar un banco habilitado a datáfono sin quitar el flag da 422 con un mensaje claro', function () {
+    actuarComo(Rol::Admin);
+
+    $this->putJson('/api/cuentas-pago/'.s110Cuenta('Caja Social')->id, ['tipo' => 'datafono'])
+        ->assertUnprocessable()
+        ->assertJsonPath('campo', 'paga_proveedores')
+        ->assertJsonPath('message', 'Solo una cuenta de efectivo o de banco puede pagar a proveedores.');
+});

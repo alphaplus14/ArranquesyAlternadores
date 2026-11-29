@@ -6,6 +6,7 @@ use App\Enums\Rol;
 use App\Enums\TipoCuentaPago;
 use App\Exceptions\ReglaInventarioException;
 use App\Models\CuentaPago;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -47,7 +48,12 @@ class CuentaPagoService
     public function actualizar(CuentaPago $cuenta, array $datos): CuentaPago
     {
         return DB::transaction(function () use ($cuenta, $datos) {
-            $cuenta = CuentaPago::query()->lockForUpdate()->findOrFail($cuenta->id);
+            // S-110: se bloquean, en orden de id (sin interbloqueos entre dos admins), la cuenta y todas las
+            // que pagan a proveedores: así «debe quedar otra habilitada» se comprueba sobre lo ya confirmado.
+            $bloqueadas = CuentaPago::query()
+                ->where(fn ($q) => $q->where('paga_proveedores', true)->orWhere('id', $cuenta->id))
+                ->orderBy('id')->lockForUpdate()->get();
+            $cuenta = $bloqueadas->firstWhere('id', $cuenta->id) ?? throw (new ModelNotFoundException)->setModel(CuentaPago::class, [$cuenta->id]);
             $cuenta->fill($this->aplicarDueno($datos, $cuenta));
 
             $dejaEfectivo = $cuenta->getOriginal('tipo') === TipoCuentaPago::Efectivo && $cuenta->getOriginal('activa')
@@ -77,7 +83,7 @@ class CuentaPagoService
         $eraHabilitada = $cuenta->getOriginal('paga_proveedores') && $cuenta->getOriginal('activa');
         $sigue = $cuenta->paga_proveedores && $cuenta->activa;
         if ($eraHabilitada && ! $sigue
-            && ! CuentaPago::query()->activas()->where('paga_proveedores', true)->whereKeyNot($cuenta->id)->exists()) {
+            && ! CuentaPago::query()->activas()->where('paga_proveedores', true)->whereKeyNot($cuenta->id)->lockForUpdate()->exists()) {
             throw new ReglaInventarioException('Debe quedar al menos una cuenta activa para pagar a proveedores.', 422, ['campo' => 'paga_proveedores']);
         }
     }
