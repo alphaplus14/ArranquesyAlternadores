@@ -45,6 +45,9 @@ class CarteraService
 
     private const POR_PAGINA = 25;
 
+    /** Escala de bcmath para dinero (pesos con 2 decimales, igual que los decimal:2). */
+    private const ESCALA = 2;
+
     /**
      * Clientes con saldo, vencido, próximo vencimiento y antigüedad, mayor saldo primero, más los
      * totales del conjunto filtrado.
@@ -69,16 +72,28 @@ class CarteraService
             ->when($filtros['solo_vencidos'] ?? false, fn ($q) => $q->where('c.vencido', '>', 0))
             ->get()
             // Mayor saldo primero (como número: MySQL lo entrega como texto), luego nombre e id.
-            ->sort(fn ($a, $b) => [(float) $b->saldo, $a->nombre, (int) $a->id] <=> [(float) $a->saldo, $b->nombre, (int) $b->id])
+            ->sort(fn ($a, $b) => [bccomp(self::dec($b->saldo), self::dec($a->saldo), self::ESCALA), $a->nombre, (int) $a->id] <=> [0, $b->nombre, (int) $b->id])
             ->values();
 
-        $suma = fn (string $campo, ?callable $f = null) => $filas->sum(fn ($c) => $f ? $f((float) $c->{$campo}) : (float) $c->{$campo});
+        // bcmath (regla 13): $signo 1 = solo positivos, -1 = solo negativos (en valor absoluto), 0 = todos.
+        $suma = function (string $campo, int $signo = 0) use ($filas): string {
+            $total = '0';
+            foreach ($filas as $c) {
+                $v = self::dec($c->{$campo});
+                if ($signo !== 0 && bccomp($v, '0', self::ESCALA) !== $signo) {
+                    continue;
+                }
+                $total = bcadd($total, $signo === -1 ? ltrim($v, '-') : $v, self::ESCALA);
+            }
+
+            return $total;
+        };
         $totales = [
-            'cartera_total' => self::pesos($suma('saldo', fn ($v) => max($v, 0))),
-            'saldo_a_favor' => self::pesos(abs($suma('saldo', fn ($v) => min($v, 0)))),
+            'cartera_total' => self::pesos($suma('saldo', 1)),
+            'saldo_a_favor' => self::pesos($suma('saldo', -1)),
             'vencido_total' => self::pesos($suma('vencido')),
-            'clientes_con_saldo' => $filas->filter(fn ($c) => (float) $c->saldo > 0)->count(),
-            'clientes_vencidos' => $filas->filter(fn ($c) => (float) $c->vencido > 0)->count(),
+            'clientes_con_saldo' => $filas->filter(fn ($c) => bccomp(self::dec($c->saldo), '0', self::ESCALA) > 0)->count(),
+            'clientes_vencidos' => $filas->filter(fn ($c) => bccomp(self::dec($c->vencido), '0', self::ESCALA) > 0)->count(),
             'antiguedad' => array_combine(self::RANGOS, array_map(fn ($r) => self::pesos($suma($r)), self::RANGOS)),
         ] + ($rango ? ['ventas_periodo_total' => self::pesos($suma('ventas_periodo'))] : []);
 
@@ -132,9 +147,9 @@ class CarteraService
             ->orderBy('f.id')
             ->get()
             ->map(function ($v) {
-                $neto = (float) $v->neto;
-                $pendiente = (float) $v->pendiente;
-                $dirigido = (float) $v->aplicado_dirigido;
+                $neto = self::dec($v->neto);
+                $pendiente = self::dec($v->pendiente);
+                $dirigido = self::dec($v->aplicado_dirigido);
                 $dias = (int) $v->dias;
 
                 return [
@@ -147,10 +162,10 @@ class CarteraService
                     'cerrada_at' => $v->cerrada_at ? Carbon::parse($v->cerrada_at, config('app.timezone'))->utc()->toIso8601ZuluString() : null,
                     'vence_el' => $v->vence_el,
                     'total' => self::pesos($neto),
-                    'aplicado' => self::pesos($neto - $pendiente),
+                    'aplicado' => self::pesos(bcsub($neto, $pendiente, self::ESCALA)),
                     // S-32: lo aplicado se desglosa en dirigido a esta venta y general (FIFO).
                     'aplicado_dirigido' => self::pesos($dirigido),
-                    'aplicado_general' => self::pesos($neto - $dirigido - $pendiente),
+                    'aplicado_general' => self::pesos(bcsub(bcsub($neto, $dirigido, self::ESCALA), $pendiente, self::ESCALA)),
                     'pendiente' => self::pesos($pendiente),
                     ...self::estadoVenta($pendiente, $dias),
                 ];
@@ -291,7 +306,7 @@ class CarteraService
                 'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
                 'descripcion' => "Venta a crédito #{$v->id}".($v->factura_contapyme ? " · factura {$v->factura_contapyme}" : ''),
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
-                'cargo' => (float) $v->valor, 'abono' => 0.0,
+                'cargo' => self::dec($v->valor), 'abono' => '0',
             ]);
         }
 
@@ -309,7 +324,7 @@ class CarteraService
                 'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
                 'descripcion' => TipoDocumentoVenta::from($v->tipo_documento)->descripcion($v->factura_contapyme)." · venta a crédito #{$v->id}",
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
-                'cargo' => (float) $v->valor_total, 'abono' => 0.0,
+                'cargo' => self::dec($v->valor_total), 'abono' => '0',
             ]);
         }
 
@@ -332,7 +347,7 @@ class CarteraService
                 'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
                 'descripcion' => ($r->tipo === 'devolucion' ? 'Devolución' : 'Anulación')." de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
-                'cargo' => 0.0, 'abono' => (float) $r->valor,
+                'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
 
@@ -352,7 +367,7 @@ class CarteraService
                 'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
                 'descripcion' => "Anulación de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
-                'cargo' => 0.0, 'abono' => (float) $r->valor,
+                'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
 
@@ -375,7 +390,7 @@ class CarteraService
                     'usuario' => $a->anulacion->usuario?->name,
                     'fecha' => $local($a->anulacion->created_at)->toIso8601String(),
                 ] : null,
-                'cargo' => 0.0, 'abono' => (float) $a->valor,
+                'cargo' => '0', 'abono' => self::dec($a->valor),
             ]);
 
             if ($a->anulacion) {
@@ -384,7 +399,7 @@ class CarteraService
                     'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4,
                     'descripcion' => "Anulación del abono del {$a->fecha->toDateString()}",
                     'abono_id' => $a->id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
-                    'cargo' => (float) $a->valor, 'abono' => 0.0,
+                    'cargo' => self::dec($a->valor), 'abono' => '0',
                 ]);
             }
         }
@@ -393,11 +408,11 @@ class CarteraService
             ->sort(fn ($x, $y) => [$x['dia'], $x['momento'], $x['orden']] <=> [$y['dia'], $y['momento'], $y['orden']])
             ->values();
 
-        $saldoInicial = 0.0;
-        $saldo = 0.0;
+        $saldoInicial = '0';
+        $saldo = '0';
         $visibles = [];
         foreach ($ordenados as $m) {
-            $saldo += $m['cargo'] - $m['abono'];
+            $saldo = bcsub(bcadd($saldo, $m['cargo'], self::ESCALA), $m['abono'], self::ESCALA);
             if ($desde && $m['dia'] < $desde) {
                 $saldoInicial = $saldo;
 
@@ -431,9 +446,9 @@ class CarteraService
      *
      * @return array{estado: string, estado_texto: string, dias_vencida: int, rango: string|null}
      */
-    protected static function estadoVenta(float $pendiente, int $dias): array
+    protected static function estadoVenta(string $pendiente, int $dias): array
     {
-        if ($pendiente <= 0) {
+        if (bccomp($pendiente, '0', self::ESCALA) <= 0) {
             return ['estado' => 'al_dia', 'estado_texto' => 'al día', 'dias_vencida' => 0, 'rango' => null];
         }
 
@@ -671,7 +686,7 @@ class CarteraService
     /** @return array<string, mixed> */
     protected function filaCliente(?object $f): array
     {
-        $saldo = $f ? (float) $f->saldo : 0.0;
+        $saldo = $f ? self::dec($f->saldo) : '0';
 
         return [
             'cliente' => $f ? [
@@ -686,7 +701,7 @@ class CarteraService
             'ventas_periodo' => self::pesos($f->ventas_periodo ?? 0),
             'abonado' => self::pesos($f->abonado ?? 0),
             'saldo' => self::pesos($saldo),
-            'saldo_a_favor' => $saldo < 0,
+            'saldo_a_favor' => bccomp($saldo, '0', self::ESCALA) < 0,
             'vencido' => self::pesos($f->vencido ?? 0),
             'proximo_vencimiento' => $f->proximo_vencimiento ?? null,
             'vencida_desde' => $f->vencida_desde ?? null,
@@ -697,7 +712,20 @@ class CarteraService
     /** Pesos con 2 decimales como texto (igual que los decimal:2 de los modelos). */
     protected static function pesos(mixed $valor): string
     {
-        return number_format((float) $valor, 2, '.', '');
+        $v = self::dec($valor);
+
+        // Al centavo, mitad hacia arriba (como number_format); las cifras de la BD ya vienen a 2 decimales.
+        return bcadd($v, str_starts_with($v, '-') ? '-0.005' : '0.005', self::ESCALA);
+    }
+
+    /** Valor monetario como texto numérico para bcmath (null o vacío = 0; un float se pasa sin notación científica). */
+    protected static function dec(mixed $valor): string
+    {
+        if ($valor === null || $valor === '') {
+            return '0';
+        }
+
+        return is_string($valor) ? $valor : number_format((float) $valor, 4, '.', '');
     }
 
     /**
@@ -710,14 +738,14 @@ class CarteraService
     public function resumenClientes(string $corte): Collection
     {
         return DB::query()->fromSub($this->porCliente($corte), 'c')->get()->map(function ($f) {
-            $saldo = (float) $f->saldo;
+            $saldo = self::dec($f->saldo);
 
             return [
                 'cliente' => ['id' => (int) $f->id, 'nombre' => $f->nombre, 'documento' => $f->documento, 'plazo_dias' => (int) $f->plazo_dias],
                 'cargos' => self::pesos($f->ventas),
                 'abonos' => self::pesos($f->abonado),
                 'saldo' => self::pesos($saldo),
-                'a_favor' => self::pesos($saldo < 0 ? -$saldo : 0),
+                'a_favor' => self::pesos(bccomp($saldo, '0', self::ESCALA) < 0 ? ltrim($saldo, '-') : '0'),
                 'vencido' => self::pesos($f->vencido),
                 'rangos' => array_combine(self::RANGOS, array_map(fn ($r) => self::pesos($f->{$r}), self::RANGOS)),
             ];

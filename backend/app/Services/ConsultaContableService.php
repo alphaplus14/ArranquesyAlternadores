@@ -240,7 +240,7 @@ class ConsultaContableService
                     'tipo' => $f->tipo ?? 'efectivo',
                     'total' => $pesos($f->recuperado),
                     'cantidad' => (int) $f->cantidad,
-                ])->sortByDesc(fn ($c) => (float) $c['total'])->values()->all(),
+                ])->sort(fn ($a, $b) => bccomp($b['total'], $a['total'], self::ESCALA))->values()->all(),
         ];
     }
 
