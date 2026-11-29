@@ -1,17 +1,18 @@
 # HANDOFF — Arranques (28-nov-2026)
 
-**Objetivo:** `rf-21-modulo-contable` al día con `origin/cesar` y `agente/backend-s88-tests`.
+**Objetivo:** documentar lo que el código ya citaba o hacía sin fila en `docs/supuestos.md`.
 
-**Hecho:** push 1 (e9bfe5a) y merges de ambas ramas, sin conflictos de código; solo `docs/supuestos.md` (mis S-94/S-95 quedan como S-102/S-103). Rige S-100 (motivo de apertura solo si cambia algo; el «siempre» de S-84 quedó revertido por César). CLAUDE.md con S-95, S-97, S-102 a S-106. Tests 875 ok, build y lint ok, vitest 38 ok (hizo falta `npm ci`).
+**Hecho (solo docs, sin push):** filas S-109 (orden por edición y filtros), S-110 (cuentas que pagan a proveedores), S-111 (DV del NIT; S-29 marca el reemplazo), S-112 a S-117 (tablas con scroll, barras en una línea, `q` en Agotados, Movimientos, Inventario sin IVA, logout). CLAUDE.md: reglas 6, 16 y 17 y pendientes 8 y 9.
 
 **Pendiente:**
-- Probar en navegador (sticky del desglose, Cartera con rango, Caja).
-- `php artisan migrate` en `inventario`.
-- Confirmar S-86, S-95, S-105 y S-106.
-- Ramas viejas: `panel-*`, `diseno-logi`, `legal-datos`.
+- Confirmar S-86 y S-95 con el contador; S-105 y S-106 (hoy S-108) con el usuario; S-109 a S-111 son provisionales.
+- Pruebas en navegador de esta ronda: no hechas.
+- Consulta externa del nombre por NIT: no implementada, decide el dueño.
 
-**Archivos:** `CLAUDE.md`, `HANDOFF.md`.
+**Decisiones:** numeración desde S-111 (último de César: S-108); no se duplicó S-102 ni S-103.
 
-**Verificar:** `bash .claude/scripts/agentes.sh tests`; en `frontend/`: `npm run build && npm run lint && npx vitest run`.
+**Aviso:** `origin/cesar` (58d47e2) quita de Inventario los selectores Orden, Existencia y Tipo. Choca con S-116 y S-109; al integrar, decidir y ajustar esas filas.
 
-**Siguiente paso:** avisar a César de la numeración (S-102/S-103 míos).
+**Verificar:** `git log -12 --oneline`; `grep -c "^| S-" docs/supuestos.md`.
+
+**Siguiente paso:** integrar con `origin/cesar` resolviendo `docs/supuestos.md`.
