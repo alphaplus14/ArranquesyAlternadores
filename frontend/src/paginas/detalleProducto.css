@@ -1,0 +1,13 @@
+/* S-118: detalle de solo lectura de un producto (Agotados y mínimos). */
+.detalle-producto { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px 20px; margin: 0; }
+.detalle-dato { min-width: 0; }
+.detalle-dato dt { font-size: 0.8rem; color: var(--suave); margin-bottom: 2px; }
+.detalle-dato dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.detalle-desglose { margin-top: 18px; }
+.detalle-desglose h3 { font-size: 1rem; margin: 0 0 8px; }
+.detalle-desglose tr.resaltada td { background: var(--acento-suave); }
+/* Filas de Agotados y de Bajo mínimo que abren el detalle: todo el renglón responde al clic. */
+.tabla-agotados tbody tr, .tabla-bajo-minimo tbody tr { cursor: pointer; }
+.tabla-agotados tbody tr:hover td, .tabla-bajo-minimo tbody tr:hover td { background: var(--suave-fondo); }
+button.enlace.abrir-producto { text-align: left; text-decoration: none; font-weight: 700; color: var(--texto); }
+button.enlace.abrir-producto:hover { color: var(--primario); text-decoration: underline; }
