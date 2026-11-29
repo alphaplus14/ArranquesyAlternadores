@@ -224,21 +224,31 @@ export default function Ingresos() {
         ) : (
         <div className="tabla-desplazable tabla-viva llena" aria-busy={lista.isFetching}>
         <table className="tabla-compras">
-          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th>Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th>Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
+          {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
+          <colgroup>
+            <col className="c-id" /><col className="c-fecha" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
+            <col className="c-unidades" /><col className="c-estado" /><col className="c-usuario" /><col className="c-accion" />
+          </colgroup>
+          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
                 <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
-                <td>{TIPO[i.tipo] ?? i.tipo}</td>
-                <td>
-                  {i.numero_documento}
-                  {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
+                <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
+                <td className="col-documento">
+                  <span className="celda-documento">
+                    <span className="celda-recorte" title={i.numero_documento}>{i.numero_documento}</span>
+                    {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
+                  </span>
                 </td>
-                <td className="col-proveedor">{i.proveedor.nombre}{i.proveedor.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</td>
+                <td className="col-proveedor" title={i.proveedor.asesor ? `${i.proveedor.nombre} · Asesor: ${i.proveedor.asesor}` : i.proveedor.nombre}>
+                  <span className="celda-nombre">{i.proveedor.nombre}</span>
+                  {i.proveedor.asesor && <small className="asesor celda-recorte">Asesor: {i.proveedor.asesor}</small>}
+                </td>
                 <td className="col-unidades">{i.unidades ?? 0}</td>
                 <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
-                <td>{i.usuario.name}</td>
+                <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
                 <td className="boton-fila-columna boton-fila-icono">
                   <BotonFila soloIcono variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Inventario: sin columna IVA para ningún rol, y orden/existencia/tipo/categoría en la URL y hacia el servidor.
+// Inventario: sin columna IVA para ningún rol; sin los selectores Orden, Existencia ni Tipo (S-91); la categoría va en la URL y al servidor.
 const get = vi.hoisted(() => vi.fn())
 const rol = vi.hoisted(() => ({ actual: 'logistica' as 'admin' | 'logistica' | 'mostrador' }))
 vi.mock('../api/cliente', async (original) => {
@@ -59,8 +59,23 @@ describe('Inventario: sin columna IVA', () => {
   })
 })
 
-describe('Inventario: orden y filtros', () => {
-  it('por defecto no envía orden, existencia, tipo ni categoría', async () => {
+describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
+  it.each(['admin', 'logistica', 'mostrador'] as const)('%s no ve los selectores Orden, Existencia ni Tipo', async (r) => {
+    rol.actual = r
+    montar()
+    await screen.findByText('ARR-12V')
+    expect(screen.queryByLabelText('Orden')).toBeNull()
+    expect(screen.queryByLabelText('Existencia')).toBeNull()
+    expect(screen.queryByLabelText('Tipo')).toBeNull()
+    expect(screen.queryByRole('option', { name: /Más recientemente editados/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Sin existencia/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Códigos universales/ })).toBeNull()
+    // Quedan la categoría y el proveedor.
+    expect(screen.getByLabelText('Categoría')).toBeTruthy()
+    expect(screen.getByLabelText('Proveedor')).toBeTruthy()
+  })
+
+  it('por defecto la consulta no envía orden, existencia, tipo ni categoría', async () => {
     montar()
     await screen.findByText('ARR-12V')
     const p = llamadas()[0][1].params
@@ -70,31 +85,43 @@ describe('Inventario: orden y filtros', () => {
     expect(p.categoria_id).toBeUndefined()
   })
 
-  it('los parámetros de la URL llegan al backend', async () => {
+  it('una URL vieja con ?orden=editados&existencia=sin&tipo=universales carga sin errores y sin aplicar esos filtros; la categoría sí', async () => {
     montar('/?orden=editados&existencia=sin&tipo=universales&categoria=3')
-    await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
-    expect(llamadas()[0][1].params).toMatchObject({ orden: 'editados', con_existencia: 'sin', tipo: 'universales', categoria_id: '3' })
-    expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('editados')
+    await screen.findByText('ARR-12V')
+    expect(screen.queryByRole('alert')).toBeNull()
+    for (const [, opciones] of llamadas()) {
+      expect(opciones.params.orden).toBeUndefined()
+      expect(opciones.params.con_existencia).toBeUndefined()
+      expect(opciones.params.tipo).toBeUndefined()
+    }
+    expect(llamadas()[0][1].params).toMatchObject({ categoria_id: '3' })
   })
 
-  it('elegir Orden, Existencia, Tipo y Categoría vuelve a consultar con ellos', async () => {
+  it('elegir una categoría vuelve a consultar con ella', async () => {
     montar()
     await screen.findByText('ARR-12V')
     const u = userEvent.setup()
-    await u.selectOptions(screen.getByLabelText('Orden'), 'editados')
-    await u.selectOptions(screen.getByLabelText('Existencia'), 'con')
-    await u.selectOptions(screen.getByLabelText('Tipo'), 'sin_universal')
     await screen.findByRole('option', { name: 'Alternador' })
     await u.selectOptions(screen.getByLabelText('Categoría'), 'Alternador')
-    await waitFor(() => expect(llamadas().at(-1)![1].params).toMatchObject({ orden: 'editados', con_existencia: 'con', tipo: 'sin_universal', categoria_id: '3' }))
+    await waitFor(() => expect(llamadas().at(-1)![1].params).toMatchObject({ categoria_id: '3' }))
   })
 
-  it('el mostrador no tiene el orden por edición y lo ignora aunque venga en la URL', async () => {
-    rol.actual = 'mostrador'
-    montar('/?orden=editados')
+  it('logística ve «Ver inactivas», «Nuevo universal» y «Nueva referencia»; el mostrador, la misma barra sin esos controles', async () => {
+    montar()
     await screen.findByText('ARR-12V')
-    expect(screen.queryByLabelText('Orden')).toBeNull()
-    expect(llamadas()[0][1].params.orden).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'Nueva referencia' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Nuevo universal' })).toBeTruthy()
+    expect(screen.getByLabelText(/Ver inactivas/)).toBeTruthy()
+  })
+
+  it('el mostrador no tiene los botones de gestión', async () => {
+    rol.actual = 'mostrador'
+    montar()
+    await screen.findByText('ARR-12V')
+    expect(screen.queryByRole('button', { name: 'Nueva referencia' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Nuevo universal' })).toBeNull()
+    expect(screen.queryByLabelText(/Ver inactivas/)).toBeNull()
+    expect(screen.getByLabelText('Categoría')).toBeTruthy()
   })
 
   it('limpiar la búsqueda quita también la categoría', async () => {
@@ -113,32 +140,18 @@ describe('Inventario: orden y filtros', () => {
     expect(llamadas()[0][1].params.categoria_id).toBeUndefined()
   })
 
-  it('quitar el filtro (X) limpia también existencia, tipo y orden', async () => {
-    montar('/?existencia=con&tipo=sin_universal&orden=editados&categoria=3')
-    await screen.findByText('ARR-12V')
-    const u = userEvent.setup()
-    await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ab')
-    await u.click(await screen.findByRole('button', { name: 'Limpiar la búsqueda' }))
-    await waitFor(() => {
-      expect((screen.getByLabelText('Existencia') as HTMLSelectElement).value).toBe('')
-      expect((screen.getByLabelText('Tipo') as HTMLSelectElement).value).toBe('')
-      expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('codigo')
-    })
-  })
-
-  it('al localizar un código con éxito se limpian existencia, tipo y categoría que lo ocultarían', async () => {
+  it('al localizar un código con éxito se limpia la categoría que lo ocultaría', async () => {
     get.mockImplementation(async (url: string) => {
       if (url === '/inventario') return pagina([referencia])
       if (url === '/buscar') return { data: { unidad: null, referencias: [referencia] } }
-      if (url === '/categorias') return { data: [] }
+      if (url === '/categorias') return { data: [{ id: 3, nombre: 'Alternador', admite_codigo_universal: false }] }
       return { data: [] }
     })
-    montar('/?existencia=sin&tipo=universales&categoria=3')
+    montar('/?categoria=3')
     await screen.findByText('ARR-12V')
     const u = userEvent.setup()
     await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
-    await waitFor(() => expect((screen.getByLabelText('Existencia') as HTMLSelectElement).value).toBe(''))
-    expect((screen.getByLabelText('Tipo') as HTMLSelectElement).value).toBe('')
+    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe(''))
   })
 
   it('si el listado falla muestra el aviso con Reintentar', async () => {

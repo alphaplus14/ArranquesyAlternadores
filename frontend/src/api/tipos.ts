@@ -100,9 +100,6 @@ export interface Referencia {
   editada_en?: string | null
 }
 
-/** GET /inventario: orden por código o por última edición (mostrador lo ignora); filtro por existencia. */
-export type OrdenInventario = 'codigo' | 'editados'
-export type ConExistencia = 'con' | 'sin'
 /** GET /ingresos: por fecha del documento o por última edición. */
 export type OrdenCompras = 'fecha' | 'editados'
 
