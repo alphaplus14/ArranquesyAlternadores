@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import type { Abono, ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useDebounce } from '../../hooks/useDebounce'
@@ -39,6 +39,7 @@ export default function DialogoRecaudoHenry({ onCerrar, onGuardado }: {
   const busqueda = useQuery({
     queryKey: ['cartera', 'selector-caja', termino],
     enabled: termino.length >= MINIMO,
+    placeholderData: keepPreviousData,
     queryFn: async () => (await api.get<ListaCartera>('/cartera', { params: { busqueda: termino, solo_con_saldo: 1, por_pagina: 20 } })).data,
   })
   // Solo clientes activos con saldo a favor del negocio (> 0): sin saldo no hay a qué abonar.
@@ -102,7 +103,7 @@ export default function DialogoRecaudoHenry({ onCerrar, onGuardado }: {
                 maxLength={60}
                 placeholder="Nombre o documento"
                 value={texto}
-                onChange={(e) => { setTexto(e.target.value); setActiva(0) }}
+                onChange={(e) => { setTexto(e.target.value); setActiva(0); setElegido(null) }}
                 onKeyDown={alPulsar}
               />
             </span>

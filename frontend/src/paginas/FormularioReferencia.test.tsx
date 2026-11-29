@@ -92,7 +92,8 @@ describe('S-108: Nueva referencia', () => {
 
     await usuario.selectOptions(categoria, 'Arranque')
     expect(descripcion.value).toBe('')
-    expect(screen.getByText(AYUDA_INICIAL)).toBeTruthy()
+    expect(screen.getByText('Escriba el vehículo o el detalle (p. ej. RENAULT 9)')).toBeTruthy()
+    expect(screen.queryByText(AYUDA_INICIAL)).toBeNull()
     expect(guardar.disabled).toBe(true)
   })
 
