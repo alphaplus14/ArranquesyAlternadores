@@ -1,7 +1,15 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import type { Ingreso } from '../../api/tipos'
-import { CifrasIngreso } from './IngresoDetalle'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Ingreso, IngresoItem } from '../../api/tipos'
+import { AvisosProvider } from '../../componentes/Avisos'
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
+vi.mock('../../api/cliente', async (original) => ({ ...(await original<typeof import('../../api/cliente')>()), api: http }))
+
+import IngresoDetalle, { CifrasIngreso } from './IngresoDetalle'
 
 // RF-09, S-96: el total de una compra confirmada se muestra una sola vez, como «Total».
 const totales = {
@@ -16,5 +24,137 @@ describe('RF-09, S-96: totales del documento confirmado', () => {
     expect(screen.getByText('Total')).toBeTruthy()
     expect(screen.queryByText('Total guardado al confirmar')).toBeNull()
     expect(screen.getAllByText(/722\.925/)).toHaveLength(1)
+  })
+})
+
+/* ───────────── RF-09: el resumen fijo del borrador ───────────── */
+
+const CERO = {
+  subtotal_bruto: '0.00', descuento_lineas: '0.00', subtotal_neto: '0.00', descuento_documento: '0.00', descuento_aplicado: '0.00', descuento_pendiente: '0.00',
+  base_gravada: '0.00', base_sin_iva: '0.00', iva: '0.00', lineas_sin_iva: 0, total: '0.00', total_visible: '0.00', descuento_excede_subtotal: false,
+}
+const linea = (extra: Partial<IngresoItem> = {}): IngresoItem => ({
+  id: 11, referencia_id: 3, referencia: { codigo_referencia: 'RN-4410', descripcion: 'ARRANQUE 12V' }, cantidad: 2, costo_unitario: '100000.00',
+  descuento_porcentaje: '0', iva_porcentaje: '19', neto: '200000.00', base: '200000.00', iva: '38000.00', cantidad_cubierta: 0, ...extra,
+})
+const documento = (extra: Partial<Ingreso> = {}): Ingreso => ({
+  id: 7, tipo: 'factura', estado: 'borrador', forma_pago: 'contado', proveedor_id: 1,
+  proveedor: { id: 1, nombre: 'Proveedor Uno', asesor: null, plazo_dias: 30 },
+  numero_documento: '22512', fecha: '2026-11-01', vence_el: null, descuento_documento: '0', descuento_documento_porcentaje: null,
+  total: null, confirmado_at: null, items: [], totales: CERO, factura: null, remisiones: [], diferencia_aceptada: false, diferencia_motivo: null,
+  ...extra,
+}) as unknown as Ingreso
+/** Un borrador con una línea de 2 × $ 100.000 al 19 % de IVA: subtotal 200.000, IVA 38.000, total 238.000. */
+const T1 = { ...CERO, subtotal_bruto: '200000.00', subtotal_neto: '200000.00', base_gravada: '200000.00', iva: '38000.00', total: '238000.00', total_visible: '238000.00' }
+/** Lo mismo con un 20 % de descuento en la línea: 160.000 + 30.400 = 190.400. */
+const T2 = { ...T1, descuento_lineas: '40000.00', subtotal_neto: '160000.00', base_gravada: '160000.00', iva: '30400.00', total: '190400.00', total_visible: '190400.00' }
+/** Con un descuento del documento de $ 50.000 prorrateado antes del IVA: 150.000 + 28.500 = 178.500. */
+const T3 = { ...T1, descuento_documento: '50000.00', descuento_aplicado: '50000.00', subtotal_neto: '200000.00', base_gravada: '150000.00', iva: '28500.00', total: '178500.00', total_visible: '178500.00' }
+
+function montar() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <MemoryRouter initialEntries={['/logistica/ingresos/7']}>
+      <QueryClientProvider client={qc}>
+        <AvisosProvider>
+          <Routes><Route path="/logistica/ingresos/:id" element={<IngresoDetalle />} /></Routes>
+        </AvisosProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+}
+const resumen = async () => screen.findByLabelText('Totales del documento')
+const valorDe = (caja: HTMLElement, etiqueta: string) => within(caja).getByText(etiqueta).parentElement!.querySelector('strong')!.textContent
+const lector = () => screen.findByLabelText('Lector de código de referencia') as Promise<HTMLInputElement>
+
+describe('RF-09: resumen fijo del borrador (Subtotal … Total) sobre el lector', () => {
+  beforeEach(() => { Object.values(http).forEach((f) => f.mockReset()) })
+
+  it('un borrador vacío muestra $ 0 en todo, sin «Ver desglose» y con solo el contador en el pie', async () => {
+    http.get.mockResolvedValue({ data: documento() })
+    montar()
+    const caja = await resumen()
+    for (const etiqueta of ['Subtotal', 'Descuento de ítems', 'Descuento del documento', 'Base gravada', 'Base sin IVA', 'IVA', 'Total']) {
+      expect(valorDe(caja, etiqueta), etiqueta).toMatch(/^\$\s?0$/)
+    }
+    expect(valorDe(caja, 'Ítems sin IVA')).toBe('0')
+    expect(screen.queryByText('Ver desglose')).toBeNull()
+    expect(document.querySelector('.ingreso-barra-resumen')?.textContent?.trim()).toBe('0 ítems')
+    // El resumen va dentro del bloque fijo, antes del campo de escaneo.
+    const fijo = caja.closest('.ingreso-fijo') as HTMLElement
+    expect(fijo.contains(screen.getByLabelText('Lector de código de referencia'))).toBe(true)
+    expect(caja.compareDocumentPosition(screen.getByLabelText('Lector de código de referencia')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('al escanear un ítem el resumen se actualiza y el lector conserva el foco', async () => {
+    http.get.mockResolvedValue({ data: documento() })
+    http.post.mockResolvedValue({ data: { ...documento({ items: [linea()], totales: T1 }), item_escaneado_id: 11 } })
+    montar()
+    const entrada = await lector()
+    await userEvent.type(entrada, 'RN-4410{Enter}')
+    await waitFor(() => expect(valorDe(screen.getByLabelText('Totales del documento'), 'Total')).toMatch(/238\.000/))
+    const caja = screen.getByLabelText('Totales del documento')
+    expect(valorDe(caja, 'Subtotal')).toMatch(/200\.000/)
+    expect(valorDe(caja, 'IVA')).toMatch(/38\.000/)
+    expect(document.querySelector('.ingreso-barra-resumen')?.textContent?.trim()).toBe('1 ítem')
+    expect(document.activeElement).toBe(entrada)
+  })
+
+  it('al quitar el ítem el resumen vuelve a $ 0', async () => {
+    http.get.mockResolvedValue({ data: documento({ items: [linea()], totales: T1 }) })
+    http.delete.mockResolvedValue({ data: documento() })
+    montar()
+    expect(valorDe(await resumen(), 'Total')).toMatch(/238\.000/)
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Quitar el ítem RN-4410' }))
+    await u.click(screen.getByRole('button', { name: 'Sí' }))
+    await waitFor(() => expect(valorDe(screen.getByLabelText('Totales del documento'), 'Total')).toMatch(/^\$\s?0$/))
+  })
+
+  it('al cambiar el descuento de una línea el resumen refleja lo que devuelve el backend', async () => {
+    http.get.mockResolvedValue({ data: documento({ items: [linea()], totales: T1 }) })
+    http.patch.mockResolvedValue({ data: documento({ items: [linea({ descuento_porcentaje: '20', neto: '160000.00' })], totales: T2 }) })
+    montar()
+    await resumen()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: /Desc\. % de RN-4410: 0 %/ }))
+    const campo = await screen.findByLabelText('Desc. % de RN-4410')
+    await u.clear(campo)
+    await u.type(campo, '20{Enter}')
+    await waitFor(() => expect(valorDe(screen.getByLabelText('Totales del documento'), 'Total')).toMatch(/190\.400/))
+    const caja = screen.getByLabelText('Totales del documento')
+    expect(valorDe(caja, 'Descuento de ítems')).toMatch(/40\.000/)
+    expect(valorDe(caja, 'Base gravada')).toMatch(/160\.000/)
+    expect(http.patch).toHaveBeenCalledWith('/ingresos/7/items/11', expect.objectContaining({ descuento_porcentaje: 20 }))
+  })
+
+  it('al editar las condiciones (forma de pago y vencimiento) el resumen sigue lo que devuelve el backend', async () => {
+    http.get.mockResolvedValue({ data: documento({ items: [linea()], totales: T1 }) })
+    http.patch.mockResolvedValue({ data: documento({ items: [linea()], totales: T3, forma_pago: 'credito', vence_el: '2026-12-01', descuento_documento: '50000.00' }) })
+    montar()
+    await resumen()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Editar las condiciones del documento' }))
+    await u.selectOptions(await screen.findByLabelText('Forma de pago'), 'credito')
+    await u.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(valorDe(screen.getByLabelText('Totales del documento'), 'Total')).toMatch(/178\.500/))
+    const caja = screen.getByLabelText('Totales del documento')
+    expect(valorDe(caja, 'Descuento del documento')).toMatch(/50\.000/)
+    expect(valorDe(caja, 'Base gravada')).toMatch(/150\.000/)
+    expect(await screen.findByText('Crédito')).toBeTruthy()
+  })
+
+  it('al confirmar, el documento muestra las mismas cifras que tenía el resumen del borrador', async () => {
+    const borrador = documento({ items: [linea()], totales: T3, descuento_documento: '50000.00' })
+    http.get.mockResolvedValue({ data: borrador })
+    http.post.mockResolvedValue({ data: { ...borrador, estado: 'confirmado', total: T3.total, confirmado_at: '2026-11-30T10:00:00-05:00', totales: { ...T3, total: T3.total } } })
+    montar()
+    const antes = (await resumen()).textContent
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Confirmar ingreso y crear unidades' }))
+    await screen.findByRole('button', { name: 'Corregir' })
+    const despues = screen.getByLabelText('Totales del documento').textContent
+    expect(despues).toBe(antes)
+    expect(document.querySelector('.ingreso-fijo')).toBeNull() // confirmado: ya no hay lector ni bloque fijo
   })
 })

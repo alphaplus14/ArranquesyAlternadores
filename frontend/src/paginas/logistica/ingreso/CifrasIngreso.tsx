@@ -1,7 +1,10 @@
 import type { Ingreso } from '../../../api/tipos'
 import { pesos } from '../../../componentes/numeros'
 
-/** Cifras del backend (TotalesIngreso). En el borrador van detrás de «Ver desglose»; el total vive en la barra. */
+/**
+ * Cifras del backend (`TotalesIngreso`): aquí no se recalcula nada. Las dos pantallas (borrador y confirmado) usan
+ * este mismo componente, y el borrador lo muestra siempre, fijo sobre el lector (RF-09).
+ */
 export function CifrasIngreso({ ingreso: i, borrador }: { ingreso: Ingreso; borrador: boolean }) {
   const t = i.totales
   if (!t) return null

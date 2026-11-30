@@ -2266,9 +2266,12 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .ayuda-lector { margin: 2px 0 0; }
 .ayuda-lector summary { cursor: pointer; color: var(--suave); font-size: 0.8rem; }
 .ayuda-lector .ayuda { margin: 4px 0 0; }
-.desglose-compra { margin: 8px 0 0; }
-.desglose-compra > summary { cursor: pointer; color: var(--suave); font-size: 0.85rem; font-weight: 600; }
-.desglose-compra .totales { margin-top: 8px; }
+/* RF-09: el resumen de totales del borrador queda fijo sobre el lector (en móvil o ventana baja, donde la página
+   hace scroll, se pega bajo la barra superior) y el Total va destacado a la derecha. */
+.ingreso-fijo { position: sticky; top: 4rem; z-index: 4; background: var(--panel); padding-bottom: 4px; }
+.ingreso-fijo > .totales.compacto { margin: 0 0 6px; }
+.ingreso-fijo .totales-total { padding-left: 14px; border-left: 2px solid var(--primario); }
+.ingreso-fijo .totales-total strong { color: var(--primario); font-size: 1.15rem; }
 .tabla-etiquetas tbody tr { content-visibility: auto; contain-intrinsic-size: auto 2.5rem; }
 .ingreso-lector .aviso { margin: 4px 0; }
 .panel-correccion .ingreso-tabla thead th {

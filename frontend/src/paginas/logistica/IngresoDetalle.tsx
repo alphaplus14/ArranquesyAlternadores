@@ -299,6 +299,9 @@ export default function IngresoDetalle() {
         {!borrador && <CifrasIngreso ingreso={i} borrador={false} />}
 
         {borrador && (
+          // RF-09: resumen fijo (el mismo que el confirmado) justo sobre el lector; ambos quedan a la vista.
+          <div className="ingreso-fijo">
+          <CifrasIngreso ingreso={i} borrador />
           <div ref={zonaLector} className="ingreso-lector">
             <input
               ref={inputRef}
@@ -316,6 +319,7 @@ export default function IngresoDetalle() {
               <p className="ayuda">Se busca entre las referencias de {i.proveedor?.nombre}. Leer el mismo código otra vez suma 1. Haga clic en un valor o en el lápiz para editar el ítem: Tab recorre, Enter guarda y Esc cancela.</p>
             </details>
             {ambiguo && <EleccionAmbigua ambiguo={ambiguo} onElegir={(o) => { setAmbiguo(null); escanear.mutate({ codigo: ambiguo.codigo, referenciaId: o.id }) }} onCancelar={() => setAmbiguo(null)} />}
+          </div>
           </div>
         )}
         {borrador && i.totales && i.items.length === 0 && descuentoDoc > 0 && (
@@ -365,19 +369,11 @@ export default function IngresoDetalle() {
         </table>
         </div>
 
-        {borrador && i.totales && (
-          <details className="desglose-compra">
-            <summary>Ver desglose</summary>
-            <CifrasIngreso ingreso={i} borrador />
-          </details>
-        )}
-
         {borrador ? (
           // Barra fija al pie del área visible: con muchas líneas el botón sigue a la vista.
           <div className="ingreso-barra">
             <span className="ingreso-barra-resumen">
               {i.items.length} {i.items.length === 1 ? 'ítem' : 'ítems'}
-              {i.totales && <> · Total {pesos(i.totales.total_visible)}</>}
             </span>
             <div className="ingreso-barra-acciones">
               <button type="button" className="primario" disabled={i.items.length === 0 || confirmar.isPending} onClick={() => confirmar.mutate()}>
