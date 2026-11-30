@@ -6,6 +6,10 @@ import { queryClient } from './api/queryClient'
 import { AuthProvider } from './auth/AuthProvider'
 import { AvisosProvider } from './componentes/Avisos'
 import App from './App'
+import '@fontsource/barlow-semi-condensed/latin-500.css'
+import '@fontsource/barlow-semi-condensed/latin-600.css'
+import '@fontsource/barlow-semi-condensed/latin-700.css'
+import './fuentes.css'
 import './index.css'
 
 // Cada pantalla es un paquete aparte (App.tsx) y `vite build` borra los del despliegue anterior: una
