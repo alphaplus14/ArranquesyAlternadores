@@ -2383,14 +2383,14 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
    scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
 @media (min-width: 769px) {
   .tabla-compras { table-layout: fixed; min-width: 60rem; }
-  .tabla-compras col.c-id { width: 4%; }
-  .tabla-compras col.c-fecha { width: 10%; }
+  .tabla-compras col.c-id { width: 6%; }
+  .tabla-compras col.c-fecha { width: 11%; }
   .tabla-compras col.c-tipo { width: 8%; }
-  .tabla-compras col.c-documento { width: 17%; }
-  .tabla-compras col.c-proveedor { width: 23%; }
-  .tabla-compras col.c-unidades { width: 10%; }
+  .tabla-compras col.c-documento { width: 15%; }
+  .tabla-compras col.c-proveedor { width: 22%; }
+  .tabla-compras col.c-unidades { width: 9%; }
   .tabla-compras col.c-estado { width: 10%; }
-  .tabla-compras col.c-usuario { width: 11%; }
+  .tabla-compras col.c-usuario { width: 14%; }
   .tabla-compras col.c-accion { width: 3.5rem; }
 }
 @media (max-width: 768px) {
@@ -2802,3 +2802,14 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
 .login h1 { font-family: var(--fuente); color: var(--suave); }
 .login input { border-radius: var(--radio-control); border-color: var(--borde-campo); }
 .login .primario { border-radius: var(--radio-boton); font-weight: 600; }
+
+/* Barras de filtros (Compras, Inventario, Costos, informes): mismo alto (44 px) y misma tipografía en
+   buscador, selects y selectores de proveedor. Los objetivos táctiles del mostrador no se tocan. */
+:root { --alto-filtro: 44px; --letra-filtro: 0.95rem; }
+:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador) :is(input:not([type='checkbox']):not([type='radio']), select) {
+  min-height: var(--alto-filtro); height: var(--alto-filtro); box-sizing: border-box;
+  padding-top: 0; padding-bottom: 0;
+  font-size: var(--letra-filtro); font-weight: 400; line-height: 1.2; color: var(--texto);
+}
+:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador) input::placeholder { color: var(--suave); opacity: 1; }
+.barra-filtros .selector.filtro, .costos-filtros .selector.filtro { min-width: 15rem; }

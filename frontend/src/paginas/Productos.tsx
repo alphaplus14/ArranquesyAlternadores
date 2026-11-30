@@ -385,7 +385,7 @@ export default function Productos() {
             <input
               ref={lectorRef}
               className="escaner"
-              placeholder="Escanee o busque por código, código universal o descripción"
+              placeholder="Escanee o busque por código o descripción"
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
                 // Esc con texto limpia el campo, el filtro y el resaltado.
