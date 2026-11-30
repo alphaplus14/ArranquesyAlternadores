@@ -32,6 +32,12 @@ class CajaController extends Controller
         private readonly CierreCajaService $cierres,
     ) {}
 
+    /** S-122: días anteriores a hoy con movimientos y sin cierre vigente. Solo lectura; nada se bloquea por ellos. */
+    public function diasPendientes(): JsonResponse
+    {
+        return response()->json(['data' => $this->caja->diasPendientes()]);
+    }
+
     /** Resumen del día + movimientos + cierre vigente (y los reabiertos), y ventas abiertas que impiden cerrar. */
     public function dia(string $fecha): JsonResponse
     {

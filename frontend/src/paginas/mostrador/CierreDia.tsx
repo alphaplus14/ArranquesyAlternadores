@@ -63,8 +63,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const [reabriendo, setReabriendo] = useState<CierreCaja | null>(null)
   /** S-84: diálogo "Cambiar apertura" / "Abrir caja". */
   const [cambiandoApertura, setCambiandoApertura] = useState(false)
-  /** S-84: aviso de días sin cerrar descartado (estado local, por día). */
-  const [avisoDescartado, setAvisoDescartado] = useState<string | null>(null)
 
   const dia = useQuery({
     queryKey: ['caja', 'dia', fecha],
@@ -133,14 +131,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
             <div className="aviso atencion caja-abrir" role="status">
               <span>No hay un cierre anterior del que tomar la apertura. Registre el efectivo con que abre la caja (puede ser 0).</span>
               <button type="button" className="primario boton-44" onClick={() => setCambiandoApertura(true)}>Abrir caja</button>
-            </div>
-          )}
-          {r.apertura?.hay_dias_sin_cerrar && r.apertura.desde_cierre && avisoDescartado !== fecha && (
-            <div className="aviso atencion caja-aviso-dias" role="status">
-              <span>El último cierre fue el {formatearFecha(r.apertura.desde_cierre)}. Revise si faltan cierres de los días intermedios.</span>
-              <button type="button" className="icono-boton" aria-label="Descartar el aviso" title="Descartar" onClick={() => setAvisoDescartado(fecha)}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
             </div>
           )}
           {d.ventas_abiertas.length > 0 && (

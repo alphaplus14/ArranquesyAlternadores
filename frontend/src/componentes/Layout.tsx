@@ -11,6 +11,7 @@ import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
 import ErrorPantalla from './ErrorPantalla'
+import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
 
 interface ItemMenu {
@@ -27,8 +28,17 @@ interface ItemMenu {
 }
 
 export default function Layout() {
-  const { usuario, salir, tieneRol } = useAuth()
+  const { usuario, salir, tieneRol, inicioDeSesion, terminarInicioDeSesion } = useAuth()
   const ubicacion = useLocation()
+  // S-122: la franja de días sin cerrar va fija sobre Caja, Venta y Cartera y, al iniciar sesión, sobre la
+  // primera pantalla (hasta que se cambie de pantalla). Nunca en logística ni en pantallas sin caja.
+  const [pantallaInicial] = useState(ubicacion.pathname)
+  useEffect(() => {
+    if (inicioDeSesion && ubicacion.pathname !== pantallaInicial) terminarInicioDeSesion()
+  }, [inicioDeSesion, ubicacion.pathname, pantallaInicial, terminarInicioDeSesion])
+  const ruta = ubicacion.pathname
+  const conCaja = ruta === RUTA_CAJA || ruta === RUTA_CAJA_ADMIN || ruta === '/mostrador/venta' || ruta === RUTA_CARTERA || ruta.startsWith(`${RUTA_CARTERA}/`)
+  const verFranja = conCaja || (inicioDeSesion && ruta === pantallaInicial)
   const [abierto, setAbierto] = useState(true)
   const [editandoCuenta, setEditandoCuenta] = useState(false)
   // Grupos del menú que la persona plegó o desplegó a mano (true = desplegado). Solo en memoria del componente.
@@ -197,6 +207,7 @@ export default function Layout() {
         </nav>
         <button type="button" className="velo" aria-label="Cerrar el menú" tabIndex={-1} onClick={() => setAbierto(false)} />
         <main className="contenido">
+          {verFranja && <FranjaDiasSinCerrar key={ubicacion.pathname} />}
           {/* Cada pantalla llega en su propio paquete (App.tsx): el menú se queda mientras carga. */}
           {/* Si una pantalla falla, aviso con "Recargar" en vez de dejar todo en blanco. */}
           <ErrorPantalla clave={ubicacion.pathname}>

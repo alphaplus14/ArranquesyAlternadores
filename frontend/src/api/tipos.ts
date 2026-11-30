@@ -1533,3 +1533,11 @@ export interface MovimientoInventario {
   unidad: { id: number; codigo_barras: string } | null
   origen: { tipo: string; id: number; etiqueta: string } | null
 }
+
+/** S-122: un día anterior a hoy con movimientos de caja y sin cierre vigente (GET /caja/dias-pendientes). */
+export interface DiaPendiente {
+  fecha: string
+  movimientos: number
+  /** Ya hay un cierre posterior: el administrador debe reabrirlo antes de cerrar este día (S-53). */
+  requiere_reabrir: boolean
+}

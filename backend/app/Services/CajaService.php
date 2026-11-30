@@ -242,6 +242,102 @@ class CajaService
         return $this->aperturaDelDia($fecha);
     }
 
+    /* ───────────────────── Días pendientes de cierre (S-122) ───────────────────── */
+
+    /**
+     * S-122: días ANTERIORES a hoy (día de Bogotá) con al menos un movimiento de caja y sin cierre vigente. Solo
+     * informa: ninguna operación se rechaza por tenerlos. Cuenta lo que mueve la caja (ventas de contado
+     * y sus devoluciones, abonos, pagos a proveedores, recaudos de documentos, movimientos de caja,
+     * préstamos y abonos de empleados, y la apertura registrada a mano) y, por cada día, cuántos son. Un
+     * día sin ninguno no cuenta (un domingo cerrado, por ejemplo); un cierre reabierto y sin volver a
+     * cerrar sí cuenta, salvo un domingo sin movimientos. Un día cerrado en su momento no vuelve a salir.
+     *
+     * Ventana: desde el primer cierre que existe (antes de él la caja no se llevaba aquí) y como máximo
+     * `caja.dias_alerta` días hacia atrás. Una consulta agrupada por origen sobre rangos de fecha
+     * indexados; sin el cálculo completo de `agregados`. Sin ningún cierre aún, no hay días pendientes.
+     * `requiere_reabrir`: ya hay un cierre vigente posterior, así que el administrador debe reabrir antes
+     * (S-53: no se cierra un día anterior a un cierre).
+     *
+     * @return list<array{fecha: string, movimientos: int, requiere_reabrir: bool}>
+     */
+    public function diasPendientes(): array
+    {
+        $primero = DB::table('cierres_caja')->min('fecha');
+        if ($primero === null) {
+            return [];
+        }
+        $hoy = RangoFechas::hoy();
+        $tope = Carbon::parse($hoy)->subDays((int) config('caja.dias_alerta', 62))->toDateString();
+        $desde = max($tope, Carbon::parse($primero)->toDateString());
+        $hasta = Carbon::parse($hoy)->subDay()->toDateString();
+        if ($desde > $hasta) {
+            return [];
+        }
+        $ini = RangoFechas::inicio($desde);
+        $fin = RangoFechas::finExclusivo($hasta);
+
+        /** @var array<string, int> $conteo día => movimientos */
+        $conteo = [];
+        $sumar = function ($filas) use (&$conteo) {
+            foreach ($filas as $f) {
+                $conteo[(string) $f->dia] = ($conteo[(string) $f->dia] ?? 0) + (int) $f->n;
+            }
+        };
+        $porRegistro = fn (string $tabla) => DB::table($tabla.' as m')
+            ->where('m.created_at', '>=', $ini)->where('m.created_at', '<', $fin)
+            ->selectRaw($this->dia('m.created_at').' as dia, COUNT(*) as n')->groupBy('dia')->get();
+
+        // Ventas de contado cerradas y devoluciones de esas ventas ya cerradas.
+        $sumar(DB::table('ventas as v')->where('v.estado', 'cerrada')->where('v.forma_pago', 'contado')
+            ->where('v.cerrada_at', '>=', $ini)->where('v.cerrada_at', '<', $fin)
+            ->selectRaw($this->dia('v.cerrada_at').' as dia, COUNT(*) as n')->groupBy('dia')->get());
+        $sumar(DB::table('reversos as r')->join('ventas as v', 'v.id', '=', 'r.venta_id')
+            ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
+            ->where('v.forma_pago', 'contado')->where('v.estado', 'cerrada')->whereColumn('r.created_at', '>=', 'v.cerrada_at')
+            ->selectRaw($this->dia('r.created_at').' as dia, COUNT(*) as n')->groupBy('dia')->get());
+        // Abonos y pagos a proveedores, con sus anulaciones (el día en que se anulan).
+        foreach (['abonos_clientes', 'abono_anulaciones', 'pagos_proveedores', 'pago_anulaciones'] as $tabla) {
+            $sumar($porRegistro($tabla));
+        }
+        // Recaudos de documentos y movimientos de caja no anulados, por su fecha.
+        $sumar(DB::table('recaudos_documento as m')->leftJoin('recaudo_documento_anulaciones as x', 'x.recaudo_id', '=', 'm.id')
+            ->whereBetween('m.fecha', [$desde, $hasta])->whereNull('x.id')
+            ->selectRaw('m.fecha as dia, COUNT(*) as n')->groupBy('m.fecha')->get());
+        $sumar(DB::table('movimientos_caja as m')->leftJoin('movimiento_caja_anulaciones as x', 'x.movimiento_id', '=', 'm.id')
+            ->whereBetween('m.fecha', [$desde, $hasta])->whereNull('x.id')
+            ->selectRaw('m.fecha as dia, COUNT(*) as n')->groupBy('m.fecha')->get());
+        // Empleados (RF-27): préstamos y abonos (sin la apertura de la cuenta) y sus anulaciones.
+        $sumar(DB::table('movimientos_empleado as m')->whereBetween('m.fecha', [$desde, $hasta])->where('m.apertura', false)
+            ->selectRaw('m.fecha as dia, COUNT(*) as n')->groupBy('m.fecha')->get());
+        $sumar(DB::table('movimiento_empleado_anulaciones as x')->join('movimientos_empleado as m', 'm.id', '=', 'x.movimiento_id')
+            ->where('x.created_at', '>=', $ini)->where('x.created_at', '<', $fin)->where('m.apertura', false)
+            ->selectRaw($this->dia('x.created_at').' as dia, COUNT(*) as n')->groupBy('dia')->get());
+        // Apertura registrada a mano (S-84).
+        $sumar(DB::table('aperturas_caja as m')->whereBetween('m.fecha', [$desde, $hasta])
+            ->selectRaw('m.fecha as dia, COUNT(*) as n')->groupBy('m.fecha')->get());
+
+        // Días con un cierre vigente (sin reapertura) y días cuyo cierre se reabrió y no se volvió a cerrar.
+        $cerrados = DB::table('cierres_caja as c')->whereBetween('c.fecha', [$desde, $hasta])
+            ->whereNotExists(fn ($s) => $s->from('cierre_reaperturas as r')->whereColumn('r.cierre_id', 'c.id')->selectRaw('1'))
+            ->pluck('c.fecha')->map(fn ($f) => Carbon::parse($f)->toDateString())->flip();
+        $reabiertos = DB::table('cierres_caja as c')->join('cierre_reaperturas as r', 'r.cierre_id', '=', 'c.id')
+            ->whereBetween('c.fecha', [$desde, $hasta])->distinct()->pluck('c.fecha')
+            ->map(fn ($f) => Carbon::parse($f)->toDateString());
+
+        $ultimo = $this->ultimoCierreVigente()?->fecha->toDateString();
+        $dias = collect(array_keys($conteo))->merge($reabiertos)->unique()->sort()->values();
+        $pendientes = [];
+        foreach ($dias as $dia) {
+            $movimientos = $conteo[$dia] ?? 0;
+            if ($cerrados->has($dia) || ($movimientos === 0 && Carbon::parse($dia)->isSunday())) {
+                continue;
+            }
+            $pendientes[] = ['fecha' => $dia, 'movimientos' => $movimientos, 'requiere_reabrir' => $ultimo !== null && $dia < $ultimo];
+        }
+
+        return $pendientes;
+    }
+
     /* ───────────────────────── Día cerrado (S-53) ───────────────────────── */
 
     public function cierreVigente(string $fecha): ?CierreCaja

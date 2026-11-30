@@ -2021,8 +2021,8 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 }
 .caja-apertura-popover p { margin: 0 0 4px; }
 .caja-apertura-popover p:last-child { margin-bottom: 0; color: var(--suave); }
-.caja-abrir, .caja-aviso-dias { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.caja-abrir > span, .caja-aviso-dias > span { flex: 1 1 240px; min-width: 0; }
+.caja-abrir { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.caja-abrir > span { flex: 1 1 240px; min-width: 0; }
 .caja-sin-apertura { margin: 0 0 8px; }
 .apertura-usar-cierre { align-self: flex-start; margin: 2px 0 6px; }
 /* Cuadre mensual: origen de la apertura (↻ del cierre anterior, ✎ cambiada a mano). */
@@ -2653,3 +2653,16 @@ p.vacio.vacio-recuadro {
   .barra-uniforme > .barra-filtros-busqueda { grid-column: auto; }
   .barra-uniforme > .barra-filtros-limpiar { grid-column: auto; justify-self: stretch; }
 }
+
+/* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */
+.franja-caja {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-bottom: 12px; padding: 4px 8px 4px 14px;
+  border-radius: 10px; background: var(--aviso-fondo); color: var(--aviso); font-weight: 600;
+}
+.franja-caja-texto { flex: 1 1 18rem; min-width: 0; }
+.franja-caja-texto small { display: block; font-weight: 500; }
+.franja-caja .boton { flex: none; }
+.franja-caja .icono-boton { flex: none; color: inherit; }
+/* Las pantallas de alto fijo ceden el alto de la franja para que la ventana no haga scroll. */
+.contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+

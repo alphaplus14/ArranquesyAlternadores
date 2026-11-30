@@ -13,6 +13,9 @@ return [
     // la cambia en Configuración (clave base_caja). Cada cierre guarda la base con que se cerró.
     'base' => 135000,
 
+    // S-122: cuántos días hacia atrás busca la alerta de días sin cerrar (nunca antes del primer cierre).
+    'dias_alerta' => 62,
+
     // Máximo de partes en el pago de una venta de contado (pago dividido, S-48).
     'max_pagos_por_venta' => 10,
 

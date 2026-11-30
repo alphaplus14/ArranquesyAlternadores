@@ -63,3 +63,25 @@ describe('menú por rol (I2)', () => {
     expect(items).not.toContain('Etiquetas')
   })
 })
+
+// S-122: la franja de días sin cerrar va sobre Caja, Venta y Cartera; no sobre logística ni pantallas sin caja.
+vi.mock('./FranjaDiasSinCerrar', () => ({ default: () => <div data-testid="franja-dias" /> }))
+
+describe('franja de días sin cerrar (S-122): dónde se monta', () => {
+  function enRuta(ruta: string) {
+    rol.actual = 'mostrador'
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const vista = render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={qc}><Layout /></QueryClientProvider></MemoryRouter>)
+    const hay = screen.queryByTestId('franja-dias') !== null
+    vista.unmount()
+    return hay
+  }
+
+  it('Caja, Venta y Cartera la llevan arriba', () => {
+    for (const ruta of ['/caja', '/mostrador/venta', '/cartera']) expect(enRuta(ruta), ruta).toBe(true)
+  })
+
+  it('Inventario (o cualquier pantalla sin caja) no la lleva', () => {
+    expect(enRuta('/productos')).toBe(false)
+  })
+})

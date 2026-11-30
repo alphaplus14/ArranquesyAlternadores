@@ -12,6 +12,9 @@ interface AuthContexto {
   /** Refleja en la sesión los datos que devolvió el backend tras editar la cuenta propia. */
   actualizarUsuario: (usuario: Usuario) => void
   tieneRol: (...roles: Rol[]) => boolean
+  /** S-122: la sesión acaba de iniciarse (no al recargar): la primera pantalla muestra la franja de días sin cerrar. */
+  inicioDeSesion: boolean
+  terminarInicioDeSesion: () => void
 }
 
 const Contexto = createContext<AuthContexto | null>(null)
@@ -19,6 +22,7 @@ const Contexto = createContext<AuthContexto | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [cargando, setCargando] = useState(true)
+  const [inicioDeSesion, setInicioDeSesion] = useState(false)
 
   useEffect(() => {
     // S-70: las preferencias de pantalla vienen en la misma respuesta (sin peticiones nuevas).
@@ -34,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     limpiarCache() // C1: nada de lo que dejó la sesión anterior
     iniciarPreferencias(r.data.rol, r.data.preferencias)
     setUsuario(r.data)
+    setInicioDeSesion(true)
   }, [])
 
   const salir = useCallback(async () => {
@@ -44,8 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       limpiarCache()
       iniciarPreferencias(null)
       setUsuario(null)
+      setInicioDeSesion(false)
     }
   }, [])
+
+  const terminarInicioDeSesion = useCallback(() => setInicioDeSesion(false), [])
 
   // Igual que el backend: el admin entra a todos los módulos.
   const tieneRol = useCallback(
@@ -53,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [usuario],
   )
 
-  return <Contexto.Provider value={{ usuario, cargando, entrar, salir, actualizarUsuario: setUsuario, tieneRol }}>{children}</Contexto.Provider>
+  return <Contexto.Provider value={{ usuario, cargando, entrar, salir, actualizarUsuario: setUsuario, tieneRol, inicioDeSesion, terminarInicioDeSesion }}>{children}</Contexto.Provider>
 }
 
 export function useAuth(): AuthContexto {

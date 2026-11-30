@@ -1,0 +1,44 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { useDiasPendientes } from '../hooks/useDiasPendientes'
+import { RUTA_CAJA, RUTA_CAJA_ADMIN } from '../rutas'
+
+/** 'AAAA-MM-DD' → 'DD/MM'. */
+const corta = (fecha: string) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`
+
+/**
+ * S-122 (RF-24 a RF-26): franja de aviso de días sin cerrar. SOLO avisa: no bloquea ninguna operación.
+ * Mostrador y admin; para otros roles no consulta ni muestra nada. No aparece hasta que responde la
+ * primera consulta y desaparece sola cuando ya no quedan días pendientes. La X la oculta solo mientras
+ * la pantalla siga montada (quien la usa la monta con `key` de la ruta: al cambiar de pantalla vuelve).
+ * El mostrador va a cerrar el día más antiguo; el admin, que solo consulta la caja, a verlo.
+ */
+export default function FranjaDiasSinCerrar() {
+  const { usuario } = useAuth()
+  const puede = usuario?.rol === 'mostrador' || usuario?.rol === 'admin'
+  const pendientes = useDiasPendientes(puede)
+  const [oculta, setOculta] = useState(false)
+  const dias = pendientes.data
+  if (!puede || !dias || dias.length === 0 || oculta) return null
+
+  const admin = usuario?.rol === 'admin'
+  const primero = dias[0]
+  const texto = dias.length === 1
+    ? `Hay 1 día sin cerrar: ${corta(primero.fecha)}`
+    : `Hay ${dias.length} días sin cerrar: ${corta(primero.fecha)} (y otros). Ciérralos para que la caja cuadre`
+  const destino = `${admin ? RUTA_CAJA_ADMIN : RUTA_CAJA}?fecha=${primero.fecha}`
+
+  return (
+    <div className="franja-caja" role="status">
+      <span className="franja-caja-texto">
+        {texto}
+        {primero.requiere_reabrir && <small> · Para cerrar el {corta(primero.fecha)} el administrador debe reabrir antes el último cierre.</small>}
+      </span>
+      <Link className="boton primario boton-44" to={destino}>{admin ? 'Ver día' : 'Ir a cerrar'}</Link>
+      <button type="button" className="icono-boton" aria-label="Ocultar el aviso por ahora" title="Ocultar por ahora" onClick={() => setOculta(true)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  )
+}
