@@ -2810,10 +2810,23 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
 /* Barras de filtros (Compras, Inventario, Costos, informes): mismo alto (44 px) y misma tipografía en
    buscador, selects y selectores de proveedor. Los objetivos táctiles del mostrador no se tocan. */
 :root { --alto-filtro: 44px; --letra-filtro: 0.95rem; }
-:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador) :is(input:not([type='checkbox']):not([type='radio']), select) {
+:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador, .filtros-ventas-cartera) :is(input:not([type='checkbox']):not([type='radio']), select) {
   min-height: var(--alto-filtro); height: var(--alto-filtro); box-sizing: border-box;
   padding-top: 0; padding-bottom: 0;
   font-size: var(--letra-filtro); font-weight: 400; line-height: 1.2; color: var(--texto);
 }
-:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador) input::placeholder { color: var(--suave); opacity: 1; }
+:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador, .filtros-ventas-cartera) input::placeholder { color: var(--suave); opacity: 1; }
 .barra-filtros .selector.filtro, .costos-filtros .selector.filtro { min-width: min(15rem, 100%); }
+/* Cartera de un cliente: la columna de acciones cabe sin recortar «Ver venta» a 1280 px. */
+@media (min-width: 769px) {
+  .tabla-cartera-ventas { font-size: 0.85rem; }
+  .tabla-cartera-ventas th, .tabla-cartera-ventas td { padding-left: 6px; padding-right: 6px; }
+  .tabla-cartera-ventas td .chip { white-space: normal; }
+  .tabla-cartera-ventas th.boton-fila-doble, .tabla-cartera-ventas td.boton-fila-doble { width: auto; white-space: nowrap; }
+}
+/* ≤ 639 px: buscador y selects de las barras de filtros a todo el ancho, sin alturas heredadas del reparto en fila. */
+@media (max-width: 639px) {
+  .barra-busqueda > .campo-unico { flex: 0 0 auto; width: 100%; }
+  .barra-filtros-busqueda, .barra-filtros-busqueda .campo-unico { width: 100%; }
+  .barra-filtros-campo > select, .barra-filtros-campo .selector.filtro { width: 100%; }
+}
