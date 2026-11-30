@@ -2467,6 +2467,21 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .confirmar-condicion-botones { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .confirmar-condicion-botones button { min-height: 44px; }
 .condicion-descuento-lectura { margin: 0 0 6px; }
+/* La corrección gana alto para la tabla: la tarjeta de descuento es más baja. */
+.panel-correccion .tarjeta-descuento { padding: 6px 14px; gap: 4px 16px; }
+.panel-correccion .tarjeta-descuento .control-condicion button.segmento { min-height: 40px; }
+/* Resumen de la corrección: siempre visible bajo la tabla (que tiene su scroll) y sobre los botones. */
+.resumen-correccion {
+  flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 20px;
+  border: 1px solid var(--borde); border-radius: var(--radio); padding: 6px 14px; background: var(--panel);
+}
+.resumen-correccion > div { display: flex; flex-direction: column; min-width: 0; }
+.resumen-correccion span { color: var(--suave); font-size: 0.75rem; }
+.resumen-correccion strong { font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resumen-correccion .resumen-correccion-antes { color: var(--suave); font-size: 0.7rem; white-space: nowrap; }
+.resumen-correccion .resumen-correccion-total { margin-left: auto; }
+.resumen-correccion .resumen-correccion-total strong { font-size: 1.25rem; }
+.tabla-correccion th.col-numero, .tabla-correccion td.col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* "Desc. %" de solo lectura: el valor en texto, a la derecha y atenuado ("—" si no aplica). */
 .celda-solo-lectura { display: block; text-align: right; color: var(--suave); padding: 2px 4px; }
 @media (max-width: 960px) {
@@ -2511,21 +2526,6 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .recaudo-tabla col.r-observacion { width: 22%; }
 .recaudo-tabla col.r-usuario { width: 15%; }
 .recaudo-tabla col.r-estado { width: 16%; }
-/* La corrección gana alto para la tabla: la tarjeta de descuento es más baja. */
-.panel-correccion .tarjeta-descuento { padding: 6px 14px; gap: 4px 16px; }
-.panel-correccion .tarjeta-descuento .control-condicion button.segmento { min-height: 40px; }
-/* Resumen de la corrección: siempre visible bajo la tabla (que tiene su scroll) y sobre los botones. */
-.resumen-correccion {
-  flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 20px;
-  border: 1px solid var(--borde); border-radius: var(--radio); padding: 6px 14px; background: var(--panel);
-}
-.resumen-correccion > div { display: flex; flex-direction: column; min-width: 0; }
-.resumen-correccion span { color: var(--suave); font-size: 0.75rem; }
-.resumen-correccion strong { font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.resumen-correccion .resumen-correccion-antes { color: var(--suave); font-size: 0.7rem; white-space: nowrap; }
-.resumen-correccion .resumen-correccion-total { margin-left: auto; }
-.resumen-correccion .resumen-correccion-total strong { font-size: 1.25rem; }
-.tabla-correccion th.col-numero, .tabla-correccion td.col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .recaudo-tabla td, .recaudo-tabla th { overflow-wrap: anywhere; }
 .recaudo-recorte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .recaudo-estado-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
