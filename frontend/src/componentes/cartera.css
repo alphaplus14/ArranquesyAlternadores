@@ -26,4 +26,4 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .opciones-cuenta { display: flex; flex-wrap: wrap; gap: 8px; }
 .opcion-cuenta { flex: 1 1 8rem; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .opcion-cuenta:has(input:checked) { border: 2px solid var(--primario); background: var(--suave-fondo); }
-.opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--primario); outline-offset: 2px; }
+.opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--titulo); outline-offset: 2px; }

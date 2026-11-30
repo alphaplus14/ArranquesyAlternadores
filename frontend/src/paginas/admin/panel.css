@@ -109,9 +109,9 @@
 .panel-stock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 20px; align-items: start; min-width: 0; }
 .panel-stock .panel-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 860px) { .panel-stock { grid-template-columns: minmax(0, 1fr) minmax(16rem, 26rem); } }
-.panel-tabla { overflow-x: auto; max-width: 100%; min-width: 0; position: relative; overscroll-behavior: contain; content-visibility: auto; contain-intrinsic-size: auto 280px; }
+.panel-tabla { overflow-x: auto; max-width: 100%; min-width: 0; position: relative; overscroll-behavior: contain; content-visibility: auto; contain-intrinsic-size: auto 340px; }
 /* Bloques bajo el gráfico: el navegador no maqueta lo que aún no se acerca. La consulta ya salió. */
-.panel-diferido { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+.panel-diferido { content-visibility: auto; contain-intrinsic-size: auto 480px; }
 .panel-tabla table { margin-top: 0; }
 .panel-tabla td, .panel-tabla th { padding: 8px 10px; }
 .panel-tabla table { font-size: 0.82rem; }
@@ -261,3 +261,14 @@
   .formulario.en-linea.panel-franja { flex-wrap: wrap; }
   .panel-franja > label { white-space: normal; }
 }
+
+/* S-70 (QA 3): objetivos táctiles de 44 px en móvil y pantallas táctiles; con ratón se conserva la densidad. */
+@media (max-width: 760px), (pointer: coarse) {
+  .panel-franja select, .panel-franja input, .panel-franja .selector > input { min-height: 44px; height: 44px; }
+  .panel-gestion button:not(.enlace):not(.ayuda-icono):not(.icono-accion) { min-height: 44px; }
+  .panel-gestion .ayuda-icono { position: relative; }
+  .panel-gestion .ayuda-icono::after { content: ''; position: absolute; inset: -11px; }
+  .panel-gestion a:not(.icono-accion) { display: inline-flex; align-items: center; min-height: 44px; }
+}
+.ayuda-icono:hover { background: var(--acento-suave); color: var(--primario); }
+.panel-ref > button.enlace:hover { text-decoration-thickness: 2px; }

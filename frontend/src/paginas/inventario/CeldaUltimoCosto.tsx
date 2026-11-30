@@ -13,6 +13,6 @@ export function CeldaUltimoCosto({ r, conEnlace }: { r: Referencia; conEnlace: b
   if (!c) return <span className="costos-sin-dato" title="Sin compras confirmadas">—</span>
   const valor = `$ ${formatoNumero(c.valor)}`
   return conEnlace
-    ? <Link to={`${RUTA_COSTOS}?referencia=${r.id}`} title={`Ver el historial de costos de ${r.codigo_referencia}`}>{valor}</Link>
+    ? <Link className="enlace-costo" to={`${RUTA_COSTOS}?referencia=${r.id}`} title={`Ver el historial de costos de ${r.codigo_referencia}`}>{valor}</Link>
     : <span>{valor}</span>
 }

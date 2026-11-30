@@ -67,6 +67,7 @@ h2 { font-size: 1.15rem; font-weight: 600; margin: 0; }
 h3 { font-size: 1rem; margin: 18px 0 8px; }
 p { margin: 0; }
 small, .suave { color: var(--suave); }
+small { font-size: max(0.8rem, 0.85em); }
 a { color: var(--primario); }
 a:hover { color: var(--primario-hover); }
 /* Foco de teclado: botones, enlaces y casillas con el contorno amarillo; los campos de texto,
@@ -2199,7 +2200,7 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
   background: none; font-family: inherit; cursor: pointer; text-align: left;
 }
 .menu-grupo-boton:hover { color: var(--texto); }
-.menu-grupo-boton:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+.menu-grupo-boton:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
 .menu-grupo-boton svg { width: 14px; height: 14px; flex: none; transition: transform 0.15s ease; }
 .menu-grupo-boton[aria-expanded="false"] svg { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .menu-grupo-boton svg { transition: none; } }
@@ -2387,8 +2388,8 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .tabla-compras col.c-fecha { width: 11%; }
   .tabla-compras col.c-tipo { width: 8%; }
   .tabla-compras col.c-documento { width: 15%; }
-  .tabla-compras col.c-proveedor { width: 22%; }
-  .tabla-compras col.c-unidades { width: 9%; }
+  .tabla-compras col.c-proveedor { width: 20%; }
+  .tabla-compras col.c-unidades { width: 11%; }
   .tabla-compras col.c-estado { width: 10%; }
   .tabla-compras col.c-usuario { width: 14%; }
   .tabla-compras col.c-accion { width: 3.5rem; }
@@ -2837,7 +2838,15 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
   .menu a { min-height: 44px; }
   .paginacion button { min-width: 44px; height: 44px; }
   .modal-pie button, .modal-pie .boton { min-height: 44px; }
-  td .enlace, td button.enlace, li > .enlace { display: inline-flex; align-items: center; min-height: 44px; }
+  td .enlace, td button.enlace, li > .enlace, .reciente-linea > .enlace { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .logo-enlace { display: flex; align-items: center; min-height: 44px; }
+  .menu-usuario-boton { min-height: 44px; }
+  .enlace-costo, .panel-medida-enlace, .resumen-barra, .pestana { display: inline-flex; align-items: center; min-height: 44px; }
+  .resumen-barra, .pestana { display: flex; }
+  .menu-grupo, button.segmento, button.accion, a.icono-accion, button.icono-accion, .filtro-proveedor { min-height: 44px; }
+  a.icono-accion, button.icono-accion { min-width: 44px; }
+  select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']) { min-height: 44px; }
+  td a:not(.icono-accion), .fila-detalle a { display: inline-flex; align-items: center; min-height: 44px; }
   label:where(:has(> input[type='checkbox']), :has(> input[type='radio']), .casilla) { min-width: 44px; }
   td > input[type='checkbox'] { position: relative; }
   td > input[type='checkbox']::after { content: ''; position: absolute; inset: -13px; }
@@ -2848,3 +2857,8 @@ button.accion:hover:not(:disabled) { background: var(--suave-fondo); border-colo
 
 /* Encabezado de Reabastecer primero: «Cobertura» cabe sin desplazamiento interno. */
 .panel-reponer thead th { letter-spacing: 0.03em; }
+
+/* Retroalimentación al pasar el cursor en botones con fondo o color propios (QA 3). */
+.ficha-venta:not(.activa):hover { background: var(--suave-fondo); border-color: var(--borde-campo-hover); }
+.enlace:hover:not(:disabled) { color: var(--titulo); text-decoration-thickness: 2px; }
+.panel-ref > button.enlace:hover:not(:disabled) { color: var(--p-rojo); }

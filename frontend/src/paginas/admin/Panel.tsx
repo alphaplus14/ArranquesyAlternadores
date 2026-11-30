@@ -280,7 +280,7 @@ export default function Panel() {
           </>
         )}
       </Bloque>
-        <Bloque titulo="Reabastecer primero" consulta={reabastecer} clase="panel-bloque-reponer" esVacio={(d) => d.filas.length === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
+        <Bloque titulo="Reabastecer primero" consulta={reabastecer} clase="panel-bloque-reponer" alto={420} esVacio={(d) => d.filas.length === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
           {(d) => (
             <>
               <div className="panel-tabla panel-reponer">

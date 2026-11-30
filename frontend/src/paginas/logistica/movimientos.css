@@ -5,7 +5,7 @@
 .movimientos-mas > summary::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
 .movimientos-mas[open] > summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .movimientos-mas > summary::before { transition: none; } }
-.movimientos-mas > summary:focus-visible { outline: 2px solid var(--foco, currentColor); outline-offset: 2px; }
+.movimientos-mas > summary:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
 .movimientos-mas[open] > summary { border-bottom: 1px solid var(--borde); }
 .movimientos-mas-campos { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; align-items: flex-end; }
 .movimientos-fecha { display: block; }
