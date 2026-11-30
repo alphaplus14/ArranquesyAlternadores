@@ -8,8 +8,6 @@ export interface SerieArea {
   nombre: string
   /** Variable CSS del color, p. ej. 'var(--grafico-contado)'. */
   color: string
-  /** Rayado diagonal además del color (la serie no depende solo del color). */
-  rayas?: boolean
   /** Barras (por defecto la primera serie) o línea con marcadores cuadrados y trazo punteado (las demás). */
   forma?: 'barras' | 'linea'
 }
@@ -65,7 +63,7 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
   const valorEnCada = datos.length <= MAX_DIAS_CON_VALOR
   const linea = (k: number) => `M${datos.map((d, i) => `${x(i)},${y(d.valores[series[k].clave] ?? 0)}`).join(' L')}`
 
-  const rayas = [0, 0.25, 0.5, 0.75, 1].map((f) => f * tope)
+  const rayasEje = [0, 0.25, 0.5, 0.75, 1].map((f) => f * tope)
   // Fechas del eje X: una cada `saltoEje` días, con al menos SEPARACION_EJE px entre centros, y siempre la
   // última. Si la última queda muy cerca de la marca anterior, se quita esa marca (no se encima).
   const ultimo = datos.length - 1
@@ -88,7 +86,7 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
     ? `${activo.detalle}: ${series.map((s) => `${s.nombre} ${formato(activo.valores[s.clave] ?? 0)}`).join(', ')}; total ${formato(totales[indice!])}`
     : ''
 
-  // Corta: la muestra ya distingue el rayado (no depende solo del color); el detalle va en el tooltip.
+  // Corta: la forma (barra o línea punteada) distingue la serie sin depender del color; el detalle va en el tooltip.
   const leyenda = (
     <figcaption className={leyendaArriba ? 'grafico-leyenda panel-leyenda-arriba' : 'grafico-leyenda'}>
       {series.map((s, k) => (
@@ -117,7 +115,7 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
             onMouseLeave={() => { if (document.activeElement !== ref.current?.querySelector('svg')) setIndice(null) }}
             className="grafico-svg"
           >
-            {rayas.map((v) => (
+            {rayasEje.map((v) => (
               <g key={v}>
                 <line x1={M.izquierda} x2={ancho - M.derecha} y1={y(v)} y2={y(v)} className="grafico-rejilla" />
                 <text x={M.izquierda - 8} y={y(v)} className="grafico-eje" textAnchor="end" dominantBaseline="middle">{cifraCorta(v)}</text>
@@ -131,7 +129,7 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
                 <g key={`${s.clave}-${i}`}>
                   <rect
                     x={x(i) - anchoBarra / 2} y={y(0) - alto} width={anchoBarra} height={alto} rx="2"
-                    style={{ fill: maxima ? 'var(--resalte, #F8C800)' : s.color, stroke: maxima ? s.color : 'none' }}
+                    style={{ fill: maxima ? 'var(--resalte)' : s.color, stroke: maxima ? s.color : 'none' }}
                     className={maxima ? 'grafico-barra grafico-barra-max' : 'grafico-barra'}
                   />
                   {v > 0 && (valorEnCada || maxima) && (
@@ -157,7 +155,7 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
               </g>
             ))}
             {marcas.map((i) => (
-                            <text key={i} x={x(i)} y={alto - 8} className="grafico-eje" textAnchor="middle">{datos[i].etiqueta}</text>
+              <text key={i} x={x(i)} y={alto - 8} className="grafico-eje" textAnchor="middle">{datos[i].etiqueta}</text>
             ))}
             {indice !== null && (
               <g>
@@ -176,8 +174,8 @@ export default function GraficoAreas({ datos, series, formato, resumen, alto = A
             style={{ left: Math.min(Math.max(x(indice!) - 90, 0), Math.max(0, ancho - 190)), top: 4 }}
           >
             <strong>{activo.detalle}</strong>
-            {series.map((s) => (
-              <span key={s.clave}><i className={`grafico-muestra ${s.rayas ? 'punteada' : 'barra'}`} style={{ background: s.color, color: s.color }} /> {s.nombre}: {formato(activo.valores[s.clave] ?? 0)}</span>
+            {series.map((s, k) => (
+              <span key={s.clave}><i className={`grafico-muestra ${formaDe(k) === 'linea' ? 'punteada' : 'barra'}`} style={{ background: s.color, color: s.color }} /> {s.nombre}: {formato(activo.valores[s.clave] ?? 0)}</span>
             ))}
             <span>Total: <strong>{formato(totales[indice!])}</strong></span>
           </div>

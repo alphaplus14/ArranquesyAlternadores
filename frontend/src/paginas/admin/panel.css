@@ -4,14 +4,14 @@
 .pila.panel-gestion {
   /* Colores propios del panel (no tocan :root). Pares texto/fondo con contraste AA. */
   --p-sombra: 0 1px 2px rgba(20, 26, 51, 0.06), 0 1px 3px rgba(20, 26, 51, 0.04);
-  --p-borde: var(--borde, #E6E6EC);
-  --p-linea-suave: #F0F0F4;
-  --p-azul: var(--titulo, #0A1B66);
+  --p-borde: var(--borde);
+  --p-linea-suave: var(--suave-fondo);
+  --p-azul: var(--titulo);
   --p-rojo: #CC1111;
   --p-rojo-hover: #A80D0D;
   --p-rojo-fondo: #FDECEC;
-  --p-amarillo: var(--resalte, #F5C400);
-  --p-amarillo-fondo: #FFF6CC;
+  --p-amarillo: var(--resalte);
+  --p-amarillo-fondo: var(--hover-fila);
   --p-ok: #157A4B;
   --p-ok-fondo: #E4F5EC;
   --p-aviso: #8A5A00;
@@ -37,7 +37,7 @@
 .panel-medidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; min-width: 0; align-items: stretch; }
 @media (min-width: 1100px) { .panel-medidas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .panel-medida {
-  background: var(--panel, #fff); border: 1px solid var(--p-borde); border-top: 3px solid var(--p-amarillo); border-radius: var(--panel-radio);
+  background: var(--panel); border: 1px solid var(--p-borde); border-top: 3px solid var(--p-amarillo); border-radius: var(--panel-radio);
   box-shadow: var(--panel-sombra);
   padding: 0.85rem 1rem; min-width: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; position: relative;
@@ -54,7 +54,7 @@
   display: grid; place-items: center; background: var(--p-neutro-fondo); color: var(--p-azul);
 }
 .panel-medida-icono svg { width: 16px; height: 16px; }
-.panel-medida-etiqueta { color: var(--suave, #5B6180); font-weight: 500; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
+.panel-medida-etiqueta { color: var(--suave); font-weight: 500; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
 .panel-medida-valor { font-family: var(--p-titulos); font-size: 1.8rem; font-weight: 700; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.1; color: var(--p-azul); }
 .panel-medida-valor.negativo { color: var(--p-rojo-hover); }
 .panel-medida-valor small { font-size: 0.72rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
@@ -71,7 +71,7 @@
 .panel-variacion.neutra { background: var(--p-neutro-fondo); color: var(--p-azul); font-weight: 500; white-space: normal; }
 
 .panel-bloque {
-  background: var(--panel, #fff); border: 1px solid var(--p-borde); border-radius: var(--panel-radio);
+  background: var(--panel); border: 1px solid var(--p-borde); border-radius: var(--panel-radio);
   box-shadow: var(--panel-sombra);
   padding: 1rem 1.1rem; min-width: 0; display: flex; flex-direction: column; gap: 12px;
 }
@@ -87,19 +87,23 @@
 .panel-vacio { margin: 0; }
 /* Gráfico de ventas junto a lo que hay que comprar. Por debajo de 1100 px se apilan. */
 .panel-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: stretch; }
-@media (min-width: 1100px) { .panel-duo { grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr); } }
+@media (min-width: 1100px) { .panel-duo { grid-template-columns: minmax(0, 1.15fr) minmax(26rem, 1fr); } }
 .panel-duo > .panel-bloque { height: 100%; }
 /* Reabastecer primero: tabla densa con su propio desplazamiento (S-112/S-113). */
 .panel-tabla.panel-reponer { max-height: 280px; overflow: auto; }
+@media (min-width: 721px) {
+  .panel-reponer td, .panel-reponer th { padding-left: 8px; padding-right: 8px; }
+  .panel-reponer td.col-numero, .panel-reponer th.col-numero { white-space: nowrap; }
+}
 
 /* Cifras cortas encima del gráfico y del stock: etiqueta arriba, valor abajo. */
 .panel-cifras { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
 @container (min-width: 44rem) { .panel-cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.panel-cifra { margin: 0; padding: 7px 10px; border-radius: 8px; background: #FAFAFB; border: 1px solid var(--p-linea-suave); min-width: 0; }
+.panel-cifra { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--p-linea-suave); min-width: 0; }
 .panel-cifra span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--suave); letter-spacing: 0.02em; }
 .panel-cifra strong { display: block; margin-top: 2px; font-family: var(--p-titulos); font-size: 1.15rem; font-weight: 700; color: var(--p-azul); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel-cifra.contado { box-shadow: inset 3px 0 0 var(--grafico-contado, #0A1B66); }
-.panel-cifra.credito { box-shadow: inset 3px 0 0 var(--grafico-credito, #D01818); }
+.panel-cifra.contado { box-shadow: inset 3px 0 0 var(--grafico-contado); }
+.panel-cifra.credito { box-shadow: inset 3px 0 0 var(--grafico-credito); }
 .panel-puesto { width: 2.2rem; color: var(--suave); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
 
 .panel-stock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 20px; align-items: start; min-width: 0; }
@@ -112,8 +116,8 @@
 .panel-tabla td, .panel-tabla th { padding: 8px 10px; }
 .panel-tabla table { font-size: 0.82rem; }
 .panel-tabla thead th {
-  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave, #5B6180);
-  background: var(--panel, #fff); border-bottom: 2px solid var(--p-amarillo);
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave);
+  background: var(--panel); border-bottom: 2px solid var(--p-amarillo);
 }
 .panel-tabla tbody td { border-bottom: 1px solid var(--p-linea-suave); }
 .panel-tabla tbody tr:hover { background: var(--p-amarillo-fondo); }
@@ -143,11 +147,11 @@
   .panel-control-tarjeta:last-child:nth-child(odd) { grid-column: span 4; }
 }
 .panel-control-tarjeta {
-  background: var(--panel, #fff); border: 1px solid var(--p-borde); border-top: 3px solid var(--p-amarillo); border-radius: var(--panel-radio);
+  background: var(--panel); border: 1px solid var(--p-borde); border-top: 3px solid var(--p-amarillo); border-radius: var(--panel-radio);
   box-shadow: var(--panel-sombra);
   padding: 0.9rem 1rem; min-width: 0; display: flex; flex-direction: column; gap: 6px;
 }
-.panel-control-tarjeta h3 { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--suave, #5B6180); display: flex; align-items: center; gap: 10px; }
+.panel-control-tarjeta h3 { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--suave); display: flex; align-items: center; gap: 10px; }
 .panel-control-tarjeta h3 .panel-medida-icono { order: 1; margin-left: auto; }
 .panel-control-tarjeta > a { margin-top: auto; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
 .panel-control-tarjeta > a:hover { text-decoration: underline; }
@@ -160,7 +164,7 @@
 .panel-gestion .chip.clase-abc { font-weight: 700; min-width: 1.6rem; text-align: center; }
 .panel-gestion .chip.clase-A { background: var(--p-neutro-fondo); color: var(--p-azul); }
 .panel-gestion .chip.clase-B { background: var(--p-aviso-fondo); color: var(--p-aviso); }
-.panel-gestion .chip.clase-C { background: #EEF0F6; color: #4B5272; }
+.panel-gestion .chip.clase-C { background: var(--suave-fondo); color: var(--texto-menu); }
 .panel-gestion .chip.motivo-agotada { background: var(--p-rojo-fondo); color: var(--p-rojo-hover); }
 .panel-gestion .chip.motivo-bajo_minimo { background: var(--p-aviso-fondo); color: var(--p-aviso); }
 .panel-gestion .chip.motivo-cobertura_corta { background: var(--p-neutro-fondo); color: var(--p-azul); }
@@ -233,6 +237,7 @@
 .panel-kpi-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
 .panel-kpi-fila:empty { display: none; }
 .panel-tendencia { width: 84px; height: 28px; flex: none; margin-left: auto; }
+.panel-tendencia.corta { width: 56px; height: 20px; margin-top: 2px; }
 .panel-tendencia polyline { fill: none; stroke: var(--p-azul); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .panel-kpi-pie .panel-medida-linea {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

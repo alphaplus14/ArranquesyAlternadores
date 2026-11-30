@@ -58,8 +58,8 @@ function leerEntero(raw: string | null, min: number, max: number): number | null
 }
 /** Series del gráfico de ventas: estáticas, no se recrean en cada render. */
 const SERIES_VENTAS_DIA: SerieArea[] = [
-  { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado, #0A1B66)', forma: 'barras' },
-  { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito, #D01818)', forma: 'linea', rayas: true },
+  { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado)', forma: 'barras' },
+  { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito)', forma: 'linea' },
 ]
 const NOMBRE_RANGO: Record<string, string> = { '0-30': '0-30 d', '31-90': '31-90 d', '91-180': '91-180 d', '181-365': '181-365 d', 'mas-365': '> 365 d' }
 const NOMBRE_REABASTECER = { agotada: 'Agotada', bajo_minimo: 'Bajo mínimo', cobertura_corta: 'Cobertura corta' } as const
@@ -600,7 +600,7 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
           <div className="panel-kpi-pie">
             <div className="panel-kpi-fila">
               {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
-              {tendencia && tendencia.length > 1 ? <Tendencia valores={tendencia} /> : null}
+              {tendencia && tendencia.length > 1 ? <Tendencia valores={tendencia} corta={valor.length > 13} /> : null}
             </div>
             {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}
             {enlace ? <Link to={enlace.a} className="panel-medida-enlace">{enlace.texto}</Link> : null}
@@ -611,14 +611,14 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
   )
 }
 
-/** Mini-tendencia: línea de unos 84 x 28 px, sin ejes; es decorativa (aria-hidden). */
-function Tendencia({ valores }: { valores: number[] }) {
+/** Mini-tendencia: línea de unos 84 x 28 px, sin ejes; es decorativa (aria-hidden). `corta`: cifra larga, se reduce. */
+function Tendencia({ valores, corta = false }: { valores: number[]; corta?: boolean }) {
   const max = Math.max(...valores)
   const min = Math.min(...valores)
   const rango = max - min || 1
   const puntos = valores.map((v, i) => `${((i / (valores.length - 1)) * 82 + 1).toFixed(1)},${(26 - ((v - min) / rango) * 24).toFixed(1)}`).join(' ')
   return (
-    <svg className="panel-tendencia" viewBox="0 0 84 28" aria-hidden="true" focusable="false">
+    <svg className={corta ? 'panel-tendencia corta' : 'panel-tendencia'} viewBox="0 0 84 28" aria-hidden="true" focusable="false">
       <polyline points={puntos} />
     </svg>
   )
