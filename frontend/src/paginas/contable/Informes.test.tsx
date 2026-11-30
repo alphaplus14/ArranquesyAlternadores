@@ -38,6 +38,20 @@ describe('Informes: barra de filtros', () => {
     expect(container.querySelector('.barra-uniforme .barra-filtros-campo .selector')).not.toBeNull()
   })
 
+  it('la fila llena el ancho: Buscar y Proveedor pesan más, Tipo de documento conserva su ancho y queda de último', async () => {
+    const { container } = abrir('/contable/informes')
+    await waitFor(() => expect(get).toHaveBeenCalled())
+    const barra = container.querySelector('.barra-uniforme') as HTMLElement
+    const campos = Array.from(barra.children).filter((c) => c.classList.contains('barra-filtros-campo'))
+    const etiqueta = (c: Element) => c.querySelector('.etiqueta-campo')?.textContent
+    expect(campos.map(etiqueta)).toEqual(['Buscar', 'Período', 'Proveedor', 'Forma de pago', 'Tipo de documento'])
+    expect(campos[0].classList.contains('barra-filtros-busqueda')).toBe(true)
+    expect(campos[2].classList.contains('barra-campo-grande')).toBe(true) // Proveedor
+    expect(campos[4].classList.contains('barra-campo-fijo')).toBe(true) // Tipo de documento, de último
+    expect(campos[1].classList.contains('barra-campo-grande') || campos[1].classList.contains('barra-campo-fijo')).toBe(false)
+    expect(campos[3].classList.contains('barra-campo-grande') || campos[3].classList.contains('barra-campo-fijo')).toBe(false)
+  })
+
   it('la Vista de Cartera recuperada es un select «Vista» (no un control segmentado) y cambia la consulta', async () => {
     const { container } = abrir('/contable/informes?informe=cartera-recuperada')
     const vista = await screen.findByLabelText('Vista') as HTMLSelectElement

@@ -111,10 +111,14 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
   )
 }
 
-/** Un select con etiqueta visible, del alto de la barra. */
-export function CampoFiltro({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+/**
+ * Un select con etiqueta visible, del alto de la barra. En una barra `barra-uniforme` (Informes) todos los campos
+ * crecen para llenar la línea: `ancho="grande"` les da más peso (texto largo: proveedor, cliente) y `ancho="fijo"`
+ * conserva su ancho y queda pegado al borde derecho (tipo de documento).
+ */
+export function CampoFiltro({ etiqueta, children, ancho }: { etiqueta: string; children: ReactNode; ancho?: 'grande' | 'fijo' }) {
   return (
-    <label className="barra-filtros-campo">
+    <label className={ancho ? `barra-filtros-campo barra-campo-${ancho}` : 'barra-filtros-campo'}>
       <span className="etiqueta-campo">{etiqueta}</span>
       {children}
     </label>

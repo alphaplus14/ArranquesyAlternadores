@@ -2718,6 +2718,7 @@ p.vacio.vacio-recuadro {
 }
 
 /* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
+.barra-uniforme .barra-filtros-busqueda .campo-unico, .barra-uniforme .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
 .tabla-viva { min-height: 6rem; }
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
@@ -2734,40 +2735,27 @@ p.vacio.vacio-recuadro {
 .pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }
 
 /*
- * Informes (contable): barra uniforme, en una sola fila que se envuelve. El buscador crece y toma todo el
- * espacio sobrante (mínimo 15 rem); los demás campos (Período, Desde, Hasta, Proveedor, Forma de pago, Tipo…)
- * miden lo mismo (12 rem) y no crecen, así la fila llena de borde a borde sin hueco en medio. Sin buscador
- * (Remisiones sin facturar) los campos se reparten el ancho por igual. Todos a 44 px, alineados por abajo,
- * con la etiqueta encima y la misma separación. Si no caben, pasan a la línea siguiente con la misma alineación.
+ * Informes (contable): barra uniforme, en una fila que se envuelve y SIEMPRE llena el ancho de la tarjeta, de borde a
+ * borde y alineada con las pestañas de arriba y la tabla de abajo. Todos los campos crecen (flex-grow) para repartirse el
+ * sobrante: Buscar y los de texto largo (`barra-campo-grande`: Proveedor, Cliente) pesan más; Período, Desde, Hasta, Forma de
+ * pago, Estado… pesan menos; Tipo de documento (`barra-campo-fijo`) conserva su ancho y queda de último, a la derecha.
+ * Mismo alto (44 px) y misma separación en todos. Si no caben en una línea pasan a la siguiente, que también se llena.
+ * Angosto: dos columnas (el buscador y «Limpiar filtros» ocupan el ancho). Es la misma barra de las cuatro pestañas.
  */
-/* Cartera recuperada: grilla de 12 columnas, dos líneas parejas y todos los campos del mismo ancho y alto.
-   Línea 1: Buscar (6) + Período, Vista y Cuenta (2 cada uno). Línea 2: Aplicación, Estado y Orden + «Limpiar filtros». */
-.barra-filtros.barra-recuperada { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 10px 12px; }
-.barra-recuperada > .barra-filtros-busqueda { grid-column: span 6; min-width: 0; }
-.barra-recuperada > .barra-filtros-campo { grid-column: span 2; min-width: 0; }
-.barra-recuperada .barra-filtros-campo > input, .barra-recuperada .barra-filtros-campo > select { width: 100%; box-sizing: border-box; min-height: 44px; }
-.barra-recuperada .barra-filtros-busqueda .campo-unico, .barra-recuperada .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
-.barra-recuperada > .barra-filtros-limpiar { grid-column: span 6; justify-self: end; margin-left: 0; }
-@media (max-width: 1100px) {
-  .barra-filtros.barra-recuperada { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .barra-recuperada > .barra-filtros-busqueda, .barra-recuperada > .barra-filtros-limpiar { grid-column: 1 / -1; }
-}
-@media (max-width: 640px) {
-  .barra-filtros.barra-recuperada { grid-template-columns: minmax(0, 1fr); }
-  .barra-recuperada > .barra-filtros-busqueda, .barra-recuperada > .barra-filtros-campo, .barra-recuperada > .barra-filtros-limpiar { grid-column: 1 / -1; }
-}
-.barra-filtros.barra-uniforme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-.barra-uniforme > .barra-filtros-busqueda { flex: 1 1 15rem; min-width: 15rem; }
-.barra-uniforme > .barra-filtros-campo { flex: 0 0 12rem; width: 12rem; min-width: 0; }
-.barra-uniforme:not(:has(> .barra-filtros-busqueda)) > .barra-filtros-campo { flex: 1 1 12rem; width: auto; }
+.barra-filtros.barra-uniforme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; width: 100%; box-sizing: border-box; }
+.barra-uniforme > .barra-filtros-campo { flex: 1 1 9rem; width: auto; min-width: 0; }
+.barra-uniforme > .barra-filtros-campo.barra-filtros-busqueda { flex: 3 1 17rem; min-width: 17rem; } /* cabe «Número de factura o de venta» */
+.barra-uniforme.barra-recuperada > .barra-filtros-campo.barra-filtros-busqueda { flex: 4 1 28rem; } /* su texto de ejemplo es el más largo */
+.barra-uniforme > .barra-filtros-campo.barra-campo-grande { flex: 3 1 14rem; }
+.barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 0 0 12rem; width: 12rem; }
 .barra-uniforme .barra-filtros-campo > input, .barra-uniforme .barra-filtros-campo > select,
 .barra-uniforme .barra-filtros-campo .selector, .barra-uniforme .barra-filtros-campo .selector.filtro,
 .barra-uniforme .barra-filtros-campo .selector input, .barra-uniforme .filtro-elegido { width: 100%; box-sizing: border-box; min-height: 44px; }
 .barra-uniforme .filtro-cliente { min-width: 0; }
 .barra-uniforme > .barra-filtros-limpiar { flex: none; margin-left: auto; }
-@media (max-width: 560px) {
-  .barra-uniforme > .barra-filtros-busqueda, .barra-uniforme > .barra-filtros-campo, .barra-uniforme:not(:has(> .barra-filtros-busqueda)) > .barra-filtros-campo { flex: 1 1 100%; width: 100%; min-width: 0; }
-  .barra-uniforme > .barra-filtros-limpiar { flex: 1 1 100%; margin-left: 0; }
+@media (max-width: 700px) {
+  .barra-uniforme > .barra-filtros-campo.barra-filtros-busqueda, .barra-uniforme > .barra-filtros-limpiar { flex: 1 1 100%; margin-left: 0; min-width: 0; }
+  .barra-uniforme > .barra-filtros-campo, .barra-uniforme > .barra-filtros-campo.barra-campo-grande, .barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 1 1 calc(50% - 7px); width: auto; min-width: 0; }
 }
 
 /* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */

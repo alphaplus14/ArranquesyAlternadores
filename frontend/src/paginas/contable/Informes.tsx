@@ -111,7 +111,7 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={recuperada ? 'barra-recuperada' : 'barra-uniforme'}
+          clase={recuperada ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -151,7 +151,7 @@ export default function Informes() {
             </>
           )}
           {informe !== 'ventas-credito' && !recuperada && (
-            <CampoFiltro etiqueta="Proveedor">
+            <CampoFiltro etiqueta="Proveedor" ancho="grande">
               <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(proveedor) => fijar({ proveedor })} opcionTodos="Todos los proveedores" />
             </CampoFiltro>
           )}
@@ -165,7 +165,7 @@ export default function Informes() {
             </CampoFiltro>
           )}
           {informe !== 'remisiones-pendientes' && !recuperada && (
-            <CampoFiltro etiqueta="Tipo de documento">
+            <CampoFiltro etiqueta="Tipo de documento" ancho="fijo">
               <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
                 <option value="">Todos</option>
                 <option value="factura">Factura</option>
@@ -227,7 +227,7 @@ function FiltroCliente({ id, nombre, onElegir }: { id: string; nombre: string; o
   })
   if (id) {
     return (
-      <CampoFiltro etiqueta="Cliente">
+      <CampoFiltro etiqueta="Cliente" ancho="grande">
         <span className="filtro-elegido">
           <strong>{nombre || `#${id}`}</strong>
           <button type="button" className="enlace" onClick={() => onElegir(null)} aria-label={`Quitar el filtro del cliente ${nombre}`}>Quitar</button>
@@ -236,7 +236,7 @@ function FiltroCliente({ id, nombre, onElegir }: { id: string; nombre: string; o
     )
   }
   return (
-    <label className="barra-filtros-campo filtro-cliente">
+    <label className="barra-filtros-campo barra-campo-grande filtro-cliente">
       <span className="etiqueta-campo">Cliente</span>
       <input type="search" autoComplete="off" placeholder="Escriba 2 letras o más" value={texto} onChange={(e) => setTexto(e.target.value)} aria-describedby="filtro-cliente-lista" />
       {termino.length >= 2 && (
