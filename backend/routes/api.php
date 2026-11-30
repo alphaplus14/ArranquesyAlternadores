@@ -63,6 +63,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/referencias', [ReferenciaController::class, 'index']);
         // S-82: Inventario con los universales integrados (antes /referencias en la pantalla).
         Route::get('/inventario', [ReferenciaController::class, 'inventario'])->middleware('medir:800');
+        // S-121: unidades y agotados de toda la lista filtrada; se pide en paralelo a la lista.
+        Route::get('/inventario/resumen', [ReferenciaController::class, 'inventarioResumen'])->middleware('medir:800');
         Route::get('/referencias/{referencia}', [ReferenciaController::class, 'show'])->middleware('medir:800'); // S-118: detalle desde Agotados
         Route::get('/codigos-universales', [CodigoUniversalController::class, 'index']);
         Route::get('/codigos-universales/{codigoUniversal}', [CodigoUniversalController::class, 'show'])->middleware('medir:800'); // RF-02, S-118

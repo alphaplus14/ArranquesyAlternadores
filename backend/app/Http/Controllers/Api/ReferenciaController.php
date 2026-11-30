@@ -63,7 +63,29 @@ class ReferenciaController extends Controller
      */
     public function inventario(Request $request, InventarioListaService $lista): JsonResponse
     {
-        $datos = $request->validate([
+        $datos = $this->validarInventario($request);
+
+        return response()->json($lista->listar(
+            $this->filtrosInventario($request, $datos),
+            $request->user(), $request, (int) ($datos['por_pagina'] ?? 50), (int) ($datos['page'] ?? 1),
+        ));
+    }
+
+    /**
+     * S-121 (RF-02, RF-12): unidades en existencia, referencias y agotados de TODA la lista filtrada (todas las
+     * páginas), con los mismos filtros que `inventario`. Solo lectura; misma regla de acceso que el listado.
+     */
+    public function inventarioResumen(Request $request, InventarioListaService $lista): JsonResponse
+    {
+        $datos = $this->validarInventario($request);
+
+        return response()->json($lista->resumenDe($this->filtrosInventario($request, $datos), $request->user()));
+    }
+
+    /** @return array<string, mixed> */
+    private function validarInventario(Request $request): array
+    {
+        return $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'proveedor_id' => ['nullable', 'integer'],
             'categoria_id' => ['nullable', 'integer'],
@@ -75,8 +97,15 @@ class ReferenciaController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'por_pagina' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
+    }
 
-        return response()->json($lista->listar([
+    /**
+     * @param  array<string, mixed>  $datos
+     * @return array<string, mixed>
+     */
+    private function filtrosInventario(Request $request, array $datos): array
+    {
+        return [
             'q' => $datos['q'] ?? null,
             'proveedor_id' => isset($datos['proveedor_id']) ? (int) $datos['proveedor_id'] : null,
             'categoria_id' => isset($datos['categoria_id']) ? (int) $datos['categoria_id'] : null,
@@ -85,7 +114,7 @@ class ReferenciaController extends Controller
             'inactivas' => $request->boolean('inactivas'),
             'orden' => $datos['orden'] ?? null,
             'con_existencia' => $datos['con_existencia'] ?? null,
-        ], $request->user(), $request, (int) ($datos['por_pagina'] ?? 50), (int) ($datos['page'] ?? 1)));
+        ];
     }
 
     /**
