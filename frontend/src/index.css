@@ -2794,9 +2794,13 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
 /* Login: tarjeta blanca con la línea amarilla y el filo rojo de la marca arriba. */
 .login { background: var(--fondo); }
 .login-marco {
-  padding: 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--borde);
-  border-top: 4px solid var(--resalte); box-shadow: 0 -2px 0 var(--acento), 0 18px 40px rgba(20, 26, 51, 0.10);
-  overflow: hidden;
+  position: relative; padding: 6px 0 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--borde);
+  box-shadow: 0 18px 40px rgba(20, 26, 51, 0.10);
+  overflow: hidden; /* la franja queda recortada por las esquinas redondeadas */
+}
+.login-marco::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 6px;
+  background: linear-gradient(to bottom, var(--acento) 0 2px, var(--resalte) 2px 6px);
 }
 .login .panel { border: 0; border-radius: 0; box-shadow: none; }
 .login h1 { font-family: var(--fuente); color: var(--suave); }
@@ -2812,4 +2816,4 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
   font-size: var(--letra-filtro); font-weight: 400; line-height: 1.2; color: var(--texto);
 }
 :is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador) input::placeholder { color: var(--suave); opacity: 1; }
-.barra-filtros .selector.filtro, .costos-filtros .selector.filtro { min-width: 15rem; }
+.barra-filtros .selector.filtro, .costos-filtros .selector.filtro { min-width: min(15rem, 100%); }

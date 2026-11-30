@@ -6,7 +6,8 @@ import { useAviso } from './Avisos'
 import { useVencimientos } from '../hooks/useVencimientos'
 import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, rutaInicio } from '../rutas'
 import { useVerCostos } from '../hooks/useVerCostos'
-import logo from '../assets/logo-la8va.jpg'
+import logo from '../assets/logo-la8va.png'
+import logo2x from '../assets/logo-la8va@2x.png'
 import Icono, { type IconoNombre } from './Icono'
 import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
@@ -148,7 +149,7 @@ export default function Layout() {
           <Icono nombre="menu" />
         </button>
         <Link to={usuario ? rutaInicio(usuario.rol) : '/login'} className="logo-enlace" aria-label="Ir al inicio">
-          <img className="logo-empresa" src={logo} alt="Arranques y Alternadores La 8va" />
+          <img className="logo-empresa" src={logo} srcSet={`${logo} 1x, ${logo2x} 2x`} alt="Arranques y Alternadores La 8va" />
         </Link>
         <span className="barra-espacio" />
         {usuario && (
