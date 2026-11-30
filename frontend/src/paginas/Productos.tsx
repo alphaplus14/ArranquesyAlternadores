@@ -302,7 +302,7 @@ export default function Productos() {
   const botonesAcciones = puedeGestionar ? (esAdmin ? 4 : 3) : 0
   // El historial por producto es de logística y admin (S-87); el mostrador recibe 403 y no tiene este atajo.
   const verMovimientos = puedeGestionar && !esMostrador
-  const irAMovimientos = (parametros: Record<string, string>) => navigate(`${RUTA_AJUSTES}?${new URLSearchParams({ p: 'producto', ...parametros })}`)
+  const irAMovimientos = (parametros: Record<string, string>) => navigate(`${RUTA_AJUSTES}?${new URLSearchParams({ p: 'producto', desde: '', hasta: '', ...parametros })}`)
   const movimientosDeReferencia = verMovimientos ? (r: Referencia) => irAMovimientos({ referencia: String(r.id), producto: r.codigo_referencia }) : undefined
   const movimientosDeUniversal = verMovimientos ? (u: UniversalInventario) => irAMovimientos({ universal: String(u.id), producto: `Universal ${u.codigo}` }) : undefined
   /** Doble clic en la fila: nunca sobre botones, enlaces ni campos. */

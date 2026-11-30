@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import type { MetodoCaptura, MovimientoInventario, Pagina, Referencia, TipoMovimientoInventario, Usuario } from '../../api/tipos'
+import { infoPagina, type MetodoCaptura, type MovimientoInventario, type Pagina, type Referencia, type TipoMovimientoInventario, type Usuario } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
 import Paginacion from '../../componentes/Paginacion'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
-import BarraFiltros, { CampoFiltro, VacioFiltros } from '../../componentes/BarraFiltros'
+import BarraFiltros, { CampoFiltro, Periodo, VacioFiltros } from '../../componentes/BarraFiltros'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { useDebounce } from '../../hooks/useDebounce'
+import { useScanner } from '../../hooks/useScanner'
+import { rangoAtajo, type AtajoPeriodo } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useMovimientosInventario, type FiltrosMovimientos } from '../../hooks/useMovimientosInventario'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
@@ -30,12 +32,18 @@ const NOMBRE_TIPO: Record<TipoMovimientoInventario, string> = {
 const TIPOS = Object.keys(NOMBRE_TIPO) as TipoMovimientoInventario[]
 const NOMBRE_METODO: Record<MetodoCaptura, string> = { escaneado: 'Escaneado', digitado: 'Digitado' }
 
-interface Busqueda { referencias: Referencia[] | { data: Referencia[] } }
+interface Busqueda { unidad?: { referencia?: Referencia } | null; referencias: Referencia[] | { data: Referencia[] } }
 interface UniversalOpcion { id: number; codigo: string; descripcion: string | null }
 
-const POR_DEFECTO = {
-  referencia: '', universal: '', producto: '', q: '', tipo: '', desde: '', hasta: '', proveedor: '', usuario: '', metodo: '',
-}
+/** Período de esta pantalla: por defecto «Este mes»; «Todos» deja Desde y Hasta vacíos a propósito (queda en la URL). */
+const ATAJOS_MOVIMIENTOS: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: string }[] = [
+  { valor: 'todos', texto: 'Todos' },
+  { valor: 'hoy', texto: 'Hoy' },
+  { valor: 'esta_semana', texto: 'Esta semana' },
+  { valor: 'este_mes', texto: 'Este mes' },
+  { valor: 'mes_anterior', texto: 'Mes anterior' },
+]
+const VACIOS_EXPLICITOS = ['desde', 'hasta'] as const
 
 /**
  * S-87: todos los movimientos de un producto (compras, ventas, reversos, salidas, reintegros y entradas por ajuste),
@@ -45,7 +53,11 @@ const POR_DEFECTO = {
 export default function MovimientosPorProducto() {
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
-  const { filtros: f, fijar, pagina, irA, limpiar } = useFiltrosUrl(POR_DEFECTO, '', 'page')
+  const mes = rangoAtajo('este_mes')
+  const porDefecto = useMemo(() => ({
+    referencia: '', universal: '', producto: '', q: '', tipo: '', desde: mes.desde, hasta: mes.hasta, proveedor: '', usuario: '', metodo: '',
+  }), [mes.desde, mes.hasta])
+  const { filtros: f, fijar, pagina, irA, limpiar } = useFiltrosUrl(porDefecto, '', 'page', VACIOS_EXPLICITOS)
   const referencia = f.referencia
   const universal = referencia ? '' : f.universal
   const q = f.q
@@ -91,9 +103,10 @@ export default function MovimientosPorProducto() {
     : universal ? (f.producto || `Universal #${universal}`) : ''
 
   // Período = un filtro (Desde y Hasta juntos); el producto elegido también cuenta.
-  const activos = [f.q, f.tipo, f.desde || f.hasta, f.proveedor, f.usuario, f.metodo, referencia || universal].filter(Boolean).length
+  const activos = [f.q, f.tipo, (f.desde !== mes.desde || f.hasta !== mes.hasta) && 'periodo', f.proveedor, f.usuario, f.metodo, referencia || universal].filter(Boolean).length
   const masActivos = [f.proveedor, f.usuario, f.metodo].filter(Boolean).length
-  const total = lista.data?.total ?? 0
+  // Total real del filtro actual (el mismo del pie de la tabla): la respuesta lo trae en `meta.total` o en `total`.
+  const total = lista.data ? infoPagina(lista.data).total : 0
   // «Más filtros» lo abre quien lo pulsa (o un filtro que llega desde la URL); no se cierra solo.
   const [masAbierto, setMasAbierto] = useState(masActivos > 0)
   useEffect(() => { if (masActivos > 0) setMasAbierto(true) }, [masActivos])
@@ -112,18 +125,14 @@ export default function MovimientosPorProducto() {
           </p>
         )}
       </div>
-      <BarraFiltros
-        periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
-        activos={activos}
-        onLimpiar={limpiar}
-        clase="barra-movimientos"
-      >
+      <BarraFiltros activos={activos} onLimpiar={limpiar} clase="barra-movimientos">
         <BuscadorProducto
           texto={q}
           onTexto={(t) => fijar({ q: t })}
           onReferencia={(r) => fijar({ referencia: String(r.id), universal: '', producto: r.codigo_referencia })}
           onUniversal={(u) => fijar({ universal: String(u.id), referencia: '', producto: `Universal ${u.codigo}` })}
         />
+        <Periodo id="movimientos-periodo" desde={f.desde} hasta={f.hasta} atajos={ATAJOS_MOVIMIENTOS} onCambio={(desde, hasta) => fijar({ desde, hasta })} />
         <CampoFiltro etiqueta="Tipo">
           <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
             <option value="">Todos los tipos</option>
@@ -218,7 +227,10 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
   onReferencia: (r: Referencia) => void
   onUniversal: (u: UniversalOpcion) => void
 }) {
+  const campo = useRef<HTMLInputElement>(null)
   const [escrito, setEscrito] = useState(texto)
+  /** El campo es no controlado (el escáner lee su valor al recibir Enter): el valor se pone por la referencia. */
+  const poner = (v: string) => { setEscrito(v); if (campo.current) campo.current.value = v }
   const termino = useDebounce(escrito.trim(), 300)
   const activo = termino.length >= 2
   const enUrl = useRef(texto)
@@ -232,7 +244,7 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
   useEffect(() => {
     if (texto === ultimoUrl.current) return
     ultimoUrl.current = texto
-    if (texto !== valorEnviado.current) setEscrito(texto)
+    if (texto !== valorEnviado.current) poner(texto)
   }, [texto])
   useEffect(() => {
     const valor = termino.length >= 2 ? termino : ''
@@ -252,23 +264,40 @@ function BuscadorProducto({ texto, onTexto, onReferencia, onUniversal }: {
     queryFn: async () => (await api.get<Pagina<UniversalOpcion>>('/codigos-universales', { params: { q: termino, por_pagina: 5 } })).data.data,
     enabled: activo,
   })
-  const limpiar = () => setEscrito('')
+  const limpiar = () => poner('')
+  // RF-12: un escaneo (ráfaga + Enter) abre directo la referencia exacta; si no, queda como texto de búsqueda.
+  const localizar = useMutation({
+    mutationFn: async (codigo: string) => (await api.get<Busqueda>('/buscar', { params: { q: codigo } })).data,
+    onSuccess: (data, codigo) => {
+      const todas = Array.isArray(data.referencias) ? data.referencias : data.referencias.data ?? []
+      const exactas = todas.filter((x) => x.codigo_referencia.toUpperCase() === codigo.toUpperCase() || x.codigo_fabricante === codigo)
+      const exacta = data.unidad?.referencia ?? (exactas.length === 1 ? exactas[0] : undefined)
+      if (exacta) { limpiar(); onReferencia(exacta) } else poner(codigo)
+    },
+  })
+  const scanner = useScanner((codigo) => localizar.mutate(codigo))
   const lista = activo ? referencias.data ?? [] : []
   const unis = activo ? universales.data ?? [] : []
 
   return (
-    <div className="costos-buscador">
+    <div className="costos-buscador barra-filtros-campo barra-filtros-busqueda">
+      <span className="etiqueta-campo">Producto</span>
       <div className="campo-unico">
         <Icono nombre="buscar" />
         <input
+          ref={campo}
           className="escaner"
-          placeholder="Busque un producto por código de referencia o de fabricante"
+          placeholder="Busque un producto por código o descripción"
           aria-label="Buscar un producto"
           autoComplete="off"
           maxLength={60}
-          value={escrito}
-          onChange={(e) => setEscrito(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar() } }}
+          defaultValue={texto}
+          onInput={(e) => setEscrito(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar(); return }
+            scanner.onKeyDown(e)
+          }}
+          onPaste={scanner.onPaste}
         />
       </div>
       {activo && (unis.length > 0 || lista.length > 0) && (
