@@ -1906,7 +1906,7 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 /* RF-28: corrección de ingresos confirmados. */
 .chip.corregida { margin-left: 6px; background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
 .casilla { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.panel-correccion { display: flex; flex-direction: column; gap: 12px; }
+.panel-correccion { display: flex; flex-direction: column; gap: 8px; }
 .encabezado-correccion label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tabla-correccion td { vertical-align: top; }
 .tabla-correccion .celda-numero { width: 100%; max-width: 120px; text-align: right; }
@@ -2386,8 +2386,10 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
  * (máx. ~520 px, opciones iguales que no parten su texto), contenido de la condición con alto mínimo
  * (sin saltos) y la confirmación de un cambio en línea, con borde de atención.
  */
-.encabezado-correccion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }
-.encabezado-correccion > label { margin: 0; }
+.encabezado-correccion { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+/* Una sola fila: Número un poco más ancho; Fecha, Forma de pago y Vence el de 170 a 200 px; se envuelve en pantallas angostas. */
+.encabezado-correccion > label { margin: 0; flex: 0 1 190px; min-width: 170px; max-width: 200px; }
+.encabezado-correccion > label.campo-numero { flex: 1 1 220px; max-width: 280px; }
 .encabezado-correccion input, .encabezado-correccion select { min-height: 44px; height: 44px; box-sizing: border-box; margin: 0; width: 100%; }
 
 /* S-96: una sola fila (~96 px en 1366 px): título y chip, control (máx. 520 px) y contenido. */
@@ -2424,13 +2426,12 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .celda-solo-lectura { display: block; text-align: right; color: var(--suave); padding: 2px 4px; }
 @media (max-width: 960px) {
   .tarjeta-descuento { grid-template-columns: minmax(0, 1fr); }
-  .encabezado-correccion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .control-condicion .segmentado { max-width: none; }
   .confirmar-condicion { flex-direction: column; align-items: stretch; }
   .confirmar-condicion-botones button { flex: 1 1 0; }
 }
 @media (max-width: 540px) {
-  .encabezado-correccion { grid-template-columns: minmax(0, 1fr); }
+  .encabezado-correccion > label, .encabezado-correccion > label.campo-numero { flex: 1 1 100%; max-width: none; }
   .control-condicion .segmentado { flex-wrap: wrap; }
   .control-condicion button.segmento { flex: 1 1 auto; }
 }
@@ -2465,6 +2466,21 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .recaudo-tabla col.r-observacion { width: 22%; }
 .recaudo-tabla col.r-usuario { width: 15%; }
 .recaudo-tabla col.r-estado { width: 16%; }
+/* La corrección gana alto para la tabla: la tarjeta de descuento es más baja. */
+.panel-correccion .tarjeta-descuento { padding: 6px 14px; gap: 4px 16px; }
+.panel-correccion .tarjeta-descuento .control-condicion button.segmento { min-height: 40px; }
+/* Resumen de la corrección: siempre visible bajo la tabla (que tiene su scroll) y sobre los botones. */
+.resumen-correccion {
+  flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 20px;
+  border: 1px solid var(--borde); border-radius: var(--radio); padding: 6px 14px; background: var(--panel);
+}
+.resumen-correccion > div { display: flex; flex-direction: column; min-width: 0; }
+.resumen-correccion span { color: var(--suave); font-size: 0.75rem; }
+.resumen-correccion strong { font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resumen-correccion .resumen-correccion-antes { color: var(--suave); font-size: 0.7rem; white-space: nowrap; }
+.resumen-correccion .resumen-correccion-total { margin-left: auto; }
+.resumen-correccion .resumen-correccion-total strong { font-size: 1.25rem; }
+.tabla-correccion th.col-numero, .tabla-correccion td.col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .recaudo-tabla td, .recaudo-tabla th { overflow-wrap: anywhere; }
 .recaudo-recorte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .recaudo-estado-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
@@ -6,6 +6,8 @@ import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import type { CorreccionIngreso, Ingreso, LineaCorreccionEnvio, Pagina, Referencia, VistaPreviaCorreccion } from '../../api/tipos'
 import DetalleCorreccion from '../../componentes/ingresos/DetalleCorreccion'
 import TarjetaDescuento from '../../componentes/ingresos/TarjetaDescuento'
+import ResumenCorreccion from '../../componentes/ingresos/ResumenCorreccion'
+import { calcularTotalesIngreso } from '../../utilidades/totalesIngreso'
 import { AYUDA_LINEAS_CON_DOCUMENTO, NOMBRE_CORTO, condicionDe, type CondicionDescuento, type CondicionElegible } from '../../componentes/ingresos/condicionDescuento'
 import CampoDescuento, { type ModoDescuento } from '../../componentes/CampoDescuento'
 import { formatearFechaHora } from '../../utilidades/fechas'
@@ -110,6 +112,26 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const vigentes = lineas.filter((l) => !l.quitada)
   const nuevas = lineas.filter((l) => l.id === null).length
   const quitadas = lineas.length - vigentes.length
+  // RF-28: totales en vivo con lo que hay en pantalla (misma fórmula del backend). Un campo vacío o inválido cuenta 0.
+  const numero = (texto: string) => { const n = leerNumero(texto); return n === null || Number.isNaN(n) ? 0 : n }
+  const conDescuentoDocumento = condicion === 'documento' || condicion === 'mixto'
+  const valorDescuento = conDescuentoDocumento && descuento !== null && !Number.isNaN(descuento) ? descuento : 0
+  const calculo = useMemo(() => calcularTotalesIngreso(
+    vigentes.map((l) => ({
+      cantidad: numero(l.valores.cantidad),
+      costo: numero(l.valores.costo_unitario),
+      descuento_porcentaje: numero(l.valores.descuento_porcentaje),
+      iva_porcentaje: numero(l.valores.iva_porcentaje),
+    })),
+    modoDesc === '%' ? null : valorDescuento,
+    modoDesc === '%' ? valorDescuento : null,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [lineas, modoDesc, valorDescuento])
+  /** Total sin IVA de cada línea vigente (cantidad × costo − su descuento), por clave de línea. */
+  const netoDe = useMemo(() => new Map(vigentes.map((l, k) => [l.clave, calculo.netos[k]])),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [lineas, calculo])
+
 
   /** Por qué "Revisar cambios" está deshabilitado, en una línea corta (null = se puede revisar). */
   const motivoBloqueo = (() => {
@@ -380,7 +402,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       )}
 
       <div className="encabezado-correccion">
-        <label>Número<input required maxLength={60} value={enc.numero_documento} onChange={(e) => cambiarEnc('numero_documento', e.target.value)} /></label>
+        <label className="campo-numero">Número<input required maxLength={60} value={enc.numero_documento} onChange={(e) => cambiarEnc('numero_documento', e.target.value)} /></label>
         <label>Fecha<input type="date" required value={enc.fecha} onChange={(e) => cambiarEnc('fecha', e.target.value)} /></label>
         {!soloEncabezado && (
           <>
@@ -461,11 +483,12 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
 
       <div ref={tablaRef} className="tabla-desplazable ingreso-tabla" onKeyDown={alTeclearEnTabla} onBlur={alSalirDeTabla}>
         <table className="tabla-lineas tabla-correccion">
-          <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th title={condicion === 'producto' ? undefined : ayudaDescuento}>Desc. %</th><th>IVA %</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th title={condicion === 'producto' ? undefined : ayudaDescuento}>Desc. %</th><th>IVA %</th><th className="col-numero">Total sin IVA</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
           <tbody>
             {lineas.map((l) => (
               <FilaCorreccion
                 key={l.clave}
+                neto={netoDe.get(l.clave) ?? null}
                 linea={l}
                 soloEncabezado={soloEncabezado}
                 descuentoEditable={condicion === 'producto'}
@@ -477,6 +500,9 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
           </tbody>
         </table>
       </div>
+      {/* Resumen siempre a la vista, bajo la tabla (que tiene su propio scroll) y sobre los botones. */}
+      {!soloEncabezado && <ResumenCorreccion nuevo={calculo} original={ingreso.totales} />}
+
 
       {revisar.isError && <AvisoPagina tono="error">{mensajeError(revisar.error)}</AvisoPagina>}
       {/* Barra fija al pie del área visible: resumen y botones siempre a la vista. */}
@@ -531,7 +557,9 @@ function erroresLinea(l: LineaCorr): Partial<Record<Campo, string | null>> {
  * Una línea de la corrección. Memoizada: escribir en una celda solo vuelve a pintar su fila (las
  * demás conservan el mismo objeto y las mismas funciones).
  */
-const FilaCorreccion = memo(function FilaCorreccion({ linea: l, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto }: {
+const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto }: {
+  /** Total sin IVA de la línea (cantidad × costo − su descuento), null si está quitada. */
+  neto: string | null
   linea: LineaCorr
   soloEncabezado: boolean
   /** S-95: "Desc. %" solo se edita con la condición "Descuento por producto". */
@@ -576,6 +604,7 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, soloEncabezado, 
             </>
           )}
         </td>
+      <td data-label="Total sin IVA" className="col-numero">{l.quitada || neto === null ? '—' : pesos(neto)}</td>
       ))}
       <td data-label="" className="acciones-linea">
         {!soloEncabezado && (
