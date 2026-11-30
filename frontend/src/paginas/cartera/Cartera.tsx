@@ -7,7 +7,7 @@ import type { ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
-import BarraFiltros, { CampoFiltro } from '../../componentes/BarraFiltros'
+import BarraFiltros from '../../componentes/BarraFiltros'
 import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
@@ -16,7 +16,7 @@ import DialogoAbono from '../../componentes/cartera/DialogoAbono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
-import { hoyEnBogota } from '../../utilidades/periodos'
+import { hoyEnBogota, mesCompleto } from '../../utilidades/periodos'
 import { TituloOculto } from '../../componentes/TituloOculto'
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
@@ -29,11 +29,12 @@ export default function Cartera() {
   const qc = useQueryClient()
   const { search: filtrosLista } = useLocation() // la miga de la ficha vuelve con estos filtros
   // S-89: filtros en la URL (se conservan al entrar a un cliente y volver).
-  const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ q: '', saldo: '1', vencidos: '0', corte: '', desde: '', hasta: '' })
+  // Período: arranca en el mes actual (Bogotá) ya en la primera consulta; si el usuario vacía una fecha, queda vacía (`?desde=`).
+  const mes = mesCompleto(hoyEnBogota())
+  const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ q: '', saldo: '1', vencidos: '0', desde: mes.desde, hasta: mes.hasta }, '', 'pagina', ['desde', 'hasta'])
   const q = f.q
   const soloConSaldo = f.saldo === '1'
   const soloVencidos = f.vencidos === '1'
-  const corte = f.corte
   const { desde, hasta } = f // RF-15: ventas a crédito cerradas dentro del período
   const [abonando, setAbonando] = useState<ResumenCartera | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -41,17 +42,16 @@ export default function Cartera() {
   const enPeriodo = Boolean(desde || hasta)
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
-  const filtros = { termino, soloConSaldo, soloVencidos, corte, desde, hasta }
+  const filtros = { termino, soloConSaldo, soloVencidos, desde, hasta }
   const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
-    filtros: { q, soloConSaldo, soloVencidos, corte, desde, hasta },
+    filtros: { q, soloConSaldo, soloVencidos, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
     traer: async (page, porPagina) => (await api.get<ListaCartera>('/cartera', {
       params: {
         busqueda: termino || undefined,
         solo_con_saldo: soloConSaldo ? 1 : 0,
         solo_vencidos: soloVencidos ? 1 : 0,
-        corte: corte || undefined,
         desde: desde || undefined,
         hasta: hasta || undefined,
         page,
@@ -84,20 +84,17 @@ export default function Cartera() {
         <Medida etiqueta="Vencido" valor={t ? pesos(t.vencido_total) : '—'} pie={t ? `${t.clientes_vencidos} cliente(s)` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
-        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie={corte ? 'fecha elegida' : 'hoy'} tono="verde" icono="auditoria" />
+        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
       </Resumen>
 
       <section className="tarjeta-pagina">
         <BarraFiltros
           busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura de Contapyme', etiqueta: 'Buscar' }}
-          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }) }}
+          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), fechasLibres: true }}
           activos={activos}
           onLimpiar={limpiar}
           clase="barra-lista"
         >
-          <CampoFiltro etiqueta="Corte al día">
-            <input type="date" value={corte} max={hoyEnBogota()} onChange={(e) => fijar({ corte: e.target.value })} />
-          </CampoFiltro>
           <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloConSaldo} onChange={(e) => fijar({ saldo: e.target.checked ? '1' : '0' })} /> Solo con saldo</label>
           <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
         </BarraFiltros>

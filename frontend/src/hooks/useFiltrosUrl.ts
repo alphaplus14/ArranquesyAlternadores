@@ -6,8 +6,10 @@ import { useSearchParams } from 'react-router-dom'
  * para que al entrar a una cuenta y volver (miga o atrás) se conserven. Cambiar un filtro reinicia
  * la página a 1. Con `prefijo` varias secciones de la misma pantalla no chocan (p. ej. `ec_desde`).
  * `nombrePagina` cambia el parámetro de la página (Compras usa `page`, S-91).
+ * `vaciosExplicitos`: filtros con valor por defecto que el usuario puede dejar VACÍOS a propósito; ese vacío
+ * se guarda en la URL (`?desde=`) para que no se vuelva a poner el valor por defecto (Cartera, fechas del mes).
  */
-export function useFiltrosUrl<T extends Record<string, string>>(porDefecto: T, prefijo = '', nombrePagina = 'pagina') {
+export function useFiltrosUrl<T extends Record<string, string>>(porDefecto: T, prefijo = '', nombrePagina = 'pagina', vaciosExplicitos: readonly (keyof T)[] = []) {
   const [params, setParams] = useSearchParams()
   const clavePagina = `${prefijo}${nombrePagina}`
 
@@ -29,14 +31,16 @@ export function useFiltrosUrl<T extends Record<string, string>>(porDefecto: T, p
       const n = new URLSearchParams(actual)
       for (const [k, v] of Object.entries(cambios)) {
         const clave = `${prefijo}${k}`
-        if (v === undefined || v === '' || v === porDefecto[k]) n.delete(clave)
+        const vacioExplicito = v === '' && porDefecto[k] !== '' && (vaciosExplicitos as readonly string[]).includes(k)
+        if (vacioExplicito) n.set(clave, '')
+        else if (v === undefined || v === '' || v === porDefecto[k]) n.delete(clave)
         else n.set(clave, String(v))
       }
       if (!conservarPagina) n.delete(clavePagina)
       return n
     }, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setParams, prefijo, clavePagina, JSON.stringify(porDefecto)])
+  }, [setParams, prefijo, clavePagina, JSON.stringify(porDefecto), vaciosExplicitos.join(',')])
 
   const irA = useCallback((n: number) => {
     setParams((actual) => {
