@@ -58,8 +58,8 @@ function leerEntero(raw: string | null, min: number, max: number): number | null
 }
 /** Series del gráfico de ventas: estáticas, no se recrean en cada render. */
 const SERIES_VENTAS_DIA: SerieArea[] = [
-  { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado)' },
-  { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito)', rayas: true },
+  { clave: 'contado', nombre: 'Contado', color: 'var(--grafico-contado, #0A1B66)', forma: 'barras' },
+  { clave: 'credito', nombre: 'Crédito', color: 'var(--grafico-credito, #D01818)', forma: 'linea', rayas: true },
 ]
 const NOMBRE_RANGO: Record<string, string> = { '0-30': '0-30 d', '31-90': '31-90 d', '91-180': '91-180 d', '181-365': '181-365 d', 'mas-365': '> 365 d' }
 const NOMBRE_REABASTECER = { agotada: 'Agotada', bajo_minimo: 'Bajo mínimo', cobertura_corta: 'Cobertura corta' } as const
@@ -212,7 +212,7 @@ export default function Panel() {
             />
           </label>
           <div className="panel-actualizado">
-            <button type="button" className="secundario boton-44 panel-actualizar" onClick={actualizar} disabled={actualizando || !activo}>
+            <button type="button" className="secundario panel-actualizar" onClick={actualizar} disabled={actualizando || !activo}>
               <Icono nombre="reactivar" />
               {actualizando ? 'Actualizando…' : 'Actualizar'}
             </button>
@@ -232,7 +232,8 @@ export default function Panel() {
         {(r) => (
           <div className="panel-medidas">
             <Tarjeta tono="azul" icono="venta" etiqueta="Ventas" valor={pesos(r.ventas.total)} variacion={r.ventas.variacion_total}
-              linea={`${cuenta(r.ventas.ventas, 'venta', 'ventas')} · ticket ${pesos(r.ventas.ticket_promedio)}`} />
+              linea={`${cuenta(r.ventas.ventas, 'venta', 'ventas')} · ticket ${pesos(r.ventas.ticket_promedio)}`}
+              tendencia={porDia.data?.serie.map((x) => Number(x.contado) + Number(x.credito))} />
             <Tarjeta
               tono="naranja" icono="panel"
               etiqueta="Margen estimado"
@@ -279,18 +280,31 @@ export default function Panel() {
           </>
         )}
       </Bloque>
-        <Bloque titulo="Reabastecer" consulta={reabastecer} clase="panel-bloque-reponer" esVacio={(d) => d.filas.length === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
+        <Bloque titulo="Reabastecer primero" consulta={reabastecer} clase="panel-bloque-reponer" esVacio={(d) => d.filas.length === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
           {(d) => (
             <>
-              <ul className="panel-reponer">
-                {d.filas.map((f) => (
-                  <li key={f.referencia.id} className={`motivo-${f.motivo}`}>
-                    {celdaRef(f.referencia)}
-                    <span className={`chip motivo-${f.motivo}`}>{NOMBRE_REABASTECER[f.motivo]}</span>
-                    <span className="panel-reponer-dato">{miles(f.existencia)} en stock · {cuenta(f.vendidas, 'vendida', 'vendidas')} · {f.existencia === 0 ? textoDias(0) : textoDias(Math.round(f.cobertura_dias))}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="panel-tabla panel-reponer">
+                <table className="tabla-apilable">
+                  <caption className="solo-lector">Referencias por reabastecer</caption>
+                  <thead>
+                    <tr>
+                      <th>Referencia</th><th>Estado</th><th className="col-numero">En stock</th>
+                      <th className="col-numero">Vendidas</th><th className="col-numero">Cobertura</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.filas.map((f) => (
+                      <tr key={f.referencia.id}>
+                        <td data-etiqueta="Referencia">{celdaRef(f.referencia)}</td>
+                        <td data-etiqueta="Estado"><span className={`chip motivo-${f.motivo}`}>{NOMBRE_REABASTECER[f.motivo]}</span></td>
+                        <td data-etiqueta="En stock" className="col-numero">{miles(f.existencia)} en stock</td>
+                        <td data-etiqueta="Vendidas" className="col-numero">{cuenta(f.vendidas, 'vendida', 'vendidas')}</td>
+                        <td data-etiqueta="Cobertura" className="col-numero">{f.existencia === 0 ? textoDias(0) : textoDias(Math.round(f.cobertura_dias))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               {d.total > d.filas.length && <p className="ayuda">Se muestran {d.filas.length} de {d.total}.</p>}
             </>
           )}
@@ -554,7 +568,7 @@ function BloqueControl({ c }: { c: PanelControl }) {
 
 type Tono = 'azul' | 'naranja' | 'teal' | 'violeta' | 'verde' | 'rosa' | 'rojo' | 'ambar'
 
-function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo, etiquetaValor, enlace, negativo = false }: {
+function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo, etiquetaValor, enlace, negativo = false, tendencia }: {
   tono: Tono
   icono: IconoNombre
   etiqueta: string
@@ -570,6 +584,8 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
   enlace?: { a: string; texto: string }
   /** La cifra en sí es negativa: va en rojo y un «sube» no se pinta de verde. */
   negativo?: boolean
+  /** Serie corta para la mini-tendencia (decorativa: la cifra y la variación ya dicen lo mismo con texto). */
+  tendencia?: number[]
 }) {
   return (
     <article className={`panel-medida panel-kpi tono-${tono}`}>
@@ -582,13 +598,29 @@ function Tarjeta({ tono, icono, etiqueta, valor, linea, variacion, ayuda, sufijo
         </strong>
         {(variacion !== undefined || linea || enlace) && (
           <div className="panel-kpi-pie">
-            {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
+            <div className="panel-kpi-fila">
+              {variacion !== undefined ? <Variacion valor={variacion} sinSubida={negativo} /> : null}
+              {tendencia && tendencia.length > 1 ? <Tendencia valores={tendencia} /> : null}
+            </div>
             {linea ? <span className="panel-medida-linea" title={linea}>{linea}</span> : null}
             {enlace ? <Link to={enlace.a} className="panel-medida-enlace">{enlace.texto}</Link> : null}
           </div>
         )}
       </div>
     </article>
+  )
+}
+
+/** Mini-tendencia: línea de unos 84 x 28 px, sin ejes; es decorativa (aria-hidden). */
+function Tendencia({ valores }: { valores: number[] }) {
+  const max = Math.max(...valores)
+  const min = Math.min(...valores)
+  const rango = max - min || 1
+  const puntos = valores.map((v, i) => `${((i / (valores.length - 1)) * 82 + 1).toFixed(1)},${(26 - ((v - min) / rango) * 24).toFixed(1)}`).join(' ')
+  return (
+    <svg className="panel-tendencia" viewBox="0 0 84 28" aria-hidden="true" focusable="false">
+      <polyline points={puntos} />
+    </svg>
   )
 }
 
