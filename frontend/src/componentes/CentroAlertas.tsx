@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { duracionAviso, useAutoCierre, type TonoAlerta } from '../hooks/useAutoCierre'
+import { MAX_ESPERA, acotarEspera, duracionAviso, useAutoCierre, type TonoAlerta } from '../hooks/useAutoCierre'
+import { ATRIBUTO_CENTRO, atraparTabCentro, hayDialogoAbierto } from './foco'
 
 /**
  * Centro de alertas: un botón fijo en la esquina inferior derecha que despliega, en un panel
@@ -33,9 +34,8 @@ interface Registro {
 
 interface Centro {
   abierto: boolean
-  registrar: (r: { id: string; tono: TonoAlerta; temporal: boolean; li: HTMLLIElement }) => void
+  registrar: (r: { id: string; tono: TonoAlerta; temporal: boolean; li: HTMLLIElement; texto: string }) => void
   quitar: (id: string) => void
-  texto: (id: string, texto: string) => void
 }
 
 const Contexto = createContext<Centro | null>(null)
@@ -47,20 +47,39 @@ function guardarAbierto(v: boolean) {
   try { sessionStorage.setItem(CLAVE_ABIERTO, v ? '1' : '0') } catch { /* sin sessionStorage funciona igual */ }
 }
 
-const clave = (r: Registro) => `${r.tono}|${r.texto}`
+const claveContenido = (r: Registro) => `${r.tono}|${r.texto}`
+/** Lo que se anunció de una alerta: su id, su tono y su texto. Si cambia cualquiera, se anuncia de nuevo. */
+const claveAnuncio = (r: Registro) => `${r.id}|${r.tono}|${r.texto}`
 
-/** Alertas visibles: las repetidas (mismo tono y texto) cuentan una sola vez. */
+/** Una alerta que protege una operación del mostrador (o falla): abre el panel al aparecer. */
+const abrePanel = (r: Registro) => r.tono === 'error' || (r.tono === 'atencion' && !r.temporal)
+
+/** Alertas visibles: las repetidas (mismo tono y texto) cuentan una sola vez, y se queda a la vista la más antigua. */
 function ordenar(registros: Registro[]) {
   const orden = [...registros].sort((a, b) => GRAVEDAD[a.tono] - GRAVEDAD[b.tono] || b.seq - a.seq)
-  const vistas = new Set<string>()
-  const visibles: Registro[] = []
-  const repetidas = new Set<string>()
-  for (const r of orden) {
-    const k = clave(r)
-    if (r.texto && vistas.has(k)) repetidas.add(r.id)
-    else { vistas.add(k); visibles.push(r) }
+  const primera = new Map<string, Registro>()
+  for (const r of registros) {
+    if (!r.texto) continue
+    const k = claveContenido(r)
+    const actual = primera.get(k)
+    if (!actual || r.seq < actual.seq) primera.set(k, r)
   }
+  const repetidas = new Set<string>()
+  for (const r of orden) if (r.texto && primera.get(claveContenido(r)) !== r) repetidas.add(r.id)
+  const visibles = orden.filter((r) => !repetidas.has(r.id))
   return { orden, visibles, repetidas }
+}
+
+/** Lo que el centro recuerda de la sesión del navegador. Se borra al cambiar de usuario. */
+export function olvidarCentroAlertas() {
+  try { sessionStorage.removeItem(CLAVE_ABIERTO) } catch { /* sin sessionStorage no hay nada que borrar */ }
+}
+
+const ESPACIO_DURO = '\u00a0'
+/** Una región viva solo se vuelve a leer si cambia su contenido: ante el mismo texto se alterna un espacio duro. */
+function renovar(previo: string, nuevo: string) {
+  if (nuevo !== previo.replace(ESPACIO_DURO, '')) return nuevo
+  return previo.endsWith(ESPACIO_DURO) ? nuevo : nuevo + ESPACIO_DURO
 }
 
 export function CentroAlertasProvider({ children }: { children: ReactNode }) {
@@ -69,18 +88,21 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0)
   const [abierto, setAbierto] = useState(leerAbierto)
   const [vista, setVista] = useState<{ id: string; tono: TonoAlerta; texto: string } | null>(null)
-  const [anuncio, setAnuncio] = useState({ n: 0, error: '', aviso: '' })
+  const [anuncio, setAnuncio] = useState({ error: '', aviso: '' })
   const [pulso, setPulso] = useState(0)
   const lista = useRef<HTMLUListElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
-  const anunciadas = useRef(new Set<string>())
+  const anunciadas = useRef(new Map<string, string>())
+  const visiblesRef = useRef<Registro[]>([])
+  const abiertoRef = useRef(abierto)
+  const temporizador = useRef<number | null>(null)
   const idPanel = useId()
   const refrescar = useCallback(() => setVersion((v) => v + 1), [])
 
   const registrar = useCallback<Centro['registrar']>((r) => {
     const previo = registros.current.get(r.id)
-    if (previo && previo.tono === r.tono && previo.li === r.li) return
-    registros.current.set(r.id, { ...r, seq: previo?.seq ?? ++secuencia.current, texto: previo?.texto ?? '' , temporal: r.temporal })
+    if (previo && previo.tono === r.tono && previo.li === r.li && previo.temporal === r.temporal && previo.texto === r.texto) return
+    registros.current.set(r.id, { ...r, seq: previo?.seq ?? ++secuencia.current })
     refrescar()
   }, [refrescar])
 
@@ -89,13 +111,6 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
       anunciadas.current.delete(id)
       refrescar()
     }
-  }, [refrescar])
-
-  const texto = useCallback((id: string, t: string) => {
-    const r = registros.current.get(id)
-    if (!r || r.texto === t) return
-    r.texto = t
-    refrescar()
   }, [refrescar])
 
   const { orden, visibles, repetidas } = useMemo(() => ordenar([...registros.current.values()]),
@@ -117,28 +132,44 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     for (const hijo of [...ul.children]) if (!vivos.has(hijo as HTMLLIElement)) hijo.remove()
   }, [orden, repetidas])
 
-  // Alertas nuevas: anuncio en región viva (una sola vez por alerta), contador que late, error que
-  // abre el panel y vista previa de las temporales con el panel retraído.
-  useEffect(() => {
-    const nuevas = visibles.filter((r) => r.texto && !anunciadas.current.has(r.id))
+  useEffect(() => { abiertoRef.current = abierto })
+
+  // Alertas nuevas (id, tono o texto no anunciados): anuncio en región viva, contador que late, apertura
+  // del panel (error o aviso de atención persistente) y vista previa de las temporales con el panel
+  // retraído. Se agrupan las que llegan con menos de 120 ms de diferencia; lo anunciado se marca al
+  // disparar y el temporizador no se cancela por un render intermedio, así ninguna se pierde.
+  const disparar = useCallback(() => {
+    temporizador.current = null
+    const nuevas = visiblesRef.current.filter((r) => r.texto && anunciadas.current.get(r.id) !== claveAnuncio(r))
     if (nuevas.length === 0) return
-    nuevas.forEach((r) => anunciadas.current.add(r.id))
-    const t = window.setTimeout(() => {
-      const errores = nuevas.filter((r) => r.tono === 'error').map((r) => r.texto)
-      const otras = nuevas.filter((r) => r.tono !== 'error').map((r) => r.texto)
-      setAnuncio((a) => ({ n: a.n + 1, error: errores.join('. '), aviso: otras.join('. ') }))
-      setPulso((p) => p + 1)
-      const error = nuevas.find((r) => r.tono === 'error')
-      if (error) setAbierto(true)
-      else {
-        const ultima = nuevas.find((r) => r.temporal)
-        if (ultima && !abierto) setVista({ id: ultima.id, tono: ultima.tono, texto: ultima.texto.replace(/^(Error|Atención|Información|Listo)\. /, '') })
-      }
-    }, 120)
-    return () => window.clearTimeout(t)
-  // `abierto` se lee solo para decidir la vista previa; no debe repetir el anuncio.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibles])
+    nuevas.forEach((r) => anunciadas.current.set(r.id, claveAnuncio(r)))
+    const errores = nuevas.filter((r) => r.tono === 'error').map((r) => r.texto)
+    const otras = nuevas.filter((r) => r.tono !== 'error').map((r) => r.texto)
+    setAnuncio((a) => ({
+      error: errores.length ? renovar(a.error, errores.join('. ')) : a.error,
+      aviso: otras.length ? renovar(a.aviso, otras.join('. ')) : a.aviso,
+    }))
+    setPulso((p) => p + 1)
+    const protege = nuevas.find(abrePanel)
+    // Con un diálogo abierto el panel no se abre solo (taparía su pie): queda la vista previa.
+    if (protege && !hayDialogoAbierto()) setAbierto(true)
+    else if (!abiertoRef.current) {
+      const ultima = protege ?? nuevas.find((r) => r.temporal)
+      if (ultima) setVista({ id: ultima.id, tono: ultima.tono, texto: ultima.texto.replace(/^(Error|Atención|Información|Listo)\. /, '') })
+    }
+  }, [])
+
+  useEffect(() => {
+    visiblesRef.current = visibles
+    if (temporizador.current !== null) return
+    if (!visibles.some((r) => r.texto && anunciadas.current.get(r.id) !== claveAnuncio(r))) return
+    temporizador.current = window.setTimeout(disparar, 120)
+  }, [visibles, disparar])
+
+  useEffect(() => () => {
+    if (temporizador.current !== null) window.clearTimeout(temporizador.current)
+    temporizador.current = null
+  }, [])
 
   useEffect(() => {
     if (!vista) return
@@ -166,28 +197,30 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     if (!abierto) return
     const alPulsar = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
-      if (document.querySelector('[data-dialogo]')) return
+      if (hayDialogoAbierto()) return
       cerrar(false)
     }
     document.addEventListener('keydown', alPulsar)
     return () => document.removeEventListener('keydown', alPulsar)
   }, [abierto, cerrar])
 
-  const centro = useMemo<Centro>(() => ({ abierto, registrar, quitar, texto }), [abierto, registrar, quitar, texto])
+  const centro = useMemo<Centro>(() => ({ abierto, registrar, quitar }), [abierto, registrar, quitar])
   const nombre = `Alertas, ${total} ${total === 1 ? 'activa' : 'activas'}`
 
   return (
     <Contexto.Provider value={centro}>
       {children}
-      {createPortal(<div
+      {createPortal(<>
+      <div
         className={`centro-alertas${total === 0 ? ' vacio' : ''}${abierto ? ' abierto' : ''}`}
         data-escape-local=""
+        {...{ [ATRIBUTO_CENTRO]: '' }}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && abierto) {
             e.preventDefault()
             e.stopPropagation()
             cerrar(true)
-          }
+          } else atraparTabCentro(e)
         }}
       >
         <section id={idPanel} className="centro-panel" role="region" aria-label="Alertas activas">
@@ -202,7 +235,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
         {vista && !abierto && (
           <button type="button" className={`centro-vista ${vista.tono}`} onClick={alternar} tabIndex={-1} aria-hidden>
             <IconoTono tono={vista.tono} />
-            <span>{vista.texto}</span>
+            <span>{vista.texto.length > 140 ? `${vista.texto.slice(0, 139)}…` : vista.texto}</span>
           </button>
         )}
         <button
@@ -221,10 +254,13 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
             <path d="M10 20a2 2 0 0 0 4 0" />
           </svg>
           <span key={pulso} className={`centro-contador${pulso > 0 && !abierto ? ' late' : ''}`} aria-hidden>{total}</span>
+          {(peor === 'error' || peor === 'atencion') && <span className="centro-marca" aria-hidden>!</span>}
         </button>
-        <div className="solo-lectores" role="alert" key={`e${anuncio.n}`}>{anuncio.error}</div>
-        <div className="solo-lectores" role="status" key={`s${anuncio.n}`}>{anuncio.aviso}</div>
-      </div>, document.body)}
+      </div>
+      {/* Regiones vivas persistentes, fuera del contenedor que se oculta (display:none no se lee): solo se reemplaza su texto. */}
+      <div className="solo-lectores" role="alert">{anuncio.error}</div>
+      <div className="solo-lectores" role="status">{anuncio.aviso}</div>
+      </>, document.body)}
     </Contexto.Provider>
   )
 }
@@ -258,18 +294,17 @@ export function Alerta({ tono, children, className = '', espera, alCerrar, clave
   const temporal = alCerrar !== undefined
   const registrar = centro?.registrar
   const quitar = centro?.quitar
-  const informar = centro?.texto
 
+  // En layout y en cada render: el texto llega con la alerta (el contador no cuenta una alerta vacía)
+  // y un cambio de texto, de tono o de `temporal` sin desmontar se anuncia de nuevo.
   useLayoutEffect(() => {
-    if (registrar && li) registrar({ id, tono, temporal, li })
-  }, [registrar, li, id, tono, temporal])
-  useLayoutEffect(() => () => quitar?.(id), [quitar, id])
-  useEffect(() => {
-    informar?.(id, (cuerpo.current?.textContent ?? '').replace(/\s+/g, ' ').trim())
+    if (registrar && li) registrar({ id, tono, temporal, li, texto: (cuerpo.current?.textContent ?? '').replace(/\s+/g, ' ').trim() })
   })
+  useLayoutEffect(() => () => quitar?.(id), [quitar, id])
 
   const texto = typeof children === 'string' ? children : ''
-  const ms = temporal ? (espera === undefined || espera === true ? duracionAviso(tono, texto) : espera) : null
+  const porDefecto = duracionAviso(tono, texto)
+  const ms = temporal ? acotarEspera(espera === undefined || espera === true ? porDefecto : espera, porDefecto) : null
   const visto = centro?.abierto ?? true
   const cerrar = useRef(alCerrar)
   useEffect(() => { cerrar.current = alCerrar })
@@ -277,7 +312,7 @@ export function Alerta({ tono, children, className = '', espera, alCerrar, clave
   // Una temporal que nadie vio (panel retraído) no se acumula: cae sola tras un tope largo.
   useEffect(() => {
     if (!temporal) return
-    const t = window.setTimeout(() => cerrar.current?.(), Math.max(TOPE_SIN_VER, (ms ?? 0) * 3))
+    const t = window.setTimeout(() => cerrar.current?.(), Math.min(MAX_ESPERA, Math.max(TOPE_SIN_VER, (ms ?? 0) * 3)))
     return () => window.clearTimeout(t)
   }, [temporal, ms, claveCuenta, texto])
 

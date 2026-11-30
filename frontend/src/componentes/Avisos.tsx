@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { duracionAviso } from '../hooks/useAutoCierre'
-import { Alerta, CentroAlertasProvider } from './CentroAlertas'
+import { Alerta, CentroAlertasProvider, olvidarCentroAlertas } from './CentroAlertas'
 
 export type TonoAviso = 'ok' | 'error' | 'atencion'
 
@@ -33,8 +33,20 @@ let secuencia = 0
  * Un aviso a la vez (resultado de una acción): ahora lo recibe el centro de alertas de la esquina
  * inferior derecha, que pone el tono, el anuncio a lectores y el contador. Quien llama solo entrega el texto.
  * Este proveedor monta también el centro de alertas, así que cubre Login y las pantallas sin Layout.
+ * `sesion` (id del usuario) separa las sesiones: nada de un usuario le llega al siguiente.
  */
-export function AvisosProvider({ children }: { children: ReactNode }) {
+export function AvisosProvider({ children, sesion }: { children: ReactNode; sesion?: string | number | null }) {
+  // Al cambiar de usuario (o cerrar sesión) se descarta todo: el aviso, las alertas vivas y lo recordado del
+  // panel. El `key` vuelve a montar el centro y la app; lo recordado se borra antes de que el nuevo lo lea.
+  const [previa, setPrevia] = useState(sesion)
+  if (previa !== sesion) {
+    setPrevia(sesion)
+    olvidarCentroAlertas()
+  }
+  return <AvisosDeSesion key={sesion ?? 'sin-sesion'}>{children}</AvisosDeSesion>
+}
+
+function AvisosDeSesion({ children }: { children: ReactNode }) {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
 
   const mostrar = useCallback((tono: TonoAviso, texto: string, enlace?: EnlaceAviso, espera?: number) => {

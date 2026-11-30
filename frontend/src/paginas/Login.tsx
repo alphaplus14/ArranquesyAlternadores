@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { mensajeError } from '../api/cliente'
-import { useAviso } from '../componentes/Avisos'
 import { useAuth } from '../auth/AuthProvider'
 import { errorUsuario, normalizarUsuario } from '../auth/nombreUsuario'
 import Icono from '../componentes/Icono'
@@ -21,7 +20,8 @@ type Campo = 'usuario' | 'password'
  */
 export default function Login() {
   const { usuario: sesion, entrar } = useAuth()
-  const avisos = useAviso()
+  /** Error del envío: se queda junto al formulario (no va al centro de alertas, que está lejos del campo). */
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const tipoAviso = useRef<'credenciales' | 'bloqueo' | 'otro' | null>(null)
   const [usuario, setUsuario] = useState('')
   const [password, setPassword] = useState('')
@@ -38,10 +38,10 @@ export default function Login() {
     const t = window.setTimeout(() => {
       setEspera((s) => s - 1)
       // Terminado el bloqueo, su aviso ya no aplica.
-      if (espera === 1 && tipoAviso.current === 'bloqueo') { tipoAviso.current = null; avisos.limpiar() }
+      if (espera === 1 && tipoAviso.current === 'bloqueo') { tipoAviso.current = null; setErrorEnvio(null) }
     }, 1000)
     return () => window.clearTimeout(t)
-  }, [espera, avisos])
+  }, [espera])
 
   if (sesion) return <Navigate to={rutaInicio(sesion.rol)} replace />
 
@@ -55,7 +55,7 @@ export default function Login() {
 
   const atributos = (c: Campo) => ({
     'aria-invalid': mostrar(c) !== null,
-    'aria-describedby': mostrar(c) ? `${c}-error` : undefined,
+    'aria-describedby': [mostrar(c) ? `${c}-error` : null, errorEnvio ? 'login-error' : null].filter(Boolean).join(' ') || undefined,
     'data-tocado': tocado[c],
     onBlur: () => tocar(c),
   })
@@ -67,7 +67,7 @@ export default function Login() {
     if (invalido || enviando || espera > 0) return
     setEnviando(true)
     tipoAviso.current = null
-    avisos.limpiar()
+    setErrorEnvio(null)
     try {
       await entrar(usuario, password)
     } catch (err) {
@@ -75,18 +75,18 @@ export default function Login() {
       if (estado === 422) {
         // Se conserva el usuario; la contraseña se vacía (sin marcarla como error) y recibe el foco.
         tipoAviso.current = 'credenciales'
-        avisos.mostrar('error', `${mensajeError(err)} Si no puede entrar, consulte al administrador.`)
+        setErrorEnvio(`${mensajeError(err)} Si no puede entrar, consulte al administrador.`)
         setPassword('')
         setTocado((t) => ({ ...t, password: false }))
         requestAnimationFrame(() => campoClave.current?.focus())
       } else if (estado === 429) {
         const datos = (err as AxiosError<{ message?: string; retry_after?: number }>).response?.data
         tipoAviso.current = 'bloqueo'
-        avisos.mostrar('error', mensajeError(err))
+        setErrorEnvio(mensajeError(err))
         if (typeof datos?.retry_after === 'number' && datos.retry_after > 0) setEspera(Math.ceil(datos.retry_after))
       } else {
         tipoAviso.current = 'otro'
-        avisos.mostrar('error', mensajeError(err))
+        setErrorEnvio(mensajeError(err))
       }
     } finally {
       setEnviando(false)
@@ -116,7 +116,7 @@ export default function Login() {
               setUsuario(normalizarUsuario(e.target.value))
               tocar('usuario')
               tipoAviso.current = null
-              avisos.limpiar()
+              setErrorEnvio(null)
             }}
             {...atributos('usuario')}
           />
@@ -136,7 +136,7 @@ export default function Login() {
                 setPassword(e.target.value)
                 tocar('password')
                 tipoAviso.current = null
-                avisos.limpiar()
+                setErrorEnvio(null)
               }}
               onKeyDown={revisarMayus}
               onKeyUp={revisarMayus}
@@ -156,6 +156,8 @@ export default function Login() {
         </label>
         {mostrar('password') && <p id="password-error" className="ayuda error">{mostrar('password')}</p>}
         {bloqMayus && <p className="ayuda atencion" role="status">Bloq Mayús está activado.</p>}
+
+        {errorEnvio && <p id="login-error" className="aviso error" role="alert">{errorEnvio}</p>}
 
         <button className="primario" disabled={enviando || espera > 0}>
           {enviando ? 'Entrando…' : espera > 0 ? `Reintentar en ${espera} s` : 'Entrar'}

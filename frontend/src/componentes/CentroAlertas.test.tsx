@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -44,7 +44,7 @@ describe('centro de alertas', () => {
   })
 
   it('abre y cierra con clic en el icono, con aria-expanded y panel como región con nombre', async () => {
-    const u = montar([{ id: 'a', tono: 'atencion', texto: 'Caja cerrada' }])
+    const u = montar([{ id: 'a', tono: 'info', texto: 'Filtro activo' }])
     expect(boton().getAttribute('aria-expanded')).toBe('false')
     expect(raiz().classList.contains('abierto')).toBe(false)
     await u.click(boton())
@@ -58,7 +58,7 @@ describe('centro de alertas', () => {
   })
 
   it('Escape cierra el panel y devuelve el foco al botón', async () => {
-    const u = montar([{ id: 'a', tono: 'atencion', texto: 'Caja cerrada' }])
+    const u = montar([{ id: 'a', tono: 'info', texto: 'Filtro activo' }])
     await u.click(boton())
     await u.keyboard('{Escape}')
     expect(boton().getAttribute('aria-expanded')).toBe('false')
@@ -101,7 +101,7 @@ describe('centro de alertas', () => {
   it('una alerta que no es error solo avisa por el contador y la región de estado', async () => {
     const u = montar()
     await u.click(screen.getByText('agregar'))
-    await waitFor(() => expect(within(raiz()).getByRole('status').textContent).toContain('Nueva 0'))
+    await waitFor(() => expect(screen.getByRole('status', { hidden: true }).textContent).toContain('Nueva 0'))
     expect(raiz().classList.contains('abierto')).toBe(false)
   })
 
@@ -112,7 +112,6 @@ describe('centro de alertas', () => {
     await u.click(boton())
     await u.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
     expect(raiz().classList.contains('vacio')).toBe(true)
-    await act(async () => {})
   })
 
   it('recuerda abierto en la sesión', () => {

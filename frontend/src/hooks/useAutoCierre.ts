@@ -14,6 +14,16 @@ export function duracionAviso(tono: TonoAlerta, texto: string): number {
   return Math.min(tono === 'error' ? TOPE_ERROR : TOPE, Math.max(BASE[tono], 2500 + texto.length * POR_CARACTER))
 }
 
+/** Mayor retraso que admite setTimeout (2^31 - 1 ms): con más, el navegador dispara de inmediato. */
+export const MAX_ESPERA = 2 ** 31 - 1
+const ESPERA_DEFECTO = 5000
+
+/** Acota una espera en ms: NaN toma `defecto`; nunca negativa ni mayor que lo que admite un temporizador. */
+export function acotarEspera(ms: number, defecto: number = ESPERA_DEFECTO): number {
+  if (Number.isNaN(ms)) return defecto
+  return Math.min(Math.max(ms, 0), MAX_ESPERA)
+}
+
 /**
  * Cierre automático con pausa. Llama `alCerrar` pasados `espera` ms.
  * `pausar` / `reanudar` (mouse o foco encima) congelan la cuenta y la retoman donde iba.
@@ -28,7 +38,7 @@ export function useAutoCierre(espera: number | null, alCerrar: () => void, clave
   useEffect(() => { cerrar.current = alCerrar })
 
   useEffect(() => {
-    restante.current = espera ?? 0
+    restante.current = espera === null ? 0 : acotarEspera(espera)
     setPausado(false)
   }, [espera, clave])
 
