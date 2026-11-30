@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 import type { IngresoItem } from '../../../api/tipos'
 import { formatoNumero, pesos } from '../../../componentes/numeros'
 import CampoMoneda from '../../../componentes/CampoMoneda'
+import BotonReferencia from '../../../componentes/ingresos/BotonReferencia'
 import { AYUDA_DESCUENTO_LINEA, CAMPOS, IVAS, REGLAS, erroresDe, type Campo, type Fila } from '../lineaIngreso'
 
 /**
@@ -9,13 +10,15 @@ import { AYUDA_DESCUENTO_LINEA, CAMPOS, IVAS, REGLAS, erroresDe, type Campo, typ
  * campos sin guardar; Enter guarda la fila completa; Esc la cancela. Salir de la fila (clic en
  * otra o fuera) guarda si es válida y cambió, o la descarta. El error del backend queda en la fila.
  */
-export function FilaEnEdicion({ it, fila, onCambiar, onGuardar, onCancelar, onSalir }: {
+export function FilaEnEdicion({ it, fila, onCambiar, onGuardar, onCancelar, onSalir, onVerReferencia }: {
   it: IngresoItem
   fila: Fila
   onCambiar: (campo: Campo, valor: string) => void
   onGuardar: () => void
   onCancelar: () => void
   onSalir: () => void
+  /** RF-09: abre la ventana de la referencia (movimientos o edición). */
+  onVerReferencia: (referenciaId: number) => void
 }) {
   const filaRef = useRef<HTMLTableRowElement>(null)
   const campos = useRef<Partial<Record<Campo, HTMLInputElement | HTMLSelectElement | null>>>({})
@@ -76,7 +79,9 @@ export function FilaEnEdicion({ it, fila, onCambiar, onGuardar, onCancelar, onSa
   return (
     <>
       <tr ref={filaRef} data-item-id={it.id} className="fila-edicion" onKeyDown={alPulsar} onBlur={alSalirDelFoco}>
-        <td data-label="Referencia">{fila.codigo} <small>{it.referencia?.descripcion}</small></td>
+        <td data-label="Referencia" className="celda-referencia">
+          <BotonReferencia codigo={fila.codigo} descripcion={it.referencia?.descripcion} onAbrir={() => onVerReferencia(it.referencia_id)} />
+        </td>
         <td data-label="Cant.">{numero('cantidad', 'numeric')}</td>
         <td data-label="Costo">{numero('costo_unitario', 'decimal')}</td>
         <td data-label="Desc. %">

@@ -1,4 +1,5 @@
-import { type Calidad } from '../../api/tipos'
+import { type Calidad, type Referencia } from '../../api/tipos'
+import { formatoNumero } from '../../componentes/numeros'
 import '../consulta/costos.css'
 
 export type Formulario = {
@@ -19,4 +20,19 @@ export type Formulario = {
 export const vacio: Formulario = {
   codigo_referencia: '', codigo_fabricante: '', calidad: '', proveedor_id: '', categoria_id: '',
   codigo_universal_id: '', descripcion: '', precio_venta: '', stock_minimo: '',
+}
+
+/** El formulario de edición de una referencia (el de Inventario) con los datos que ya tiene. */
+export function formularioDe(r: Referencia): Formulario {
+  return {
+    codigo_referencia: r.codigo_referencia,
+    codigo_fabricante: r.codigo_fabricante ?? '',
+    calidad: r.calidad ?? '',
+    proveedor_id: String(r.proveedor_id),
+    categoria_id: String(r.categoria_id),
+    codigo_universal_id: r.codigo_universal_id ? String(r.codigo_universal_id) : '',
+    descripcion: r.descripcion,
+    precio_venta: formatoNumero(r.precio_venta), // S-67: se edita con separador de miles
+    stock_minimo: r.stock_minimo == null ? '' : String(r.stock_minimo),
+  }
 }

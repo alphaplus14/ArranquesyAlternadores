@@ -17,11 +17,13 @@ import { EleccionAmbigua } from './ingreso/EleccionAmbigua'
 import { FilaEnEdicion } from './ingreso/FilaEnEdicion'
 import { CifrasIngreso } from './ingreso/CifrasIngreso'
 import { DialogoCondiciones } from './ingreso/DialogoCondiciones'
+import { aplicarReferenciaEnIngreso } from './ingreso/referenciaEnIngreso'
 
 // Las pruebas siguen importando CifrasIngreso desde IngresoDetalle.
 export { CifrasIngreso }
 
 const DialogoReferencia = lazy(() => import('./DialogoReferencia'))
+const DialogoReferenciaItem = lazy(() => import('../../componentes/ingresos/DialogoReferenciaItem'))
 const PanelCorreccion = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.PanelCorreccion })))
 const DialogoCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.DialogoCorrecciones })))
 
@@ -71,6 +73,8 @@ export default function IngresoDetalle() {
   /** S-25: el código leído coincide con varias referencias; se elige una. */
   const [ambiguo, setAmbiguo] = useState<Ambiguo | null>(null)
   const [condiciones, setCondiciones] = useState(false)
+  /** RF-09: referencia abierta desde la tabla de ítems (ventana de movimientos y edición). */
+  const [referenciaAbierta, setReferenciaAbierta] = useState<number | null>(null)
   /** RF-28: modo corrección de un ingreso confirmado y la última corrección hecha aquí. */
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [corregido, setCorregido] = useState<CorreccionIngreso | null>(null)
@@ -96,6 +100,7 @@ export default function IngresoDetalle() {
     pedirQuitar: (it) => accionesRef.current?.pedirQuitar(it),
     cancelarQuitar: () => accionesRef.current?.cancelarQuitar(),
     quitar: (itemId) => accionesRef.current?.quitar(itemId),
+    verReferencia: (referenciaId) => accionesRef.current?.verReferencia(referenciaId),
   }), [])
 
   const ingreso = useQuery({
@@ -237,7 +242,7 @@ export default function IngresoDetalle() {
 
   // El lector recupera el foco salvo que haya un diálogo abierto, una fila en edición o una
   // confirmación de quitar. Así lo que se digita en ellos no lo captura el escáner.
-  const hayDialogo = creando !== null || fila !== null || quitando !== null || ambiguo !== null || condiciones
+  const hayDialogo = creando !== null || fila !== null || quitando !== null || ambiguo !== null || condiciones || referenciaAbierta !== null
   useEffect(() => {
     if (!hayDialogo && borrador) inputRef.current?.focus()
   }, [hayDialogo, borrador, escanear.isPending])
@@ -267,7 +272,7 @@ export default function IngresoDetalle() {
     if (it.cantidad > 1 || Number(it.costo_unitario) > 0) setQuitando(it.id)
     else quitar.mutate(it.id)
   }
-  accionesRef.current = { abrir: abrirFila, pedirQuitar, cancelarQuitar: () => setQuitando(null), quitar: (itemId) => quitar.mutate(itemId) }
+  accionesRef.current = { abrir: abrirFila, pedirQuitar, cancelarQuitar: () => setQuitando(null), quitar: (itemId) => quitar.mutate(itemId), verReferencia: setReferenciaAbierta }
 
   return (
     // RF-28: en corrección, un solo scroll (el de la página); ver .detalle-compra.corrigiendo en index.css.
@@ -376,6 +381,7 @@ export default function IngresoDetalle() {
                     onGuardar={guardarFila}
                     onCancelar={cancelarFila}
                     onSalir={() => salirDeFila(it.id)}
+                    onVerReferencia={setReferenciaAbierta}
                   />
                 )
               }
@@ -425,6 +431,17 @@ export default function IngresoDetalle() {
       {verCorrecciones && !borrador && (i.correcciones?.length ?? 0) > 0 && (
         <Suspense fallback={null}>
           <DialogoCorrecciones ingreso={i} onCerrar={() => setVerCorrecciones(false)} />
+        </Suspense>
+      )}
+
+      {referenciaAbierta !== null && (
+        <Suspense fallback={null}>
+          <DialogoReferenciaItem
+            referenciaId={referenciaAbierta}
+            // El foco vuelve al lector (se escanea sin mouse); en un documento confirmado no hay lector y queda en el botón.
+            onCerrar={() => { setReferenciaAbierta(null); setTimeout(() => inputRef.current?.focus(), 0) }}
+            onActualizada={(r) => aplicarReferenciaEnIngreso(qc, id ?? '', r)}
+          />
         </Suspense>
       )}
 

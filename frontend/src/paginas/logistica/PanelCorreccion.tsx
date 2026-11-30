@@ -1,9 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import type { CorreccionIngreso, Ingreso, LineaCorreccionEnvio, Pagina, Referencia, VistaPreviaCorreccion } from '../../api/tipos'
+import BotonReferencia from '../../componentes/ingresos/BotonReferencia'
 import TarjetaCorreccion from '../../componentes/ingresos/TarjetaCorreccion'
 import TarjetaDescuento from '../../componentes/ingresos/TarjetaDescuento'
 import ResumenCorreccion from '../../componentes/ingresos/ResumenCorreccion'
@@ -18,6 +19,9 @@ import BotonCancelar from '../../componentes/BotonCancelar'
 import DialogoReferencia from './DialogoReferencia'
 import { CAMPOS, IVAS, REGLAS, valoresDe, type Campo } from './lineaIngreso'
 import { useAltoLector } from './useAltoLector'
+import { aplicarReferenciaEnIngreso } from './ingreso/referenciaEnIngreso'
+
+const DialogoReferenciaItem = lazy(() => import('../../componentes/ingresos/DialogoReferenciaItem'))
 
 /* ───────────────── RF-28 (S-58, S-60, S-61): corrección de un ingreso confirmado ───────────────── */
 
@@ -65,6 +69,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   onCorregido: (r: { ingreso: Ingreso; correccion: CorreccionIngreso }) => void
 }) {
   const { tieneRol } = useAuth()
+  const qc = useQueryClient()
   const puedeCrear = tieneRol('logistica') // logística y admin (S-26)
   const soloEncabezado = ingreso.tipo === 'remision' && ingreso.factura !== null
   const nombreProveedor = ingreso.proveedor?.nombre ?? 'este proveedor'
@@ -91,6 +96,9 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const [opciones, setOpciones] = useState<{ texto: string; refs: Referencia[] } | null>(null)
   const [avisoLector, setAvisoLector] = useState<{ tono: 'error' | 'atencion'; texto: string } | null>(null)
   const [creando, setCreando] = useState<string | null>(null)
+  /** RF-09 / RF-28: referencia abierta desde la tabla (ventana de movimientos y edición). */
+  const [referenciaAbierta, setReferenciaAbierta] = useState<number | null>(null)
+  const verReferencia = useCallback((id: number) => setReferenciaAbierta(id), [])
   const [vista, setVista] = useState<VistaPreviaCorreccion | null>(null)
   const [enfocarCosto, setEnfocarCosto] = useState<string | null>(null)
   const lector = useRef<HTMLInputElement>(null)
@@ -309,7 +317,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
 
   // El lector recupera el foco salvo con un diálogo abierto, las opciones a la vista o una celda en
   // edición. Mientras se crea una referencia, el diálogo atrapa el foco: el lector no captura nada.
-  const hayDialogo = creando !== null || vista !== null || opciones !== null
+  const hayDialogo = creando !== null || vista !== null || opciones !== null || referenciaAbierta !== null
   const hayDialogoRef = useRef(hayDialogo)
   hayDialogoRef.current = hayDialogo
   useEffect(() => {
@@ -494,6 +502,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
                 onCambiar={cambiarValor}
                 onQuitar={alternarQuitada}
                 registrarCosto={registrarCosto}
+                onVerReferencia={verReferencia}
               />
             ))}
           </tbody>
@@ -533,6 +542,20 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
           onCerrar={() => { setCreando(null); requestAnimationFrame(() => lector.current?.focus()) }}
         />
       )}
+      {referenciaAbierta !== null && (
+        <Suspense fallback={null}>
+          <DialogoReferenciaItem
+            referenciaId={referenciaAbierta}
+            // El foco vuelve al lector de la corrección (se escanea sin mouse).
+            onCerrar={() => { setReferenciaAbierta(null); setTimeout(() => lector.current?.focus(), 0) }}
+            onActualizada={(r) => {
+              // Solo cambian el código y la descripción de las líneas de esa referencia: cantidades, costos y descuentos escritos quedan.
+              setLineas((ls) => ls.map((l) => (l.referencia_id === r.id ? { ...l, codigo: r.codigo_referencia, descripcion: r.descripcion } : l)))
+              aplicarReferenciaEnIngreso(qc, ingreso.id, r)
+            }}
+          />
+        </Suspense>
+      )}
       {vista && (
         <DialogoConfirmarCorreccion
           ingresoId={ingreso.id}
@@ -556,7 +579,7 @@ function erroresLinea(l: LineaCorr): Partial<Record<Campo, string | null>> {
  * Una línea de la corrección. Memoizada: escribir en una celda solo vuelve a pintar su fila (las
  * demás conservan el mismo objeto y las mismas funciones).
  */
-const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto }: {
+const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto, onVerReferencia }: {
   linea: LineaCorr
   /** Total sin IVA de la línea (cantidad × costo − su descuento), null si está quitada. */
   neto: string | null
@@ -566,12 +589,13 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabe
   onCambiar: (clave: string, campo: Campo, valor: string) => void
   onQuitar: (clave: string) => void
   registrarCosto: (clave: string, el: HTMLInputElement | null) => void
+  onVerReferencia: (referenciaId: number) => void
 }) {
   const errores = erroresLinea(l)
   return (
     <tr className={l.quitada ? 'reversado' : ''}>
       <td data-label="Referencia">
-        {l.codigo} <small>{l.descripcion}</small>
+        <BotonReferencia codigo={l.codigo} descripcion={l.descripcion} onAbrir={() => onVerReferencia(l.referencia_id)} />
         {l.id === null && <span className="chip corregida">Nueva</span>}
       </td>
       {CAMPOS.map((c) => (

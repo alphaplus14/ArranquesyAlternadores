@@ -2,6 +2,7 @@ import { memo } from 'react'
 import type { IngresoItem } from '../../../api/tipos'
 import { formatoNumero, pesos } from '../../../componentes/numeros'
 import Icono from '../../../componentes/Icono'
+import BotonReferencia from '../../../componentes/ingresos/BotonReferencia'
 import { AYUDA_DESCUENTO_LINEA, REGLAS, type Campo, type LineaEditable } from '../lineaIngreso'
 
 export interface AccionesLinea {
@@ -9,6 +10,8 @@ export interface AccionesLinea {
   pedirQuitar: (it: IngresoItem) => void
   cancelarQuitar: () => void
   quitar: (itemId: number) => void
+  /** RF-09: abre la ventana de la referencia (movimientos o edición). */
+  verReferencia: (referenciaId: number) => void
 }
 
 /**
@@ -49,7 +52,9 @@ export const FilaLinea = memo(function FilaLinea({ it, borrador, descuentoBloque
 
   return (
     <tr data-item-id={it.id}>
-      <td data-label="Referencia" className="celda-referencia">{codigo} <small title={it.referencia?.descripcion}>{it.referencia?.descripcion}</small></td>
+      <td data-label="Referencia" className="celda-referencia">
+        <BotonReferencia codigo={codigo} descripcion={it.referencia?.descripcion} onAbrir={() => acciones.verReferencia(it.referencia_id)} />
+      </td>
       <td data-label="Cant.">{valor('cantidad', String(it.cantidad))}</td>
       <td data-label="Costo">
         {!borrador && Number(it.costo_unitario) <= 0 ? <span className="agotado">Sin costo</span> : valor('costo_unitario', pesos(it.costo_unitario))}

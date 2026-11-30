@@ -18,6 +18,22 @@ const totales = {
 }
 const ingreso = { id: 1, estado: 'confirmado', total: '722925.00', totales } as unknown as Ingreso
 
+describe('RF-09: notas del resumen (siete columnas fijas)', () => {
+  it('«ítems sin IVA» y «por aplicar» van como nota bajo su concepto, solo cuando hay algo', () => {
+    const conNotas = { ...ingreso, estado: 'borrador', totales: { ...totales, lineas_sin_iva: 2, descuento_pendiente: '15000.00', descuento_aplicado: '10000.00', total_visible: '1000.00' } } as unknown as Ingreso
+    render(<CifrasIngreso ingreso={conNotas} borrador />)
+    const caja = screen.getByLabelText('Totales del documento')
+    expect(caja.querySelectorAll('.resumen-totales-concepto')).toHaveLength(7)
+    const notaDe = (etiqueta: string) => within(caja).getByText(etiqueta).parentElement!.querySelector('small')!.textContent
+    expect(notaDe('Descuento del documento')).toMatch(/por aplicar.*15\.000/)
+    expect(notaDe('Base sin IVA')).toBe('2 ítems sin IVA')
+    // En un documento confirmado no hay «por aplicar», pero sí el conteo de ítems sin IVA.
+    render(<CifrasIngreso ingreso={{ ...conNotas, estado: 'confirmado' } as unknown as Ingreso} borrador={false} />)
+    const confirmado = screen.getAllByLabelText('Totales del documento')[1]
+    expect(within(confirmado).getByText('Descuento del documento').parentElement!.querySelector('small')?.textContent).toBe(' ')
+  })
+})
+
 describe('RF-09, S-96: totales del documento confirmado', () => {
   it('muestra «Total» y no «Total guardado al confirmar»', () => {
     render(<CifrasIngreso ingreso={ingreso} borrador={false} />)
@@ -77,7 +93,9 @@ describe('RF-09: resumen fijo del borrador (Subtotal … Total) sobre el lector'
     for (const etiqueta of ['Subtotal', 'Descuento de ítems', 'Descuento del documento', 'Base gravada', 'Base sin IVA', 'IVA', 'Total']) {
       expect(valorDe(caja, etiqueta), etiqueta).toMatch(/^\$\s?0$/)
     }
-    expect(valorDe(caja, 'Ítems sin IVA')).toBe('0')
+    // Siete columnas fijas; «Ítems sin IVA» y «Descuento por aplicar» ya no son columnas: son una nota bajo su concepto y solo si hay algo.
+    expect(caja.querySelectorAll('.resumen-totales-concepto')).toHaveLength(7)
+    expect(caja.querySelectorAll('.resumen-totales-sec:not(.vacia)')).toHaveLength(0)
     expect(screen.queryByText('Ver desglose')).toBeNull()
     expect(document.querySelector('.ingreso-barra-resumen')?.textContent?.trim()).toBe('0 ítems')
     // El resumen va dentro del bloque fijo, antes del campo de escaneo.

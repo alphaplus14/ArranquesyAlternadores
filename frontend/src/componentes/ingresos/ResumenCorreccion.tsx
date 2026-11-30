@@ -1,6 +1,7 @@
 import type { Ingreso } from '../../api/tipos'
 import type { TotalesCalculados } from '../../utilidades/totalesIngreso'
 import { pesos } from '../numeros'
+import ResumenTotales, { type ConceptoResumen } from './ResumenTotales'
 
 type Original = NonNullable<Ingreso['totales']>
 
@@ -19,26 +20,33 @@ const diferencia = (nuevo: number, antes: number) => `${nuevo < antes ? '−' : 
 
 /**
  * RF-28: los mismos conceptos del documento confirmado, recalculados con lo que se está editando. Cada
- * concepto que cambia respecto al documento original muestra, en pequeño y gris, el valor de antes y la
- * diferencia. Solo presentación: el cálculo es `calcularTotalesIngreso` (copia fiel del backend).
+ * concepto que cambia respecto al documento original muestra, en pequeño, el valor de antes (gris) y la diferencia
+ * con su signo (verde si baja, ámbar si sube); en todas las columnas se reserva esa línea, así quedan a la misma
+ * altura. Solo presentación: el cálculo es `calcularTotalesIngreso` (copia fiel del backend) y la cuadrícula es la
+ * misma del borrador (`ResumenTotales`).
  */
 export default function ResumenCorreccion({ nuevo, original }: { nuevo: TotalesCalculados; original?: Original | null }) {
+  const concepto = ({ clave, texto }: (typeof CONCEPTOS)[number]): ConceptoResumen => {
+    const valor = Number(nuevo[clave])
+    const antes = original ? Number(original[clave]) : null
+    const cambio = antes !== null && Math.round(valor) !== Math.round(antes)
+    return {
+      clave,
+      etiqueta: texto,
+      valor: pesos(valor),
+      numero: Math.round(valor),
+      antes: cambio && antes !== null ? `antes ${pesos(antes)},` : null,
+      diferencia: cambio && antes !== null ? diferencia(valor, antes) : null,
+      sentido: cambio && antes !== null ? (valor < antes ? 'baja' : 'sube') : null,
+    }
+  }
   return (
-    <div className="resumen-correccion" role="group" aria-label="Resumen de la corrección">
-      {CONCEPTOS.map(({ clave, texto }) => {
-        const valor = Number(nuevo[clave])
-        const antes = original ? Number(original[clave]) : null
-        const cambio = antes !== null && Math.round(valor) !== Math.round(antes)
-        return (
-          <div key={clave} className={clave === 'total' ? 'resumen-correccion-total' : undefined}>
-            <span>{texto}</span>
-            <strong>{pesos(valor)}</strong>
-            {cambio && antes !== null && (
-              <small className="resumen-correccion-antes">antes {pesos(antes)}, {diferencia(valor, antes)}</small>
-            )}
-          </div>
-        )
-      })}
-    </div>
+    <ResumenTotales
+      grupo
+      conAntes
+      etiqueta="Resumen de la corrección"
+      conceptos={CONCEPTOS.slice(0, -1).map(concepto)}
+      total={concepto(CONCEPTOS[CONCEPTOS.length - 1])}
+    />
   )
 }

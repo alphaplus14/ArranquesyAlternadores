@@ -10,7 +10,6 @@ import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import FiltroCategoria from '../componentes/FiltroCategoria'
 import DialogoUniversal from '../componentes/DialogoUniversal'
-import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
 import { useDebounce } from '../hooks/useDebounce'
@@ -22,7 +21,7 @@ import { useVerCostos } from '../hooks/useVerCostos'
 import { RUTA_AJUSTES } from '../rutas'
 import './consulta/costos.css'
 import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
-import { vacio, type Formulario } from './inventario/formulario'
+import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
 import { FormularioReferencia } from './inventario/FormularioReferencia'
@@ -283,20 +282,7 @@ export default function Productos() {
     setUniversalResaltado(null)
   }
 
-  const editar = (r: Referencia) => setEditando({
-    id: r.id,
-    datos: {
-      codigo_referencia: r.codigo_referencia,
-      codigo_fabricante: r.codigo_fabricante ?? '',
-      calidad: r.calidad ?? '',
-      proveedor_id: String(r.proveedor_id),
-      categoria_id: String(r.categoria_id),
-      codigo_universal_id: r.codigo_universal_id ? String(r.codigo_universal_id) : '',
-      descripcion: r.descripcion,
-      precio_venta: formatoNumero(r.precio_venta), // S-67: se edita con separador de miles
-      stock_minimo: r.stock_minimo == null ? '' : String(r.stock_minimo),
-    },
-  })
+  const editar = (r: Referencia) => setEditando({ id: r.id, datos: formularioDe(r) })
 
   // Acciones visibles: Editar + Desactivar/Reactivar (gestión) y Historial (solo admin: Auditoría es del admin).
   const botonesAcciones = puedeGestionar ? (esAdmin ? 4 : 3) : 0

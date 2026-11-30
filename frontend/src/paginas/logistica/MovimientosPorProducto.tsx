@@ -11,6 +11,7 @@ import BarraFiltros, { CampoFiltro, Periodo, VacioFiltros } from '../../componen
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useScanner } from '../../hooks/useScanner'
+import { NOMBRE_TIPO } from '../../utilidades/movimientosInventario'
 import { rangoAtajo, type AtajoPeriodo } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useMovimientosInventario, type FiltrosMovimientos } from '../../hooks/useMovimientosInventario'
@@ -20,15 +21,6 @@ import '../consulta/costos.css'
 import '../../componentes/tablaDatos.css'
 import './movimientos.css'
 
-/** RF-21 (S-87): nombre legible de cada tipo de movimiento (ingreso = compra confirmada). */
-const NOMBRE_TIPO: Record<TipoMovimientoInventario, string> = {
-  ingreso: 'Entrada por compra',
-  venta: 'Venta',
-  reverso: 'Reverso',
-  baja: 'Salida',
-  reintegro: 'Reintegro',
-  alta: 'Entrada por ajuste', // S-39: unidades nuevas de un inventario físico (sobrante, sin factura), no una compra
-}
 const TIPOS = Object.keys(NOMBRE_TIPO) as TipoMovimientoInventario[]
 /** Ayuda corta en las dos opciones que se confunden (el texto del chip de la tabla no cambia). */
 const OPCION_TIPO: Partial<Record<TipoMovimientoInventario, string>> = {

@@ -585,20 +585,6 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .totales strong { font-weight: 600; }
 .totales .totales-total { margin-left: auto; }
 .totales .totales-total strong { font-size: 1.15rem; color: var(--texto); }
-/* Compacto (pantalla de compra): una fila sobre el lector; en pantallas angostas vuelve a envolver. */
-.totales.compacto {
-  flex-wrap: nowrap; gap: 4px 14px; align-items: flex-end;
-  margin: 0; padding: 6px 10px; font-size: 0.75rem;
-  overflow-x: auto;
-}
-.totales.compacto > div { min-width: 0; flex: 0 0 auto; white-space: nowrap; gap: 0; }
-.totales.compacto span { font-size: 0.7rem; }
-.totales.compacto strong { font-size: 0.75rem; }
-.totales.compacto .totales-total strong { font-size: 1rem; }
-@media (max-width: 960px) {
-  .totales.compacto { flex-wrap: wrap; overflow-x: visible; }
-  .totales.compacto .totales-total { margin-left: 0; }
-}
 
 /* Registro de una compra: el lector y los totales quedan fijos; solo la tabla se desplaza. */
 /* Borrador, corrección y documento confirmado comparten este contenedor: título arriba, tarjeta que ocupa el alto
@@ -657,7 +643,6 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 /* La descripción va en una sola línea (el texto completo, en el tooltip): más filas a la vista. */
 .detalle-compra .tabla-lineas td.celda-referencia { max-width: 0; }
 .detalle-compra .tabla-lineas td.celda-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.detalle-compra > .panel > .totales.compacto { margin-bottom: 12px; }
 .detalle-compra .tabla-lineas tbody tr { scroll-margin-top: 2.75rem; scroll-margin-bottom: 0.5rem; } /* al saltar a una línea, no queda bajo el encabezado fijo */
 /* El pie: confirmado, sus botones; borrador y corrección, la barra con el contador. Siempre abajo de la tarjeta. */
 .detalle-compra > .panel > .acciones { margin-top: auto; padding: 12px 0 var(--espacio-tarjeta); flex: none; }
@@ -1435,17 +1420,6 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .tabla-rejilla .celda-referencia strong { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* S-24: diálogos apilados ("Nuevo proveedor", "Nueva categoría") sobre otro diálogo. */
-/* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
-.campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
-.campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
-.campo-prefijo { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
-.campo-prefijo > input { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
-.chip-prefijo {
-  flex: none; display: inline-flex; align-items: center; max-width: 55%; padding: 0 12px; min-height: 44px; box-sizing: border-box;
-  border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); color: var(--texto);
-  font-weight: 700; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none;
-}
-.campo-descripcion > .ayuda { margin: 0; }
 .modal-apilado { z-index: 70; align-items: center; padding: 32px 16px; }
 .dialogo-apilado { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100dvh - 64px); }
 .dialogo-apilado .modal-cabeza { padding: 8px 12px 8px 22px; }
@@ -1461,6 +1435,17 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* Campo con una acción al lado (p. ej. «+ Crear categoría», S-24). */
 .campo-con-accion { display: flex; flex-direction: column; gap: 4px; }
+/* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
+.campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
+.campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
+.campo-prefijo { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.campo-prefijo > input { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.chip-prefijo {
+  flex: none; display: inline-flex; align-items: center; max-width: 55%; padding: 0 12px; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); color: var(--texto);
+  font-weight: 700; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none;
+}
+.campo-descripcion > .ayuda { margin: 0; }
 .campo-con-accion .accion-campo { align-self: flex-end; font-size: 0.85rem; min-height: 32px; }
 
 /* S-25: código de barras del producto, texto secundario bajo la referencia. */
@@ -2304,10 +2289,8 @@ button.ayuda-lector-boton:focus-visible { outline: 2px solid var(--resalte); out
 .ayuda-lector-globo p { margin: 6px 0 0; color: var(--suave); }
 /* RF-09: el resumen de totales del borrador queda fijo sobre el lector (en móvil o ventana baja, donde la página
    hace scroll, se pega bajo la barra superior) y el Total va destacado a la derecha. */
+.ingreso-fijo > .resumen-totales { margin: 0 0 6px; }
 .ingreso-fijo { position: sticky; top: 4rem; z-index: 4; background: var(--panel); padding-bottom: 4px; }
-.ingreso-fijo > .totales.compacto { margin: 0 0 6px; }
-.ingreso-fijo .totales-total { padding-left: 14px; border-left: 2px solid var(--primario); }
-.ingreso-fijo .totales-total strong { color: var(--primario); font-size: 1.15rem; }
 .tabla-etiquetas tbody tr { content-visibility: auto; contain-intrinsic-size: auto 2.5rem; }
 .ingreso-lector .aviso { margin: 4px 0; }
 .panel-correccion .ingreso-tabla thead th {
@@ -2506,17 +2489,6 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 /* La corrección gana alto para la tabla: la tarjeta de descuento es más baja. */
 .panel-correccion .tarjeta-descuento { padding: 6px 14px; gap: 4px 16px; }
 .panel-correccion .tarjeta-descuento .control-condicion button.segmento { min-height: 40px; }
-/* Resumen de la corrección: siempre visible bajo la tabla (que tiene su scroll) y sobre los botones. */
-.resumen-correccion {
-  flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 20px;
-  border: 1px solid var(--borde); border-radius: var(--radio); padding: 6px 14px; background: var(--panel);
-}
-.resumen-correccion > div { display: flex; flex-direction: column; min-width: 0; }
-.resumen-correccion span { color: var(--suave); font-size: 0.75rem; }
-.resumen-correccion strong { font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.resumen-correccion .resumen-correccion-antes { color: var(--suave); font-size: 0.7rem; white-space: nowrap; }
-.resumen-correccion .resumen-correccion-total { margin-left: auto; }
-.resumen-correccion .resumen-correccion-total strong { font-size: 1.25rem; }
 .tabla-correccion th.col-numero, .tabla-correccion td.col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* "Desc. %" de solo lectura: el valor en texto, a la derecha y atenuado ("—" si no aplica). */
 .celda-solo-lectura { display: block; text-align: right; color: var(--suave); padding: 2px 4px; }
@@ -2675,10 +2647,6 @@ td, th { font-variant-numeric: tabular-nums; }
 /* Chips y estados de las tablas con marco (Compras, Movimientos, Agotados, Cartera): algo más grandes para leerse a distancia. */
 .tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
 
-/* Totales compactos del detalle de compra: mismas cifras, legibles. */
-.totales.compacto span { font-size: 0.75rem; }
-.totales.compacto strong { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.totales.compacto .totales-total strong { font-size: 1.1rem; }
 
 /* Estado vacío con más presencia (solo donde lleva `vacio-recuadro`: Compras, Movimientos, Agotados, Cartera). */
 p.vacio.vacio-recuadro {
@@ -2718,7 +2686,6 @@ p.vacio.vacio-recuadro {
 }
 
 /* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
-.barra-uniforme .barra-filtros-busqueda .campo-unico, .barra-uniforme .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
 .tabla-viva { min-height: 6rem; }
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
@@ -2751,6 +2718,7 @@ p.vacio.vacio-recuadro {
 .barra-uniforme .barra-filtros-campo > input, .barra-uniforme .barra-filtros-campo > select,
 .barra-uniforme .barra-filtros-campo .selector, .barra-uniforme .barra-filtros-campo .selector.filtro,
 .barra-uniforme .barra-filtros-campo .selector input, .barra-uniforme .filtro-elegido { width: 100%; box-sizing: border-box; min-height: 44px; }
+.barra-uniforme .barra-filtros-busqueda .campo-unico, .barra-uniforme .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
 .barra-uniforme .filtro-cliente { min-width: 0; }
 .barra-uniforme > .barra-filtros-limpiar { flex: none; margin-left: auto; }
 @media (max-width: 700px) {
@@ -2781,3 +2749,69 @@ a.boton-volver {
 a.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
 a.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 @media (max-width: 560px) { a.boton-volver .boton-volver-texto { display: none; } a.boton-volver { padding: 0 10px; } }
+
+/* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
+   Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
+   toma las tres filas de la cuadrícula (etiqueta / valor / línea secundaria): los valores de todas las columnas quedan
+   a la misma altura aunque una etiqueta ocupe dos líneas, y la línea secundaria reserva su lugar aunque esté vacía. */
+.resumen-totales {
+  flex: none; display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr);
+  grid-template-rows: repeat(var(--filas, 3), auto);
+  padding: 8px 0; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; overflow: hidden;
+}
+.resumen-totales-concepto { display: contents; }
+.resumen-totales-concepto > span,
+.resumen-totales-concepto > strong,
+.resumen-totales-concepto > small { grid-column: var(--col); min-width: 0; padding: 0 8px; text-align: center; }
+.resumen-totales-concepto:not(:first-child) > * { border-left: 1px solid var(--borde); }
+.resumen-totales-concepto > span { grid-row: 1; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; color: var(--suave); font-size: 0.72rem; line-height: 1.2; overflow-wrap: anywhere; }
+.resumen-totales-concepto > strong { grid-row: 2; align-self: stretch; display: flex; align-items: center; justify-content: center; font-size: 0.92rem; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resumen-totales-concepto > small { grid-row: 3; align-self: stretch; font-size: 0.7rem; line-height: 1.25; }
+.resumen-totales-sec .nw, .resumen-totales-dif { white-space: nowrap; }
+.resumen-totales-sec { color: var(--suave); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* En cero: gris más claro (sin esconderlo) para que el ojo vaya primero a los que tienen valor. */
+.resumen-totales-concepto.es-cero > strong { color: var(--suave); opacity: 0.55; font-weight: 600; }
+/* Diferencia con la corrección: baja en verde, sube en ámbar; el signo (− / +) va siempre, así no depende solo del color. */
+.resumen-totales-dif { font-weight: 700; }
+.resumen-totales-dif.baja { color: var(--ok); }
+.resumen-totales-dif.sube { color: var(--aviso); }
+.resumen-totales-total > * { background: var(--suave-fondo); border-left: 2px solid var(--primario) !important; }
+.resumen-totales-total > strong { font-size: 1.2rem; color: var(--primario); }
+.resumen-totales-total.es-cero > strong { color: var(--suave); }
+.detalle-compra > .panel > .resumen-totales { margin-bottom: 12px; }
+@media (max-width: 960px) {
+  /* Angosto: cuatro columnas y una segunda fila (el Total ocupa dos columnas); cada concepto es un bloque con su etiqueta,
+     su valor y su línea secundaria. */
+  .resumen-totales { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; padding: 0; }
+  .resumen-totales-concepto { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 6px 4px; min-width: 0; }
+  .resumen-totales-concepto > span, .resumen-totales-concepto > strong, .resumen-totales-concepto > small { display: block; align-self: auto; grid-column: auto; grid-row: auto; border-left: 0 !important; padding: 0 4px; width: 100%; background: none; }
+  .resumen-totales-concepto > strong { white-space: normal; overflow-wrap: anywhere; }
+  .resumen-totales-concepto:not(:first-child) { border-left: 1px solid var(--borde); }
+  .resumen-totales-concepto:nth-child(4n + 1) { border-left: 0; }
+  .resumen-totales-concepto:nth-child(n + 5) { border-top: 1px solid var(--borde); }
+  .resumen-totales-total { grid-column: span 2; background: var(--suave-fondo); border-left: 2px solid var(--primario) !important; }
+}
+@media (max-width: 520px) {
+  .resumen-totales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen-totales-concepto:nth-child(4n + 1) { border-left: 1px solid var(--borde); }
+  .resumen-totales-concepto:nth-child(odd) { border-left: 0; }
+  .resumen-totales-concepto:nth-child(n + 3) { border-top: 1px solid var(--borde); }
+  .resumen-totales-total { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--borde); }
+}
+
+/* RF-09 / RF-28: la referencia de una fila de ítems es un botón (abre la ventana de la referencia). Se ve como texto de
+   la tabla; al pasar el cursor o enfocarla se subraya el código. */
+button.boton-referencia {
+  display: inline-block; max-width: 100%; margin: -2px -4px; padding: 2px 4px; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+button.boton-referencia:hover, button.boton-referencia:focus-visible { background: var(--suave-fondo); color: var(--primario); }
+button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+/* En la tabla del borrador y del confirmado la descripción queda en una línea bajo el código, con puntos suspensivos. */
+.detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia { display: block; width: calc(100% + 8px); }
+.detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-movimientos-referencia { width: 100%; font-size: 0.88rem; }
+.modal-pie .pie-izquierda { margin-right: auto; align-self: center; }
+.tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
+.tabla-movimientos-referencia td .chip { white-space: nowrap; }
