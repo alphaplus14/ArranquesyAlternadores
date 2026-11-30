@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 
 // RF-30 / S-89 / S-91: totales en un Resumen plegable, filtros en una fila con selects y solo la tabla con scroll.
 const get = vi.hoisted(() => vi.fn())
@@ -48,12 +49,12 @@ describe('Vencimientos', () => {
     expect(container.querySelectorAll('.medidas .medida').length).toBe(3)
   })
 
-  it('los filtros son una sola fila con selects en el orden Buscar, Tipo, Estado, Vence desde, hasta, Orden', async () => {
+  it('los filtros son una sola fila con selects en el orden Buscar, Tipo, Estado, Período, Orden', async () => {
     const { container } = abrir()
     await screen.findByText('Proveedor Uno')
     expect(container.querySelector('[role="radiogroup"]')).toBeNull()
     const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
-    expect(etiquetas).toEqual(['Buscar', 'Tipo', 'Estado', 'Vence desde', 'Vence hasta', 'Orden'])
+    expect(etiquetas).toEqual(['Buscar', 'Tipo', 'Estado', 'Período', 'Orden'])
     expect(container.querySelector('.barra-filtros')?.className).toContain('barra-lista')
     expect(container.querySelector('.tabla-viva.llena')).not.toBeNull()
   })
@@ -69,5 +70,53 @@ describe('Vencimientos', () => {
       expect(ultima.tipo).toBe('por_pagar')
       expect(ultima.estado).toBe('vencidas')
     })
+  })
+
+  it('el período ofrece Todos (por defecto) y los atajos de vencimiento; Desde y Hasta solo en Personalizado', async () => {
+    abrir()
+    await screen.findByText('Proveedor Uno')
+    const periodo = screen.getByLabelText('Período') as HTMLSelectElement
+    expect(periodo.value).toBe('todos')
+    expect(Array.from(periodo.options).map((o) => o.text)).toEqual([
+      'Todos', 'Este mes', 'Mes anterior', 'Próximo mes', 'Esta semana', 'Próximos 7 días', 'Próximos 30 días', 'Personalizado',
+    ])
+    expect(screen.queryByLabelText('Desde')).toBeNull()
+    expect(get.mock.calls.every(([, o]) => o.params.vence_desde === undefined && o.params.vence_hasta === undefined)).toBe(true)
+    const usuario = userEvent.setup()
+    await usuario.selectOptions(periodo, 'este_mes')
+    expect(screen.queryByLabelText('Desde')).toBeNull()
+    await usuario.selectOptions(periodo, 'personalizado')
+    expect(screen.getByLabelText('Desde')).toBeTruthy()
+    expect(screen.getByLabelText('Hasta')).toBeTruthy()
+  })
+
+  it('un atajo envía vence_desde y vence_hasta (los mismos parámetros de siempre)', async () => {
+    abrir()
+    await screen.findByText('Proveedor Uno')
+    await userEvent.setup().selectOptions(screen.getByLabelText('Período'), 'este_mes')
+    const r = rangoAtajo('este_mes')
+    await waitFor(() => {
+      const p = get.mock.calls[get.mock.calls.length - 1][1].params
+      expect(p.vence_desde).toBe(r.desde)
+      expect(p.vence_hasta).toBe(r.hasta)
+    })
+  })
+
+  it('Desde posterior a Hasta avisa y no consulta ese rango', async () => {
+    abrir('/contable/vencimientos?vence_desde=2026-12-10&vence_hasta=2026-12-01')
+    await screen.findByText('Proveedor Uno')
+    expect(screen.getByRole('alert').textContent).toContain('no puede ser posterior')
+    expect(get.mock.calls.every(([, o]) => o.params.vence_desde === undefined)).toBe(true)
+  })
+
+  it('Vencidas y Por vencer del resumen no dependen del período: salen de la consulta sin filtros', async () => {
+    get.mockImplementation(async (_url: string, o: { params: Record<string, unknown> }) => ({
+      data: o.params.vence_desde
+        ? { ...respuesta, totales: { vencidas: { cantidad: 0, pendiente: '0' }, por_vencer: { cantidad: 0, pendiente: '0' }, todas: { cantidad: 0, pendiente: '0' } } }
+        : respuesta,
+    }))
+    const { container } = abrir('/contable/vencimientos?vence_desde=2026-12-01&vence_hasta=2026-12-31')
+    await waitFor(() => expect(container.textContent).toMatch(/Vencidas\s*1/))
+    expect(container.textContent).toContain('Pendiente (filtrado)')
   })
 })

@@ -64,9 +64,15 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
   )
 }
 
-function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void }) {
-  const [personal, setPersonal] = useState(() => atajoDe(desde, hasta) === 'personalizado')
-  const atajo = personal ? 'personalizado' : atajoDe(desde, hasta)
+/**
+ * El selector de período (atajos + «Personalizado» con Desde y Hasta). `atajos` cambia la lista (Vencimientos mira
+ * hacia adelante y tiene «Todos»); `futuro` deja elegir fechas posteriores a hoy. Se exporta para poder
+ * ponerlo en otra posición de la barra, como `Buscador`.
+ */
+export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean }) {
+  const [personal, setPersonal] = useState(() => atajoDe(desde, hasta, atajos) === 'personalizado')
+  const atajo = personal ? 'personalizado' : atajoDe(desde, hasta, atajos)
+  const errorRango = desde && hasta && desde > hasta ? '«Desde» no puede ser posterior a «Hasta».' : null
   const hoy = hoyEnBogota()
   return (
     <>
@@ -83,7 +89,7 @@ function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; ha
             onCambio(r.desde, r.hasta)
           }}
         >
-          {ATAJOS.map((a) => <option key={a.valor} value={a.valor}>{a.texto}</option>)}
+          {atajos.map((a) => <option key={a.valor} value={a.valor}>{a.texto}</option>)}
           <option value="personalizado">Personalizado</option>
         </select>
       </label>
@@ -91,11 +97,12 @@ function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; ha
         <>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Desde</span>
-            <input type="date" max={hasta || hoy} value={desde} onChange={(e) => e.target.value && onCambio(e.target.value, hasta)} />
+            <input type="date" max={hasta || (futuro ? undefined : hoy)} value={desde} onChange={(e) => e.target.value && onCambio(e.target.value, hasta)} />
           </label>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Hasta</span>
-            <input type="date" min={desde} max={hoy} value={hasta} onChange={(e) => e.target.value && onCambio(desde, e.target.value)} />
+            <input type="date" min={desde || undefined} max={futuro ? undefined : hoy} value={hasta} onChange={(e) => e.target.value && onCambio(desde, e.target.value)} />
+            {errorRango && <span className="ayuda error" role="alert">{errorRango}</span>}
           </label>
         </>
       )}
