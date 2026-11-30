@@ -2666,3 +2666,13 @@ p.vacio.vacio-recuadro {
 /* Las pantallas de alto fijo ceden el alto de la franja para que la ventana no haga scroll. */
 .contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
 
+/* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
+.encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
+.encabezado-volver > div { min-width: 0; }
+a.boton-volver {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.9rem;
+}
+a.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
+a.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+@media (max-width: 560px) { a.boton-volver .boton-volver-texto { display: none; } a.boton-volver { padding: 0 10px; } }
