@@ -6,10 +6,10 @@ const paletas = JSON.parse(readFileSync(new URL('../src/preferencias/paletas.jso
 
 /** Fondos claros fijos de index.css sobre los que van los enlaces y textos en acento. */
 const BLANCO = '#FFFFFF'
-const FONDO = '#F4F6FB' // --fondo
-const SUAVE_FONDO = '#EEF2FA' // --suave-fondo (hover de botones secundarios)
-const TEXTO = '#0E1A33' // --texto
-const RESALTE = '#F8C800' // --resalte: iniciales del avatar y opción elegida, sobre el acento
+const FONDO = '#F6F6F8' // --fondo
+const SUAVE_FONDO = '#F0F0F4' // --suave-fondo (hover de botones secundarios)
+const TEXTO = '#141A33' // --texto
+const RESALTE = '#F5C400' // --resalte: fondo del avatar (texto #4A3A00)
 const MINIMO = 4.5
 
 function luminancia(hex) {
@@ -33,7 +33,12 @@ for (const [clave, p] of Object.entries(paletas)) {
     ['acento sobre suave-fondo', p.acento, SUAVE_FONDO],
     ['acento sobre su tono suave (chips, pestañas)', p.acento, p.suave],
     ['enlace en hover sobre blanco', p.hover, BLANCO],
-    ['amarillo de la marca sobre el acento (avatar)', RESALTE, p.acento],
+    ['ítem activo del menú (hover) sobre su tono suave', p.hover, p.suave],
+    ['texto del avatar (#4A3A00) sobre el amarillo de la marca', '#4A3A00', RESALTE],
+    ['foco/títulos (azul #0A1B66) sobre blanco', '#0A1B66', BLANCO],
+    ['texto secundario (--suave) sobre el fondo', '#5B6180', FONDO],
+    ['enlace (hover del acento) sobre el fondo', p.hover, FONDO],
+    ['contador del menú: texto sobre el acento', p.texto, p.acento],
     // S-96: botón primario deshabilitado (texto en el acento sobre su tono suave).
     ['texto del botón primario deshabilitado', p.acento, p.suave],
   ]
@@ -47,10 +52,10 @@ for (const [clave, p] of Object.entries(paletas)) {
 
 // S-96: botón de peligro deshabilitado (colores fijos de index.css: #B00000 sobre --error-fondo).
 for (const [uso, frente, fondo] of [
-  ['texto del botón de peligro', '#FFFFFF', '#D80808'],
+  ['texto del botón de peligro', '#FFFFFF', '#B3090B'],
   ['texto del botón de peligro deshabilitado', '#B00000', '#FDE8E7'],
   // S-99: chips de estado de Recaudos (Vigente: --ok sobre --ok-fondo; Anulado: --texto sobre --suave-fondo).
-  ['chip Vigente', '#147A4A', '#E5F6EC'],
+  ['chip Vigente', '#157A4B', '#E4F5EC'],
   ['chip Anulado', TEXTO, SUAVE_FONDO],
 ]) {
   const c = contraste(frente, fondo)

@@ -69,7 +69,7 @@ button.costos-detalle-boton {
   border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--primario);
 }
 button.costos-detalle-boton:hover { background: var(--suave-fondo); border-color: var(--primario); }
-button.costos-detalle-boton:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+button.costos-detalle-boton:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
 button.costos-detalle-boton svg { width: 18px; height: 18px; transition: transform 0.15s ease; }
 button.costos-detalle-boton.abierto svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { button.costos-detalle-boton svg { transition: none; } }
@@ -125,7 +125,7 @@ select.costos-select {
 }
 
 /* RF-02: el desglose del universal queda fijo arriba, bajo la barra, mientras se recorre el historial. */
-.costos-cabecera-fija { position: sticky; top: calc(4rem + 8px); z-index: 5; box-shadow: var(--sombra-barra); }
+.costos-cabecera-fija { position: sticky; top: calc(var(--alto-barra) + 8px); z-index: 5; box-shadow: var(--sombra-barra); }
 .costos-cabecera-fija .costos-desglose { max-height: 30vh; overflow-y: auto; }
 /* Ventana baja: el desglose no tapa media pantalla; la cabecera deja de ser fija y el desglose se limita. */
 @media (max-height: 700px) {

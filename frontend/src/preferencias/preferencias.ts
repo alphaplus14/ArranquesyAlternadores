@@ -42,14 +42,14 @@ export function admitePreferencias(rol: Rol | null | undefined): boolean {
 
 /** Valores por defecto del rol (los de hoy). filas_por_pagina no tiene: cada listado conserva el suyo. */
 export function porDefecto(): Required<Omit<Preferencias, 'filas_por_pagina'>> {
-  return { tamano_letra: 'normal', densidad: 'comoda', acento: 'azul', menu_plegado: false }
+  return { tamano_letra: 'normal', densidad: 'comoda', acento: 'rojo', menu_plegado: false }
 }
 
 /* ───────────── Variables CSS ───────────── */
 
 const ESCALA: Record<TamanoLetra, string | null> = { normal: null, grande: '1.125', muy_grande: '1.25' }
 // Compacta reduce ~25-30 % el relleno vertical de filas, campos y tarjetas (cómoda = valores de index.css).
-const COMPACTA = { '--espacio-fila': '8px', '--espacio-campo': '6px', '--espacio-tarjeta': '13px' }
+const COMPACTA = { '--espacio-fila': '6px', '--espacio-campo': '6px', '--espacio-tarjeta': '13px' }
 
 function poner(nombre: string, valor: string | null) {
   const estilo = document.documentElement.style
@@ -61,7 +61,7 @@ function poner(nombre: string, valor: string | null) {
 function aplicarVariables(p: Preferencias) {
   poner('--escala-letra', ESCALA[p.tamano_letra ?? 'normal'])
   for (const [nombre, valor] of Object.entries(COMPACTA)) poner(nombre, p.densidad === 'compacta' ? valor : null)
-  const paleta = p.acento && p.acento !== 'azul' ? paletas[p.acento] : null
+  const paleta = p.acento && p.acento !== 'rojo' ? paletas[p.acento] : null
   poner('--acento', paleta?.acento ?? null)
   poner('--acento-hover', paleta?.hover ?? null)
   poner('--acento-suave', paleta?.suave ?? null)

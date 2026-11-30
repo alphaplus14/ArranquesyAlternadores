@@ -1,4 +1,5 @@
 {
+  "rojo": { "nombre": "Rojo logo", "acento": "#CC1111", "hover": "#A80D0D", "suave": "#FDECEC", "texto": "#FFFFFF" },
   "azul": { "nombre": "Azul", "acento": "#001870", "hover": "#002894", "suave": "#E4EBFA", "texto": "#FFFFFF" },
   "verde": { "nombre": "Verde", "acento": "#0B5D3B", "hover": "#0D6E46", "suave": "#E2F1E9", "texto": "#FFFFFF" },
   "morado": { "nombre": "Morado", "acento": "#4B2A8C", "hover": "#5A34A3", "suave": "#ECE6F7", "texto": "#FFFFFF" },
