@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import { infoPagina, type MetodoCaptura, type MovimientoInventario, type Pagina, type Referencia, type TipoMovimientoInventario, type Usuario } from '../../api/tipos'
+import { type MetodoCaptura, type MovimientoInventario, type Pagina, type Referencia, type TipoMovimientoInventario, type Usuario } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
@@ -30,6 +30,11 @@ const NOMBRE_TIPO: Record<TipoMovimientoInventario, string> = {
   alta: 'Entrada por ajuste', // S-39: unidades nuevas de un inventario físico (sobrante, sin factura), no una compra
 }
 const TIPOS = Object.keys(NOMBRE_TIPO) as TipoMovimientoInventario[]
+/** Ayuda corta en las dos opciones que se confunden (el texto del chip de la tabla no cambia). */
+const OPCION_TIPO: Partial<Record<TipoMovimientoInventario, string>> = {
+  reverso: 'Reverso (deshace una venta)',
+  reintegro: 'Reintegro (corrige una baja por error)',
+}
 const NOMBRE_METODO: Record<MetodoCaptura, string> = { escaneado: 'Escaneado', digitado: 'Digitado' }
 
 interface Busqueda { unidad?: { referencia?: Referencia } | null; referencias: Referencia[] | { data: Referencia[] } }
@@ -105,26 +110,18 @@ export default function MovimientosPorProducto() {
   // Período = un filtro (Desde y Hasta juntos); el producto elegido también cuenta.
   const activos = [f.q, f.tipo, (f.desde !== mes.desde || f.hasta !== mes.hasta) && 'periodo', f.proveedor, f.usuario, f.metodo, referencia || universal].filter(Boolean).length
   const masActivos = [f.proveedor, f.usuario, f.metodo].filter(Boolean).length
-  // Total real del filtro actual (el mismo del pie de la tabla): la respuesta lo trae en `meta.total` o en `total`.
-  const total = lista.data ? infoPagina(lista.data).total : 0
   // «Más filtros» lo abre quien lo pulsa (o un filtro que llega desde la URL); no se cierra solo.
   const [masAbierto, setMasAbierto] = useState(masActivos > 0)
   useEffect(() => { if (masActivos > 0) setMasAbierto(true) }, [masActivos])
 
   return (
     <>
-      <div className="tabla-datos-cabecera">
-        <div className="tabla-datos-titulo">
-          <h2>Por producto</h2>
-          {lista.data && <span className="tabla-datos-conteo" aria-live="polite">{total.toLocaleString('es-CO')} {total === 1 ? 'movimiento' : 'movimientos'}</span>}
-        </div>
-        {etiquetaProducto && (
-          <p className="ayuda movimientos-producto">
-            Producto: <strong>{etiquetaProducto}</strong>{' '}
-            <button type="button" className="enlace" onClick={() => fijar({ referencia: '', universal: '', producto: '' })}>Quitar</button>
-          </p>
-        )}
-      </div>
+      {etiquetaProducto && (
+        <p className="ayuda movimientos-producto">
+          Producto: <strong>{etiquetaProducto}</strong>{' '}
+          <button type="button" className="enlace" onClick={() => fijar({ referencia: '', universal: '', producto: '' })}>Quitar</button>
+        </p>
+      )}
       <BarraFiltros activos={activos} onLimpiar={limpiar} clase="barra-movimientos">
         <BuscadorProducto
           texto={q}
@@ -136,7 +133,7 @@ export default function MovimientosPorProducto() {
         <CampoFiltro etiqueta="Tipo">
           <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
             <option value="">Todos los tipos</option>
-            {TIPOS.map((t) => <option key={t} value={t}>{NOMBRE_TIPO[t]}</option>)}
+            {TIPOS.map((t) => <option key={t} value={t}>{OPCION_TIPO[t] ?? NOMBRE_TIPO[t]}</option>)}
           </select>
         </CampoFiltro>
       </BarraFiltros>

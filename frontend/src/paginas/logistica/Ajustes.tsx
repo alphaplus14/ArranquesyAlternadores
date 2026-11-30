@@ -1053,10 +1053,6 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
   return (
     <>
       <div className="tabla-datos-cabecera">
-        <div className="tabla-datos-titulo">
-          <h2>Historial</h2>
-          {!errorFechas && filas.length > 0 && <span className="tabla-datos-conteo" aria-live="polite">{filas.length} {filas.length === 1 ? 'ajuste' : 'ajustes'} en esta página</span>}
-        </div>
         <div className="formulario en-linea filtros-ajustes filtros-compactos">
         <label>Tipo
           <select value={tipo} onChange={(e) => { setTipo(e.target.value as '' | TipoAjuste); setMotivo('') }}>
