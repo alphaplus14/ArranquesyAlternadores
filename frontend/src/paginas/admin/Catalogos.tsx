@@ -12,6 +12,7 @@ import { filtrarProveedores } from '../../componentes/filtroProveedores'
 import { useCategorias, useProveedores } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto, sugerirNombreProducto } from '../../utilidades/descripcionCategoria'
 
 /** Proveedores y categorías se muestran de a 15. Los selectores siguen usando la lista completa. */
 const CATALOGO_POR_PAGINA = 15
@@ -173,13 +174,19 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
   const [nombre, setNombre] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
-  const [edicion, setEdicion] = useState<{ id: number; nombre: string; prefijo?: string } | null>(null)
+  const [edicion, setEdicion] = useState<{ id: number; nombre: string; producto?: string } | null>(null)
 
   const refrescar = () => qc.invalidateQueries({ queryKey: [clave] })
-  const crear = useMutation({ mutationFn: () => api.post(`/${ruta}`, { nombre }), onSuccess: () => { setNombre(''); refrescar() } })
-  // S-108: en categorías se edita también el prefijo de descripción (vacío = el nombre de la categoría).
+  /** S-123: al crear una categoría se pide su nombre del producto (singular), sugerido desde el nombre y editable. */
+  const [producto, setProducto] = useState('')
+  const [productoEditado, setProductoEditado] = useState(false)
+  const crear = useMutation({
+    mutationFn: () => api.post(`/${ruta}`, esCategoria ? { nombre, nombre_producto: normalizarNombreProducto(producto) } : { nombre }),
+    onSuccess: () => { setNombre(''); setProducto(''); setProductoEditado(false); refrescar() },
+  })
+  // S-123: en categorías se edita también el nombre del producto (vacío = sin prefijo); el cambio queda auditado.
   const renombrar = useMutation({
-    mutationFn: (e: { id: number; nombre: string; prefijo?: string }) => api.patch(`/${ruta}/${e.id}`, esCategoria ? { nombre: e.nombre, prefijo_descripcion: (e.prefijo ?? '').trim() } : { nombre: e.nombre }),
+    mutationFn: (e: { id: number; nombre: string; producto?: string }) => api.patch(`/${ruta}/${e.id}`, esCategoria ? { nombre: e.nombre, nombre_producto: normalizarNombreProducto(e.producto) } : { nombre: e.nombre }),
     onSuccess: () => { setEdicion(null); refrescar() },
   })
   const error = crear.error ?? renombrar.error
@@ -204,9 +211,28 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
     <div role="tabpanel" id="panel-catalogo" aria-labelledby={`pestana-${clave}`}>
       <div className="catalogo-barra">
         <form className="formulario en-linea" onSubmit={(e) => { e.preventDefault(); crear.mutate() }}>
-          <input required placeholder={alta} value={nombre} onChange={(e) => setNombre(e.target.value)} aria-label={alta} />
+          <input
+            required
+            placeholder={alta}
+            value={nombre}
+            onChange={(e) => { setNombre(e.target.value); if (esCategoria && !productoEditado) setProducto(sugerirNombreProducto(e.target.value)) }}
+            aria-label={alta}
+          />
+          {esCategoria && (
+            <input
+              required
+              maxLength={60}
+              autoComplete="off"
+              placeholder="Nombre del producto (singular)"
+              value={producto}
+              onChange={(e) => { setProducto(e.target.value); setProductoEditado(true) }}
+              aria-label="Nombre del producto (singular)"
+              aria-describedby="ayuda-nombre-producto-alta"
+            />
+          )}
           <button className="primario boton-alta" disabled={crear.isPending}>Agregar</button>
         </form>
+        {esCategoria && <p id="ayuda-nombre-producto-alta" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}</p>}
         <label className="busca">
           <Icono nombre="buscar" />
           <input
@@ -223,7 +249,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
             <tr>
               <th>Nombre</th>
               {esCategoria && <th>Código universal</th>}
-              {esCategoria && <th>Prefijo de descripción</th>}
+              {esCategoria && <th>Nombre del producto</th>}
               <th className="col-accion">Acciones</th>
             </tr>
           </thead>
@@ -250,17 +276,17 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                         <input
                           maxLength={60}
                           autoComplete="off"
-                          placeholder="Prefijo de descripción"
-                          value={edicion.prefijo ?? ''}
-                          onChange={(e) => setEdicion({ ...edicion, prefijo: e.target.value })}
-                          aria-label={`Prefijo de descripción de ${f.nombre}`}
+                          placeholder="Nombre del producto (singular)"
+                          value={edicion.producto ?? ''}
+                          onChange={(e) => setEdicion({ ...edicion, producto: e.target.value })}
+                          aria-label={`Nombre del producto de ${f.nombre}`}
                           aria-describedby="ayuda-prefijo-descripcion"
                         />
                       )}
                       <button className="primario" disabled={renombrar.isPending}>Guardar</button>
                       <button type="button" className="secundario" onClick={() => setEdicion(null)}>Cancelar</button>
                     </form>
-                    {esCategoria && <p id="ayuda-prefijo-descripcion" className="ayuda">Texto que se antepone a la descripción de las referencias nuevas. Vacío = el nombre de la categoría</p>}
+                    {esCategoria && <p id="ayuda-prefijo-descripcion" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}. Vacío = sin prefijo. Cambiarlo no modifica las referencias ya guardadas.</p>}
                   </td>
                 ) : (
                   <>
@@ -274,9 +300,9 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                     )}
                     {esCategoria && (
                       <td>
-                        {'prefijo_descripcion' in f && f.prefijo_descripcion
-                          ? <strong>{f.prefijo_descripcion}</strong>
-                          : <span className="suave">Usa el nombre</span>}
+                        {'nombre_producto' in f && f.nombre_producto
+                          ? <strong>{f.nombre_producto}</strong>
+                          : <span className="suave">Sin prefijo</span>}
                       </td>
                     )}
                     <td className="col-accion">
@@ -285,7 +311,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                         className="icono-accion"
                         title={esCategoria ? 'Editar' : 'Renombrar'}
                         aria-label={esCategoria ? `Editar ${f.nombre}` : `Renombrar ${f.nombre}`}
-                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre, prefijo: 'prefijo_descripcion' in f ? (f.prefijo_descripcion ?? '') : undefined })}
+                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre, producto: 'nombre_producto' in f ? (f.nombre_producto ?? '') : undefined })}
                       >
                         <Icono nombre="editar" />
                       </button>

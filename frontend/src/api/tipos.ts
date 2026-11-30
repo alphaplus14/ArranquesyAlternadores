@@ -42,8 +42,8 @@ export interface Proveedor extends Opcion {
 
 export interface Categoria extends Opcion {
   admite_codigo_universal: boolean
-  /** S-108: texto que el servidor antepone a la descripción de las referencias NUEVAS (null = el nombre de la categoría). */
-  prefijo_descripcion?: string | null
+  /** S-123: nombre del producto en singular («Regulador»): inicia la descripción de las referencias NUEVAS (null = sin prefijo). */
+  nombre_producto?: string | null
 }
 
 export type EstadoUnidad = 'disponible' | 'vendida' | 'retirada'

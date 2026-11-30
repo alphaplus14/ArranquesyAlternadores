@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// S-108 (RF-04, RF-20; S-85; reemplaza S-106): en el diálogo «Crear referencia» del ingreso la descripción NO se
-// prellena (el servidor antepone el prefijo de la categoría) y hay vista previa. S-107: pide el «Costo neto».
+// S-108 / S-123 (RF-04, RF-20; S-85): en el diálogo «Crear referencia» del ingreso la descripción NO se prellena (el
+// servidor antepone el nombre del producto de la categoría, que aquí se ve como chip) y hay vista previa. S-107: pide el «Costo neto».
 const get = vi.hoisted(() => vi.fn())
 const post = vi.hoisted(() => vi.fn())
 vi.mock('../../api/cliente', async (original) => {
@@ -20,8 +20,9 @@ beforeEach(() => {
   post.mockReset()
   get.mockImplementation(async (url: string) => {
     if (url === '/categorias') return { data: [
-      { id: 1, nombre: 'Arranque', admite_codigo_universal: false, prefijo_descripcion: null },
-      { id: 2, nombre: 'Automáticos / solenoides', admite_codigo_universal: false, prefijo_descripcion: 'AUTOMÁTICO' },
+      { id: 1, nombre: 'Arranque', admite_codigo_universal: false, nombre_producto: null },
+      { id: 2, nombre: 'Automáticos / solenoides', admite_codigo_universal: false, nombre_producto: 'AUTOMÁTICO' },
+      { id: 3, nombre: 'Arranques con producto', admite_codigo_universal: false, nombre_producto: 'ARRANQUE' },
     ] }
     if (url === '/referencias/coincidencias') return { data: [] }
     return { data: { data: [] } }
@@ -54,19 +55,33 @@ describe('S-108: descripción con vista previa (el servidor pone el prefijo)', (
     expect(descripcion.value).toBe('')
   })
 
-  it('la vista previa usa el prefijo del administrador o, sin él, el nombre de la categoría', async () => {
+  it('con nombre del producto muestra el chip fijo y la vista previa; el prefijo cambia al instante con la categoría', async () => {
     const { usuario, categoria, descripcion } = await abrir()
-    await usuario.selectOptions(categoria, 'Arranque')
+    await usuario.selectOptions(categoria, 'Arranques con producto')
     await usuario.type(descripcion, 'renault 9')
+    expect(screen.getByText('ARRANQUE', { selector: '.chip-prefijo' })).toBeTruthy()
     expect(screen.getByText('Se guardará como: ARRANQUE RENAULT 9')).toBeTruthy()
+    expect(descripcion.value).toBe('renault 9') // el input conserva solo el detalle
 
     await usuario.selectOptions(categoria, 'Automáticos / solenoides')
+    expect(screen.getByText('AUTOMÁTICO', { selector: '.chip-prefijo' })).toBeTruthy()
+    expect(screen.queryByText('ARRANQUE', { selector: '.chip-prefijo' })).toBeNull()
     expect(screen.getByText('Se guardará como: AUTOMÁTICO RENAULT 9')).toBeTruthy()
   })
 
-  it('lo escrito que ya empieza por el prefijo no se repite; con solo el prefijo avisa y no deja crear', async () => {
+  it('una categoría sin nombre del producto no pone chip ni vista previa: se comporta como siempre', async () => {
     const { usuario, categoria, descripcion, crear } = await abrir()
     await usuario.selectOptions(categoria, 'Arranque')
+    await usuario.type(descripcion, 'renault 9')
+    expect(document.querySelector('.chip-prefijo')).toBeNull()
+    expect(screen.queryByText(/Se guardará como/)).toBeNull()
+    expect(screen.queryByText(AYUDA_INICIAL)).toBeNull()
+    expect(crear.disabled).toBe(true) // faltan precio y costo, no la descripción
+  })
+
+  it('lo escrito que ya empieza por el nombre del producto no se repite; con solo el nombre avisa y no deja crear', async () => {
+    const { usuario, categoria, descripcion, crear } = await abrir()
+    await usuario.selectOptions(categoria, 'Arranques con producto')
     await usuario.type(descripcion, 'ARRANQUE RENAULT 9')
     expect(screen.getByText('Se guardará como: ARRANQUE RENAULT 9')).toBeTruthy()
 

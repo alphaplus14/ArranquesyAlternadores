@@ -26,12 +26,6 @@ function datosS85(int $proveedorId, array $cambios = []): array
     ];
 }
 
-/** S-108: al crear, el servidor antepone el nombre de la categoría (sin prefijo propio) a la descripción. */
-function prefijoS85(): string
-{
-    return mb_strtoupper(Categoria::where('admite_codigo_universal', false)->orderBy('id')->value('nombre'));
-}
-
 function proveedorS85(int $n = 0): Proveedor
 {
     return Proveedor::orderBy('id')->skip($n)->firstOrFail();
@@ -44,12 +38,12 @@ it('S-85: crear una referencia en minúscula guarda descripción y código en ma
     $this->postJson('/api/referencias', datosS85($proveedor->id, ['codigo_referencia' => 'aut-xs-01', 'codigo_fabricante' => 'abc-822077']))
         ->assertCreated()
         ->assertJsonPath('codigo_referencia', 'AUT-XS-01')
-        ->assertJsonPath('descripcion', prefijoS85().' AUTOMÁTICO PEUGEOT XSARA')
+        ->assertJsonPath('descripcion', 'AUTOMÁTICO PEUGEOT XSARA')
         ->assertJsonPath('codigo_fabricante', 'abc-822077');
 
     $guardada = Referencia::where('proveedor_id', $proveedor->id)->where('codigo_referencia', 'AUT-XS-01')->firstOrFail();
     expect(DB::table('referencias')->where('id', $guardada->id)->value('codigo_referencia'))->toBe('AUT-XS-01')
-        ->and(DB::table('referencias')->where('id', $guardada->id)->value('descripcion'))->toBe(prefijoS85().' AUTOMÁTICO PEUGEOT XSARA')
+        ->and(DB::table('referencias')->where('id', $guardada->id)->value('descripcion'))->toBe('AUTOMÁTICO PEUGEOT XSARA')
         ->and($guardada->codigo_fabricante)->toBe('abc-822077');
 });
 
@@ -111,7 +105,7 @@ it('S-85 (RF-20): crear la referencia que falta desde el ingreso normaliza a may
     $this->postJson("/api/ingresos/{$ingreso}/escanear", ['codigo' => 'nueva-s85'])->assertNotFound();
 
     $this->postJson('/api/referencias', datosS85($existente->proveedor_id, ['codigo_referencia' => 'nueva-s85', 'descripcion' => 'pieza recibida']))
-        ->assertCreated()->assertJsonPath('codigo_referencia', 'NUEVA-S85')->assertJsonPath('descripcion', prefijoS85().' PIEZA RECIBIDA');
+        ->assertCreated()->assertJsonPath('codigo_referencia', 'NUEVA-S85')->assertJsonPath('descripcion', 'PIEZA RECIBIDA');
 
     $escaneo = $this->postJson("/api/ingresos/{$ingreso}/escanear", ['codigo' => 'NUEVA-S85'])->assertCreated();
     expect(lineaEscaneada($escaneo)['referencia']['codigo_referencia'])->toBe('NUEVA-S85');

@@ -1,4 +1,6 @@
-import { prefijoDeCategoria, vistaPreviaDescripcion } from '../../utilidades/descripcionCategoria'
+import { prefijoDeCategoria, repartirDescripcion, vistaPreviaDescripcion } from '../../utilidades/descripcionCategoria'
+import CampoDescripcion from '../../componentes/CampoDescripcion'
+import Confirmar from '../../componentes/Confirmar'
 import { useEffect, useRef, useState } from 'react'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { useMutation } from '@tanstack/react-query'
@@ -31,6 +33,7 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       const conUniversal = admiteUniversal && f.codigo_universal_id !== ''
       const datos = {
         ...f,
+        descripcion: f.descripcion.trim(),
         precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
         codigo_fabricante: f.codigo_fabricante.trim() || null,
         calidad: f.calidad || null,
@@ -49,8 +52,10 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
   const errorMinimo = errorStockMinimo(f.stock_minimo)
   const campo = (k: keyof Formulario) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
-  // S-108: solo al crear. La descripción NO se prellena: el servidor le antepone el prefijo de la categoría; aquí se escribe
-  // solo el vehículo o el detalle y se muestra la vista previa. En edición el campo trae la descripción completa y no cambia.
+  // S-108 / S-123. CREAR: la descripción NO se prellena; el servidor le antepone el nombre del producto de la categoría
+  // (chip fijo a la izquierda) y aquí se escribe solo el vehículo o el detalle, con vista previa. EDITAR: `f.descripcion`
+  // es la descripción completa; si empieza por el nombre del producto de la categoría se ve como chip + detalle y, si no
+  // (datos viejos), como texto completo editable sin prefijo, para no dañar lo que ya existe.
   const crear = id === null
   const campoReferencia = useRef<HTMLInputElement>(null)
   const campoDescripcion = useRef<HTMLInputElement>(null)
@@ -60,16 +65,45 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
     const cuadro = requestAnimationFrame(() => campoReferencia.current?.focus())
     return () => cancelAnimationFrame(cuadro)
   }, [crear])
-  const prefijo = prefijoDeCategoria(categoria)
-  const vistaPrevia = vistaPreviaDescripcion(prefijo, f.descripcion)
-  const descripcionIncompleta = crear && (f.categoria_id === '' || f.descripcion.trim() === '' || vistaPrevia.error)
+  const prefijoCategoria = prefijoDeCategoria(categoria)
+  /** Al editar: el prefijo que se ve como chip ('' = descripción completa sin prefijo); null = aún no se sabe (categorías sin cargar). */
+  const [chipEdicion, setChipEdicion] = useState<string | null>(null)
+  useEffect(() => {
+    if (crear || chipEdicion !== null || !categorias.data) return
+    setChipEdicion(repartirDescripcion(prefijoCategoria, inicial.descripcion).conPrefijo ? prefijoCategoria : '')
+  }, [crear, chipEdicion, categorias.data, prefijoCategoria, inicial.descripcion])
+  const chip = crear ? prefijoCategoria : (chipEdicion ?? '')
+  /** Lo que lleva el input: al crear, lo escrito; al editar con chip, la descripción sin su prefijo. */
+  const detalle = crear || chip === '' ? f.descripcion : (f.descripcion.startsWith(`${chip} `) ? f.descripcion.slice(chip.length + 1) : f.descripcion === chip ? '' : f.descripcion)
+  const escribirDetalle = (v: string) => setF((x) => ({ ...x, descripcion: crear || chip === '' ? v : `${chip} ${v}` }))
+  const vistaPrevia = crear ? vistaPreviaDescripcion(prefijoCategoria, f.descripcion, f.categoria_id !== '') : null
+  const descripcionIncompleta = crear
+    ? (f.categoria_id === '' || f.descripcion.trim() === '' || !!vistaPrevia?.error)
+    : (f.descripcion.trim() === '' || (chip !== '' && detalle.trim() === ''))
+
+  /** Al editar, cambiar a una categoría con otro nombre del producto cambia el prefijo: se pide confirmación. */
+  const [cambioPrefijo, setCambioPrefijo] = useState<{ categoria_id: string; nuevo: string } | null>(null)
+  const elegirCategoria = (categoria_id: string) => {
+    const nuevo = prefijoDeCategoria(categorias.data?.find((c) => String(c.id) === categoria_id))
+    if (!crear && chip !== '' && nuevo !== chip) { setCambioPrefijo({ categoria_id, nuevo }); return }
+    setF((v) => ({ ...v, categoria_id }))
+  }
+  const aplicarCambioPrefijo = () => {
+    if (!cambioPrefijo) return
+    const { categoria_id, nuevo } = cambioPrefijo
+    setF((v) => ({ ...v, categoria_id, descripcion: nuevo ? `${nuevo} ${detalle}`.trim() : detalle }))
+    setChipEdicion(nuevo)
+    setCambioPrefijo(null)
+    setTimeout(() => campoDescripcion.current?.focus(), 0)
+  }
 
   const bloqueCategoria = (
     <>
       <SelectorCategoria
         value={f.categoria_id}
-        alElegir={crear ? () => campoDescripcion.current?.focus() : undefined}
-        onChange={(categoria_id) => setF((v) => ({ ...v, categoria_id }))}
+        // Al crear la categoría desde «+ Crear categoría» (o elegirla), el foco pasa al detalle de la descripción.
+        alElegir={() => campoDescripcion.current?.focus()}
+        onChange={elegirCategoria}
       />
       {admiteUniversal && (
         // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
@@ -77,24 +111,8 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       )}
     </>
   )
-  const bloqueDescripcion = crear ? (
-    <>
-      <label>Descripción (vehículo o detalle)
-        <input
-          ref={campoDescripcion}
-          required
-          maxLength={255}
-          autoComplete="off"
-          placeholder="Ej.: RENAULT 9"
-          aria-describedby="descripcion-vista-previa"
-          value={f.descripcion}
-          onChange={(e) => setF({ ...f, descripcion: e.target.value })}
-        />
-      </label>
-      <p id="descripcion-vista-previa" aria-live="polite" className={vistaPrevia.error ? 'ayuda error' : 'ayuda'}>{vistaPrevia.texto}</p>
-    </>
-  ) : (
-    <label>Descripción<input required {...campo('descripcion')} /></label>
+  const bloqueDescripcion = (
+    <CampoDescripcion prefijo={chip} valor={detalle} onCambio={escribirDetalle} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
   )
   const bloqueCodigos = (
     <>
@@ -164,6 +182,15 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
         )}
         {guardar.isError && <AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina>}
       </DialogoSeccion>
+      {cambioPrefijo && (
+        <Confirmar
+          titulo="Cambiar el prefijo de la descripción"
+          texto={`La nueva categoría ${cambioPrefijo.nuevo ? `usa el prefijo ${cambioPrefijo.nuevo}` : 'no tiene nombre de producto'}: el prefijo de la descripción cambiará de ${chip} a ${cambioPrefijo.nuevo || '(ninguno)'}. La descripción quedará «${cambioPrefijo.nuevo ? `${cambioPrefijo.nuevo} ${detalle}`.trim() : detalle}». ¿Continuar?`}
+          accion="Sí, cambiar"
+          onConfirmar={aplicarCambioPrefijo}
+          onCancelar={() => setCambioPrefijo(null)}
+        />
+      )}
     </Dialogo>
   )
 }

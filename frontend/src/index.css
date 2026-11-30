@@ -1435,6 +1435,17 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .tabla-rejilla .celda-referencia strong { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* S-24: diálogos apilados ("Nuevo proveedor", "Nueva categoría") sobre otro diálogo. */
+/* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
+.campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
+.campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
+.campo-prefijo { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.campo-prefijo > input { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.chip-prefijo {
+  flex: none; display: inline-flex; align-items: center; max-width: 55%; padding: 0 12px; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); color: var(--texto);
+  font-weight: 700; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none;
+}
+.campo-descripcion > .ayuda { margin: 0; }
 .modal-apilado { z-index: 70; align-items: center; padding: 32px 16px; }
 .dialogo-apilado { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100dvh - 64px); }
 .dialogo-apilado .modal-cabeza { padding: 8px 12px 8px 22px; }

@@ -60,14 +60,17 @@ class ReferenciaRequest extends FormRequest
         }
         $this->merge($mayus);
 
-        // S-108: el prefijo de la categoría se antepone SOLO al crear (después de S-85; sin duplicarlo).
+        // S-108 / S-123: el nombre del producto de la categoría se antepone SOLO al crear (después de S-85; sin duplicarlo).
         if ($this->route('referencia') === null && is_numeric($this->input('categoria_id')) && is_string($this->input('descripcion'))) {
             $categoria = Categoria::find((int) $this->input('categoria_id'));
             if ($categoria !== null) {
                 $prefijo = DescripcionReferencia::prefijo($categoria);
-                $final = DescripcionReferencia::componer($prefijo, $this->input('descripcion'));
-                $this->descripcionSinDetalle = DescripcionReferencia::sinDetalle($prefijo, $final);
-                $this->merge(['descripcion' => $final]);
+                // S-123: una categoría sin nombre del producto no antepone nada (la descripción queda como se escribió).
+                if ($prefijo !== '') {
+                    $final = DescripcionReferencia::componer($prefijo, $this->input('descripcion'));
+                    $this->descripcionSinDetalle = DescripcionReferencia::sinDetalle($prefijo, $final);
+                    $this->merge(['descripcion' => $final]);
+                }
             }
         }
     }

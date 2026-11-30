@@ -13,6 +13,7 @@ import ControlSegmentado, { type OpcionSegmento } from '../../componentes/Contro
 import AvisoCoincidencias from '../../componentes/AvisoCoincidencias'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import { prefijoDeCategoria, vistaPreviaDescripcion } from '../../utilidades/descripcionCategoria'
+import CampoDescripcion from '../../componentes/CampoDescripcion'
 
 function Candado() {
   return (
@@ -60,12 +61,12 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
   const categoria = categorias.data?.find((c) => String(c.id) === f.categoria_id)
   const admiteUniversal = categoria?.admite_codigo_universal ?? false
 
-  // S-108: la descripción NO se prellena: el servidor le antepone el prefijo de la categoría (S-85); aquí solo se escribe
-  // el vehículo o el detalle y se muestra la vista previa.
+  // S-108 / S-123: la descripción NO se prellena: el servidor le antepone el nombre del producto de la categoría (S-85), que
+  // aquí se ve como chip; solo se escribe el vehículo o el detalle y se muestra la vista previa.
   const elegirCategoria = (categoria_id: string) => setF((v) => ({ ...v, categoria_id, codigo_universal_id: '' }))
   const enfocarDescripcion = () => campoDescripcion.current?.focus()
   const prefijo = prefijoDeCategoria(categoria)
-  const vistaPrevia = vistaPreviaDescripcion(prefijo, f.descripcion)
+  const vistaPrevia = vistaPreviaDescripcion(prefijo, f.descripcion, f.categoria_id !== '')
 
   const crear = useMutation({
     mutationFn: async () => (await api.post<Referencia>('/referencias', {
@@ -85,7 +86,7 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
 
   const errorPrecio = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
   const errorCosto = f.costo_unitario === '' ? null : (leerNumero(f.costo_unitario) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0'
-  const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !vistaPrevia.error && f.precio_venta !== '' && errorPrecio === null
+  const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !vistaPrevia?.error && f.precio_venta !== '' && errorPrecio === null
     && f.costo_unitario !== '' && errorCosto === null
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
@@ -168,19 +169,7 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
         ) : f.categoria_id !== '' && (
           <p className="ayuda">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro que el administrador haya marcado), pídale que active esa opción en Proveedores y categorías.</p>
         )}
-        <label>Descripción (vehículo o detalle)
-          <input
-            ref={campoDescripcion}
-            required
-            maxLength={255}
-            autoComplete="off"
-            placeholder="Ej.: RENAULT 9"
-            aria-describedby="descripcion-vista-previa"
-            value={f.descripcion}
-            onChange={(e) => setF({ ...f, descripcion: e.target.value })}
-          />
-        </label>
-        <p id="descripcion-vista-previa" aria-live="polite" className={vistaPrevia.error ? 'ayuda error' : 'ayuda'}>{vistaPrevia.texto}</p>
+        <CampoDescripcion prefijo={prefijo} valor={f.descripcion} onCambio={(descripcion) => setF((v) => ({ ...v, descripcion }))} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
         <label>Calidad (opcional)
           <select ref={campoCalidad} {...campo('calidad')}>
             <option value="">—</option>

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Rol;
 use App\Models\Categoria;
+use App\Support\DescripcionReferencia;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
@@ -12,8 +13,9 @@ use Illuminate\Validation\ValidationException;
  * RF-01 / S-24. Nombre único sin importar mayúsculas ni tildes (colación utf8mb4_unicode_ci).
  * Regla 1: el código universal es solo para ciertas categorías y lo decide el admin. Si quien
  * crea es logística, admite_codigo_universal se ignora y queda false (no es un error).
- * S-108: `prefijo_descripcion` (máx. 60; se guarda con mb_strtoupper(trim()); vacío = null = «usa el nombre») es solo
- * del admin: si lo manda otro rol se ignora (no es un error), igual que el código universal.
+ * S-123: `nombre_producto` (máx. 60; se guarda en mayúscula, recortado y con los espacios repetidos reducidos a uno; vacío =
+ * null = sin prefijo) lo fijan el admin y logística al CREAR la categoría; editarlo (la ruta) es solo del admin y queda
+ * auditado. Cambiarlo no reescribe las descripciones ya guardadas.
  */
 class CategoriaRequest extends FormRequest
 {
@@ -26,13 +28,9 @@ class CategoriaRequest extends FormRequest
         }
         if ($this->user()?->rol !== Rol::Admin) {
             $this->merge(['admite_codigo_universal' => false]);
-            if ($this->has('prefijo_descripcion')) {
-                $this->merge(['prefijo_descripcion' => null]);
-            }
-        } elseif ($this->has('prefijo_descripcion')) {
-            $prefijo = $this->input('prefijo_descripcion');
-            $prefijo = is_string($prefijo) ? mb_strtoupper(trim($prefijo)) : $prefijo;
-            $this->merge(['prefijo_descripcion' => $prefijo === '' ? null : $prefijo]);
+        }
+        if ($this->has('nombre_producto')) {
+            $this->merge(['nombre_producto' => DescripcionReferencia::normalizarNombreProducto($this->input('nombre_producto'))]);
         }
     }
 
@@ -43,7 +41,7 @@ class CategoriaRequest extends FormRequest
         return [
             'nombre' => [$requerido, 'string', 'max:100'],
             'admite_codigo_universal' => ['sometimes', 'boolean'],
-            'prefijo_descripcion' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'nombre_producto' => ['sometimes', 'nullable', 'string', 'max:60'],
         ];
     }
 
