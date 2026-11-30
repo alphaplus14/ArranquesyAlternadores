@@ -2,11 +2,14 @@
 .grafico { margin: 0; min-width: 0; }
 .grafico-lienzo { position: relative; width: 100%; min-width: 0; min-height: 40px; }
 .grafico-svg { display: block; max-width: 100%; overflow: visible; }
-.grafico-svg:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; border-radius: 6px; }
-.grafico-rejilla { stroke: var(--grafico-rejilla); stroke-width: 1; }
+.grafico-svg:focus-visible { outline: 3px solid var(--titulo, #0A1B66); outline-offset: 2px; border-radius: 6px; }
+.grafico-rejilla { stroke: var(--grafico-rejilla, #ECECF1); stroke-width: 1; opacity: 0.8; }
 .grafico-eje { fill: var(--suave); font-size: 0.7333rem; } /* 11 px con letra normal (S-70: escala con la preferencia) */
 .grafico-valor { fill: var(--texto); font-size: 0.7333rem; font-weight: 600; }
-.grafico-linea { fill: none; stroke-width: 2; }
+.grafico-linea { fill: none; stroke-width: 2.25; stroke-linejoin: round; }
+.grafico-marcador { stroke: #fff; stroke-width: 1; }
+.grafico-barra-max { stroke-width: 2; }
+.grafico-valor-linea { font-size: 0.68rem; paint-order: stroke; stroke: var(--panel, #fff); stroke-width: 3px; stroke-linejoin: round; }
 .grafico-guia { stroke: var(--texto); stroke-width: 1; stroke-dasharray: 3 3; }
 .grafico-punto { fill: var(--panel); stroke-width: 2.5; }
 .grafico-tooltip {
@@ -18,9 +21,10 @@
 .grafico-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 0.82rem; color: var(--suave); }
 .grafico-leyenda span, .grafico-tooltip span { display: inline-flex; align-items: center; gap: 6px; }
 .grafico-muestra { display: inline-block; width: 14px; height: 10px; border-radius: 2px; flex: none; }
-.grafico-muestra.rayas { background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.85) 0 2px, transparent 2px 5px) !important; }
-.columna { fill: var(--grafico-barra); }
-.columna.activa { fill: var(--grafico-barra-activa); }
+.grafico-muestra.punteada { height: 0; width: 18px; border-radius: 0; background: none !important; border-top: 3px dashed currentColor; }
+.grafico-muestra.resaltada { background: var(--resalte, #F8C800); outline: 2px solid var(--titulo, #0A1B66); outline-offset: -2px; }
+.columna { fill: var(--grafico-contado, #0A1B66); }
+.columna.activa { fill: var(--resalte, #F8C800); stroke: var(--titulo, #0A1B66); stroke-width: 2; }
 
 .barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .barra-fila { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; }
@@ -29,7 +33,7 @@
 .barra-etiqueta small { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra-svg { width: 100%; height: 12px; display: block; }
 .barra-fondo { fill: var(--suave-fondo); }
-.barra-valor { fill: var(--grafico-barra); }
+.barra-valor { fill: var(--grafico-contado, #0A1B66); }
 .barra-valor.alerta { fill: var(--grafico-alerta); }
 .barra-texto { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.88rem; }
 .chip.marca-grafico { background: var(--aviso-fondo); color: var(--aviso); }
