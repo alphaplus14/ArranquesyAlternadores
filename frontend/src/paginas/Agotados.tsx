@@ -10,6 +10,7 @@ import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
 import ErrorCarga from '../componentes/ErrorCarga'
+import { Alerta } from '../componentes/CentroAlertas'
 import ControlSegmentado from '../componentes/ControlSegmentado'
 import DetalleProducto, { type ProductoAbierto } from './DetalleProducto'
 import './detalleProducto.css'
@@ -71,6 +72,8 @@ export default function Agotados() {
   const categoria = categorias.data?.find((c) => String(c.id) === categoriaId)
   const actual = vista === 'agotados' ? agotados : bajo
   const info = actual.info
+  /** Filas agotadas cuyo universal tiene existencia en otras referencias (cada fila lo marca; la alerta lo resume). */
+  const enOtras = agotados.filas.filter((r) => r.codigo_universal && (r.universal_existencia ?? 0) > 0).length
   const faltanteTotal = bajo.filas.reduce((s, x) => s + x.faltante, 0)
 
   return (
@@ -128,6 +131,11 @@ export default function Agotados() {
 
         {vista === 'agotados' ? (
           <>
+            {agotados.resultado && enOtras > 0 && (
+              <Alerta tono="info">
+                {enOtras === 1 ? '1 referencia de esta página no está agotada en conjunto' : `${enOtras} referencias de esta página no están agotadas en conjunto`}: su universal suma existencia en otras referencias.
+              </Alerta>
+            )}
             {agotados.resultado && agotados.filas.length > 0 && (
               <div className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">

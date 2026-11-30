@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
+import { Alerta } from '../../componentes/CentroAlertas'
 import { api } from '../../api/cliente'
 import { infoPagina, type EstadoCuentaInforme as Estado } from '../../api/tipos'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
@@ -45,7 +46,7 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
           </select>
         </CampoFiltro>
       </BarraFiltros>
-      {data?.filtrado && <p className="aviso info" role="note">Filtro activo: el saldo mostrado incluye todos los movimientos.</p>}
+      {data?.filtrado && <Alerta tono="info">Filtro activo: el saldo mostrado incluye todos los movimientos.</Alerta>}
       {info && <TextoResultados mostrando={info.total} total={data?.movimientos_periodo ?? info.total} de="movimientos del período" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div className="tabla-desplazable">
