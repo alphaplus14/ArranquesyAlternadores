@@ -6,6 +6,7 @@ import { useListaPaginada } from '../hooks/useListaPaginada'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
 import Medida from '../componentes/Medida'
 import Resumen from '../componentes/Resumen'
+import { TituloOculto } from '../componentes/TituloOculto'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
@@ -75,14 +76,7 @@ export default function Agotados() {
 
   return (
     <div className="pila pagina-agotados pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</h1>
-        <p>
-          {vista === 'agotados'
-            ? 'Referencias con existencia cero de todos los proveedores. Filtre para acotar.'
-            : 'Productos con existencia igual o menor a su stock mínimo (universales por la suma de sus referencias).'}
-        </p>
-      </div>
+      <TituloOculto>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</TituloOculto>
       <Resumen
         clave="agotados-resumen"
         compacto={(

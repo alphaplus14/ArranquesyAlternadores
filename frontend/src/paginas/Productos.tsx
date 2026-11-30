@@ -12,6 +12,7 @@ import FiltroCategoria from '../componentes/FiltroCategoria'
 import DialogoUniversal from '../componentes/DialogoUniversal'
 import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
+import { TituloOculto } from '../componentes/TituloOculto'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { useScanner } from '../hooks/useScanner'
@@ -321,10 +322,7 @@ export default function Productos() {
 
   return (
     <div className="pagina-tabla-fija pagina-inventario">
-      <div className="pagina-encabezado">
-        <h1>Inventario</h1>
-        <p>El catálogo llega por páginas. Los códigos universales agrupan sus referencias: la existencia es la suma. El escáner localiza la unidad en el momento.</p>
-      </div>
+      <TituloOculto>Inventario</TituloOculto>
 
       <Resumen
         clave="productos-resumen"

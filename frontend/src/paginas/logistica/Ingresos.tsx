@@ -16,6 +16,7 @@ import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../
 import { useProveedores } from '../../hooks/useCatalogos'
 import Paginacion from '../../componentes/Paginacion'
 import Icono from '../../componentes/Icono'
+import { TituloOculto } from '../../componentes/TituloOculto'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import BotonFila from '../../componentes/BotonFila'
 import BotonCancelar from '../../componentes/BotonCancelar'
@@ -132,19 +133,14 @@ export default function Ingresos() {
 
   return (
     <div className="pila pagina-tabla-fija">
-      <div className="pagina-encabezado encabezado-con-accion">
-        <div>
-          <h1>Compras</h1>
-          <p>Remisiones y facturas se crean a mano; los ítems se agregan escaneándolos. Un documento no entra dos veces.</p>
-        </div>
-        <button ref={botonNuevo} type="button" className="primario" onClick={() => setCreando(true)}>Nuevo ingreso</button>
-      </div>
+      <TituloOculto>Compras</TituloOculto>
       <section className="tarjeta-pagina tarjeta-tabla">
         <div className="fila-titulo">
           <div className="fila-titulo-inicio titulo-con-medida rojo">
             <span className="medida-icono rojo" aria-hidden><Icono nombre="ingreso" /></span>
             <h2>Documentos</h2>
           </div>
+          <button ref={botonNuevo} type="button" className="primario" onClick={() => setCreando(true)}>Nuevo ingreso</button>
         </div>
         <BarraFiltros
           // S-87: factura, proveedor o NIT; con menos de 2 caracteres no se envía y la tabla conserva lo anterior.

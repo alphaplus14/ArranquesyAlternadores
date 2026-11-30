@@ -6,6 +6,7 @@ import type { CompraResumen, FilaCosto, HistorialCostos, Pagina, ProductoCostos,
 import BotonFila from '../../componentes/BotonFila'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
+import { TituloOculto } from '../../componentes/TituloOculto'
 import Paginacion from '../../componentes/Paginacion'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { formatoNumero } from '../../componentes/numeros'
@@ -98,10 +99,7 @@ export default function Costos() {
 
   return (
     <div className={`pila costos-pantalla pagina-tabla-fija`}>
-      <div className="pagina-encabezado">
-        <h1>Costos por producto</h1>
-        <p>Compras confirmadas con su costo neto sin IVA. Elija una referencia o un código universal para ver su último costo, el anterior y la variación.</p>
-      </div>
+      <TituloOculto>Costos por producto</TituloOculto>
 
       <section className="tarjeta-pagina">
         <BuscadorProducto
