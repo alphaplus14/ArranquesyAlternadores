@@ -4,13 +4,12 @@ import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import type { CorreccionIngreso, Ingreso, LineaCorreccionEnvio, Pagina, Referencia, VistaPreviaCorreccion } from '../../api/tipos'
-import DetalleCorreccion from '../../componentes/ingresos/DetalleCorreccion'
+import TarjetaCorreccion from '../../componentes/ingresos/TarjetaCorreccion'
 import TarjetaDescuento from '../../componentes/ingresos/TarjetaDescuento'
 import ResumenCorreccion from '../../componentes/ingresos/ResumenCorreccion'
 import { calcularTotalesIngreso } from '../../utilidades/totalesIngreso'
 import { AYUDA_LINEAS_CON_DOCUMENTO, NOMBRE_CORTO, condicionDe, type CondicionDescuento, type CondicionElegible } from '../../componentes/ingresos/condicionDescuento'
 import CampoDescuento, { type ModoDescuento } from '../../componentes/CampoDescuento'
-import { formatearFechaHora } from '../../utilidades/fechas'
 import { formatoNumero, leerNumero, pesos } from '../../componentes/numeros'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
@@ -112,6 +111,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const vigentes = lineas.filter((l) => !l.quitada)
   const nuevas = lineas.filter((l) => l.id === null).length
   const quitadas = lineas.length - vigentes.length
+
   // RF-28: totales en vivo con lo que hay en pantalla (misma fórmula del backend). Un campo vacío o inválido cuenta 0.
   const numero = (texto: string) => { const n = leerNumero(texto); return n === null || Number.isNaN(n) ? 0 : n }
   const conDescuentoDocumento = condicion === 'documento' || condicion === 'mixto'
@@ -131,7 +131,6 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const netoDe = useMemo(() => new Map(vigentes.map((l, k) => [l.clave, calculo.netos[k]])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [lineas, calculo])
-
 
   /** Por qué "Revisar cambios" está deshabilitado, en una línea corta (null = se puede revisar). */
   const motivoBloqueo = (() => {
@@ -488,8 +487,8 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
             {lineas.map((l) => (
               <FilaCorreccion
                 key={l.clave}
-                neto={netoDe.get(l.clave) ?? null}
                 linea={l}
+                neto={netoDe.get(l.clave) ?? null}
                 soloEncabezado={soloEncabezado}
                 descuentoEditable={condicion === 'producto'}
                 onCambiar={cambiarValor}
@@ -500,9 +499,9 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
           </tbody>
         </table>
       </div>
+
       {/* Resumen siempre a la vista, bajo la tabla (que tiene su propio scroll) y sobre los botones. */}
       {!soloEncabezado && <ResumenCorreccion nuevo={calculo} original={ingreso.totales} />}
-
 
       {revisar.isError && <AvisoPagina tono="error">{mensajeError(revisar.error)}</AvisoPagina>}
       {/* Barra fija al pie del área visible: resumen y botones siempre a la vista. */}
@@ -558,9 +557,9 @@ function erroresLinea(l: LineaCorr): Partial<Record<Campo, string | null>> {
  * demás conservan el mismo objeto y las mismas funciones).
  */
 const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto }: {
+  linea: LineaCorr
   /** Total sin IVA de la línea (cantidad × costo − su descuento), null si está quitada. */
   neto: string | null
-  linea: LineaCorr
   soloEncabezado: boolean
   /** S-95: "Desc. %" solo se edita con la condición "Descuento por producto". */
   descuentoEditable: boolean
@@ -604,8 +603,8 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabe
             </>
           )}
         </td>
-      <td data-label="Total sin IVA" className="col-numero">{l.quitada || neto === null ? '—' : pesos(neto)}</td>
       ))}
+      <td data-label="Total sin IVA" className="col-numero">{l.quitada || neto === null ? '—' : pesos(neto)}</td>
       <td data-label="" className="acciones-linea">
         {!soloEncabezado && (
           <button type="button" className="enlace" onClick={() => onQuitar(l.clave)}>{l.quitada ? 'Deshacer' : 'Quitar'}</button>
@@ -709,38 +708,31 @@ function DialogoConfirmarCorreccion({ ingresoId, vista, cuerpo, onCerrar, onCorr
   )
 }
 
-/** RF-28: historial de correcciones del ingreso (más reciente primero), con lo que cambió. */
-/** Las correcciones de un ingreso, la más reciente primero. */
+/** RF-28: historial de correcciones del ingreso, la más reciente primero, una tarjeta por corrección (con su número). */
 export function HistorialCorrecciones({ correcciones }: { correcciones: CorreccionIngreso[] }) {
   const recientes = [...correcciones].sort((x, y) => y.created_at.localeCompare(x.created_at) || y.id - x.id)
   return (
     <ul className="historial-correcciones">
-      {recientes.map((c) => (
-        <li key={c.id}>
-          <p>
-            <strong>{formatearFechaHora(c.created_at)}</strong> · {c.usuario?.name ?? '—'} · {c.motivo}
-            <small className="bloque">
-              Unidades +{c.unidades_creadas} / −{c.unidades_retiradas} · Total {c.total_anterior === null ? '—' : pesos(c.total_anterior)} → {pesos(c.total_nuevo)}
-            </small>
-          </p>
-          <DetalleCorreccion antes={c.antes} despues={c.despues} />
-        </li>
-      ))}
+      {recientes.map((c, i) => <TarjetaCorreccion key={c.id} correccion={c} numero={recientes.length - i} total={recientes.length} />)}
     </ul>
   )
 }
 
 /**
- * RF-28: historial de correcciones en una modal (solo lectura). Cabecera fija con el documento, cuerpo con su
- * propio scroll; se cierra con la X, Esc o el fondo, y el foco vuelve al botón que la abrió.
+ * RF-28: historial de correcciones en una modal (solo lectura). Cabecera fija con el documento y el contador,
+ * cuerpo con su propio scroll y pie con «Cerrar»; se cierra también con la X, Esc o el fondo, y el foco vuelve
+ * al botón que la abrió.
  */
 export function DialogoCorrecciones({ ingreso, onCerrar }: { ingreso: Ingreso; onCerrar: () => void }) {
+  const n = ingreso.correcciones?.length ?? 0
   return (
     <Dialogo
       titulo={`Correcciones de ${ingreso.tipo === 'factura' ? 'Factura' : 'Remisión'} ${ingreso.numero_documento}`}
+      descripcion={n === 1 ? '1 corrección, la más reciente primero' : `${n} correcciones, la más reciente primero`}
       variante="historial"
       confirmarSalida={false}
       onCerrar={onCerrar}
+      pie={<button type="button" className="secundario boton-44" onClick={onCerrar}>Cerrar</button>}
     >
       <section className="modal-seccion cierre-cuerpo" aria-label="Historial de correcciones">
         <HistorialCorrecciones correcciones={ingreso.correcciones ?? []} />
