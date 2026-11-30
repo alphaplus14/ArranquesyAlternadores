@@ -1,18 +1,20 @@
-# HANDOFF — Arranques (28-nov-2026)
+# HANDOFF — Arranques (29-nov-2026)
 
-**Objetivo:** documentar lo que el código ya citaba o hacía sin fila en `docs/supuestos.md`.
+**Objetivo:** dejar documentado y cerrado el estado tras el rediseño visual.
 
-**Hecho (solo docs, sin push):** filas S-109 (orden por edición y filtros), S-110 (cuentas que pagan a proveedores), S-111 (DV del NIT; S-29 marca el reemplazo), S-112 a S-117 (tablas con scroll, barras en una línea, `q` en Agotados, Movimientos, Inventario sin IVA, logout). CLAUDE.md: reglas 6, 16 y 17 y pendientes 8 y 9.
+**Hecho:** rediseño con la paleta del logo (S-119, solo frontend, integrado en la rama principal). Migraciones con guardas; bcmath en cartera. Push hasta a782acf, sin el rediseño.
 
 **Pendiente:**
-- Confirmar S-86 y S-95 con el contador; S-105 y S-106 (hoy S-108) con el usuario; S-109 a S-111 son provisionales.
-- Pruebas en navegador de esta ronda: no hechas.
-- Consulta externa del nombre por NIT: no implementada, decide el dueño.
+- QA final en navegador.
+- Decidir selectores de Inventario (S-91 frente a S-116/S-109) y si el mostrador ve el costo (S-71).
+- Revisar `App\Support\Antiguedad` (usa float).
+- Borrar worktrees de agentes ya integrados.
+- Push del rediseño.
 
-**Decisiones:** numeración desde S-111 (último de César: S-108); no se duplicó S-102 ni S-103.
+**Decisiones:** rojo logo es la paleta por defecto (se guarda `null`; backend con 6 claves). Aspecto exacto: presentación, sin supuesto nuevo.
 
-**Aviso:** `origin/cesar` (58d47e2) quita de Inventario los selectores Orden, Existencia y Tipo. Choca con S-116 y S-109; al integrar, decidir y ajustar esas filas.
+**Archivos:** `docs/supuestos.md` (S-119, S-70), `CLAUDE.md` (regla 16), `frontend/README.md`.
 
-**Verificar:** `git log -12 --oneline`; `grep -c "^| S-" docs/supuestos.md`.
+**Verificar:** `npm run test:contraste`; `git log --oneline a782acf..HEAD`.
 
-**Siguiente paso:** integrar con `origin/cesar` resolviendo `docs/supuestos.md`.
+**Siguiente paso:** QA, luego push.
