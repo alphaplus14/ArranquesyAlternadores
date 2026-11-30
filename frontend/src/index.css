@@ -625,7 +625,6 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .panel-correccion > .ingreso-tabla { flex: 1 1 auto; min-height: 12rem; overflow: auto; }
 .panel-correccion > .ingreso-barra { position: static; box-shadow: none; margin-top: 0; }
 /* El historial de correcciones bajo el documento: alto propio y su propio scroll. */
-.detalle-compra > .panel.historial-correcciones-panel { flex: 0 1 auto; max-height: 35%; overflow: auto; display: block; }
 /* Todo lo que queda sobre la tabla conserva su alto; solo la tabla absorbe el espacio y se desplaza. */
 .detalle-compra > .panel > * { flex: none; }
 .detalle-compra .tabla-desplazable {
@@ -1741,6 +1740,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 .modal.modal-cierre { align-items: center; padding: 16px; }
 .cierre-modal { max-width: 720px; max-height: 80dvh; display: flex; flex-direction: column; }
 .cierre-modal .modal-cabeza-texto .cierre-subtitulo { white-space: normal; }
+.cierre-modal.dialogo-historial { max-width: 920px; max-height: 88dvh; }
 .cierre-cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
 .tabla-cierre { width: 100%; }
 .cierre-pie { display: flex; flex-direction: column; gap: 10px; width: 100%; }

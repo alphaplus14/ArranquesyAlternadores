@@ -681,23 +681,41 @@ function DialogoConfirmarCorreccion({ ingresoId, vista, cuerpo, onCerrar, onCorr
 }
 
 /** RF-28: historial de correcciones del ingreso (más reciente primero), con lo que cambió. */
+/** Las correcciones de un ingreso, la más reciente primero. */
 export function HistorialCorrecciones({ correcciones }: { correcciones: CorreccionIngreso[] }) {
+  const recientes = [...correcciones].sort((x, y) => y.created_at.localeCompare(x.created_at) || y.id - x.id)
   return (
-    <section className="panel historial-correcciones-panel">
-      <h2>Correcciones</h2>
-      <ul className="historial-correcciones">
-        {correcciones.map((c) => (
-          <li key={c.id}>
-            <p>
-              <strong>{formatearFechaHora(c.created_at)}</strong> · {c.usuario?.name ?? '—'} · {c.motivo}
-              <small className="bloque">
-                Unidades +{c.unidades_creadas} / −{c.unidades_retiradas} · Total {c.total_anterior === null ? '—' : pesos(c.total_anterior)} → {pesos(c.total_nuevo)}
-              </small>
-            </p>
-            <DetalleCorreccion antes={c.antes} despues={c.despues} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="historial-correcciones">
+      {recientes.map((c) => (
+        <li key={c.id}>
+          <p>
+            <strong>{formatearFechaHora(c.created_at)}</strong> · {c.usuario?.name ?? '—'} · {c.motivo}
+            <small className="bloque">
+              Unidades +{c.unidades_creadas} / −{c.unidades_retiradas} · Total {c.total_anterior === null ? '—' : pesos(c.total_anterior)} → {pesos(c.total_nuevo)}
+            </small>
+          </p>
+          <DetalleCorreccion antes={c.antes} despues={c.despues} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * RF-28: historial de correcciones en una modal (solo lectura). Cabecera fija con el documento, cuerpo con su
+ * propio scroll; se cierra con la X, Esc o el fondo, y el foco vuelve al botón que la abrió.
+ */
+export function DialogoCorrecciones({ ingreso, onCerrar }: { ingreso: Ingreso; onCerrar: () => void }) {
+  return (
+    <Dialogo
+      titulo={`Correcciones de ${ingreso.tipo === 'factura' ? 'Factura' : 'Remisión'} ${ingreso.numero_documento}`}
+      variante="historial"
+      confirmarSalida={false}
+      onCerrar={onCerrar}
+    >
+      <section className="modal-seccion cierre-cuerpo" aria-label="Historial de correcciones">
+        <HistorialCorrecciones correcciones={ingreso.correcciones ?? []} />
+      </section>
+    </Dialogo>
   )
 }

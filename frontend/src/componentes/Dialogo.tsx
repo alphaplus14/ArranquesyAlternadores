@@ -24,7 +24,7 @@ function atraparTab(e: KeyboardEvent<HTMLElement>) {
   }
 }
 
-export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'salir'
+export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
 
 const FONDO: Record<VarianteDialogo, string> = {
   cuenta: 'modal',
@@ -35,6 +35,7 @@ const FONDO: Record<VarianteDialogo, string> = {
   confirmar: 'modal confirmar',
   // S-41: centrado, cabecera y pie fijos, cuerpo con scroll.
   cierre: 'modal modal-cierre',
+  historial: 'modal modal-cierre',
   // ¿Salir sin guardar?: encima de cualquier modal, también de un diálogo apilado.
   salir: 'modal confirmar dialogo-salir',
 }
@@ -47,6 +48,8 @@ const CAJA: Record<VarianteDialogo, string> = {
   proveedor: 'modal-caja cuenta-modal proveedor-modal',
   confirmar: 'modal-caja cuenta-modal',
   cierre: 'modal-caja cuenta-modal cierre-modal',
+  // Como el cierre, pero más ancho: listas largas de solo lectura (correcciones de un ingreso, RF-28).
+  historial: 'modal-caja cuenta-modal cierre-modal dialogo-historial',
   salir: 'modal-caja cuenta-modal',
 }
 

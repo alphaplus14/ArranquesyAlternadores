@@ -23,7 +23,7 @@ export { CifrasIngreso }
 
 const DialogoReferencia = lazy(() => import('./DialogoReferencia'))
 const PanelCorreccion = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.PanelCorreccion })))
-const HistorialCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.HistorialCorrecciones })))
+const DialogoCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.DialogoCorrecciones })))
 
 /**
  * RF-04 / RF-05: remisión o factura digitada a mano. RF-20: los ítems se agregan escaneando el
@@ -49,6 +49,8 @@ export default function IngresoDetalle() {
   /** RF-28: modo corrección de un ingreso confirmado y la última corrección hecha aquí. */
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [corregido, setCorregido] = useState<CorreccionIngreso | null>(null)
+  /** RF-28: historial de correcciones en una modal; el foco vuelve al botón que la abrió (lo hace Dialogo). */
+  const [verCorrecciones, setVerCorrecciones] = useState(false)
   /** Última lectura, en una sola línea: no mueve la tabla. */
   const [ultima, setUltima] = useState<string | null>(null)
   const ordenEscaneo = useRef(0)
@@ -387,14 +389,19 @@ export default function IngresoDetalle() {
           <div className="acciones">
             {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). */}
             <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>
+            {(i.correcciones?.length ?? 0) > 0 && (
+              <button type="button" className="secundario" aria-haspopup="dialog" onClick={() => setVerCorrecciones(true)}>
+                Correcciones ({i.correcciones?.length})
+              </button>
+            )}
             <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>
           </div>
         )}
       </div>
 
-      {!borrador && (i.correcciones?.length ?? 0) > 0 && (
+      {verCorrecciones && !borrador && (i.correcciones?.length ?? 0) > 0 && (
         <Suspense fallback={null}>
-          <HistorialCorrecciones correcciones={i.correcciones ?? []} />
+          <DialogoCorrecciones ingreso={i} onCerrar={() => setVerCorrecciones(false)} />
         </Suspense>
       )}
 
