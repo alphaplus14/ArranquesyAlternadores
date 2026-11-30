@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
 import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
@@ -8,10 +8,10 @@ import Icono from '../componentes/Icono'
 import ErrorCarga from '../componentes/ErrorCarga'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
+import FiltroCategoria from '../componentes/FiltroCategoria'
 import DialogoUniversal from '../componentes/DialogoUniversal'
 import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
-import { useCategorias } from '../hooks/useCatalogos'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { useScanner } from '../hooks/useScanner'
@@ -19,7 +19,7 @@ import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
 import './consulta/costos.css'
-import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
@@ -60,7 +60,6 @@ export default function Productos() {
     for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k) }
     return n
   }, { replace: true })
-  const categorias = useCategorias()
   /** Referencias que encontró el último escaneo (S-25: un código de barras puede estar en varios proveedores). */
   const [resaltadas, setResaltadas] = useState<number[]>([])
   /** S-82: universales resaltados (p. ej. al llegar por /universales/:id). */
@@ -74,23 +73,32 @@ export default function Productos() {
   const [universalEditando, setUniversalEditando] = useState<UniversalInventario | 'nuevo' | null>(null)
   const lectorRef = useRef<HTMLInputElement>(null)
   const termino = useDebounce(q.trim())
+  /** Filtros que van al servidor, los mismos para la lista y para su resumen (S-121). */
+  const filtrosApi = {
+    q: termino || undefined,
+    proveedor_id: proveedorId || undefined,
+    categoria_id: categoriaId || undefined,
+    // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
+    inactivas: verInactivas ? 1 : undefined,
+    universal_id: universalParam ?? undefined,
+  }
 
   const { filas: items, resultado, info, pagina, irA, cargando, error: errorCarga, reintentar } = useListaPaginada<ItemInventario>({
     clave: ['inventario', termino, proveedorId, verInactivas, universalParam, categoriaId],
     filtros: [q, proveedorId, verInactivas, universalParam, categoriaId],
     prefetch: true,
     porPagina: { defecto: POR_PAGINA }, // S-70
-    traer: (n, porPagina) => traerInventario({
-      q: termino || undefined,
-      proveedor_id: proveedorId || undefined,
-      categoria_id: categoriaId || undefined,
-      // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
-      inactivas: verInactivas ? 1 : undefined,
-      universal_id: universalParam ?? undefined,
-      page: n,
-      por_pagina: porPagina,
-    }),
+    traer: (n, porPagina) => traerInventario({ ...filtrosApi, page: n, por_pagina: porPagina }),
   })
+  // S-121: unidades y agotados de toda la lista filtrada; se pide en paralelo a la lista, con los mismos filtros. Su clave
+  // empieza por 'inventario': donde se invalida el inventario, el resumen también; y al volver a la pantalla se vuelve a pedir.
+  const resumen = useQuery({
+    queryKey: ['inventario', 'resumen', termino, proveedorId, verInactivas, universalParam, categoriaId],
+    queryFn: () => traerResumenInventario(filtrosApi),
+    refetchOnMount: 'always',
+  })
+  // Solo cuenta si llegó con su forma (si falla o llega otra cosa, la barra muestra «—»).
+  const resumenListo = typeof resumen.data?.unidades === 'number' ? resumen.data : undefined
 
   // S-82: al llegar otra página o filtro se pliega todo y se despliegan solos los grupos con
   // coincidencias de la búsqueda, el del enlace o el que contiene una referencia resaltada.
@@ -122,10 +130,7 @@ export default function Productos() {
     return grupo
   }), [items, desplegados])
 
-  const agotadosPagina = items.filter((i) => (i.tipo === 'universal' ? i.existencia_total : i.existencia) === 0).length
   const universalesPagina = items.filter((i): i is UniversalInventario => i.tipo === 'universal')
-  const todosDesplegados = universalesPagina.length > 0 && universalesPagina.every((u) => desplegados.has(u.id))
-  const desplegarTodos = () => setDesplegados(todosDesplegados ? new Set() : new Set(universalesPagina.map((u) => u.id)))
   /** S-82 (ajuste): universal recién desplegado a mano; se lleva a la vista con sus hijas. */
   const verAlDesplegar = useRef<number | null>(null)
   const tarjeta = useAncho<HTMLElement>()
@@ -311,12 +316,11 @@ export default function Productos() {
     },
     onError: (e, { r }) => { setConfirmando(null); setErrorFila({ id: r.id, texto: mensajeError(e) }) },
   })
-  const completa = modo === 'completa'
 
 
 
   return (
-    <div className="pagina-tabla-fija">
+    <div className="pagina-tabla-fija pagina-inventario">
       <div className="pagina-encabezado">
         <h1>Inventario</h1>
         <p>El catálogo llega por páginas. Los códigos universales agrupan sus referencias: la existencia es la suma. El escáner localiza la unidad en el momento.</p>
@@ -327,12 +331,13 @@ export default function Productos() {
         compacto={(
           <>
             <span>
-              <strong>{info ? info.total.toLocaleString('es-CO') : '—'}</strong> {info?.total === 1 ? 'resultado' : 'resultados'}
+              <strong>{info ? info.total.toLocaleString('es-CO') : '—'}</strong> {info?.total === 1 ? 'registro' : 'registros'}
+              {' · '}<strong>{resumenListo ? resumenListo.unidades.toLocaleString('es-CO') : '—'}</strong> {resumenListo?.unidades === 1 ? 'unidad' : 'unidades'}
               {universalesPagina.length > 0 && <> · <strong>{universalesPagina.length}</strong> {universalesPagina.length === 1 ? 'universal' : 'universales'}</>}
             </span>
             <span>Pág. <strong>{info ? `${info.actual}/${info.ultima}` : '—'}</strong></span>
-            <span className={resultado && agotadosPagina > 0 ? 'resumen-agotados' : ''}>
-              <strong>{resultado ? agotadosPagina : '—'}</strong> agotados
+            <span className={resumenListo && resumenListo.agotados > 0 ? 'resumen-agotados' : ''}>
+              <strong>{resumenListo ? resumenListo.agotados.toLocaleString('es-CO') : '—'}</strong> {resumenListo?.agotados === 1 ? 'agotado' : 'agotados'}
             </span>
             <span>Lectura <strong>{lectura?.titulo ?? '—'}</strong></span>
           </>
@@ -347,6 +352,21 @@ export default function Productos() {
             </article>
             <article className="medida">
               <div>
+                <span className="medida-etiqueta" title="Unidades en existencia"><span aria-hidden="true">Unidades</span><span className="solo-lector">Unidades en existencia</span></span>
+                <strong className="medida-numero" aria-hidden={resumenListo && info ? true : undefined}>{resumenListo ? resumenListo.unidades.toLocaleString('es-CO') : '—'}</strong>
+                {resumenListo && info && <span className="solo-lector">{resumenListo.unidades.toLocaleString('es-CO')} {resumenListo.unidades === 1 ? 'unidad' : 'unidades'} en {info.total.toLocaleString('es-CO')} {info.total === 1 ? 'registro' : 'registros'}</span>}
+              </div>
+              <span className="medida-icono verde"><Icono nombre="inventario" /></span>
+            </article>
+            <article className="medida">
+              <div>
+                <span className="medida-etiqueta">Agotados</span>
+                <strong className="medida-numero">{resumenListo ? resumenListo.agotados.toLocaleString('es-CO') : '—'}</strong>
+              </div>
+              <span className="medida-icono rojo"><Icono nombre="agotados" /></span>
+            </article>
+            <article className="medida">
+              <div>
                 <span className="medida-etiqueta">Página</span>
                 <strong className="medida-numero">{info ? `${info.actual} / ${info.ultima}` : '—'}</strong>
               </div>
@@ -354,32 +374,15 @@ export default function Productos() {
             </article>
             <article className="medida">
               <div>
-                <span className="medida-etiqueta">Agotados en esta página</span>
-                <strong className="medida-numero">{resultado ? agotadosPagina : '—'}</strong>
-              </div>
-              <span className="medida-icono rojo"><Icono nombre="agotados" /></span>
-            </article>
-            <article className="medida">
-              <div>
                 <span className="medida-etiqueta">Última lectura</span>
-                <strong className="medida-numero medida-codigo">{lectura?.titulo ?? '—'}</strong>
-                <span className="medida-pie">{lectura ? `${lectura.codigo} · ${lectura.metodo}` : 'Esperando un código'}</span>
+                <strong className="medida-numero" title={lectura ? `${lectura.titulo} — ${lectura.codigo} · ${lectura.metodo}` : undefined}>{lectura?.titulo ?? '—'}</strong>
               </div>
               <span className="medida-icono verde"><Icono nombre="etiqueta" /></span>
             </article>
       </Resumen>
 
       <section ref={tarjeta.ref} className={`tarjeta-pagina tarjeta-tabla listado-${modo}`} style={{ ['--cols' as string]: columnas }}>
-        <div className="fila-titulo">
-          <h2>Listado</h2>
-          {universalesPagina.length > 0 && (
-            <button type="button" className="enlace desplegar-todos" aria-pressed={todosDesplegados} onClick={desplegarTodos}>
-              {todosDesplegados ? 'Plegar todos' : 'Desplegar todos'}
-            </button>
-          )}
-        </div>
-
-        <div className="barra-busqueda">
+        <div className="barra-busqueda barra-inventario">
           <div className="campo-unico">
             <Icono nombre="buscar" />
             <input
@@ -403,27 +406,19 @@ export default function Productos() {
               </button>
             )}
           </div>
-          <div className="controles-listado">
-            <div className="controles-filtros">
-              <select className="filtro" aria-label="Categoría" value={categoriaId} onChange={(e) => fijarFiltro({ categoria: e.target.value })}>
-                <option value="">Todas las categorías</option>
-                {categoriaId && !(categorias.data ?? []).some((c) => String(c.id) === categoriaId) && <option value={categoriaId}>Categoría #{categoriaId}</option>}
-                {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-              <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
-              {puedeGestionar && (
-                <label className="check ver-inactivas">
-                  <input type="checkbox" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} /> Ver inactivas
-                </label>
-              )}
-            </div>
-            {puedeGestionar && (
-              <div className="controles-acciones">
-                <button type="button" className="secundario" onClick={() => setUniversalEditando('nuevo')}>Nuevo universal</button>
-                <button type="button" className="primario" onClick={() => setEditando({ id: null, datos: vacio })}>Nueva referencia</button>
-              </div>
-            )}
-          </div>
+          <FiltroCategoria value={categoriaId} onChange={(categoria) => fijarFiltro({ categoria })} />
+          <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
+          {puedeGestionar && (
+            <label className="check ver-inactivas" title="Ver referencias inactivas">
+              <input type="checkbox" aria-label="Ver referencias inactivas" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} /> Inactivos
+            </label>
+          )}
+          {puedeGestionar && (
+            <>
+              <button type="button" className="secundario boton-barra" onClick={() => setUniversalEditando('nuevo')}>Nuevo universal</button>
+              <button type="button" className="primario boton-barra" onClick={() => setEditando({ id: null, datos: vacio })}>Nueva referencia</button>
+            </>
+          )}
         </div>
         {universalParam && (
           <div className="aviso info" role="status">
@@ -439,7 +434,6 @@ export default function Productos() {
             <div role="columnheader">Referencia</div>
             <div role="columnheader">Descripción</div>
             <div role="columnheader">Proveedor</div>
-            {completa && <div role="columnheader">Categoría</div>}
             <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
             <div role="columnheader" className="col-numero">Existencia</div>

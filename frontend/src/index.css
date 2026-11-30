@@ -71,6 +71,8 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 .mono { font-family: var(--fuente); }
 .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inventario: descripción y proveedor, máximo dos líneas con puntos suspensivos (el texto completo va en el title). */
+.tabla-rejilla .dos-lineas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
 
 /* Barra y menú, al estilo del cascarón claro: tarjeta flotante, rótulos en mayúsculas. */
 .marco { min-height: 100vh; background: var(--fondo); }
@@ -198,6 +200,26 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 
 .medidas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
 .resumen { margin-bottom: 16px; }
+/* Inventario (S-121): las cinco tarjetas del resumen, de ancho igual y de la MISMA estructura y altura: etiqueta / número y el icono
+   arriba a la derecha (ya no llevan pie). Etiqueta y número de una línea, recortados con puntos suspensivos si no caben (nunca se
+   parten). Solo Inventario: la regla genérica `.medida` no cambia para las demás pantallas. */
+.pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.pagina-inventario .medidas .medida {
+  grid-column: auto; min-width: 0; box-sizing: border-box; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+  column-gap: 12px; align-content: start;
+}
+/* El <div> interior solo agrupaba: sus hijos pasan a ser celdas de la rejilla de la tarjeta. */
+.pagina-inventario .medida > div { display: contents; }
+.pagina-inventario .medida-etiqueta { grid-column: 1; grid-row: 1; margin-bottom: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pagina-inventario .medida-numero { grid-column: 1; grid-row: 2; min-width: 0; font-size: 1.6rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
+.pagina-inventario .medida-icono { grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 2.5rem; height: 2.5rem; }
+/* La barra de controles es la primera fila de la tarjeta: menos relleno arriba y debajo para que la tabla gane altura. */
+.pagina-inventario > .tarjeta-tabla { padding-top: 10px; padding-bottom: 8px; }
+.pagina-inventario > .tarjeta-tabla > .barra-inventario { margin-bottom: 8px; }
+@media (max-width: 1100px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: minmax(0, 1fr); } }
 .resumen-barra {
   width: 100%;
   display: flex;
@@ -1237,6 +1259,8 @@ button.selector-limpiar:hover { background: var(--suave-fondo); color: var(--tex
 .selector-opcion.activa { background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--primario); }
 .selector-opcion.elegida > span { font-weight: 700; }
 .selector-nota { padding: 8px 10px; color: var(--suave); font-size: 0.85rem; }
+/* Filtro de categoría (Inventario): el nombre largo se recorta con puntos suspensivos (el title trae el completo). */
+.selector-lista-categorias .selector-opcion > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 639px), (pointer: coarse) {
   .selector-opcion { min-height: 44px; }
   .selector.filtro { width: 100%; }
@@ -1352,7 +1376,6 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 .tabla-fila.fila-hija.ultima > .celda-referencia::before { bottom: 50%; }
 /* Agotadas e inactivas al final del grupo, atenuadas (la existencia 0 sigue en rojo y la inactiva con su chip). */
 .tabla-fila.fila-hija.agotada > [role='cell']:not(.celda-existencia):not(.acciones-fila) { color: var(--suave); }
-.desplegar-todos { font-weight: 600; }
 .listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija { margin-left: 18px; width: calc(100% - 18px); box-sizing: border-box; box-shadow: inset 3px 0 0 var(--acento), inset 0 0 0 1px var(--borde); }
 .listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija.ultima { border-bottom-width: 10px; border-bottom-color: var(--panel); }
 .listado-tarjetas .tabla-fila.fila-hija::after,
@@ -1365,25 +1388,33 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 button.texto-peligro { color: var(--peligro); border-color: var(--peligro); margin-right: auto; }
 .confirmar-en-linea { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; color: var(--peligro); font-weight: 600; }
 
-/* Productos: un solo campo para escanear y buscar, con lupa y botón para limpiar; proveedor al lado. */
-.barra-busqueda { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
-/* S-82: con "Nuevo universal" y "Nueva referencia" el campo conserva un ancho útil; si no cabe, los controles bajan. */
-.barra-busqueda > .campo-unico { flex: 1 1 320px; }
-.barra-busqueda .selector.filtro { width: 240px; flex: none; }
-.barra-busqueda .selector.filtro input { min-height: 50px; }
-.barra-busqueda .controles-listado { margin-bottom: 8px; }
+/* Inventario (S-91, S-70): buscador, Categoría, Proveedor, Inactivos y botones en UNA sola fila, todos de --alto-control. */
+.barra-busqueda { --alto-control: 48px; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+@media (pointer: coarse) { .barra-busqueda { --alto-control: 44px; } }
+.barra-busqueda > .campo-unico { flex: 1 1 280px; min-width: 240px; }
+.barra-busqueda > * { min-height: var(--alto-control); box-sizing: border-box; }
+.barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro { width: 200px; flex: 0 1 200px; min-width: 0; }
+.barra-busqueda > select.filtro { text-overflow: ellipsis; padding-top: 0; padding-bottom: 0; }
+.barra-busqueda .selector.filtro input { min-height: var(--alto-control); height: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.barra-busqueda .boton-barra { flex: none; white-space: nowrap; padding-top: 0; padding-bottom: 0; }
+.barra-busqueda > .ver-inactivas { flex: none; padding: 0 12px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; font-size: 0.95rem; }
+.barra-busqueda > .ver-inactivas:focus-within { border-color: var(--primario); }
 .campo-unico { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
 .campo-unico > svg { position: absolute; left: 14px; color: var(--suave); pointer-events: none; }
 .campo-unico .escaner { margin-bottom: 8px; padding-left: 44px; padding-right: 46px; text-overflow: ellipsis; }
+.barra-busqueda .campo-unico .escaner { margin-bottom: 0; height: 100%; min-height: var(--alto-control); box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .campo-unico > svg, .campo-unico .busca-limpiar { top: 50%; transform: translateY(calc(-50% - 4px)); }
+.barra-busqueda .campo-unico > svg, .barra-busqueda .campo-unico .busca-limpiar { transform: translateY(-50%); }
 button.busca-limpiar {
   position: absolute; right: 8px; width: 34px; height: 34px; padding: 0;
   display: grid; place-items: center; border: none; border-radius: 8px; background: transparent; color: var(--suave);
 }
 button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto); }
 @media (max-width: 639px) {
-  .barra-busqueda { flex-direction: column; align-items: stretch; gap: 0; }
-  .barra-busqueda .selector.filtro { width: 100%; margin-bottom: 8px; }
+  .barra-busqueda { flex-direction: column; align-items: stretch; gap: 8px; --alto-control: 44px; }
+  .barra-busqueda > .campo-unico { flex: none; min-width: 0; }
+  .barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro { width: 100%; flex: none; }
+  .barra-busqueda > .ver-inactivas, .barra-busqueda .boton-barra { width: 100%; }
   .campo-unico .escaner { font-size: 1rem; padding-left: 38px; padding-right: 40px; }
   .campo-unico > svg { left: 11px; }
 }
@@ -1424,12 +1455,6 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* S-26: controles del listado (proveedor, ver inactivas, nueva referencia), filas inactivas y
    confirmación/errores flotando sobre la fila (la fila tiene alto fijo por la virtualización). */
-/* Inventario (S-91): los filtros (categoría, proveedor, ver inactivas) a la izquierda y las acciones (Nuevo universal, Nueva
-   referencia) a la derecha; si no caben en una fila, cada grupo envuelve por separado. */
-.controles-listado { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; flex: 1 1 auto; }
-.controles-filtros, .controles-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.controles-acciones { margin-left: auto; }
-.controles-listado .primario { min-height: 50px; }
 .ver-inactivas { white-space: nowrap; color: var(--texto); font-size: 0.9rem; gap: 6px; }
 .tabla-fila { position: relative; }
 .tabla-fila.inactiva > [role='cell']:not(.acciones-fila) { opacity: 0.55; }
@@ -1445,10 +1470,10 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .listado-tarjetas .fila-flotante { top: auto; bottom: 18px; transform: none; left: 10px; right: 10px; flex-wrap: wrap; }
 .listado-tarjetas .fila-flotante button { min-height: 44px; flex: 1; }
 .listado-tarjetas .acciones-fila .icono-accion { width: 44px; height: 44px; }
-@media (max-width: 639px) {
-  .controles-listado, .controles-filtros, .controles-acciones { width: 100%; }
-  .controles-listado .selector.filtro, .controles-filtros select.filtro { width: 100%; }
-  .controles-listado .primario, .controles-acciones .secundario { flex: 1; min-height: 44px; }
+/* Inventario: bajo ~1100 px la fila envuelve; el buscador ocupa la primera línea y el resto se reparte la segunda. */
+@media (max-width: 1099px) and (min-width: 640px) {
+  .barra-busqueda > .campo-unico { flex: 1 1 100%; }
+  .barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro, .barra-busqueda > .ver-inactivas, .barra-busqueda .boton-barra { flex: 1 1 0; width: auto; }
 }
 
 

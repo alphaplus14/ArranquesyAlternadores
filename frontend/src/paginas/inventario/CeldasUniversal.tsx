@@ -23,8 +23,7 @@ export interface PropsCeldasUniversal {
 }
 
 /** Fila agrupadora del universal: flecha, código, chip, total y (gestión) editar e historial. */
-export function CeldasUniversal({ u, fijo = false, desplegado, modo, verCostos, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal }: PropsCeldasUniversal) {
-  const completa = modo === 'completa'
+export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal }: PropsCeldasUniversal) {
   const abierto = desplegado
   const refs = `${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'ref.' : 'refs.'}`
   const resumen = `Universal ${u.codigo}, ${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'referencia' : 'referencias'}`
@@ -50,9 +49,8 @@ export function CeldasUniversal({ u, fijo = false, desplegado, modo, verCostos, 
         <strong>{u.codigo}</strong>
         <span className="chip chip-universal">{refs}</span>
       </div>
-      <div role="cell" data-etiqueta="Descripción" className="corta" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
-      <div role="cell" data-etiqueta="Proveedor" className="corta" title={u.proveedores.map((p) => p.nombre).join(', ')}>{textoProveedores(u)}</div>
-      {completa && <div role="cell" className="corta" title={u.categoria?.nombre}>{u.categoria?.nombre}</div>}
+      <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
+      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={u.proveedores.map((p) => p.nombre).join(', ')}>{textoProveedores(u)}</div>
       {/* S-82 (ajuste): precio y costo son de cada referencia: en el universal quedan vacíos. */}
       <div role="cell" className="col-numero celda-vacia" />
       {verCostos.ultimo && <div role="cell" className="col-numero celda-vacia" />}

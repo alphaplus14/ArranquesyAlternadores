@@ -9,7 +9,8 @@ export const ALTO_FILA = 56
 /**
  * Modo del listado según el ancho de la tarjeta (no de la ventana):
  * - completa (≥ 1100 px): todas las columnas;
- * - media (760–1099 px): sin Categoría (se ve al editar);
+ * - media (760–1099 px): mismas columnas con anchos mínimos menores;
+ * - la Categoría no es columna (está en el filtro y en el formulario);
  * Ningún rol ve la columna IVA en Inventario (el precio ya lo incluye, S-93); el IVA sigue en el formulario.
  * - tarjetas (< 760 px): cada producto es una tarjeta de alto fijo (la lista sigue virtualizada).
  */
@@ -20,7 +21,6 @@ export const ALTO_TARJETA = { conAcciones: 224, otro: 164 }
 /** Alto de un par de una línea ("Costo", S-71). */
 export const ALTO_PAR = 28
 
-/** Columnas por modo. La Descripción es la única flexible; el resto, ancho fijo. */
 /** Ancho de la columna Acciones según cuántos botones de 36 px muestra (0 = sin columna). */
 export function anchoAcciones(botones: number) {
   return botones === 0 ? '' : ` ${botones * 36 + (botones - 1) * 6 + 4}px`
@@ -28,11 +28,11 @@ export function anchoAcciones(botones: number) {
 
 export function columnasDe(modo: Modo, botones: number, conCosto: boolean) {
   const acciones = anchoAcciones(botones)
-  // S-71: "Costo" (último costo de compra, sin IVA) entre Precio y Existencia; la descripción absorbe el ancho.
+  // Referencia, Descripción y Proveedor reparten el ancho en fracciones; Precio, Costo (S-71),
+  // Existencia (124 px por el chip "Bajo mínimo", RF-22) y Acciones llevan ancho fijo.
   const costo = conCosto ? ' 112px' : ''
-  // RF-22: Existencia a 124 px para el chip "Bajo mínimo"; la descripción absorbe la diferencia.
-  if (modo === 'completa') return `164px minmax(0, 1fr) 140px 112px 104px${costo} 124px${acciones}`
-  return `140px minmax(0, 1fr) 124px 100px${costo} 124px${acciones}`
+  if (modo === 'completa') return `minmax(150px, 0.8fr) minmax(0, 1.6fr) minmax(120px, 1fr) 104px${costo} 124px${acciones}`
+  return `minmax(130px, 0.8fr) minmax(0, 1.6fr) minmax(110px, 1fr) 100px${costo} 124px${acciones}`
 }
 
 /** S-18: ningún precio puede ser 0. Las referencias antiguas en 0 no se pueden vender hasta asignarles uno. */
@@ -76,6 +76,14 @@ export function textoProveedores(u: UniversalInventario) {
   if (u.proveedores.length === 0) return '—'
   if (u.proveedores.length === 1) return u.proveedores[0].nombre
   return `${u.proveedores.length} proveedores`
+}
+
+/** S-121: unidades y agotados de TODA la lista filtrada (todas las páginas); `referencias` = las que muestra el listado. */
+export interface ResumenInventario { referencias: number; unidades: number; agotados: number }
+
+export async function traerResumenInventario(params: Record<string, string | number | undefined>) {
+  const { data } = await api.get<ResumenInventario>('/inventario/resumen', { params })
+  return data
 }
 
 export async function traerInventario(params: Record<string, string | number | undefined>) {

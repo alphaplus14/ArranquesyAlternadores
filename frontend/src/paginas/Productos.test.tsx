@@ -36,9 +36,11 @@ beforeEach(() => {
   get.mockReset()
   get.mockImplementation(async (url: string) => {
     if (url === '/inventario') return pagina([referencia])
+    if (url === '/inventario/resumen') return { data: { referencias: 1, unidades: 3, agotados: 0 } }
     if (url === '/categorias') return { data: [{ id: 2, nombre: 'Arranque', admite_codigo_universal: false }, { id: 3, nombre: 'Alternador', admite_codigo_universal: false }] }
     return { data: [] }
   })
+  localStorage.clear()
 })
 
 function montar(url = '/') {
@@ -46,6 +48,14 @@ function montar(url = '/') {
   render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={qc}><Productos /></QueryClientProvider></MemoryRouter>)
 }
 const llamadas = () => get.mock.calls.filter(([u]) => u === '/inventario')
+/** Elige una categoría en el filtro (combobox): abre la lista y pulsa la opción. */
+async function elegirCategoria(u: ReturnType<typeof userEvent.setup>, nombre: string) {
+  await u.click(screen.getByRole('combobox', { name: 'Categoría' }))
+  await u.click(await screen.findByRole('option', { name: nombre }))
+}
+const llamadasResumen = () => get.mock.calls.filter(([u]) => u === '/inventario/resumen')
+/** Texto de la barra compacta del Resumen (cerrado). */
+const barra = () => screen.getByRole('button', { name: /^Resumen/ }).textContent?.replace(/\s+/g, ' ') ?? ''
 
 describe('Inventario: sin columna IVA', () => {
   it.each(['admin', 'logistica', 'mostrador'] as const)('%s no ve la columna IVA', async (r) => {
@@ -54,7 +64,9 @@ describe('Inventario: sin columna IVA', () => {
     await screen.findByText('ARR-12V')
     const tabla = screen.getByRole('table', { name: 'Productos' })
     expect(within(tabla).queryByRole('columnheader', { name: 'IVA' })).toBeNull()
-    expect(within(tabla).getByRole('columnheader', { name: 'Categoría' })).toBeTruthy()
+    // La categoría no es columna; sigue en el filtro de la barra.
+    expect(within(tabla).queryByRole('columnheader', { name: 'Categoría' })).toBeNull()
+    expect(screen.getByLabelText('Categoría')).toBeTruthy()
     expect(within(tabla).queryByText('19 %')).toBeNull()
   })
 })
@@ -100,18 +112,18 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
   it('elegir una categoría vuelve a consultar con ella', async () => {
     montar()
     await screen.findByText('ARR-12V')
-    const u = userEvent.setup()
-    await screen.findByRole('option', { name: 'Alternador' })
-    await u.selectOptions(screen.getByLabelText('Categoría'), 'Alternador')
+    await elegirCategoria(userEvent.setup(), 'Alternador')
     await waitFor(() => expect(llamadas().at(-1)![1].params).toMatchObject({ categoria_id: '3' }))
   })
 
-  it('logística ve «Ver inactivas», «Nuevo universal» y «Nueva referencia»; el mostrador, la misma barra sin esos controles', async () => {
+  it('logística ve «Inactivos», «Nuevo universal» y «Nueva referencia»; el mostrador, la misma barra sin esos controles', async () => {
     montar()
     await screen.findByText('ARR-12V')
     expect(screen.getByRole('button', { name: 'Nueva referencia' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Nuevo universal' })).toBeTruthy()
-    expect(screen.getByLabelText(/Ver inactivas/)).toBeTruthy()
+    expect(screen.getByLabelText(/Ver referencias inactivas/)).toBeTruthy()
+    expect(screen.getByText('Inactivos')).toBeTruthy()
+    expect(screen.queryByText('Ver inactivas')).toBeNull()
   })
 
   it('el mostrador no tiene los botones de gestión', async () => {
@@ -120,18 +132,18 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
     await screen.findByText('ARR-12V')
     expect(screen.queryByRole('button', { name: 'Nueva referencia' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Nuevo universal' })).toBeNull()
-    expect(screen.queryByLabelText(/Ver inactivas/)).toBeNull()
+    expect(screen.queryByLabelText(/Ver referencias inactivas/)).toBeNull()
     expect(screen.getByLabelText('Categoría')).toBeTruthy()
   })
 
   it('limpiar la búsqueda quita también la categoría', async () => {
     montar('/?categoria=3')
     await screen.findByText('ARR-12V')
-    await screen.findByRole('option', { name: 'Alternador' })
+    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLInputElement).value).toBe('Alternador'))
     const u = userEvent.setup()
     await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ab')
     await u.click(await screen.findByRole('button', { name: 'Limpiar la búsqueda' }))
-    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe(''))
+    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLInputElement).value).toBe(''))
   })
 
   it('una categoría no numérica de la URL no se envía', async () => {
@@ -143,6 +155,7 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
   it('al localizar un código con éxito se limpia la categoría que lo ocultaría', async () => {
     get.mockImplementation(async (url: string) => {
       if (url === '/inventario') return pagina([referencia])
+      if (url === '/inventario/resumen') return { data: { referencias: 1, unidades: 3, agotados: 0 } }
       if (url === '/buscar') return { data: { unidad: null, referencias: [referencia] } }
       if (url === '/categorias') return { data: [{ id: 3, nombre: 'Alternador', admite_codigo_universal: false }] }
       return { data: [] }
@@ -151,7 +164,7 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
     await screen.findByText('ARR-12V')
     const u = userEvent.setup()
     await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
-    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe(''))
+    await waitFor(() => expect((screen.getByLabelText('Categoría') as HTMLInputElement).value).toBe(''))
   })
 
   it('al localizar un código se limpia también el universal de la URL (S-91: ya no hay orden)', async () => {
@@ -179,5 +192,112 @@ describe('Inventario: filtros (S-91: sin Orden, Existencia ni Tipo)', () => {
     montar()
     const aviso = await screen.findByRole('alert')
     expect(within(aviso).getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+})
+
+describe('Inventario: resumen con unidades (S-121)', () => {
+  it('la barra muestra «registros · unidades», «Pág.» y «agotados» (singular cuando es 1)', async () => {
+    montar()
+    await screen.findByText('ARR-12V')
+    await waitFor(() => expect(barra()).toContain('1 registro · 3 unidades'))
+    expect(barra()).toContain('0 agotados')
+    expect(barra()).toContain('Pág. 1/1')
+  })
+
+  it('plural y separador de miles es-CO; «agotados» en rojo cuando hay', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') return pagina([referencia, { ...referencia, id: 2, codigo_referencia: 'ARR-24V' }])
+      if (url === '/inventario/resumen') return { data: { referencias: 2, unidades: 1234, agotados: 1 } }
+      return { data: [] }
+    })
+    montar()
+    await screen.findByText('ARR-24V')
+    await waitFor(() => expect(barra()).toContain('2 registros · 1.234 unidades'))
+    expect(barra()).toContain('1 agotado')
+    expect(barra()).not.toContain('1 agotados')
+    expect(document.querySelector('.resumen-agotados')).not.toBeNull()
+
+    get.mockImplementation(async (url: string) => (url === '/inventario/resumen' ? { data: { referencias: 1, unidades: 1, agotados: 0 } } : url === '/inventario' ? pagina([referencia]) : { data: [] }))
+  })
+
+  it('una unidad en singular', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') return pagina([referencia])
+      if (url === '/inventario/resumen') return { data: { referencias: 1, unidades: 1, agotados: 0 } }
+      return { data: [] }
+    })
+    montar()
+    await screen.findByText('ARR-12V')
+    await waitFor(() => expect(barra()).toContain('1 registro · 1 unidad'))
+  })
+
+  it('mientras llega el resumen muestra «—» (sin números inventados)', async () => {
+    get.mockImplementation((url: string) => (url === '/inventario/resumen' ? new Promise(() => {}) : Promise.resolve(url === '/inventario' ? pagina([referencia]) : { data: [] })))
+    montar()
+    await screen.findByText('ARR-12V')
+    expect(barra()).toContain('1 registro · — unidades')
+    expect(barra()).toContain('— agotados')
+  })
+
+  it('el resumen se pide con los mismos filtros que la lista y cambia al filtrar por categoría', async () => {
+    get.mockImplementation(async (url: string, opciones?: { params?: { categoria_id?: string } }) => {
+      if (url === '/inventario') return pagina([referencia])
+      if (url === '/inventario/resumen') return { data: opciones?.params?.categoria_id === '3' ? { referencias: 4, unidades: 12, agotados: 2 } : { referencias: 1, unidades: 3, agotados: 0 } }
+      if (url === '/categorias') return { data: [{ id: 3, nombre: 'Alternador', admite_codigo_universal: false }] }
+      return { data: [] }
+    })
+    montar()
+    await screen.findByText('ARR-12V')
+    await waitFor(() => expect(barra()).toContain('1 registro · 3 unidades'))
+    expect(llamadasResumen()[0][1].params.categoria_id).toBeUndefined()
+
+    await elegirCategoria(userEvent.setup(), 'Alternador')
+    await waitFor(() => expect(barra()).toContain('12 unidades'))
+    expect(barra()).toContain('2 agotados')
+    expect(llamadasResumen().at(-1)![1].params).toMatchObject({ categoria_id: '3' })
+  })
+
+  it('«Inactivos» y el texto de búsqueda viajan también al resumen', async () => {
+    montar()
+    await screen.findByText('ARR-12V')
+    const u = userEvent.setup()
+    await u.click(screen.getByLabelText(/Ver referencias inactivas/))
+    await waitFor(() => expect(llamadasResumen().at(-1)![1].params).toMatchObject({ inactivas: 1 }))
+    await u.type(screen.getByLabelText('Escanear o buscar productos'), 'ARR')
+    await waitFor(() => expect(llamadasResumen().at(-1)![1].params).toMatchObject({ inactivas: 1, q: 'ARR' }))
+  })
+
+  it('abierto, ninguna tarjeta lleva pie (ni «en N registros», ni «de N referencias», ni «Esperando un código»), «Unidades» dice solo eso y el valor se anuncia completo', async () => {
+    localStorage.setItem('productos-resumen', '1')
+    get.mockImplementation(async (url: string) => {
+      if (url === '/inventario') return pagina([referencia])
+      if (url === '/inventario/resumen') return { data: { referencias: 5, unidades: 45, agotados: 2 } }
+      return { data: [] }
+    })
+    montar()
+    await screen.findByText('ARR-12V')
+    const unidades = (await screen.findByText('Unidades', { selector: '[aria-hidden="true"]' })).closest('article') as HTMLElement
+    // El lector de pantalla oye «Unidades en existencia» y «45 unidades en 1 registro»; la tarjeta no tiene pie.
+    expect(within(unidades).getByText('Unidades en existencia').className).toContain('solo-lector')
+    await waitFor(() => expect(within(unidades).getByText('45 unidades en 1 registro').className).toContain('solo-lector'))
+    expect(unidades.querySelector('.medida-pie')).toBeNull()
+    expect(unidades.querySelector('.medida-etiqueta')?.getAttribute('title')).toBe('Unidades en existencia')
+    const agotados = screen.getByText('Agotados').closest('article') as HTMLElement
+    expect(agotados.querySelector('.medida-pie')).toBeNull()
+    expect(screen.queryByText(/de 5 referencias/)).toBeNull()
+    expect(screen.queryByText('Esperando un código')).toBeNull()
+    expect(screen.queryByText(/Agotados en esta página/)).toBeNull()
+    // Orden: Registros, Unidades, Agotados, Página, Última lectura (solo se cuenta lo visible).
+    const etiquetas = [...document.querySelectorAll('.medidas .medida-etiqueta')].map((e) => e.querySelector('[aria-hidden="true"]')?.textContent ?? e.textContent)
+    expect(etiquetas).toEqual(['Registros', 'Unidades', 'Agotados', 'Página', 'Última lectura'])
+    // Ninguna tarjeta lleva pie.
+    expect(document.querySelectorAll('.medidas .medida-pie')).toHaveLength(0)
+  })
+
+  it('el mostrador también ve las unidades', async () => {
+    rol.actual = 'mostrador'
+    montar()
+    await screen.findByText('ARR-12V')
+    await waitFor(() => expect(barra()).toContain('1 registro · 3 unidades'))
   })
 })
