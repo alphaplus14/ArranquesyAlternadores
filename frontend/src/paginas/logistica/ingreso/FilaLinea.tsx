@@ -48,8 +48,8 @@ export const FilaLinea = memo(function FilaLinea({ it, borrador, descuentoBloque
   }
 
   return (
-    <tr>
-      <td data-label="Referencia">{codigo} <small>{it.referencia?.descripcion}</small></td>
+    <tr data-item-id={it.id}>
+      <td data-label="Referencia" className="celda-referencia">{codigo} <small title={it.referencia?.descripcion}>{it.referencia?.descripcion}</small></td>
       <td data-label="Cant.">{valor('cantidad', String(it.cantidad))}</td>
       <td data-label="Costo">
         {!borrador && Number(it.costo_unitario) <= 0 ? <span className="agotado">Sin costo</span> : valor('costo_unitario', pesos(it.costo_unitario))}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
@@ -24,6 +24,31 @@ export { CifrasIngreso }
 const DialogoReferencia = lazy(() => import('./DialogoReferencia'))
 const PanelCorreccion = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.PanelCorreccion })))
 const DialogoCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.DialogoCorrecciones })))
+
+/**
+ * Ayuda del lector en un globo: el texto que antes ocupaba una línea fija sobre la tabla. Se abre con el botón «?»,
+ * se cierra con Esc (y el foco vuelve al lector), al salir del botón o al abrirla otra vez.
+ */
+function AyudaLector({ proveedor, alCerrar }: { proveedor?: string; alCerrar: () => void }) {
+  const [abierta, setAbierta] = useState(false)
+  const id = useId()
+  return (
+    <div
+      className="ayuda-lector"
+      onKeyDown={(e) => { if (e.key === 'Escape' && abierta) { e.stopPropagation(); setAbierta(false); alCerrar() } }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAbierta(false) }}
+    >
+      <button type="button" className="ayuda-lector-boton" aria-label="Cómo se agrega un ítem" aria-expanded={abierta} aria-controls={abierta ? id : undefined} title="Cómo se agrega un ítem" onClick={() => setAbierta((a) => !a)}>?</button>
+      {abierta && (
+        <div id={id} role="note" className="ayuda-lector-globo">
+          <strong>Cómo se agrega un ítem</strong>
+          <p>Se busca entre las referencias de {proveedor ?? 'este proveedor'}. Leer el mismo código otra vez suma 1.</p>
+          <p>Haga clic en un valor o en el lápiz para editar el ítem: Tab recorre, Enter guarda y Esc cancela.</p>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * RF-04 / RF-05: remisión o factura digitada a mano. RF-20: los ítems se agregan escaneando el
@@ -161,6 +186,8 @@ export default function IngresoDetalle() {
       actualizar(documento)
       const linea = documento.items.find((it) => it.id === itemId)
       if (!linea) return
+      // La tabla tiene su propio scroll: se lleva hasta la línea agregada (el foco no sale del lector).
+      requestAnimationFrame(() => tablaRef.current?.querySelector(`[data-item-id="${itemId}"]`)?.scrollIntoView?.({ block: 'nearest' }))
       const sinCosto = Number(linea.costo_unitario) <= 0
       // El foco sale del lector solo si falta el costo. Con costo, la ráfaga sigue.
       if (sinCosto) abrirFila(linea, 'costo_unitario')
@@ -222,6 +249,7 @@ export default function IngresoDetalle() {
   const reenfocar = () => setTimeout(() => {
     if (hayDialogoRef.current) return
     if (tablaRef.current?.contains(document.activeElement)) return
+    if ((document.activeElement as HTMLElement | null)?.closest('.ayuda-lector')) return
     inputRef.current?.focus()
   }, 0)
 
@@ -303,21 +331,20 @@ export default function IngresoDetalle() {
           <div className="ingreso-fijo">
           <CifrasIngreso ingreso={i} borrador />
           <div ref={zonaLector} className="ingreso-lector">
-            <input
-              ref={inputRef}
-              className="escaner"
-              placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
-              aria-label="Lector de código de referencia"
-              onKeyDown={scanner.onKeyDown}
-              onPaste={scanner.onPaste}
-              onBlur={reenfocar}
-              autoComplete="off"
-            />
+            <div className="ingreso-lector-fila">
+              <input
+                ref={inputRef}
+                className="escaner"
+                placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
+                aria-label="Lector de código de referencia"
+                onKeyDown={scanner.onKeyDown}
+                onPaste={scanner.onPaste}
+                onBlur={reenfocar}
+                autoComplete="off"
+              />
+              <AyudaLector proveedor={i.proveedor?.nombre} alCerrar={() => inputRef.current?.focus()} />
+            </div>
             <p className="ultima-lectura" aria-live="polite">{ultima ?? ''}</p>
-            <details className="ayuda-lector">
-              <summary>Cómo se agrega un ítem</summary>
-              <p className="ayuda">Se busca entre las referencias de {i.proveedor?.nombre}. Leer el mismo código otra vez suma 1. Haga clic en un valor o en el lápiz para editar el ítem: Tab recorre, Enter guarda y Esc cancela.</p>
-            </details>
             {ambiguo && <EleccionAmbigua ambiguo={ambiguo} onElegir={(o) => { setAmbiguo(null); escanear.mutate({ codigo: ambiguo.codigo, referenciaId: o.id }) }} onCancelar={() => setAmbiguo(null)} />}
           </div>
           </div>

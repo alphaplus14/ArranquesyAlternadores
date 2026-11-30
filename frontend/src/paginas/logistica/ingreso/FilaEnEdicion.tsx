@@ -75,7 +75,7 @@ export function FilaEnEdicion({ it, fila, onCambiar, onGuardar, onCancelar, onSa
 
   return (
     <>
-      <tr ref={filaRef} className="fila-edicion" onKeyDown={alPulsar} onBlur={alSalirDelFoco}>
+      <tr ref={filaRef} data-item-id={it.id} className="fila-edicion" onKeyDown={alPulsar} onBlur={alSalirDelFoco}>
         <td data-label="Referencia">{fila.codigo} <small>{it.referencia?.descripcion}</small></td>
         <td data-label="Cant.">{numero('cantidad', 'numeric')}</td>
         <td data-label="Costo">{numero('costo_unitario', 'decimal')}</td>

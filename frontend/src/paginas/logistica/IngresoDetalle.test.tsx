@@ -144,6 +144,35 @@ describe('RF-09: resumen fijo del borrador (Subtotal … Total) sobre el lector'
     expect(await screen.findByText('Crédito')).toBeTruthy()
   })
 
+  it('«Cómo se agrega un ítem» es un botón «?» con globo: se abre, se cierra con Esc y el foco vuelve al lector', async () => {
+    http.get.mockResolvedValue({ data: documento() })
+    montar()
+    const entrada = await lector()
+    expect(document.querySelector('details.ayuda-lector')).toBeNull()
+    const u = userEvent.setup()
+    const boton = screen.getByRole('button', { name: 'Cómo se agrega un ítem' })
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    await u.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('note').textContent).toContain('Leer el mismo código otra vez suma 1')
+    await u.keyboard('{Escape}')
+    expect(screen.queryByRole('note')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(entrada))
+  })
+
+  it('al agregar un ítem la tabla se desplaza hasta la línea nueva y el foco sigue en el lector', async () => {
+    const aVista = vi.fn()
+    Element.prototype.scrollIntoView = aVista
+    http.get.mockResolvedValue({ data: documento({ items: [linea()], totales: T1 }) })
+    http.post.mockResolvedValue({ data: { ...documento({ items: [linea(), linea({ id: 12, referencia_id: 4, referencia: { codigo_referencia: 'RN-9', descripcion: 'OTRO' } })], totales: T1 }), item_escaneado_id: 12 } })
+    montar()
+    const entrada = await lector()
+    await userEvent.type(entrada, 'RN-9{Enter}')
+    await waitFor(() => expect(aVista).toHaveBeenCalledWith({ block: 'nearest' }))
+    expect(aVista.mock.instances[0]).toBe(document.querySelector('.ingreso-tabla [data-item-id="12"]'))
+    expect(document.activeElement).toBe(entrada)
+  })
+
   it('al confirmar, el documento muestra las mismas cifras que tenía el resumen del borrador', async () => {
     const borrador = documento({ items: [linea()], totales: T3, descuento_documento: '50000.00' })
     http.get.mockResolvedValue({ data: borrador })

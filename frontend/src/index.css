@@ -601,18 +601,23 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 }
 
 /* Registro de una compra: el lector y los totales quedan fijos; solo la tabla se desplaza. */
+/* Borrador, corrección y documento confirmado comparten este contenedor: título arriba, tarjeta que ocupa el alto
+   que queda de la ventana (sin alturas en píxeles) y, dentro, SOLO la tabla con scroll propio; el pie queda siempre
+   abajo. En pantallas angostas o muy bajas la página es la que se desplaza (ver el final del bloque). */
 .detalle-compra {
   height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px));
   min-height: 0;
   overflow: hidden;
+  gap: 12px;
 }
-/* S-96: la tarjeta mide su contenido (sin hueco bajo la tabla) y se encoge hasta el alto libre. */
+.detalle-compra > .pagina-encabezado { margin-bottom: 0; }
 .detalle-compra > .panel {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding-bottom: 0; /* el pie (barra o botones) llega hasta el borde de la tarjeta */
 }
 .detalle-compra > .panel-correccion { overflow: hidden; }
 /* Un panel oculto (el de solo lectura mientras se corrige, RF-28) no se muestra: el display:flex de
@@ -622,15 +627,15 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
    encabezado, la tarjeta del descuento y el lector toman su alto; la tabla crece (mín. 12 rem) y la
    barra va en el flujo, debajo, sin tapar filas. En móvil o ventana baja la página vuelve a desplazarse. */
 .detalle-compra.corrigiendo > .panel-correccion { flex: 1 1 auto; min-height: 0; }
-.panel-correccion > .ingreso-tabla { flex: 1 1 auto; min-height: 12rem; overflow: auto; }
-.panel-correccion > .ingreso-barra { position: static; box-shadow: none; margin-top: 0; }
+.detalle-compra .panel-correccion > .ingreso-tabla { flex: 1 1 auto; }
 /* El historial de correcciones bajo el documento: alto propio y su propio scroll. */
 /* Todo lo que queda sobre la tabla conserva su alto; solo la tabla absorbe el espacio y se desplaza. */
 .detalle-compra > .panel > * { flex: none; }
 .detalle-compra .tabla-desplazable {
-  flex: 0 1 auto;
-  min-height: 12rem;
+  flex: 0 1 auto;   /* mide su contenido y, si no cabe, se encoge y se desplaza por dentro */
+  min-height: 7rem;
   overflow: auto;
+  margin-bottom: 12px; /* aire entre la tabla (con su borde completo) y el pie */
 }
 .detalle-compra .tabla-lineas { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 /* El borrador tiene 8 columnas. Ancho fijo: al editar, el input no reacomoda la tabla ni estira la fila. */
@@ -649,17 +654,25 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .detalle-compra .tabla-lineas.confirmado th:nth-child(6) { width: 15%; }
 .detalle-compra .tabla-lineas.confirmado th:nth-child(7) { width: 15%; }
 .detalle-compra .tabla-lineas thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: inset 0 -1px 0 var(--borde); }
-.detalle-compra .acciones { margin-top: 12px; flex: none; }
-.detalle-compra .ingreso-barra { flex: none; }
+/* La descripción va en una sola línea (el texto completo, en el tooltip): más filas a la vista. */
+.detalle-compra .tabla-lineas td.celda-referencia { max-width: 0; }
+.detalle-compra .tabla-lineas td.celda-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detalle-compra > .panel > .totales.compacto { margin-bottom: 12px; }
+.detalle-compra .tabla-lineas tbody tr { scroll-margin-top: 2.75rem; scroll-margin-bottom: 0.5rem; } /* al saltar a una línea, no queda bajo el encabezado fijo */
+/* El pie: confirmado, sus botones; borrador y corrección, la barra con el contador. Siempre abajo de la tarjeta. */
+.detalle-compra > .panel > .acciones { margin-top: auto; padding: 12px 0 var(--espacio-tarjeta); flex: none; }
+.detalle-compra .ingreso-barra { flex: none; position: static; box-shadow: none; margin: auto -18px 0; }
 @media (max-width: 960px) {
   .detalle-compra { height: calc(100dvh - 4rem - 24px); }
 }
-/* Móvil o ventana baja: el alto fijo dejaría la tabla aplastada; la página hace scroll una sola vez (va después de las reglas base). */
+/* Móvil o ventana muy baja: el alto fijo dejaría la tabla aplastada; la página hace scroll una sola vez (va después
+   de las reglas base) y el pie se pega al borde inferior de la ventana. */
 @media (max-width: 768px), (max-height: 600px) {
   .detalle-compra { height: auto; overflow: visible; }
   .detalle-compra > .panel, .detalle-compra > .panel-correccion { overflow: visible; }
   .detalle-compra .tabla-desplazable { overflow-x: auto; overflow-y: visible; min-height: 0; }
-  .panel-correccion > .ingreso-tabla { min-height: 0; }
+  .detalle-compra .panel-correccion > .ingreso-tabla { min-height: 0; }
+  .detalle-compra .ingreso-barra { position: sticky; bottom: 0; margin-top: 12px; box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08); }
 }
 @media (max-width: 720px) {
   .totales .totales-total { margin-left: 0; }
@@ -2259,13 +2272,25 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 /* S-96: el lector va fijo sobre la tabla por el flujo (sin sticky anidado). */
 .panel-correccion .ingreso-lector { position: static; }
 .ingreso-lector .escaner { margin-bottom: 4px; height: 3rem; font-size: 1.05rem; }
+.ingreso-lector-fila { display: flex; align-items: center; gap: 8px; }
+.ingreso-lector-fila .escaner { flex: 1 1 0; width: auto; min-width: 0; margin-bottom: 0; }
 .ultima-lectura {
   min-height: 1.25rem; margin: 0; font-size: 0.85rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.ayuda-lector { margin: 2px 0 0; }
-.ayuda-lector summary { cursor: pointer; color: var(--suave); font-size: 0.8rem; }
-.ayuda-lector .ayuda { margin: 4px 0 0; }
+.ayuda-lector { position: relative; flex: none; }
+button.ayuda-lector-boton {
+  width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; border-radius: 50%; line-height: 1;
+  border: 1px solid var(--borde); background: var(--panel); color: var(--primario); font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+button.ayuda-lector-boton:hover, button.ayuda-lector-boton[aria-expanded='true'] { background: var(--suave-fondo); border-color: var(--primario); }
+button.ayuda-lector-boton:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.ayuda-lector-globo {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(22rem, 80vw);
+  padding: 12px 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); font-size: 0.88rem; line-height: 1.4;
+}
+.ayuda-lector-globo p { margin: 6px 0 0; color: var(--suave); }
 /* RF-09: el resumen de totales del borrador queda fijo sobre el lector (en móvil o ventana baja, donde la página
    hace scroll, se pega bajo la barra superior) y el Total va destacado a la derecha. */
 .ingreso-fijo { position: sticky; top: 4rem; z-index: 4; background: var(--panel); padding-bottom: 4px; }
@@ -2676,9 +2701,9 @@ p.vacio.vacio-recuadro {
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(3) { width: 140px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(4) { width: 108px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(5) { width: 120px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(6) { width: 120px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(7) { width: 110px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 190px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(6) { width: 108px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(7) { width: 100px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 128px; } /* dos botones de icono: el ancho que sobra es para la descripción */
 }
 
 /* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
@@ -2698,21 +2723,24 @@ p.vacio.vacio-recuadro {
 .pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }
 
 /*
- * Informes (contable): barra uniforme. Cuadrícula de columnas iguales (mín. 12 rem): el buscador ocupa dos,
- * cada campo llena su celda a 44 px (incluidos el selector de proveedor y el de cliente) y "Limpiar filtros"
- * va al final. En pantallas angostas, una columna.
+ * Informes (contable): barra uniforme, en una sola fila que se envuelve. El buscador crece y toma todo el
+ * espacio sobrante (mínimo 15 rem); los demás campos (Período, Desde, Hasta, Proveedor, Forma de pago, Tipo…)
+ * miden lo mismo (12 rem) y no crecen, así la fila llena de borde a borde sin hueco en medio. Sin buscador
+ * (Remisiones sin facturar) los campos se reparten el ancho por igual. Todos a 44 px, alineados por abajo,
+ * con la etiqueta encima y la misma separación. Si no caben, pasan a la línea siguiente con la misma alineación.
  */
-.barra-filtros.barra-uniforme { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: end; gap: 10px 14px; }
-.barra-uniforme > .barra-filtros-busqueda { grid-column: span 2; flex: none; }
-.barra-uniforme > .barra-filtros-campo { min-width: 0; width: 100%; }
+.barra-filtros.barra-uniforme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.barra-uniforme > .barra-filtros-busqueda { flex: 1 1 15rem; min-width: 15rem; }
+.barra-uniforme > .barra-filtros-campo { flex: 0 0 12rem; width: 12rem; min-width: 0; }
+.barra-uniforme:not(:has(> .barra-filtros-busqueda)) > .barra-filtros-campo { flex: 1 1 12rem; width: auto; }
 .barra-uniforme .barra-filtros-campo > input, .barra-uniforme .barra-filtros-campo > select,
 .barra-uniforme .barra-filtros-campo .selector, .barra-uniforme .barra-filtros-campo .selector.filtro,
 .barra-uniforme .barra-filtros-campo .selector input, .barra-uniforme .filtro-elegido { width: 100%; box-sizing: border-box; min-height: 44px; }
 .barra-uniforme .filtro-cliente { min-width: 0; }
-.barra-uniforme > .barra-filtros-limpiar { grid-column: -2 / -1; margin-left: 0; justify-self: end; }
+.barra-uniforme > .barra-filtros-limpiar { flex: none; margin-left: auto; }
 @media (max-width: 560px) {
-  .barra-uniforme > .barra-filtros-busqueda { grid-column: auto; }
-  .barra-uniforme > .barra-filtros-limpiar { grid-column: auto; justify-self: stretch; }
+  .barra-uniforme > .barra-filtros-busqueda, .barra-uniforme > .barra-filtros-campo, .barra-uniforme:not(:has(> .barra-filtros-busqueda)) > .barra-filtros-campo { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .barra-uniforme > .barra-filtros-limpiar { flex: 1 1 100%; margin-left: 0; }
 }
 
 /* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */
@@ -2725,6 +2753,7 @@ p.vacio.vacio-recuadro {
 .franja-caja .boton { flex: none; }
 .franja-caja .icono-boton { flex: none; color: inherit; }
 /* Las pantallas de alto fijo ceden el alto de la franja para que la ventana no haga scroll. */
+.contenido:has(> .franja-caja) .detalle-compra { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
 .contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
 
 /* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
