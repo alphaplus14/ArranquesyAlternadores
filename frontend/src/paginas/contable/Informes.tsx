@@ -40,8 +40,9 @@ const SIN_FILTROS = { proveedor: '', cliente: '', cliente_nombre: '', forma_pago
  * análisis mensual. Solo en pantalla. Filtros en el servidor y en la URL: período (atajos), proveedor,
  * forma de pago, tipo y número en compras; cliente, tipo, estado y número en ventas a crédito;
  * proveedor y antigüedad en remisiones. Los totales cubren todas las filas filtradas.
- * S-97: "Cartera recuperada": abonos de clientes del período (detalle o por cliente), con cliente,
- * cuenta, aplicación, estado y búsqueda; tarjetas y total por cuenta de lo filtrado. Sin recaudos de
+ * S-97: "Cartera recuperada": abonos de clientes del período (detalle o por cliente), con cuenta,
+ * aplicación, estado y búsqueda (la búsqueda ya encuentra por nombre o documento del cliente, así que no hay filtro
+ * de cliente); tarjetas y total por cuenta de lo filtrado. Sin recaudos de
  * Contapyme (están en Recaudos). Un solo scroll, el de la tabla (S-91).
  */
 export default function Informes() {
@@ -56,7 +57,7 @@ export default function Informes() {
   const cuentas = useCuentasPago(true)
   const params: Record<string, string | undefined> = recuperada
     ? {
-        vista, desde: f.desde, hasta: f.hasta, cliente_id: f.cliente || undefined, cuenta_pago_id: f.cuenta || undefined,
+        vista, desde: f.desde, hasta: f.hasta, cuenta_pago_id: f.cuenta || undefined,
         estado: f.estado === 'vigentes' ? undefined : f.estado, tipo_aplicacion: f.aplicacion === 'todos' ? undefined : f.aplicacion,
         q: f.q || undefined, orden: f.orden || undefined,
       }
@@ -110,7 +111,7 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase="barra-uniforme"
+          clase={recuperada ? 'barra-recuperada' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -120,7 +121,6 @@ export default function Informes() {
                   <option value="por_cliente">Por cliente</option>
                 </select>
               </CampoFiltro>
-              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
               <CampoFiltro etiqueta="Cuenta">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
                   <option value="">Todas las cuentas</option>

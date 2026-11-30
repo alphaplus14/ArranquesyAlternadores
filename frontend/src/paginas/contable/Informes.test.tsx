@@ -51,4 +51,25 @@ describe('Informes: barra de filtros', () => {
       expect(ultima?.[1].params.vista).toBe('por_cliente')
     })
   })
+
+  it('Cartera recuperada no tiene filtro «Cliente»: el buscador cubre cliente y documento, y no se envía cliente_id', async () => {
+    const { container } = abrir('/contable/informes?informe=cartera-recuperada&cliente=7')
+    await screen.findByLabelText('Vista')
+    expect(screen.queryByLabelText('Cliente')).toBeNull()
+    expect(screen.queryByPlaceholderText('Escriba 2 letras o más')).toBeNull()
+    expect(screen.getByPlaceholderText('Cliente, documento, factura, referencia o nota')).toBeTruthy()
+    await waitFor(() => {
+      const llamada = get.mock.calls.filter((c) => c[0] === '/reportes/cartera-recuperada').pop()
+      expect(llamada?.[1].params.cliente_id).toBeUndefined()
+    })
+    // Orden de la barra: Buscar, Período, Vista, Cuenta, Aplicación, Estado, Orden; en su propia grilla de dos líneas.
+    const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
+    expect(etiquetas).toEqual(['Buscar', 'Período', 'Vista', 'Cuenta', 'Aplicación', 'Estado', 'Orden'])
+    expect(container.querySelector('.barra-filtros')?.classList.contains('barra-recuperada')).toBe(true)
+  })
+
+  it('en Ventas a crédito el filtro «Cliente» sigue', async () => {
+    abrir('/contable/informes?informe=ventas-credito')
+    await waitFor(() => expect(screen.getByPlaceholderText('Escriba 2 letras o más')).toBeTruthy())
+  })
 })

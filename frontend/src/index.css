@@ -2729,6 +2729,22 @@ p.vacio.vacio-recuadro {
  * (Remisiones sin facturar) los campos se reparten el ancho por igual. Todos a 44 px, alineados por abajo,
  * con la etiqueta encima y la misma separación. Si no caben, pasan a la línea siguiente con la misma alineación.
  */
+/* Cartera recuperada: grilla de 12 columnas, dos líneas parejas y todos los campos del mismo ancho y alto.
+   Línea 1: Buscar (6) + Período, Vista y Cuenta (2 cada uno). Línea 2: Aplicación, Estado y Orden + «Limpiar filtros». */
+.barra-filtros.barra-recuperada { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 10px 12px; }
+.barra-recuperada > .barra-filtros-busqueda { grid-column: span 6; min-width: 0; }
+.barra-recuperada > .barra-filtros-campo { grid-column: span 2; min-width: 0; }
+.barra-recuperada .barra-filtros-campo > input, .barra-recuperada .barra-filtros-campo > select { width: 100%; box-sizing: border-box; min-height: 44px; }
+.barra-recuperada .barra-filtros-busqueda .campo-unico, .barra-recuperada .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
+.barra-recuperada > .barra-filtros-limpiar { grid-column: span 6; justify-self: end; margin-left: 0; }
+@media (max-width: 1100px) {
+  .barra-filtros.barra-recuperada { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .barra-recuperada > .barra-filtros-busqueda, .barra-recuperada > .barra-filtros-limpiar { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .barra-filtros.barra-recuperada { grid-template-columns: minmax(0, 1fr); }
+  .barra-recuperada > .barra-filtros-busqueda, .barra-recuperada > .barra-filtros-campo, .barra-recuperada > .barra-filtros-limpiar { grid-column: 1 / -1; }
+}
 .barra-filtros.barra-uniforme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .barra-uniforme > .barra-filtros-busqueda { flex: 1 1 15rem; min-width: 15rem; }
 .barra-uniforme > .barra-filtros-campo { flex: 0 0 12rem; width: 12rem; min-width: 0; }
