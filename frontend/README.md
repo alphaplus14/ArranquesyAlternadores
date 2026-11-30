@@ -46,3 +46,15 @@ El sistema visual (S-70, S-119) vive al final de `src/index.css`; lo anterior en
 - **Fuentes** (locales, sin CDN): Inter variable en `src/fuentes.css`; Barlow Semi Condensed (`--fuente-titulo`) se importa en `src/main.tsx`.
 - **Gráficos:** `GraficoAreas` dibuja cada serie como barras o línea punteada según `SerieArea.forma`; si falta, la primera serie es barras y las demás línea.
 - **Añadir una paleta:** agrégala en `src/preferencias/paletas.json` y en `PreferenciasService::ACENTOS` del backend (`rojo` es la excepción: solo existe en el frontend y se guarda como `null`), y corre `npm run test:contraste`.
+
+## Alertas
+
+Centro de alertas (S-120): una campana abajo a la derecha con contador y un panel flotante con todas las alertas vivas. Lo monta `AvisosProvider` (en `main.tsx`, con el id del usuario como `sesion`: al cambiar de usuario o cerrar sesión se descarta todo).
+
+- **Usa `<Alerta tono="error|atencion|info|ok">`** (`componentes/CentroAlertas.tsx`) en el mismo sitio donde antes iba el aviso; para resultados de una acción, `useAviso` o `AvisoPagina`. No escribas un `div.aviso` nuevo, salvo las excepciones de abajo.
+- **Llegan al panel:** estados del mostrador (caja cerrada, días sin cierre, ventas abiertas, venta vieja, sin precio, descuentos), resultados de guardar, errores de un envío y filtros activos de un informe.
+- **Se quedan en su sitio** (`div.aviso`): errores de carga que sustituyen la pantalla y llevan «Reintentar» (`ErrorCarga`, `ErrorPantalla`, `CajaMes`, `Configuracion`, `Panel`, `CarteraCliente`, `EmpleadosCaja`); errores o avisos ligados a un campo o con acción propia (`DialogoCategoria`, `DialogoProveedor`, `SelectorCliente`, `FormularioCierre`, `DialogoMovimiento`, `DialogoEmpleados`, el saldo previsto de `Ajustes`, la elección ambigua); estados vacíos; el estado de un filtro con su acción («Ver todo» en Productos); `role="note"`; y el error del Login (`role="alert"` y `aria-describedby`, junto al formulario).
+- **Se abren solas** un error nuevo y una alerta de atención persistente nueva (sin `alCerrar`) al montarse la pantalla o el diálogo; una sola vez por texto. Con un diálogo abierto (`[data-dialogo]`) no se abren: salen en una vista previa de 5 s. Se anuncian una vez, por id, tono y texto, en regiones vivas persistentes.
+- **`espera`** se acota (`acotarEspera`: NaN toma el valor por defecto; tope de 2^31-1 ms).
+- **`data-escape-local`**: el centro lo lleva, así Esc dentro de él cierra el panel y no el diálogo de debajo. Con un diálogo, Tab recorre sus controles y luego la campana y el panel (`componentes/foco.ts`).
+- **`--base-centro`** (en `.centro-alertas`) es la distancia de la campana al borde inferior: sube con una barra fija (`.ingreso-barra`) o un diálogo abierto. `.contenido` reserva 72 px abajo para que la campana no tape las acciones del fondo.

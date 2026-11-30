@@ -1,20 +1,15 @@
 # HANDOFF — Arranques (29-nov-2026)
 
-**Objetivo:** dejar documentado y cerrado el estado tras el rediseño visual.
+**Objetivo:** corregir el centro de alertas (S-120) tras la revisión de 3 revisores.
 
-**Hecho:** rediseño con la paleta del logo (S-119, solo frontend, integrado en la rama principal). Migraciones con guardas; bcmath en cartera. Push hasta a782acf, sin el rediseño.
+**Hecho:** anuncios sin pérdidas, cambio de texto/tono, `espera` acotada, limpieza al cambiar de usuario, Tab y Escape con diálogos, campana que sube, apertura automática de atención persistente, regiones vivas, contraste de la campana, Login inline, Filtro activo y Agotados a `<Alerta>`. Docs: S-120, regla 21, README «Alertas».
 
-**Pendiente:**
-- QA final en navegador.
-- Decidir selectores de Inventario (S-91 frente a S-116/S-109) y si el mostrador ve el costo (S-71).
-- Revisar `App\Support\Antiguedad` (usa float).
-- Borrar worktrees de agentes ya integrados.
-- Push del rediseño.
+**Pendiente:** QA humano; revisar Ajustes (saldo previsto, se queda); mezclar y renumerar.
 
-**Decisiones:** rojo logo es la paleta por defecto (se guarda `null`; backend con 6 claves). Aspecto exacto: presentación, sin supuesto nuevo.
+**Decisiones:** con diálogo abierto no se abre el panel solo (vista previa). Agotados: una alerta resumen más la marca por fila.
 
-**Archivos:** `docs/supuestos.md` (S-119, S-70), `CLAUDE.md` (regla 16), `frontend/README.md`.
+**Archivos:** `CentroAlertas.tsx`, `Avisos.tsx`, `foco.ts`, `useAutoCierre.ts`, `Login.tsx`, `index.css`, `main.tsx`, tests nuevos.
 
-**Verificar:** `npm run test:contraste`; `git log --oneline a782acf..HEAD`.
+**Verificar:** `npm run lint && npm run build && npm test && npm run test:contraste` en `frontend/`.
 
-**Siguiente paso:** QA, luego push.
+**Siguiente paso:** integrar rama `agente/alertas-correcciones`.
