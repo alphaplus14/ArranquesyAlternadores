@@ -603,6 +603,8 @@ body:has(.ingreso-barra) .centro-alertas { --base-centro: 88px; }
 .alerta .aviso-icono { background: color-mix(in srgb, currentColor 16%, transparent); }
 .alerta-cuerpo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .alerta-cuerpo p { margin: 0; }
+.alerta-cuerpo.caja-aviso-dias { flex-wrap: nowrap; }
+.alerta-cuerpo.caja-aviso-dias > span { flex: 1 1 0; }
 .alerta-cuerpo a { color: inherit; font-weight: 700; }
 .alerta-cuerpo button:not(.icono-boton) { margin-top: 6px; }
 .alerta .aviso-cerrar { width: 44px; height: 44px; margin: -10px -2px -10px 0; }

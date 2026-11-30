@@ -73,7 +73,6 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const [pulso, setPulso] = useState(0)
   const lista = useRef<HTMLUListElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
-  const raiz = useRef<HTMLDivElement>(null)
   const anunciadas = useRef(new Set<string>())
   const idPanel = useId()
   const refrescar = useCallback(() => setVersion((v) => v + 1), [])
@@ -133,7 +132,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
       if (error) setAbierto(true)
       else {
         const ultima = nuevas.find((r) => r.temporal)
-        if (ultima && !abierto) setVista({ id: ultima.id, tono: ultima.tono, texto: ultima.texto })
+        if (ultima && !abierto) setVista({ id: ultima.id, tono: ultima.tono, texto: ultima.texto.replace(/^(Error|Atención|Información|Listo)\. /, '') })
       }
     }, 120)
     return () => window.clearTimeout(t)
@@ -180,8 +179,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={centro}>
       {children}
-      <div
-        ref={raiz}
+      {createPortal(<div
         className={`centro-alertas${total === 0 ? ' vacio' : ''}${abierto ? ' abierto' : ''}`}
         data-escape-local=""
         onKeyDown={(e) => {
@@ -226,7 +224,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
         </button>
         <div className="solo-lectores" role="alert" key={`e${anuncio.n}`}>{anuncio.error}</div>
         <div className="solo-lectores" role="status" key={`s${anuncio.n}`}>{anuncio.aviso}</div>
-      </div>
+      </div>, document.body)}
     </Contexto.Provider>
   )
 }
