@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
@@ -97,17 +97,74 @@ export default function Costos() {
   const filtrosActivos = proveedorId !== '' || desde !== '' || hasta !== '' || (!hay && categoriaId !== '')
   const limpiarFiltros = () => elegir({ proveedor: null, categoria: null, desde: null, hasta: null, page: null })
 
+  const filtros = (
+    <>
+    {verProveedor && !hay && (
+      <div className="costos-campo costos-campo-proveedor">
+        <span className="costos-campo-etiqueta" aria-hidden>Proveedor</span>
+        <SelectorProveedor
+          className="filtro costos-filtro"
+          aria-label="Proveedor"
+          value={proveedorId}
+          onChange={(v) => elegir({ proveedor: v || null })}
+          opcionTodos="Todos los proveedores"
+        />
+      </div>
+    )}
+    {verProveedor && hay && (
+      // S-90: con un producto, solo los proveedores de sus compras (no todo el catálogo).
+      <label className="costos-campo">
+        <span className="costos-campo-etiqueta">Proveedor</span>
+        <select className="costos-select" value={proveedorId} onChange={(e) => elegir({ proveedor: e.target.value || null, page: null })}>
+          <option value="">Todos los proveedores</option>
+          {proveedoresProducto.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+          {proveedorId !== '' && !proveedoresProducto.some((p) => String(p.id) === proveedorId) && (
+            <option value={proveedorId}>{opciones ? 'Proveedor sin compras de este producto' : 'Cargando…'}</option>
+          )}
+        </select>
+      </label>
+    )}
+    {verCategoria && (
+      <label className="costos-campo">
+        <span className="costos-campo-etiqueta">Categoría</span>
+        <select className="costos-select" value={categoriaId} onChange={(e) => elegir({ categoria: e.target.value || null })}>
+          <option value="">Todas las categorías</option>
+          {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+      </label>
+    )}
+    {verFechas && (
+      <>
+        <label className="costos-campo">
+          <span className="costos-campo-etiqueta">Desde</span>
+          <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
+        </label>
+        <label className="costos-campo">
+          <span className="costos-campo-etiqueta">Hasta</span>
+          <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
+        </label>
+      </>
+    )}
+    </>
+  )
+
+  // Una sola tarjeta con la lista general (buscador y filtros en una fila); con un producto, el buscador va
+  // aparte, sobre su cabecera.
+  const buscador = (
+    <BuscadorProducto
+      onTermino={setTermino}
+      onReferencia={(id) => elegir({ referencia: String(id), universal: null, page: null })}
+      onUniversal={(id) => elegir({ universal: String(id), referencia: null, page: null })}
+    >
+      {(verProveedor || verFechas || verCategoria) && filtros}
+    </BuscadorProducto>
+  )
+
   return (
     <div className={`pila costos-pantalla pagina-tabla-fija`}>
       <TituloOculto>Costos por producto</TituloOculto>
 
-      <section className="tarjeta-pagina">
-        <BuscadorProducto
-          onTermino={setTermino}
-          onReferencia={(id) => elegir({ referencia: String(id), universal: null, page: null })}
-          onUniversal={(id) => elegir({ universal: String(id), referencia: null, page: null })}
-        />
-      </section>
+      {hay && <section className="tarjeta-pagina">{buscador}</section>}
 
       {vigente?.producto && (
         <>
@@ -121,60 +178,12 @@ export default function Costos() {
       )}
 
       <section className="tarjeta-pagina tarjeta-tabla">
-        <div className="fila-titulo">
-          <h2>{hay ? 'Compras' : 'Todas las compras'}</h2>
-          {hay && <button type="button" className="enlace" onClick={() => elegir({ referencia: null, universal: null, page: null })}>Ver todas las compras</button>}
-        </div>
-        {(verProveedor || verFechas || verCategoria) && (
-        <div className="costos-filtros">
-          {verProveedor && !hay && (
-            <div className="costos-campo costos-campo-proveedor">
-              <span className="costos-campo-etiqueta" aria-hidden>Proveedor</span>
-              <SelectorProveedor
-                className="filtro costos-filtro"
-                aria-label="Proveedor"
-                value={proveedorId}
-                onChange={(v) => elegir({ proveedor: v || null })}
-                opcionTodos="Todos los proveedores"
-              />
-            </div>
-          )}
-          {verProveedor && hay && (
-            // S-90: con un producto, solo los proveedores de sus compras (no todo el catálogo).
-            <label className="costos-campo">
-              <span className="costos-campo-etiqueta">Proveedor</span>
-              <select className="costos-select" value={proveedorId} onChange={(e) => elegir({ proveedor: e.target.value || null, page: null })}>
-                <option value="">Todos los proveedores</option>
-                {proveedoresProducto.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                {proveedorId !== '' && !proveedoresProducto.some((p) => String(p.id) === proveedorId) && (
-                  <option value={proveedorId}>{opciones ? 'Proveedor sin compras de este producto' : 'Cargando…'}</option>
-                )}
-              </select>
-            </label>
-          )}
-          {verCategoria && (
-            <label className="costos-campo">
-              <span className="costos-campo-etiqueta">Categoría</span>
-              <select className="costos-select" value={categoriaId} onChange={(e) => elegir({ categoria: e.target.value || null })}>
-                <option value="">Todas las categorías</option>
-                {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-            </label>
-          )}
-          {verFechas && (
-            <>
-              <label className="costos-campo">
-                <span className="costos-campo-etiqueta">Desde</span>
-                <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
-              </label>
-              <label className="costos-campo">
-                <span className="costos-campo-etiqueta">Hasta</span>
-                <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
-              </label>
-            </>
-          )}
-        </div>
-        )}
+        {hay ? (
+          <div className="fila-titulo">
+            <h2>Compras</h2>
+            <button type="button" className="enlace" onClick={() => elegir({ referencia: null, universal: null, page: null })}>Ver todas las compras</button>
+          </div>
+        ) : buscador}
         {filasVigentes.length === 0 ? (
           cargando || filas.length > 0 || resultado === undefined
             ? <p className="cargando">Cargando…</p>
@@ -207,7 +216,7 @@ export default function Costos() {
  * referencias (RF-12) y, si el término es el comienzo de un código universal, ofrece verlo completo.
  * Un escaneo o Enter con una sola coincidencia exacta la abre directo.
  */
-function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void }) {
+function BuscadorProducto({ onTermino, onReferencia, onUniversal, children }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void; children?: ReactNode }) {
   const campo = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
   const termino = useDebounce(q.trim())
@@ -251,22 +260,28 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino:
   const unis = activo ? universales.data ?? [] : []
   return (
     <div className="costos-buscador">
-      <div className="campo-unico">
-        <Icono nombre="buscar" />
-        <input
-          ref={campo}
-          className="escaner"
-          placeholder="Escanee o busque por código o descripción"
-          aria-label="Escanear o buscar un producto"
-          autoFocus
-          autoComplete="off"
-          onInput={(e) => setQ(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar(); return }
-            scanner.onKeyDown(e)
-          }}
-          onPaste={scanner.onPaste}
-        />
+      <div className="costos-barra">
+        <div className="costos-campo costos-campo-buscar">
+          <span className="costos-campo-etiqueta" aria-hidden>Buscar</span>
+        <div className="campo-unico">
+          <Icono nombre="buscar" />
+          <input
+            ref={campo}
+            className="escaner"
+            placeholder="Escanee o busque por código o descripción"
+            aria-label="Escanear o buscar un producto"
+            autoFocus
+            autoComplete="off"
+            onInput={(e) => setQ(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar(); return }
+              scanner.onKeyDown(e)
+            }}
+            onPaste={scanner.onPaste}
+          />
+        </div>
+        </div>
+        {children}
       </div>
       {localizar.isError && <div className="aviso error" role="alert">{mensajeError(localizar.error)}</div>}
       {activo && (unis.length > 0 || lista.length > 0) && (

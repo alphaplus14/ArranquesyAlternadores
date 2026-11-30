@@ -45,6 +45,7 @@ import { textoSaldo } from '../../utilidades/cartera'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import MovimientosPorProducto from './MovimientosPorProducto'
 import '../../componentes/tablaDatos.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /*
  * RF-21 (S-27): logística y admin sacan unidades del inventario (salidas), registran devoluciones
@@ -120,10 +121,7 @@ export default function Ajustes() {
   if (soloConsulta) {
     return (
       <div className={clasePagina}>
-        <div className="pagina-encabezado">
-          <h1>Historial de movimientos</h1>
-          <p>Solo consulta: las salidas, entradas y devoluciones las registra logística.</p>
-        </div>
+        <TituloOculto>Historial de movimientos</TituloOculto>
         <section className={clasePanel}>
           <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS_CONSULTA} valor={pestana === 'producto' ? 'producto' : 'historial'} onCambio={cambiar} />
           {pestana === 'producto' ? <MovimientosPorProducto /> : <Historial puedeReintegrar={false} />}
@@ -134,10 +132,7 @@ export default function Ajustes() {
 
   return (
     <div className={clasePagina}>
-      <div className="pagina-encabezado">
-        <h1>Movimientos de inventario</h1>
-        <p>Salidas por garantía, devolución a proveedor, daño, pérdida o faltante; entradas por inventario físico; devoluciones de clientes y reintegros. Nada se borra.</p>
-      </div>
+      <TituloOculto>Movimientos de inventario</TituloOculto>
       <section className={clasePanel}>
         <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS} valor={pestana} onCambio={cambiar} />
         {pestana === 'salidas' && <Salidas lote={lote} setLote={setLote} />}

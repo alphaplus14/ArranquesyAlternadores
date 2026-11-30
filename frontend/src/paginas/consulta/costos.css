@@ -85,11 +85,17 @@ button.costos-detalle-boton.abierto svg { transform: rotate(180deg); }
 .costos-detalle-ancho dd { font-weight: 400; margin-top: 2px; }
 
 /* Filtros de la lista: proveedor, categoría y fechas con la misma altura, borde y etiqueta. */
-.costos-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; }
+/* Barra única: buscador (ocupa el sobrante) + Proveedor, Categoría, Desde y Hasta, todos de --alto-costos y alineados por abajo; en pantallas angostas pasa a dos líneas. */
+.costos-barra { --alto-costos: 44px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; }
+.costos-campo-buscar { flex: 1 1 18rem; min-width: min(18rem, 100%); }
+.costos-barra .campo-unico { flex: none; width: 100%; }
+.costos-barra .campo-unico .escaner { margin-bottom: 0; height: var(--alto-costos); min-height: var(--alto-costos); box-sizing: border-box; padding-top: 0; padding-bottom: 0; font-size: 0.95rem; }
+.costos-barra .campo-unico > svg, .costos-barra .campo-unico .busca-limpiar { transform: translateY(-50%); }
+.costos-barra input, .costos-barra select { height: var(--alto-costos); min-height: var(--alto-costos); box-sizing: border-box; font-size: 0.95rem; padding-top: 0; padding-bottom: 0; }
+.costos-barra .selector.filtro input { height: var(--alto-costos); }
+.costos-barra .selector.filtro { width: 15rem; }
 .costos-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .costos-campo-etiqueta { color: var(--suave); font-size: 0.82rem; }
-.costos-filtros input, .costos-filtros select { min-height: 44px; box-sizing: border-box; font-size: 0.95rem; }
-.costos-filtros .selector.filtro { width: 15rem; }
 /* S-90: sin resultados con filtros activos: el aviso y "Limpiar filtros". */
 .costos-vacio { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .costos-vacio p { margin: 0; }
@@ -118,7 +124,7 @@ select.costos-select {
   .costos-tabla tr.costos-detalle-fila td { display: block; }
   .costos-fila-ultima td { background: none; }
   .costos-tabla tr.costos-fila-ultima { background: var(--suave-fondo); }
-  .costos-filtros .costos-campo, .costos-filtros .selector.filtro, select.costos-select { width: 100%; min-width: 0; }
+  .costos-barra .costos-campo, .costos-barra .selector.filtro, select.costos-select { width: 100%; min-width: 0; }
 }
 @media (max-width: 768px), (pointer: coarse) {
   button.costos-detalle-boton { --lado: 44px; }

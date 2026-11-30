@@ -11,6 +11,7 @@ import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import { camposDeFoto, etiquetaCampo, formatearValor, leerFoto, resumenFoto, type NombresAuditoria } from './auditoriaCampos'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /** La página plana de Laravel más los nombres de apoyo (ids → nombre) que resuelve el endpoint. */
 type PaginaAuditoria = Pagina<TAuditoria> & { nombres?: NombresAuditoria }
@@ -54,10 +55,7 @@ export default function Auditoria() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Auditoría</h1>
-        <p>Cada edición guarda el valor anterior, el nuevo, quién lo cambió y cuándo.</p>
-      </div>
+      <TituloOculto>Auditoría</TituloOculto>
       <Resumen
         clave="auditoria-resumen"
         compacto={(

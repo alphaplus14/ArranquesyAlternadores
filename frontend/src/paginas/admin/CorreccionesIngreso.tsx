@@ -10,6 +10,7 @@ import { pesos } from '../../componentes/numeros'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { formatearFechaHora } from '../../utilidades/fechas'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /**
  * RF-28: correcciones de ingresos confirmados. Solo admin y solo consulta (en pantalla, sin
@@ -38,10 +39,7 @@ export default function CorreccionesIngreso() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Correcciones de ingresos</h1>
-        <p>Cada corrección de una factura o remisión ya confirmada, con su motivo y lo que cambió. Solo consulta.</p>
-      </div>
+      <TituloOculto>Correcciones de ingresos</TituloOculto>
       <section className="tarjeta-pagina">
         <div className="formulario en-linea filtros-correcciones">
           <label>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>

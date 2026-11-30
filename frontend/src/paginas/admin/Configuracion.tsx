@@ -6,6 +6,7 @@ import { api, mensajeError } from '../../api/cliente'
 import CampoStockMinimo from '../../componentes/CampoStockMinimo'
 import { aValorMinimo, errorStockMinimo } from '../../utilidades/stockMinimo'
 import { leerNumero, pesos } from '../../componentes/numeros'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /** RF-22 (S-28), S-45 y RF-25 (S-51): parámetros que fija el administrador. Cada cambio queda auditado. */
 export default function Configuracion() {
@@ -37,10 +38,7 @@ export default function Configuracion() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Configuración</h1>
-        <p>Parámetros del almacén. Solo el administrador los cambia; cada cambio queda en la auditoría.</p>
-      </div>
+      <TituloOculto>Configuración</TituloOculto>
       <section className="tarjeta-pagina">
         <h2>Stock mínimo general</h2>
         <form

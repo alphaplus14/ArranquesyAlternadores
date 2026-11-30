@@ -14,6 +14,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { invalidarCartera } from './cartera'
 import '../../componentes/cartera.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Filtro = 'todas' | TipoVencimiento
 type Estado = 'todos' | 'vencidas' | 'por_vencer'
@@ -45,14 +46,7 @@ export default function Vencimientos() {
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>Vencimientos</h1>
-        <p>
-          Facturas de proveedores y ventas a crédito con saldo que ya vencieron o vencen
-          {data ? (data.aviso_dias === 1 ? ' mañana' : ` en los próximos ${data.aviso_dias} días`) : ' pronto'}.
-          Una factura sale de la lista cuando queda cancelada.
-        </p>
-      </div>
+      <TituloOculto>Vencimientos</TituloOculto>
 
       <Resumen
         clave="vencimientos-resumen"

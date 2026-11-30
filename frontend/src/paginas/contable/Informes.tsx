@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -21,6 +20,7 @@ import { pesos } from '../../componentes/numeros'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import '../../componentes/cartera.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada'
 type Vista = 'detalle' | 'por_cliente'
@@ -86,12 +86,7 @@ export default function Informes() {
 
   return (
     <div className="pila pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>Informes</h1>
-        {recuperada
-          ? <p>Abonos de clientes del período. Los cobros de facturas de Contapyme están en <Link to="/contable/recaudos">Recaudos</Link>.</p>
-          : <p>Por defecto, el mes en curso. Los totales cubren todas las filas filtradas, no solo la página.</p>}
-      </div>
+      <TituloOculto>Informes</TituloOculto>
       {recuperada && <ResumenRecuperado totales={totalesRecuperados} filtrado={filtrosActivos > 0} />}
       <section className="tarjeta-pagina tarjeta-tabla">
         <ControlSegmentado<Informe>

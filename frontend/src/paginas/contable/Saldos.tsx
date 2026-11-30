@@ -15,6 +15,7 @@ import { pesos } from '../../componentes/numeros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { guardarVolver } from './cartera'
 import '../../componentes/cartera.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 const RANGOS = Object.keys(NOMBRE_RANGO) as RangoAntiguedad[]
 
@@ -76,10 +77,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>{t.titulo}</h1>
-        <p>{t.ayuda}</p>
-      </div>
+      <TituloOculto>{t.titulo}</TituloOculto>
 
       <Resumen
         clave={`${t.clave}-resumen`}

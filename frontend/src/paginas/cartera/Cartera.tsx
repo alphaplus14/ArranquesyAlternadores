@@ -17,6 +17,7 @@ import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import { hoyEnBogota } from '../../utilidades/periodos'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
 
@@ -68,10 +69,7 @@ export default function Cartera() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Cartera</h1>
-        <p>Saldo de los clientes a crédito: ventas cerradas, netas de reversos, menos abonos. No factura ni toca Contapyme.</p>
-      </div>
+      <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
         compacto={(

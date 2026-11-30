@@ -6,6 +6,7 @@ import { useAvisoTexto } from '../../componentes/Avisos'
 import type { Unidad } from '../../api/tipos'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import { useImprimirEtiquetas, useTamanosEtiqueta } from '../../hooks/useEtiquetas'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /** RF-03: una etiqueta por unidad, en el tamaño que elige quien imprime y pega. */
 export default function Etiquetas() {
@@ -44,10 +45,7 @@ export default function Etiquetas() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Etiquetas</h1>
-        <p>Una etiqueta por unidad física. Quien imprime elige el tamaño.</p>
-      </div>
+      <TituloOculto>Etiquetas</TituloOculto>
     <div className="panel">
       <div className="fila-titulo"><h2>Unidades del ingreso</h2></div>
       <form className="formulario en-linea" onSubmit={(e) => {

@@ -21,6 +21,7 @@ import { RUTA_AJUSTES, RUTA_CARTERA } from '../../rutas'
 import { formatearFecha } from '../../utilidades/fechas'
 import { PERIODOS_PANEL, PERIODO_PANEL, errorRango, esPeriodo, hoyEnBogota, rangoDe } from '../../utilidades/periodos'
 import './panel.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /**
  * RF-23 / S-45: panel de gestión del administrador. Solo en pantalla: sin exportar ni imprimir
@@ -179,13 +180,10 @@ export default function Panel() {
 
   return (
     <div className="pila panel-gestion">
-      {/* Primera pantalla: encabezado, filtros, medidas y la zona Ventas por día | Reabastecer, que
+      {/* Primera pantalla: filtros, medidas y la zona Ventas por día | Reabastecer, que
           llena el alto que queda (>= 1100 px). El resto del panel sigue debajo. */}
       <div className="panel-pantalla">
-      <div className="pagina-encabezado">
-        <h1>Panel de gestión</h1>
-        <p>Lo vendido, lo que hay que reponer y lo que lleva tiempo quieto.</p>
-      </div>
+      <TituloOculto>Panel de gestión</TituloOculto>
 
       <section className="tarjeta-pagina panel-filtros-caja" aria-label="Filtros del panel">
         <div className="formulario en-linea panel-filtros panel-franja">

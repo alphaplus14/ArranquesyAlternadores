@@ -14,6 +14,7 @@ import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BotonCancelar from '../../componentes/BotonCancelar'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Confirmacion =
   | { tipo: 'rol'; id: number; nombre: string; desde: Rol; hacia: Rol }
@@ -77,10 +78,7 @@ export default function Usuarios() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Usuarios</h1>
-        <p>No se borran: se desactivan. Las cuentas de administrador están protegidas: cada una se edita desde «Mi cuenta».</p>
-      </div>
+      <TituloOculto>Usuarios</TituloOculto>
       <Resumen
         clave="usuarios-resumen"
         compacto={(

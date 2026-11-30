@@ -10,6 +10,7 @@ import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type FiltroActivo = '' | '1' | '0'
 interface Borrador { nombre: string; documento: string; telefono: string; plazo_dias: string }
@@ -69,10 +70,7 @@ export default function Clientes() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Clientes</h1>
-        <p>Clientes para la venta a crédito. No se borran: se desactivan. El vencimiento de cada venta es su cierre más el plazo del cliente.</p>
-      </div>
+      <TituloOculto>Clientes</TituloOculto>
       <Resumen
         clave="clientes-resumen"
         compacto={(

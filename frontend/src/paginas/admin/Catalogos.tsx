@@ -11,6 +11,7 @@ import { nitConDv } from '../../componentes/digitoVerificacion'
 import { filtrarProveedores } from '../../componentes/filtroProveedores'
 import { useCategorias, useProveedores } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /** Proveedores y categorías se muestran de a 15. Los selectores siguen usando la lista completa. */
 const CATALOGO_POR_PAGINA = 15
@@ -52,10 +53,7 @@ export default function Catalogos() {
 
   return (
     <div>
-      <div className="pagina-encabezado">
-        <h1>Proveedores y categorías</h1>
-        <p>Proveedores y categorías se editan aquí. Cada cambio queda auditado.</p>
-      </div>
+      <TituloOculto>Proveedores y categorías</TituloOculto>
       <section className="panel catalogo">
         <div className="pestanas" role="tablist" aria-label="Proveedores y categorías" onKeyDown={mover}>
           {PESTANAS.map((p) => (
