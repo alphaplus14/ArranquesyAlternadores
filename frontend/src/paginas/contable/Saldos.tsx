@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { api } from '../../api/cliente'
@@ -42,6 +42,31 @@ const TEXTOS = {
 
 type Estado = 'todos' | 'con_vencido' | 'al_dia'
 
+/** Atajos de la fecha de corte (America/Bogota): hoy, fin del mes anterior, fin de este mes o una fecha a elegir. */
+type AtajoCorte = 'hoy' | 'fin_mes_anterior' | 'fin_mes' | 'personalizado'
+const ATAJOS_CORTE: { valor: AtajoCorte; texto: string }[] = [
+  { valor: 'hoy', texto: 'Hoy' },
+  { valor: 'fin_mes_anterior', texto: 'Fin del mes anterior' },
+  { valor: 'fin_mes', texto: 'Fin de este mes' },
+  { valor: 'personalizado', texto: 'Personalizado' },
+]
+/** Último día del mes de `fecha` (aaaa-mm-dd) desplazado `meses`; aritmética sobre texto, sin zona del navegador. */
+function finDeMes(fecha: string, meses = 0): string {
+  const [a, m] = fecha.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1 + meses + 1, 0)).toISOString().slice(0, 10)
+}
+function fechaDeAtajo(atajo: AtajoCorte): string {
+  if (atajo === 'fin_mes_anterior') return finDeMes(hoy(), -1)
+  if (atajo === 'fin_mes') return finDeMes(hoy())
+  return hoy()
+}
+function atajoDeFecha(corte: string): AtajoCorte {
+  if (corte === '' || corte === hoy()) return 'hoy'
+  if (corte === finDeMes(hoy(), -1)) return 'fin_mes_anterior'
+  if (corte === finDeMes(hoy())) return 'fin_mes'
+  return 'personalizado'
+}
+
 /**
  * RF-18 (3 y 4) y S-89: cartera de clientes o cuentas por pagar, con antigüedad, solo en pantalla.
  * Filtros en el servidor (en la URL): texto, corte, estado, antigüedad, orden y (clientes) saldo a
@@ -53,6 +78,14 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
     q: '', corte: '', estado: 'todos', antiguedad: 'cualquiera', orden: 'nombre', a_favor: '',
   })
   const corte = f.corte || hoy()
+  // El atajo vive aparte de la fecha: «Personalizado» puede coincidir con un atajo y debe seguir mostrando el calendario.
+  const [atajo, setAtajo] = useState<AtajoCorte>(() => atajoDeFecha(f.corte))
+  const elegirAtajo = (nuevo: AtajoCorte) => {
+    setAtajo(nuevo)
+    if (nuevo === 'personalizado') return
+    const fecha = fechaDeAtajo(nuevo)
+    fijar({ corte: fecha === hoy() ? '' : fecha })
+  }
   const ubicacion = useLocation()
   const params = {
     q: f.q || undefined,
@@ -102,8 +135,19 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
           clase="barra-lista"
         >
           <CampoFiltro etiqueta="Corte">
-            <input type="date" max={hoy()} value={corte} onChange={(e) => fijar({ corte: e.target.value === hoy() ? '' : e.target.value })} />
+            <select value={atajo} onChange={(e) => elegirAtajo(e.target.value as AtajoCorte)}>
+              {ATAJOS_CORTE.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+            </select>
           </CampoFiltro>
+          {atajo === 'personalizado' && (
+            <CampoFiltro etiqueta="Fecha de corte">
+              <input
+                type="date"
+                value={corte}
+                onChange={(e) => { setAtajo('personalizado'); if (e.target.value) fijar({ corte: e.target.value === hoy() ? '' : e.target.value }) }}
+              />
+            </CampoFiltro>
+          )}
           <CampoFiltro etiqueta="Estado">
             <select value={f.estado as Estado} onChange={(e) => fijar({ estado: e.target.value })}>
               <option value="todos">Todos</option>
