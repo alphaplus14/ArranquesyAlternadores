@@ -169,6 +169,12 @@ class ReferenciaController extends Controller
         return new ReferenciaResource($referencia);
     }
 
+    /** S-120: último costo y anterior de una referencia (solo lectura), con el permiso `ver-ultimo-costo`. */
+    public function costo(Referencia $referencia, CostoCompraService $costos): JsonResponse
+    {
+        return response()->json(['referencia_id' => $referencia->id] + $costos->detalleDe($referencia->id));
+    }
+
     public function update(ReferenciaRequest $request, Referencia $referencia): ReferenciaResource
     {
         $referencia->update($request->validated());

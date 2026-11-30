@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Inventario: sin columna IVA para ningún rol; sin los selectores Orden, Existencia ni Tipo (S-91); la categoría va en la URL y al servidor.
@@ -299,5 +299,71 @@ describe('Inventario: resumen con unidades (S-121)', () => {
     montar()
     await screen.findByText('ARR-12V')
     await waitFor(() => expect(barra()).toContain('1 registro · 3 unidades'))
+  })
+})
+
+// Doble clic en una fila: historial de movimientos de esa referencia (Movimientos → Por producto, S-87).
+function Destino() { const l = useLocation(); return <p data-testid="destino">{l.pathname}{l.search}</p> }
+function montarConRutas(url = '/') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <QueryClientProvider client={qc}>
+        <Routes>
+          <Route path="/logistica/ajustes" element={<Destino />} />
+          <Route path="*" element={<Productos />} />
+        </Routes>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+}
+
+describe('Inventario: doble clic abre los movimientos de la referencia', () => {
+  it('abre Movimientos → Por producto con la referencia de la fila, también con filtros activos', async () => {
+    montarConRutas('/?categoria=2')
+    const u = userEvent.setup()
+    const codigo = await screen.findByText('ARR-12V')
+    await u.dblClick(codigo)
+    const destino = (await screen.findByTestId('destino')).textContent ?? ''
+    expect(destino).toContain('/logistica/ajustes')
+    expect(destino).toContain('p=producto')
+    expect(destino).toContain('referencia=1')
+  })
+
+  it('no se dispara sobre los botones de acciones', async () => {
+    montarConRutas()
+    const u = userEvent.setup()
+    await screen.findByText('ARR-12V')
+    await u.dblClick(screen.getByRole('button', { name: 'Editar ARR-12V' }))
+    expect(screen.queryByTestId('destino')).toBeNull()
+  })
+
+  it('el botón «Ver movimientos» hace lo mismo con un clic (táctil y teclado)', async () => {
+    montarConRutas()
+    const u = userEvent.setup()
+    await screen.findByText('ARR-12V')
+    await u.click(screen.getByRole('button', { name: 'Ver movimientos de ARR-12V' }))
+    expect((await screen.findByTestId('destino')).textContent).toContain('referencia=1')
+  })
+
+  it('el segundo clic de la serie no selecciona el texto (mousedown cancelado)', async () => {
+    montarConRutas()
+    await screen.findByText('ARR-12V')
+    const fila = screen.getByText('ARR-12V').closest('[role="row"]') as HTMLElement
+    const segundo = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 2 })
+    fila.dispatchEvent(segundo)
+    expect(segundo.defaultPrevented).toBe(true)
+    const primero = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 1 })
+    fila.dispatchEvent(primero)
+    expect(primero.defaultPrevented).toBe(false)
+  })
+
+  it('el mostrador no tiene el atajo ni el botón', async () => {
+    rol.actual = 'mostrador'
+    montarConRutas()
+    const u = userEvent.setup()
+    await u.dblClick(await screen.findByText('ARR-12V'))
+    expect(screen.queryByTestId('destino')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Ver movimientos/ })).toBeNull()
   })
 })

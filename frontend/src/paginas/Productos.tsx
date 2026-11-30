@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
 import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
@@ -19,6 +19,7 @@ import { useScanner } from '../hooks/useScanner'
 import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
+import { RUTA_AJUSTES } from '../rutas'
 import './consulta/costos.css'
 import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { vacio, type Formulario } from './inventario/formulario'
@@ -44,6 +45,7 @@ export default function Productos() {
   const verCostos = useVerCostos()
   // S-26: admin y logística crean, editan y desactivan referencias; mostrador solo consulta.
   const puedeGestionar = tieneRol('logistica') // el admin pasa siempre
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   /** S-82: /productos?universal=ID (enlaces viejos a /universales/:id) abre solo ese grupo, desplegado. */
   const universalParam = params.get('universal')
@@ -297,7 +299,16 @@ export default function Productos() {
   })
 
   // Acciones visibles: Editar + Desactivar/Reactivar (gestión) y Historial (solo admin: Auditoría es del admin).
-  const botonesAcciones = puedeGestionar ? (esAdmin ? 3 : 2) : 0
+  const botonesAcciones = puedeGestionar ? (esAdmin ? 4 : 3) : 0
+  // El historial por producto es de logística y admin (S-87); el mostrador recibe 403 y no tiene este atajo.
+  const verMovimientos = puedeGestionar && !esMostrador
+  const irAMovimientos = (parametros: Record<string, string>) => navigate(`${RUTA_AJUSTES}?${new URLSearchParams({ p: 'producto', ...parametros })}`)
+  const movimientosDeReferencia = verMovimientos ? (r: Referencia) => irAMovimientos({ referencia: String(r.id), producto: r.codigo_referencia }) : undefined
+  const movimientosDeUniversal = verMovimientos ? (u: UniversalInventario) => irAMovimientos({ universal: String(u.id), producto: `Universal ${u.codigo}` }) : undefined
+  /** Doble clic en la fila: nunca sobre botones, enlaces ni campos. */
+  const dobleClic = (abrir: (() => void) | undefined) => abrir ? (e: MouseEvent<HTMLElement>) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) abrir() } : undefined
+  /** Un doble clic no selecciona el texto de la fila (solo el segundo clic de la serie). */
+  const sinSeleccion = verMovimientos ? (e: MouseEvent<HTMLElement>) => { if (e.detail > 1) e.preventDefault() } : undefined
   const columnas = columnasDe(modo, botonesAcciones, verCostos.ultimo)
 
   const enfocarCampo = () => setTimeout(() => lectorRef.current?.focus(), 0)
@@ -462,9 +473,12 @@ export default function Productos() {
                           className={`tabla-rejilla tabla-fila fila-universal${desplegados.has(u.id) ? ' desplegada' : ''}${universalResaltado === u.id ? ' resaltada' : ''}`}
                           style={{ height: alto }}
                           onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) alternar(u) }}
+                          onDoubleClick={dobleClic(movimientosDeUniversal && (() => movimientosDeUniversal(u)))}
+                          onMouseDown={sinSeleccion}
+                          title={verMovimientos ? 'Doble clic: ver movimientos' : undefined}
                           onKeyDown={(e) => plegarConEsc(e, u)}
                         >
-                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />
+                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} onVerMovimientos={movimientosDeUniversal} />
                         </div>
                       )
                     }
@@ -478,6 +492,9 @@ export default function Productos() {
                         className={`tabla-rejilla tabla-fila${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
                         style={{ height: alto }}
                         onKeyDown={hija ? (e) => plegarConEsc(e, f.u) : undefined}
+                        onDoubleClick={dobleClic(movimientosDeReferencia && (() => movimientosDeReferencia(r)))}
+                        onMouseDown={sinSeleccion}
+                        title={verMovimientos ? 'Doble clic: ver movimientos' : undefined}
                       >
                         <CeldasReferencia
                           r={r}
@@ -490,6 +507,7 @@ export default function Productos() {
                           errorFila={errorFila}
                           cambiandoEstado={cambiarEstado.isPending}
                           onEditar={editar}
+                          onVerMovimientos={movimientosDeReferencia}
                           onCambiarEstado={(ref, accion) => cambiarEstado.mutate({ r: ref, accion })}
                           onPedirDesactivar={(id) => { setErrorFila(null); setConfirmando(id) }}
                           onCancelarDesactivar={() => { setConfirmando(null); enfocarCampo() }}

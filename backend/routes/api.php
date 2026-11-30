@@ -66,6 +66,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // S-121: unidades y agotados de toda la lista filtrada; se pide en paralelo a la lista.
         Route::get('/inventario/resumen', [ReferenciaController::class, 'inventarioResumen'])->middleware('medir:800');
         Route::get('/referencias/{referencia}', [ReferenciaController::class, 'show'])->middleware('medir:800'); // S-118: detalle desde Agotados
+        // S-120: detalle de costo (último y anterior) en solo lectura; admin, logística y mostrador (`ver-ultimo-costo`).
+        Route::get('/referencias/{referencia}/costo', [ReferenciaController::class, 'costo'])->middleware(['can:ver-ultimo-costo', 'medir:800']);
         Route::get('/codigos-universales', [CodigoUniversalController::class, 'index']);
         Route::get('/codigos-universales/{codigoUniversal}', [CodigoUniversalController::class, 'show'])->middleware('medir:800'); // RF-02, S-118
         Route::get('/buscar', BusquedaController::class)->middleware('medir:500')->name('buscar'); // RF-12

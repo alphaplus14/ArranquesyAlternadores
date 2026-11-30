@@ -20,10 +20,12 @@ export interface PropsCeldasUniversal {
   puedeGestionar: boolean
   onAlternar: (u: UniversalInventario) => void
   onEditarUniversal: (u: UniversalInventario) => void
+  /** Logística y admin: movimientos del universal (suma de sus referencias). */
+  onVerMovimientos?: (u: UniversalInventario) => void
 }
 
 /** Fila agrupadora del universal: flecha, código, chip, total y (gestión) editar e historial. */
-export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal }: PropsCeldasUniversal) {
+export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmin, esMostrador, puedeGestionar, onAlternar, onEditarUniversal, onVerMovimientos }: PropsCeldasUniversal) {
   const abierto = desplegado
   const refs = `${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'ref.' : 'refs.'}`
   const resumen = `Universal ${u.codigo}, ${u.cantidad_referencias} ${u.cantidad_referencias === 1 ? 'referencia' : 'referencias'}`
@@ -63,6 +65,11 @@ export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmi
       {puedeGestionar && fijo && <div role="cell" />}
       {puedeGestionar && !fijo && (
         <div role="cell" className="acciones-fila">
+          {onVerMovimientos && (
+            <button type="button" className="icono-accion" aria-label={`Ver movimientos del universal ${u.codigo}`} title="Ver movimientos (doble clic en la fila)" onClick={(e) => { e.stopPropagation(); onVerMovimientos(u) }}>
+              <Icono nombre="inventario" />
+            </button>
+          )}
           <button type="button" className="icono-accion" aria-label={`Editar universal ${u.codigo}`} title="Editar universal" onClick={(e) => { e.stopPropagation(); onEditarUniversal(u) }}>
             <Icono nombre="editar" />
           </button>

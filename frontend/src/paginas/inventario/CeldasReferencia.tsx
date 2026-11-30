@@ -20,6 +20,8 @@ export interface PropsCeldasReferencia {
   errorFila: { id: number; texto: string } | null
   cambiandoEstado: boolean
   onEditar: (r: Referencia) => void
+  /** Logística y admin: abre Movimientos → «Por producto» con esta referencia (el mostrador no la recibe, S-87). */
+  onVerMovimientos?: (r: Referencia) => void
   onCambiarEstado: (r: Referencia, accion: 'desactivar' | 'reactivar') => void
   onPedirDesactivar: (id: number) => void
   onCancelarDesactivar: () => void
@@ -27,9 +29,14 @@ export interface PropsCeldasReferencia {
 }
 
 /** Celdas de una referencia (suelta o hija) y sus acciones, según el rol. */
-export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
+      {onVerMovimientos && (
+        <button type="button" className="icono-accion" aria-label={`Ver movimientos de ${r.codigo_referencia}`} title="Ver movimientos (doble clic en la fila)" onClick={() => onVerMovimientos(r)}>
+          <Icono nombre="inventario" />
+        </button>
+      )}
       {r.activo !== false && (
         <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
           <Icono nombre="editar" />
