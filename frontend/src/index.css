@@ -129,7 +129,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 .avatar.grande { width: 48px; height: 48px; font-size: 1.05rem; }
 .menu-usuario-texto { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; max-width: 180px; }
 .menu-usuario-nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-usuario-rol { font-size: 0.75rem; color: var(--suave); }
+.menu-usuario-rol { font-size: 0.8rem; color: var(--suave); }
 .menu-usuario-chevron { display: grid; color: var(--suave); transition: transform 150ms ease-out; }
 .menu-usuario-boton.abierto .menu-usuario-chevron { transform: rotate(180deg); }
 .menu-usuario-panel {
@@ -192,7 +192,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 .menu-grupo {
   margin: 14px 10px 4px;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -239,7 +239,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 .resumen-barra:hover { background: var(--panel-2); }
 .resumen-titulo {
   flex: none;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -418,7 +418,7 @@ label.check { flex-direction: row; align-items: center; }
 .tabla-cabeza {
   position: sticky; top: 0; z-index: 1;
   background: var(--panel);
-  color: var(--suave); font-size: 0.78rem; font-weight: 700;
+  color: var(--suave); font-size: 0.8rem; font-weight: 700;
   letter-spacing: 0.03em; text-transform: uppercase;
   height: 44px; border-bottom: 1px solid var(--borde);
 }
@@ -466,7 +466,7 @@ table { width: 100%; border-collapse: collapse; margin-top: 12px; }
 th, td { text-align: left; padding: var(--espacio-fila) 14px; border-bottom: 1px solid #E4EAF4; vertical-align: middle; }
 thead th {
   background: #EEF2F8;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--suave);
   text-transform: uppercase;
@@ -485,7 +485,7 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .antes { color: var(--peligro); }
 .despues { color: var(--ok); }
 
-.chip { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--suave-fondo); color: var(--suave); }
+.chip { display: inline-block; font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; background: var(--suave-fondo); color: var(--suave); }
 .chip.abierta, .chip.borrador { background: var(--aviso-fondo); color: var(--aviso); }
 .chip.cerrada, .chip.confirmado { background: var(--ok-fondo); color: var(--ok); }
 .chip.digitado { background: #F3E8FF; color: #5B2EA6; }
@@ -593,19 +593,19 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
   background: var(--suave-fondo); border: 1px solid var(--borde); border-radius: 10px;
 }
 .totales > div { display: flex; flex-direction: column; gap: 2px; min-width: 7.5rem; }
-.totales span { color: var(--suave); font-size: 0.75rem; }
+.totales span { color: var(--suave); font-size: 0.8rem; }
 .totales strong { font-weight: 600; }
 .totales .totales-total { margin-left: auto; }
 .totales .totales-total strong { font-size: 1.15rem; color: var(--texto); }
 /* Compacto (pantalla de compra): una fila sobre el lector; en pantallas angostas vuelve a envolver. */
 .totales.compacto {
   flex-wrap: nowrap; gap: 4px 14px; align-items: flex-end;
-  margin: 0; padding: 6px 10px; font-size: 0.75rem;
+  margin: 0; padding: 6px 10px; font-size: 0.8rem;
   overflow-x: auto;
 }
 .totales.compacto > div { min-width: 0; flex: 0 0 auto; white-space: nowrap; gap: 0; }
-.totales.compacto span { font-size: 0.7rem; }
-.totales.compacto strong { font-size: 0.75rem; }
+.totales.compacto span { font-size: 0.8rem; }
+.totales.compacto strong { font-size: 0.8rem; }
 .totales.compacto .totales-total strong { font-size: 1rem; }
 @media (max-width: 960px) {
   .totales.compacto { flex-wrap: wrap; overflow-x: visible; }
@@ -722,7 +722,7 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .modal-cabeza-texto h2 { overflow-wrap: break-word; }
 .modal-seccion { display: flex; flex-direction: column; gap: 10px; padding: var(--espacio-tarjeta) 22px; }
 .modal-seccion + .modal-seccion { border-top: 1px solid var(--borde); }
-.modal-seccion h3 { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+.modal-seccion h3 { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
 .modal-seccion input { padding: 10px 12px; }
 .campos-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-pie {
@@ -781,7 +781,7 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .login h1 {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -914,7 +914,7 @@ button.pestana.activa { color: var(--primario); border-bottom-color: var(--prima
   border-radius: 999px;
   background: var(--suave-fondo);
   color: var(--suave);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   display: inline-grid;
   place-items: center;
@@ -1236,7 +1236,7 @@ button.selector-opcion.fijo.elegido:hover { background: #D9E4F8; }
 button.selector-opcion.elegido .selector-avatar { background: var(--primario); color: var(--resalte); }
 .selector-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .selector-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
-.selector-texto small { color: var(--suave); font-size: 0.78rem; font-weight: 500; }
+.selector-texto small { color: var(--suave); font-size: 0.8rem; font-weight: 500; }
 .selector-marca { flex: none; color: var(--primario); }
 
 @media (max-width: 720px) {
@@ -1267,7 +1267,7 @@ button.selector-limpiar:hover { background: var(--suave-fondo); color: var(--tex
   display: flex; flex-direction: column; justify-content: center; gap: 1px;
   min-height: 40px; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--texto);
 }
-.selector-opcion small { color: var(--suave); font-size: 0.78rem; }
+.selector-opcion small { color: var(--suave); font-size: 0.8rem; }
 .selector-opcion.activa { background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--primario); }
 .selector-opcion.elegida > span { font-weight: 700; }
 .selector-nota { padding: 8px 10px; color: var(--suave); font-size: 0.85rem; }
@@ -1282,7 +1282,7 @@ button.selector-limpiar:hover { background: var(--suave-fondo); color: var(--tex
 /* RF-20: datos fijos del diálogo "Crear referencia" (no son campos: no se enfocan ni se editan). */
 .datos-fijos { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--suave-fondo); }
 .datos-fijos > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.datos-fijos dt { font-size: 0.78rem; color: var(--suave); }
+.datos-fijos dt { font-size: 0.8rem; color: var(--suave); }
 .datos-fijos dd { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--texto); font-weight: 600; overflow-wrap: anywhere; cursor: default; }
 .datos-fijos .candado { flex: none; color: var(--suave); }
 
@@ -1454,7 +1454,7 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .campo-con-accion .accion-campo { align-self: flex-end; font-size: 0.85rem; min-height: 32px; }
 
 /* S-25: código de barras del producto, texto secundario bajo la referencia. */
-.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: 0.74rem; line-height: 1.1; }
+.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: 0.8rem; line-height: 1.1; }
 /* S-25: elegir entre referencias cuando un código escaneado es ambiguo. */
 .eleccion-codigo p { margin: 0 0 8px; }
 .opciones-codigo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1626,7 +1626,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* Nada se parte por palabras: nombre y monto en una línea; la fuente baja con el ancho en vez de partir. */
 .cartera-antiguedad-rangos li strong { font-size: clamp(0.8rem, 1.5vw, 0.95rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .cartera-antiguedad-rangos li:not(.con-valor) strong { color: var(--suave); font-weight: 500; }
-.rango-nombre { font-size: clamp(0.7rem, 1.3vw, 0.78rem); color: var(--suave); white-space: nowrap; }
+.rango-nombre { font-size: 0.8rem; color: var(--suave); white-space: nowrap; }
 .cartera-antiguedad-rangos li { position: relative; padding-left: 22px; }
 .cartera-antiguedad-rangos .punto { position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; }
 .tramo.al_dia, .punto.al_dia { background: #2E9E5B; }
@@ -1665,7 +1665,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 .henry-opcion small { color: var(--suave); }
 .henry-elegido { margin: 0; }
 /* Origen del recaudo en Movimientos (SAS = documento de Contapyme; Henry = abono de un cliente del sistema). */
-.chip-origen { margin-left: 4px; font-size: 0.7rem; padding: 1px 7px; vertical-align: middle; }
+.chip-origen { margin-left: 4px; font-size: 0.8rem; padding: 1px 7px; vertical-align: middle; }
 .desglose-dirigido, .aplicado-a { color: var(--suave); }
 .dialogo-apilado select { min-height: 44px; } /* táctil: igual que los campos de texto del diálogo */
 /* S-34: devoluciones con código de proveedor: elegir la venta. */
@@ -1721,7 +1721,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* S-41: tabla de la venta corta: proveedor, captura, usuario y hora en una segunda línea. */
 .tabla-venta { width: 100%; }
 .celda-referencia-venta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fila-detalle-venta { color: var(--suave); font-size: 0.78rem; }
+.fila-detalle-venta { color: var(--suave); font-size: 0.8rem; }
 /* S-42: en Venta la cantidad va en la misma línea y con la misma altura que el escáner. */
 /* Doble clase: pesa más que las reglas genéricas de .lector-con-cantidad, que van después. */
 .lector-con-cantidad.venta-lector { flex-direction: row; align-items: center; flex-wrap: nowrap; }
@@ -1981,7 +1981,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 .boton.boton-fila.boton-fila-anular:hover:not(:disabled) { background: var(--peligro); color: var(--panel); }
 
 /* S-79: pagos y abonos dirigidos. "Abonado" bajo el valor del documento; resumen del documento en el diálogo. */
-.abonado-documento { display: block; color: var(--suave); font-size: 0.78rem; font-weight: 400; white-space: nowrap; }
+.abonado-documento { display: block; color: var(--suave); font-size: 0.8rem; font-weight: 400; white-space: nowrap; }
 .documento-a-pagar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--suave-fondo); color: var(--suave); }
 .documento-a-pagar strong { color: var(--texto); font-variant-numeric: tabular-nums; }
 /* Botón de la cabecera con su motivo cuando está deshabilitado (p. ej. sin facturas con saldo). */
@@ -2096,7 +2096,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 .empleado-total-prestamos td.col-numero { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
 .empleado-total-abonos td.col-numero { color: var(--ok); }
 .empleado-total-nomina { font-weight: 400; color: var(--suave); }
-.empleado-nomina { font-size: 0.75rem; padding: 1px 8px; }
+.empleado-nomina { font-size: 0.8rem; padding: 1px 8px; }
 td.empleado-valor-nomina { color: var(--suave); }
 /* S-81: select de empleado (con su saldo) y de cuenta de pago: 44 px, borde, radio y flecha propios. */
 select.empleado-select {
@@ -2600,7 +2600,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
 
 /* Totales compactos del detalle de compra: mismas cifras, legibles. */
-.totales.compacto span { font-size: 0.75rem; }
+.totales.compacto span { font-size: 0.8rem; }
 .totales.compacto strong { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .totales.compacto .totales-total strong { font-size: 1.1rem; }
 
@@ -2717,7 +2717,7 @@ button.selector-opcion.elegido .selector-avatar { background: var(--titulo); col
 /* Menú lateral claro: blanco, borde derecho, grupos en mayúsculas pequeñas, ítem activo rojo suave. */
 .menu { width: 15.75rem; background: var(--panel); border-right: 1px solid var(--borde); box-shadow: none; }
 .menu-interior { width: 15.75rem; padding: 0.5rem 0.65rem 1.25rem; }
-.menu-grupo { margin: 14px 10px 5px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: var(--suave); }
+.menu-grupo { margin: 14px 10px 5px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; color: var(--suave); }
 .menu-grupo-boton:hover { color: var(--titulo); }
 .menu a {
   position: relative; gap: 11px; padding: 8px 12px; border-radius: 9px; font-weight: 500;
@@ -2732,7 +2732,7 @@ button.selector-opcion.elegido .selector-avatar { background: var(--titulo); col
 }
 .menu a:focus-visible { outline: 2px solid var(--titulo); outline-offset: -2px; }
 .menu-contador {
-  margin-left: auto; flex: none; font-size: 0.72rem; font-weight: 600; font-style: normal;
+  margin-left: auto; flex: none; font-size: 0.8rem; font-weight: 600; font-style: normal;
   background: var(--acento); color: var(--acento-texto-sobre-acento); border-radius: 999px; padding: 1px 8px;
 }
 @media (max-width: 960px) {
@@ -2778,14 +2778,14 @@ select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 /* Tablas densas: cabecera con borde inferior amarillo de 2 px, sin cebra, hover amarillo muy suave. */
 th, td { padding: var(--espacio-fila) 10px; border-bottom: 1px solid var(--suave-fondo); }
 thead th {
-  background: var(--panel); color: var(--suave); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+  background: var(--panel); color: var(--suave); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em;
   border-bottom: 2px solid var(--resalte);
 }
 table:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: transparent; }
 table:not(.tabla-marcos) tbody tr:hover:not(.fila-error):not(.fila-edicion) td { background: var(--hover-fila); }
 table:not(.tabla-marcos) tbody tr.fila-total td { background: var(--suave-fondo); font-weight: 600; }
 .detalle-compra .tabla-lineas thead th { background: var(--panel); box-shadow: none; }
-.tabla-cabeza { background: var(--panel); border-bottom: 2px solid var(--resalte); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; }
+.tabla-cabeza { background: var(--panel); border-bottom: 2px solid var(--resalte); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; }
 .tabla-fila { border-bottom-color: var(--suave-fondo); }
 .tabla-fila:hover { background: var(--hover-fila); }
 .tabla-fila.resaltada, .tabla-fila.fila-universal.resaltada, .listado-tarjetas .tabla-fila.resaltada { background: var(--hover-fila); }
@@ -2830,3 +2830,21 @@ a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
   .barra-filtros-busqueda, .barra-filtros-busqueda .campo-unico { width: 100%; }
   .barra-filtros-campo > select, .barra-filtros-campo .selector.filtro { width: 100%; }
 }
+
+/* S-70 (QA 3): objetivos táctiles de 44 px en móvil y pantallas táctiles; con ratón a 1280 px se conserva la densidad. */
+@media (max-width: 760px), (pointer: coarse) {
+  .icono-boton { width: 44px; height: 44px; }
+  .menu a { min-height: 44px; }
+  .paginacion button { min-width: 44px; height: 44px; }
+  .modal-pie button, .modal-pie .boton { min-height: 44px; }
+  td .enlace, td button.enlace, li > .enlace { display: inline-flex; align-items: center; min-height: 44px; }
+  label:where(:has(> input[type='checkbox']), :has(> input[type='radio']), .casilla) { min-width: 44px; }
+  td > input[type='checkbox'] { position: relative; }
+  td > input[type='checkbox']::after { content: ''; position: absolute; inset: -13px; }
+}
+
+/* Botones de texto con fondo propio (Editar en Catálogos): retroalimentación al pasar el cursor. */
+button.accion:hover:not(:disabled) { background: var(--suave-fondo); border-color: var(--borde-campo-hover); }
+
+/* Encabezado de Reabastecer primero: «Cobertura» cabe sin desplazamiento interno. */
+.panel-reponer thead th { letter-spacing: 0.03em; }

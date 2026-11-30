@@ -57,14 +57,14 @@
 .panel-medida-etiqueta { color: var(--suave); font-weight: 500; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
 .panel-medida-valor { font-family: var(--p-titulos); font-size: 1.8rem; font-weight: 700; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.1; color: var(--p-azul); }
 .panel-medida-valor.negativo { color: var(--p-rojo-hover); }
-.panel-medida-valor small { font-size: 0.72rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
-.panel-medida-linea { color: var(--suave); font-size: 0.78rem; overflow-wrap: anywhere; }
-.panel-medida-enlace { font-size: 0.78rem; font-weight: 700; margin-left: auto; white-space: nowrap; }
+.panel-medida-valor small { font-size: 0.8rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
+.panel-medida-linea { color: var(--suave); font-size: 0.8rem; overflow-wrap: anywhere; }
+.panel-medida-enlace { font-size: 0.8rem; font-weight: 700; margin-left: auto; white-space: nowrap; }
 /* Variación en pastilla: flecha y texto (no solo color). */
 .panel-variacion {
   display: inline-flex; align-items: center; flex: none; max-width: 100%;
   padding: 2px 8px; border-radius: 99px;
-  font-size: 0.72rem; font-weight: 600; line-height: 1.3;
+  font-size: 0.8rem; font-weight: 600; line-height: 1.3;
 }
 .panel-variacion.sube { background: var(--p-ok-fondo); color: var(--p-ok); }
 .panel-variacion.baja { background: var(--p-rojo-fondo); color: var(--p-rojo-hover); }
@@ -100,7 +100,7 @@
 .panel-cifras { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
 @container (min-width: 44rem) { .panel-cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .panel-cifra { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--p-linea-suave); min-width: 0; }
-.panel-cifra span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--suave); letter-spacing: 0.02em; }
+.panel-cifra span { display: block; font-size: 0.8rem; font-weight: 700; color: var(--suave); letter-spacing: 0.02em; }
 .panel-cifra strong { display: block; margin-top: 2px; font-family: var(--p-titulos); font-size: 1.15rem; font-weight: 700; color: var(--p-azul); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-cifra.contado { box-shadow: inset 3px 0 0 var(--grafico-contado); }
 .panel-cifra.credito { box-shadow: inset 3px 0 0 var(--grafico-credito); }
@@ -116,7 +116,7 @@
 .panel-tabla td, .panel-tabla th { padding: 8px 10px; }
 .panel-tabla table { font-size: 0.82rem; }
 .panel-tabla thead th {
-  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave);
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave);
   background: var(--panel); border-bottom: 2px solid var(--p-amarillo);
 }
 .panel-tabla tbody td { border-bottom: 1px solid var(--p-linea-suave); }
@@ -160,7 +160,7 @@
 .panel-control-cifra { font-family: var(--p-titulos); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.01em; color: var(--p-azul); font-variant-numeric: tabular-nums; }
 
 /* Chips de estado: siempre con texto; el color solo refuerza. */
-.panel-gestion .chip { border-radius: 99px; font-weight: 600; font-size: 0.72rem; padding: 2px 8px; }
+.panel-gestion .chip { border-radius: 99px; font-weight: 600; font-size: 0.8rem; padding: 2px 8px; }
 .panel-gestion .chip.clase-abc { font-weight: 700; min-width: 1.6rem; text-align: center; }
 .panel-gestion .chip.clase-A { background: var(--p-neutro-fondo); color: var(--p-azul); }
 .panel-gestion .chip.clase-B { background: var(--p-aviso-fondo); color: var(--p-aviso); }

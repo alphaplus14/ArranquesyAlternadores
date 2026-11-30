@@ -50,7 +50,7 @@
 .costos-tabla { margin-top: 0; }
 .costos-tabla td { vertical-align: top; }
 .costos-tabla .col-numero { text-align: right; white-space: nowrap; }
-.costos-th-sub { display: block; font-size: 0.7rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.costos-th-sub { display: block; font-size: 0.8rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .costos-col-fecha { white-space: nowrap; }
 .costos-celda-pila { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .costos-tabla .col-numero .costos-celda-pila { align-items: flex-end; }
@@ -79,7 +79,7 @@ button.costos-detalle-boton.abierto svg { transform: rotate(180deg); }
   display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 20px;
   margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--borde);
 }
-.costos-detalle dt { color: var(--suave); font-size: 0.78rem; }
+.costos-detalle dt { color: var(--suave); font-size: 0.8rem; }
 .costos-detalle dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .costos-detalle-ancho { grid-column: 1 / -1; }
 .costos-detalle-ancho dd { font-weight: 400; margin-top: 2px; }

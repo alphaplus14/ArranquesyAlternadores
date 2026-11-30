@@ -10,7 +10,7 @@
 .movimientos-mas-campos { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; align-items: flex-end; }
 .movimientos-fecha { display: block; }
 .movimientos-fecha-hora { display: block; color: var(--suave); font-size: 0.8rem; }
-.movimientos-metodo { display: block; color: var(--suave); font-size: 0.78rem; }
+.movimientos-metodo { display: block; color: var(--suave); font-size: 0.8rem; }
 
 /* Historial y Por producto: la tarjeta apila sus piezas y solo la tabla hace scroll (patrón S-91). */
 .panel-movimientos { display: flex; flex-direction: column; gap: 10px; }
