@@ -37,3 +37,12 @@ Reglas:
 - **Toda llamada HTTP pasa por `api/cliente.ts`**, y los tipos de respuesta viven en `api/tipos.ts`.
 - **El frontend no decide reglas de negocio** (existencias, permisos, reversos): las muestra. Quien manda es el backend.
 - **La configuración del dominio no se duplica**: se pide a la API (por ejemplo, `GET /api/etiquetas/tamanos`).
+
+## Estilos y tokens
+
+El sistema visual (S-70, S-119) vive al final de `src/index.css`; lo anterior en el archivo es la base que ese bloque sobrescribe.
+
+- **Tokens principales:** `--acento*` (color de la paleta elegida; por defecto rojo logo), `--titulo` (azul del rótulo, no cambia con la paleta), `--resalte` (amarillo) y `--alto-barra` (59 px). Todo `calc` de alto de pantalla usa `--alto-barra`, nunca `4rem`.
+- **Fuentes** (locales, sin CDN): Inter variable en `src/fuentes.css`; Barlow Semi Condensed (`--fuente-titulo`) se importa en `src/main.tsx`.
+- **Gráficos:** `GraficoAreas` dibuja cada serie como barras o línea punteada según `SerieArea.forma`; si falta, la primera serie es barras y las demás línea.
+- **Añadir una paleta:** agrégala en `src/preferencias/paletas.json` y en `PreferenciasService::ACENTOS` del backend (`rojo` es la excepción: solo existe en el frontend y se guarda como `null`), y corre `npm run test:contraste`.
