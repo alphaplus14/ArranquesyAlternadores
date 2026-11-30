@@ -8,6 +8,7 @@ import { aValorMinimo, errorStockMinimo } from '../utilidades/stockMinimo'
 import BotonCancelar from './BotonCancelar'
 import CampoStockMinimo from './CampoStockMinimo'
 import Dialogo, { DialogoSeccion } from './Dialogo'
+import { Alerta } from './CentroAlertas'
 
 /**
  * S-82 (RF-01, RF-22; S-59): crear o editar un código universal desde Inventario. Código (único),
@@ -127,7 +128,7 @@ export default function DialogoUniversal({ universal, esAdmin, onGuardado, onEli
           <p className="ayuda">El stock mínimo del universal lo fija el administrador.</p>
         )}
         {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
-        {eliminar.isError && <div className="aviso error" role="alert">{mensajeError(eliminar.error)}</div>}
+        {eliminar.isError && <Alerta tono="error">{mensajeError(eliminar.error)}</Alerta>}
       </DialogoSeccion>
     </Dialogo>
   )

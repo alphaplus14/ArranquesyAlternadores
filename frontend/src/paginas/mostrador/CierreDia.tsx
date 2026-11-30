@@ -22,6 +22,7 @@ import { CierreGuardado, FormularioCierre } from './cierre/FormularioCierre'
 import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, DialogoApertura, FormularioCierre }
@@ -130,23 +131,23 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
       {d && r && (
         <>
           {sinApertura && (
-            <div className="aviso atencion caja-abrir" role="status">
+            <Alerta tono="atencion" className="caja-abrir">
               <span>No hay un cierre anterior del que tomar la apertura. Registre el efectivo con que abre la caja (puede ser 0).</span>
               <button type="button" className="primario boton-44" onClick={() => setCambiandoApertura(true)}>Abrir caja</button>
-            </div>
+            </Alerta>
           )}
           {r.apertura?.hay_dias_sin_cerrar && r.apertura.desde_cierre && avisoDescartado !== fecha && (
-            <div className="aviso atencion caja-aviso-dias" role="status">
+            <Alerta tono="atencion" className="caja-aviso-dias">
               <span>El último cierre fue el {formatearFecha(r.apertura.desde_cierre)}. Revise si faltan cierres de los días intermedios.</span>
               <button type="button" className="icono-boton" aria-label="Descartar el aviso" title="Descartar" onClick={() => setAvisoDescartado(fecha)}>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
-            </div>
+            </Alerta>
           )}
           {d.ventas_abiertas.length > 0 && (
-            <div className="aviso atencion" role="status">
+            <Alerta tono="atencion">
               Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
-            </div>
+            </Alerta>
           )}
 
           <div className={sinApertura ? 'caja-trabajo caja-atenuada' : 'caja-trabajo'}>

@@ -5,6 +5,7 @@ import { NOMBRE_MEDIO, type MedioPago, type ResumenCartera } from '../../api/tip
 import DialogoApilado from '../DialogoApilado'
 import { pesos } from '../numeros'
 import { fechaCorta } from '../fechas'
+import { Alerta } from '../CentroAlertas'
 
 /**
  * RF-15 (S-14, S-30): anular un abono. S-104: el admin cualquiera; el mostrador, los de hoy (lo decide
@@ -60,7 +61,7 @@ export default function DialogoAnularAbono({ abono, cliente, saldoActual, onAnul
         <small id="anular-abono-ayuda" className={errores.motivo ? 'ayuda error' : 'ayuda'}>{errores.motivo ?? 'Mínimo 3 caracteres.'}</small>
       </label>
       <div className="aviso atencion" role="note">La anulación resta de la caja de hoy.</div>
-      {anular.isError && !errores.motivo && <div className="aviso error" role="alert">{mensajeError(anular.error)}</div>}
+      {anular.isError && !errores.motivo && <Alerta tono="error">{mensajeError(anular.error)}</Alerta>}
     </DialogoApilado>
   )
 }

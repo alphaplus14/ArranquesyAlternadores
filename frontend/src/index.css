@@ -510,45 +510,21 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .chip.calidad { font-weight: 600; } /* S-23: fino / genérico */
 .chip.sin-precio, .chip.credito { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
 
-/* Un aviso a la vez, fuera del flujo: no empuja la tabla. Lo pinta Avisos. */
-/* Avisos dentro de la página (formularios, diálogos, aviso de crédito). El merge con legri los había
-   quitado al pasar los avisos generales a .aviso-flotante; las pantallas de cesar los siguen usando. */
+/* Avisos que se quedan en su sitio (estado de carga, error de una pantalla): el resto va al centro de alertas. */
 .aviso { padding: 10px 12px; border-radius: 8px; margin: 8px 0; font-weight: 600; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
-.aviso-flotante {
-  z-index: 80; right: 24px; bottom: 24px;
-  width: min(420px, calc(100% - 32px));
-  display: flex; align-items: flex-start; gap: 10px;
-  padding: 12px 10px 12px 14px; border-radius: 12px;
-  font-weight: 600; box-shadow: 0 12px 32px rgba(14, 26, 51, 0.18);
-  animation: aviso-entra 180ms ease-out;
-  position: fixed; overflow: hidden;
-}
 .aviso-icono {
   flex: none; width: 1.5rem; height: 1.5rem; margin-top: 1px; border-radius: 999px;
   display: grid; place-items: center; font-size: 0.85rem; font-weight: 800;
 }
-.aviso-flotante .aviso-icono { background: color-mix(in srgb, currentColor 16%, transparent); }
-.aviso-rotulo { display: block; font-size: 0.8rem; letter-spacing: 0.02em; opacity: 0.85; }
 .aviso-progreso {
   position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
   background: currentColor; opacity: 0.35; transform-origin: left;
   animation-name: aviso-cuenta; animation-timing-function: linear; animation-fill-mode: forwards;
 }
 @keyframes aviso-cuenta { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-/* Banner dentro de la página que se va solo (AvisoPagina). */
-.aviso.temporal { position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 8px; animation: aviso-entra 180ms ease-out; }
-.aviso.temporal > .aviso-temporal-texto { flex: 1; min-width: 0; }
-.aviso.temporal .aviso-cerrar { width: 1.75rem; height: 1.75rem; margin: -4px -6px -4px 0; }
-.aviso.temporal.error .aviso-progreso, .aviso.temporal.ok .aviso-progreso, .aviso.temporal.atencion .aviso-progreso { opacity: 0.3; }
-.aviso-flotante.ok { background: var(--ok-fondo); color: var(--ok); }
-.aviso-flotante.error { background: var(--error-fondo); color: var(--peligro); }
-.aviso-flotante.atencion { background: var(--aviso-fondo); color: var(--aviso); }
-.aviso-flotante-texto { flex: 1; min-width: 0; }
-.aviso-flotante-texto p { margin: 0; }
-.aviso-flotante-texto a { color: inherit; font-weight: 700; }
 .aviso-cerrar {
   flex: none; width: 2rem; height: 2rem; padding: 0;
   display: grid; place-items: center;
@@ -559,10 +535,99 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.solo-lectores {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Centro de alertas (S-120): botón fijo abajo a la derecha y panel con todas las alertas vivas. */
+.centro-alertas {
+  --base-centro: 16px;
+  position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right));
+  bottom: max(var(--base-centro), env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  max-width: calc(100vw - 24px); pointer-events: none;
+}
+.centro-alertas > * { pointer-events: auto; }
+.centro-alertas.vacio { display: none; }
+body:has(.ingreso-barra) .centro-alertas { --base-centro: 88px; }
+.centro-boton {
+  position: relative; width: 48px; height: 48px; min-height: 48px; padding: 0; flex: none;
+  display: grid; place-items: center; border-radius: 999px;
+  border: 2px solid var(--panel); background: var(--titulo); color: #fff;
+  box-shadow: 0 6px 18px rgba(14, 26, 51, 0.28);
+  transition: background-color 150ms, transform 150ms;
+}
+.centro-boton:hover:not(:disabled) { background: var(--titulo-oscuro); }
+.centro-boton.error { background: var(--acento); }
+.centro-boton.error:hover:not(:disabled) { background: var(--acento-hover); }
+.centro-boton.atencion { background: var(--resalte); color: var(--texto-sobre-resalte); }
+.centro-boton.atencion:hover:not(:disabled) { background: #E0B200; }
+.centro-boton:focus-visible { outline: 3px solid var(--titulo); outline-offset: 3px; box-shadow: 0 0 0 6px var(--panel); }
+.centro-contador {
+  position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--panel); color: var(--titulo); border: 2px solid var(--titulo);
+  font-size: 0.75rem; font-weight: 800; line-height: 1;
+}
+.centro-boton.error .centro-contador { color: var(--peligro); border-color: var(--peligro); }
+.centro-boton.atencion .centro-contador { color: var(--texto-sobre-resalte); border-color: var(--texto-sobre-resalte); }
+.centro-contador.late { animation: centro-late 700ms ease-out 2; }
+@keyframes centro-late { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
+.centro-panel {
+  display: none; flex-direction: column;
+  width: min(22rem, calc(100vw - 24px)); max-height: min(60vh, 32rem);
+  background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: 0 12px 32px rgba(14, 26, 51, 0.22); overflow: hidden;
+}
+.centro-alertas.abierto .centro-panel { display: flex; animation: aviso-entra 180ms ease-out; }
+.centro-panel-cabeza {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+  padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--borde); background: var(--panel-2);
+}
+.centro-panel-cabeza h2 { margin: 0; font-size: 0.95rem; color: var(--titulo); }
+.centro-panel-cabeza h2 span { color: var(--suave); font-weight: 600; }
+.centro-panel-cabeza .aviso-cerrar { width: 44px; height: 44px; }
+.centro-panel-cabeza .aviso-cerrar:focus-visible, .centro-lista .aviso-cerrar:focus-visible { outline: 3px solid var(--titulo); outline-offset: -3px; }
+.centro-lista { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.centro-lista > li[hidden] { display: none; }
+.alerta {
+  position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 8px 10px 12px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; line-height: 1.35;
+}
+.alerta.temporal { padding-bottom: 12px; }
+.alerta.ok { background: var(--ok-fondo); color: var(--ok); }
+.alerta.error { background: var(--error-fondo); color: var(--peligro); }
+.alerta.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+.alerta.info { background: var(--suave-fondo); color: var(--texto); font-weight: 500; }
+.alerta .aviso-icono { background: color-mix(in srgb, currentColor 16%, transparent); }
+.alerta-cuerpo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.alerta-cuerpo p { margin: 0; }
+.alerta-cuerpo a { color: inherit; font-weight: 700; }
+.alerta-cuerpo button:not(.icono-boton) { margin-top: 6px; }
+.alerta .aviso-cerrar { width: 44px; height: 44px; margin: -10px -2px -10px 0; }
+.alerta .aviso-progreso { opacity: 0.3; }
+/* Vista previa breve de una alerta temporal nueva con el panel retraído. */
+.centro-vista {
+  display: flex; align-items: flex-start; gap: 8px; max-width: min(22rem, calc(100vw - 24px)); text-align: left;
+  padding: 8px 12px; border-radius: 10px; border: 0; font-weight: 600; font-size: 0.88rem; line-height: 1.3;
+  box-shadow: 0 8px 24px rgba(14, 26, 51, 0.22); animation: aviso-entra 180ms ease-out;
+}
+.centro-vista span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.centro-vista.ok { background: var(--ok-fondo); color: var(--ok); }
+.centro-vista.error { background: var(--error-fondo); color: var(--peligro); }
+.centro-vista.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+.centro-vista.info { background: var(--suave-fondo); color: var(--texto); }
+@media (max-width: 480px) {
+  .centro-alertas { right: max(12px, env(safe-area-inset-right)); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .aviso-flotante, .aviso.temporal { animation: none; }
+  .centro-alertas.abierto .centro-panel, .centro-vista { animation: none; }
+  .centro-contador.late { animation: none; box-shadow: 0 0 0 3px var(--resalte); }
+  .centro-boton { transition: none; }
   .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
+@media print { .centro-alertas { display: none; } }
 
 .paginacion { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 12px; color: var(--suave); font-size: 0.9rem; }
 .paginacion-controles { display: flex; gap: 4px; align-items: center; }
@@ -2271,8 +2336,6 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .ingreso-barra-motivo { color: var(--aviso); font-weight: 600; }
 /* Al enfocar una celda, el navegador la deja visible entre lo fijo de arriba y la barra de abajo. */
 html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); scroll-padding-bottom: 96px; }
-/* Los avisos flotantes suben para no tapar los botones de la barra. */
-body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 @media (max-width: 720px) {
   .ingreso-barra { margin-left: -18px; margin-right: -18px; }
   .ingreso-barra-acciones { width: 100%; }

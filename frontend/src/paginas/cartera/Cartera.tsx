@@ -17,6 +17,7 @@ import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import { hoyEnBogota } from '../../utilidades/periodos'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
 
@@ -105,7 +106,7 @@ export default function Cartera() {
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
-        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
+        {aviso && <Alerta tono="ok">{aviso}</Alerta>}
 
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />

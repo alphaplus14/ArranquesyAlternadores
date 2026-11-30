@@ -15,6 +15,7 @@ import { useListaPaginada } from '../../hooks/useListaPaginada'
 import { useScanner } from '../../hooks/useScanner'
 import { formatearFecha } from '../../utilidades/fechas'
 import './costos.css'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 /** Resultado de /buscar (RF-12): la unidad escaneada o referencias por código o descripción. */
 interface Busqueda {
@@ -270,7 +271,7 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino:
           onPaste={scanner.onPaste}
         />
       </div>
-      {localizar.isError && <div className="aviso error" role="alert">{mensajeError(localizar.error)}</div>}
+      {localizar.isError && <Alerta tono="error">{mensajeError(localizar.error)}</Alerta>}
       {activo && (unis.length > 0 || lista.length > 0) && (
         <ul className="costos-opciones" aria-label="Coincidencias">
           {unis.map((u) => (

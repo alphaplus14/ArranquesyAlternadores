@@ -9,6 +9,7 @@ import {
   revertirVistaPrevia, vistaPrevia,
   type Acento, type ClavePreferencia, type Densidad, type Preferencias, type TamanoLetra,
 } from './preferencias'
+import { Alerta } from '../componentes/CentroAlertas'
 
 type Borrador = ReturnType<typeof efectivas>
 
@@ -125,7 +126,7 @@ export default function DialogoPreferencias({ onCerrar }: { onCerrar: () => void
             <span aria-hidden />
           </button>
         </div>
-        {error && <div className="aviso error" role="alert">{error}</div>}
+        {error && <Alerta tono="error">{error}</Alerta>}
       </DialogoSeccion>
     </Dialogo>
   )

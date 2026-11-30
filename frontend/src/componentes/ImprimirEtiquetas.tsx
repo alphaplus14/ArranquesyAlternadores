@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { mensajeError } from '../api/cliente'
 import { useImprimirEtiquetas, useTamanosEtiqueta } from '../hooks/useEtiquetas'
+import { Alerta } from './CentroAlertas'
 
 /**
  * RF-03 / S-39: elegir el tamaño e imprimir (abrir el PDF) las etiquetas de unas unidades o de las
@@ -26,7 +27,7 @@ export default function ImprimirEtiquetas({ cuerpo, cantidad }: {
         {imprimir.isPending ? 'Generando…' : `Imprimir ${cantidad === 1 ? 'la etiqueta' : `${cantidad} etiquetas`}`}
       </button>
       {imprimir.enlace && <a className="enlace" href={imprimir.enlace} target="_blank" rel="noreferrer">Abrir PDF</a>}
-      {imprimir.isError && <div className="aviso error" role="alert">{mensajeError(imprimir.error)}</div>}
+      {imprimir.isError && <Alerta tono="error">{mensajeError(imprimir.error)}</Alerta>}
     </div>
   )
 }

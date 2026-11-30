@@ -16,6 +16,7 @@ import CampoMoneda from '../../../componentes/CampoMoneda' // S-67
 import BotonCancelar from '../../../componentes/BotonCancelar'
 import { errorPrecio } from './precio'
 import { textoUnidades } from './textoUnidades'
+import { Alerta } from '../../../componentes/CentroAlertas'
 const fechaCorta = formatearFecha
 
 /** S-41: ítems vigentes agrupados por referencia y precio para el resumen del cierre. */
@@ -161,7 +162,7 @@ export default function DialogoCerrarVenta({ venta: v, vieja, pendiente, onCerra
       )}
     >
       <section className="modal-seccion cierre-cuerpo" aria-label="Ítems de la venta">
-        {vieja && <p className="aviso atencion">Esta venta se abrió el {formatearFecha(v.created_at)}.{credito ? ' El vencimiento se cuenta desde el cierre.' : ''}</p>}
+        {vieja && <Alerta tono="atencion">Esta venta se abrió el {formatearFecha(v.created_at)}.{credito ? ' El vencimiento se cuenta desde el cierre.' : ''}</Alerta>}
         {vence && <p className="ayuda">Vencerá el <strong>{fechaCorta(vence)}</strong> ({v.cliente?.plazo_dias} días).</p>}
         {editable && <p className="ayuda">Puede corregir el precio de cada grupo (todas sus unidades); queda en la auditoría.</p>}
         <table className="tabla-cierre">

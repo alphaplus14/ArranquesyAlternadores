@@ -19,6 +19,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { nombreVenta, textoSaldo } from '../../utilidades/cartera'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import { errorRango, esPeriodo, hoyEnBogota, rangoDe } from '../../utilidades/periodos'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 type Seccion = 'ventas' | 'cuenta'
 
@@ -210,7 +211,7 @@ export default function CarteraCliente() {
         <Medida etiqueta="Ventas a crédito" valor={totalVentas} tono="verde" icono="venta" />
       </Resumen>
 
-      {aviso && <div className="aviso ok" role="status">{aviso}</div>}
+      {aviso && <Alerta tono="ok">{aviso}</Alerta>}
 
       <section className="tarjeta-pagina">
         <BarraAntiguedad valores={resumen.antiguedad} titulo="Antigüedad del saldo" />

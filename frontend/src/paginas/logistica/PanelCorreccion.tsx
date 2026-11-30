@@ -17,6 +17,7 @@ import BotonCancelar from '../../componentes/BotonCancelar'
 import DialogoReferencia from './DialogoReferencia'
 import { CAMPOS, IVAS, REGLAS, valoresDe, type Campo } from './lineaIngreso'
 import { useAltoLector } from './useAltoLector'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 /* ───────────────── RF-28 (S-58, S-60, S-61): corrección de un ingreso confirmado ───────────────── */
 
@@ -432,7 +433,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
             onBlur={reenfocar}
             autoComplete="off"
           />
-          {avisoLector && <div className={`aviso ${avisoLector.tono}`} role="alert">{avisoLector.texto}</div>}
+          {avisoLector && <Alerta tono={avisoLector.tono}>{avisoLector.texto}</Alerta>}
           {opciones && (
             <div
               className="aviso atencion eleccion-codigo"

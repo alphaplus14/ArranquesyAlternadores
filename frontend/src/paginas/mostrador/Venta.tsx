@@ -26,6 +26,7 @@ import { BusquedaRespaldo } from './venta/BusquedaRespaldo'
 import { DialogoReverso } from './venta/DialogoReverso'
 import { DialogoCredito } from './venta/DialogoCredito'
 import { DetalleCreditoSoloValor } from './venta/DetalleCreditoSoloValor'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 
 /** vence_el llega como aaaa-mm-dd: es un día del calendario, no se convierte de zona (S-38). */
@@ -399,10 +400,10 @@ export default function Venta() {
         )}
 
         {vieja && v && (
-          <div className="aviso atencion" role="status">
+          <Alerta tono="atencion">
             Esta venta se abrió el {formatearFecha(v.created_at)} y sigue abierta. Ciérrala cuando termines de descargar
             {credito ? '; el vencimiento se cuenta desde el cierre.' : '.'}
-          </div>
+          </Alerta>
         )}
 
         {enBorrador && borrador.forma_pago === 'credito' && (

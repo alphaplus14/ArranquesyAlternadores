@@ -45,6 +45,7 @@ import { textoSaldo } from '../../utilidades/cartera'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import MovimientosPorProducto from './MovimientosPorProducto'
 import '../../componentes/tablaDatos.css'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 /*
  * RF-21 (S-27): logística y admin sacan unidades del inventario (salidas), registran devoluciones
@@ -370,7 +371,7 @@ function Salidas({ lote, setLote }: { lote: ItemLote[]; setLote: (f: (l: ItemLot
       </div>
       <p className="ayuda">Con el código del proveedor el sistema elige las unidades: primero las que no tienen etiqueta impresa, la más antigua.</p>
       {verificando && <p className="ayuda" role="status">Verificando…</p>}
-      {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+      {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
 
       {n === 0 ? (
         <p className="vacio">El lote está vacío. Escanee las unidades que salen del inventario.</p>
@@ -596,7 +597,7 @@ function Entradas() {
       />
       <small id="entrada-referencia-ayuda" className="ayuda">Código del proveedor o del fabricante (Enter), o parte de la referencia o la descripción.</small>
       {porCodigo.isPending && <p className="ayuda" role="status">Buscando la referencia…</p>}
-      {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+      {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
 
       {!elegida && termino.length >= 2 && (
         busqueda.isFetching && !busqueda.data ? <p className="ayuda" role="status">Buscando…</p>
@@ -645,7 +646,7 @@ function Entradas() {
             <div><dt>Existencia actual</dt><dd>{r.existencia}</dd></div>
           </dl>
           {!r.tiene_precio && (
-            <div className="aviso atencion" role="status">Sin precio de venta: no se podrá vender hasta que el administrador se lo asigne.</div>
+            <Alerta tono="atencion">Sin precio de venta: no se podrá vender hasta que el administrador se lo asigne.</Alerta>
           )}
 
           <div className="entrada-cantidad">
@@ -852,7 +853,7 @@ function Devoluciones({ onRetirar }: { onRetirar: (unidades: { id: number; codig
         autoComplete="off"
       />
       {consultar.isPending && <p className="ayuda" role="status">Buscando la venta…</p>}
-      {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+      {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
 
       {hecha && (
         <div className="tarjeta-devolucion devolucion-hecha" role="status">
@@ -1075,7 +1076,7 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
         <FiltroPeriodo id="historial-periodo" valor={periodo} onCambio={cambiarPeriodo} />
         </div>
       </div>
-      {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+      {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
 
       {errorFechas ? (
         <p className="vacio vacio-recuadro">Corrija el rango de fechas para ver el historial.</p>
@@ -1223,7 +1224,7 @@ function DialogoReintegro({ baja, onCerrar, onListo }: {
         <label>Nota {motivo === 'otro' ? '(obligatoria)' : '(opcional)'}
           <textarea rows={2} maxLength={500} value={nota} onChange={(e) => setNota(e.target.value)} autoFocus={false} />
         </label>
-        {reintegrar.isError && <div className="aviso error">{mensajeError(reintegrar.error)}</div>}
+        {reintegrar.isError && <Alerta tono="error">{mensajeError(reintegrar.error)}</Alerta>}
       </DialogoSeccion>
     </Dialogo>
   )

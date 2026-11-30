@@ -12,6 +12,7 @@ import { hoyEnBogota } from '../../utilidades/periodos'
 import { diaEnColombia, formatearFecha } from '../../utilidades/fechas'
 import { nombreVenta } from '../../utilidades/cartera'
 import CampoMoneda from '../CampoMoneda'
+import { Alerta } from '../CentroAlertas'
 
 /**
  * S-79: nombre de la venta en el selector. Venta de solo valor (S-73): "Factura 1234" o, sin número,
@@ -225,7 +226,7 @@ export default function DialogoAbono({ cliente, saldo, ventaInicial, onGuardado,
         <span className="etiqueta-campo">Nota (opcional)</span>
         <input maxLength={255} {...campo('nota')} />
       </label>
-      {general && <div className="aviso error" role="alert">{general}</div>}
+      {general && <Alerta tono="error">{general}</Alerta>}
     </DialogoApilado>
   )
 }

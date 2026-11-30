@@ -41,9 +41,9 @@ const descuentoDe = (codigo: string) => screen.getByRole('cell', { name: (_, el)
 describe('S-95: condición del descuento en la corrección', () => {
   it('un documento mixto abre en «Mixto (anterior)» con resumen de solo lectura y sin opción activa', () => {
     montar()
-    // S-96: sin título "Corregir factura…"; el aviso de auditoría es flotante (se va solo a los 5 s).
+    // S-96: sin título "Corregir factura…"; el aviso de auditoría va al centro de alertas (se va solo a los 5 s con el panel abierto).
     expect(screen.queryByRole('heading', { name: /Corregir/ })).toBeNull()
-    expect(document.querySelector('.aviso-flotante')?.textContent).toContain('La corrección queda auditada')
+    expect(document.querySelector('.centro-lista')?.textContent).toContain('La corrección queda auditada')
     const tarjeta = screen.getByRole('region', { name: 'Descuento del documento' })
     expect(within(tarjeta).getByText('Mixto (anterior)')).toBeTruthy()
     expect(within(tarjeta).getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(false)

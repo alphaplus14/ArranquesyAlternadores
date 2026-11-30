@@ -6,6 +6,7 @@ import { api, mensajeError } from '../../api/cliente'
 import CampoStockMinimo from '../../componentes/CampoStockMinimo'
 import { aValorMinimo, errorStockMinimo } from '../../utilidades/stockMinimo'
 import { leerNumero, pesos } from '../../componentes/numeros'
+import { Alerta } from '../../componentes/CentroAlertas'
 
 /** RF-22 (S-28), S-45 y RF-25 (S-51): parámetros que fija el administrador. Cada cambio queda auditado. */
 export default function Configuracion() {
@@ -218,8 +219,8 @@ function BaseCaja() {
           {error ?? `${pesos(n ?? 0)}. Siempre queda en el cajón y no cuenta para el cuadre: al cerrar se cuenta todo y el sistema la resta. Un cambio no reescribe los cierres anteriores.`}
         </p>
         {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
-        {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}
-        {guardado && <div className="aviso ok" role="status">Guardado.</div>}
+        {guardar.isError && <Alerta tono="error">{mensajeError(guardar.error)}</Alerta>}
+        {guardado && <Alerta tono="ok">Guardado.</Alerta>}
         <div className="acciones acciones-izquierda">
           <button className="primario boton-44" disabled={actual.isLoading || guardar.isPending || sinCambios || error !== null}>Guardar</button>
           <Link to="/admin/auditoria?tabla=configuraciones">Ver cambios anteriores</Link>

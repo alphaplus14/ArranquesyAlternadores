@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { duracionAviso, useAutoCierre } from '../hooks/useAutoCierre'
+import { duracionAviso } from '../hooks/useAutoCierre'
+import { Alerta, CentroAlertasProvider } from './CentroAlertas'
 
 export type TonoAviso = 'ok' | 'error' | 'atencion'
 
@@ -30,8 +30,9 @@ const Contexto = createContext<Avisos | null>(null)
 let secuencia = 0
 
 /**
- * Un aviso a la vez, fuera del flujo de la página: tono, región viva y salida viven aquí.
- * Quien llama solo entrega el texto.
+ * Un aviso a la vez (resultado de una acción): ahora lo recibe el centro de alertas de la esquina
+ * inferior derecha, que pone el tono, el anuncio a lectores y el contador. Quien llama solo entrega el texto.
+ * Este proveedor monta también el centro de alertas, así que cubre Login y las pantallas sin Layout.
  */
 export function AvisosProvider({ children }: { children: ReactNode }) {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
@@ -53,10 +54,12 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
   const api = useMemo<Avisos>(() => ({ mostrar, limpiar, limpiarSi }), [mostrar, limpiar, limpiarSi])
 
   return (
-    <Contexto.Provider value={api}>
-      {children}
-      {mensaje && createPortal(<AvisoFlotante key={mensaje.id} mensaje={mensaje} limpiar={limpiar} />, document.body)}
-    </Contexto.Provider>
+    <CentroAlertasProvider>
+      <Contexto.Provider value={api}>
+        {children}
+        {mensaje && <AvisoTemporal key={mensaje.id} mensaje={mensaje} limpiar={limpiar} />}
+      </Contexto.Provider>
+    </CentroAlertasProvider>
   )
 }
 
@@ -90,34 +93,13 @@ export function useAvisoTexto(texto: string | null, tono: TonoAviso = 'error', e
   }, [texto, tono, destino, etiqueta, mostrar, limpiar])
 }
 
-const ROTULO: Record<TonoAviso, string> = { ok: 'Listo', error: 'No se pudo', atencion: 'Atención' }
-
-function AvisoFlotante({ mensaje, limpiar }: { mensaje: Mensaje; limpiar: (id?: number) => void }) {
+function AvisoTemporal({ mensaje, limpiar }: { mensaje: Mensaje; limpiar: (id?: number) => void }) {
   const espera = mensaje.espera ?? duracionAviso(mensaje.tono, mensaje.texto)
-  const { pausado, pausar, reanudar } = useAutoCierre(espera, () => limpiar(mensaje.id), mensaje.id)
+  const cerrar = useCallback(() => limpiar(mensaje.id), [limpiar, mensaje.id])
   return (
-    <div
-      className={`aviso-flotante ${mensaje.tono}`}
-      role={mensaje.tono === 'error' ? 'alert' : 'status'}
-      onMouseEnter={pausar}
-      onMouseLeave={reanudar}
-      onFocus={pausar}
-      onBlur={reanudar}
-    >
-      <span className="aviso-icono" aria-hidden>{mensaje.tono === 'ok' ? '✓' : '!'}</span>
-      <div className="aviso-flotante-texto">
-        <strong className="aviso-rotulo">{ROTULO[mensaje.tono]}</strong>
-        <p>{mensaje.texto}</p>
-        {mensaje.enlace && <Link to={mensaje.enlace.to} onClick={() => limpiar(mensaje.id)}>{mensaje.enlace.texto}</Link>}
-      </div>
-      <button type="button" className="aviso-cerrar" aria-label="Cerrar aviso" onClick={() => limpiar(mensaje.id)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-      <span
-        className="aviso-progreso"
-        aria-hidden
-        style={{ animationDuration: `${espera}ms`, animationPlayState: pausado ? 'paused' : 'running' }}
-      />
-    </div>
+    <Alerta tono={mensaje.tono} espera={espera} alCerrar={cerrar} claveCuenta={mensaje.id}>
+      <p className="alerta-texto">{mensaje.texto}</p>
+      {mensaje.enlace && <Link to={mensaje.enlace.to} onClick={cerrar}>{mensaje.enlace.texto}</Link>}
+    </Alerta>
   )
 }

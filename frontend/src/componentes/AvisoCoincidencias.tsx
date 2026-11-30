@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { api } from '../api/cliente'
 import { NOMBRE_CALIDAD, type Calidad } from '../api/tipos'
+import { Alerta } from './CentroAlertas'
 
 interface Coincidencia {
   id: number
@@ -39,9 +40,9 @@ export default function AvisoCoincidencias({ codigos, proveedorId, accion = 'cre
     .join('; ')
 
   return (
-    <div className="aviso atencion" role="status">
+    <Alerta tono="atencion">
       Este código ya existe con {encontradas.length === 1 ? 'otro proveedor' : 'otros proveedores'}: {detalle}.{' '}
       Puede {accion} igual: cada proveedor lleva su propia existencia.
-    </div>
+    </Alerta>
   )
 }

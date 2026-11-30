@@ -24,6 +24,7 @@ import { vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
 import { FormularioReferencia } from './inventario/FormularioReferencia'
+import { Alerta } from '../componentes/CentroAlertas'
 
 
 /**
@@ -426,12 +427,12 @@ export default function Productos() {
           </div>
         </div>
         {universalParam && (
-          <div className="aviso info" role="status">
+          <Alerta tono="info">
             Mostrando un código universal.{' '}
             <button type="button" className="enlace" onClick={quitarUniversalParam}>Ver todo el inventario</button>
-          </div>
+          </Alerta>
         )}
-        {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+        {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
 
         <div className="tabla-contenedor">
         <div className={`tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>

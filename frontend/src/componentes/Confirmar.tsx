@@ -1,5 +1,6 @@
 import Dialogo, { DialogoSeccion } from './Dialogo'
 import BotonCancelar from './BotonCancelar'
+import { Alerta } from './CentroAlertas'
 
 /**
  * Pregunta antes de guardar un cambio. Escape o Cancelar vuelven atrás sin aplicar nada.
@@ -46,7 +47,7 @@ export default function Confirmar({
     >
       {error && (
         <DialogoSeccion>
-          <p className="aviso error" role="alert">{error}</p>
+          <Alerta tono="error">{error}</Alerta>
         </DialogoSeccion>
       )}
     </Dialogo>
