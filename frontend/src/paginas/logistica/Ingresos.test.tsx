@@ -94,7 +94,7 @@ describe('Compras: filtros y orden', () => {
     const tabla = await screen.findByRole('table')
     const cab = within(tabla).getAllByRole('columnheader')
     const clase = (t: string) => cab.find((c) => c.textContent === t)!.className
-    expect(clase('#')).toContain('col-id')
+    expect(cab.some((c) => c.textContent === '#')).toBe(false)
     expect(clase('Unidades')).toContain('col-unidades')
     expect(clase('Estado')).toContain('col-estado')
     expect(clase('Proveedor')).toContain('col-proveedor')
