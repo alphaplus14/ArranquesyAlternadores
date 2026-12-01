@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { guardarVolver } from '../contable/cartera'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
@@ -7,8 +8,8 @@ import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
-import { hoyEnBogota } from '../../utilidades/periodos'
 import { fechaHoraCompacta } from '../../utilidades/fechas'
+import { hoyEnBogota } from '../../utilidades/periodos'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
@@ -27,9 +28,9 @@ interface FilaIngreso {
   tipo: TipoIngreso
   numero_documento: string
   fecha: string
-  estado: string
   /** S-125: cuándo se creó el documento (instante ISO en UTC). */
   created_at?: string
+  estado: string
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
   usuario: { name: string }
@@ -71,6 +72,9 @@ export default function Ingresos() {
   )
   // S-91: período "Por mes" (select Mes) o "Personalizada" (Desde/Hasta). Con fechas en la URL abre
   // solo en Personalizada; mes y fechas no conviven: elegir uno limpia el otro.
+  // S-124: «Regresar» de un documento vuelve aquí con estos filtros y esta página aunque se haya entrado directo.
+  const ubicacion = useLocation()
+  useEffect(() => { guardarVolver('/logistica/ingresos', `${ubicacion.pathname}${ubicacion.search}`) }, [ubicacion.pathname, ubicacion.search])
   const [personalAbierta, setPersonalAbierta] = useState(() => f.desde !== '' || f.hasta !== '')
   const personalizada = personalAbierta || f.desde !== '' || f.hasta !== ''
   const rangoMalo = f.desde !== '' && f.hasta !== '' && f.hasta < f.desde
@@ -83,12 +87,12 @@ export default function Ingresos() {
   useEffect(() => {
     if (f.borradores === '1') fijar({ borradores: '', estado: f.estado || 'borrador' }, { conservarPagina: true })
   }, [f.borradores, f.estado, fijar])
+  /** S-125: fecha del documento (por defecto), de creación o de última edición; un valor desconocido en la URL vale «fecha». */
+  const ordenActual: 'fecha' | 'creados' | 'editados' = f.orden === 'editados' ? 'editados' : f.orden === 'creados' ? 'creados' : 'fecha'
   const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0) - (f.orden !== '' ? 1 : 0) - (f.borradores === '1' && f.estado !== '' ? 1 : 0)
   const porPagina = useFilasPorPagina(25) // S-70
   const filtrosServidor = {
     q: f.q || undefined,
-  /** S-125: fecha del documento (por defecto), de creación o de última edición; un valor desconocido en la URL vale «fecha». */
-  const ordenActual: 'fecha' | 'creados' | 'editados' = f.orden === 'editados' ? 'editados' : f.orden === 'creados' ? 'creados' : 'fecha'
     corregidos: f.corregidos ? 1 : undefined,
     proveedor_id: f.proveedor || undefined,
     estado: estadoActual || undefined,
@@ -175,11 +179,11 @@ export default function Ingresos() {
           <CampoFiltro etiqueta="Orden">
             <select value={ordenActual} onChange={(e) => fijar({ orden: e.target.value === 'fecha' ? '' : e.target.value })}>
               <option value="fecha">Fecha del documento</option>
+              <option value="creados">Fecha de creación</option>
               <option value="editados">Más recientemente editados</option>
             </select>
           </CampoFiltro>
           <CampoFiltro etiqueta="Mes">
-              <option value="creados">Fecha de creación</option>
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
               <option value="">Todos los meses</option>
               {f.mes && !meses.data?.some((m) => m.mes === f.mes) && <option value={f.mes}>{nombreMes(f.mes)}</option>}
@@ -237,11 +241,11 @@ export default function Ingresos() {
               <tr key={i.id}>
                 <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
+                <td className="col-creado" title="Cuándo se creó el documento (hora de Colombia)">{fechaHoraCompacta(i.created_at)}</td>
                 <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
                 <td className="col-documento">
                   <span className="celda-documento">
                     <span className="celda-recorte" title={i.numero_documento}>{i.numero_documento}</span>
-                <td className="col-creado" title="Cuándo se creó el documento (hora de Colombia)">{fechaHoraCompacta(i.created_at)}</td>
                     {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
                   </span>
                 </td>

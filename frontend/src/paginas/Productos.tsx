@@ -14,6 +14,7 @@ import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useScanner } from '../hooks/useScanner'
 import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
@@ -48,20 +49,25 @@ export default function Productos() {
   const [params, setParams] = useSearchParams()
   /** S-82: /productos?universal=ID (enlaces viejos a /universales/:id) abre solo ese grupo, desplegado. */
   const universalParam = params.get('universal')
-  const [verInactivas, setVerInactivas] = useState(false)
   /** Fila con la confirmación "¿Desactivar?" abierta, y el error del backend en una fila. */
   const [confirmando, setConfirmando] = useState<number | null>(null)
   const [errorFila, setErrorFila] = useState<{ id: number; texto: string } | null>(null)
-  const [q, setQ] = useState('')
-  const [proveedorId, setProveedorId] = useState('')
+  // S-124: proveedor e «Inactivos» viven en la URL (se conservan al abrir un detalle y volver); el mostrador nunca ve inactivas.
+  const proveedorId = params.get('proveedor') ?? ''
+  const verInactivas = tieneRol('logistica') && params.get('inactivos') === '1'
+  /** El texto de búsqueda se escribe sin demora y se guarda en la URL (`?q=`) con el mismo retardo que la consulta. */
+  const [q, setQ] = useState(() => params.get('q') ?? '')
   // La categoría vive en la URL (se conserva al volver). La lista siempre va por código y sin filtrar por existencia ni por tipo
   // (RF-12, S-91: se quitaron esos tres selectores); un ?orden=, ?existencia= o ?tipo= viejo se ignora.
   const categoriaId = ((v) => (v && /^\d+$/.test(v) ? v : ''))(params.get('categoria'))
   const fijarFiltro = (cambios: Record<string, string>) => setParams((p) => {
     const n = new URLSearchParams(p)
     for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k) }
+    n.delete('pagina') // S-124: otro filtro, otra lista: vuelve a la página 1 en la misma escritura
     return n
   }, { replace: true })
+  const setProveedorId = (v: string) => fijarFiltro({ proveedor: v })
+  const setVerInactivas = (v: boolean) => fijarFiltro({ inactivos: v ? '1' : '' })
   /** Referencias que encontró el último escaneo (S-25: un código de barras puede estar en varios proveedores). */
   const [resaltadas, setResaltadas] = useState<number[]>([])
   /** S-82: universales resaltados (p. ej. al llegar por /universales/:id). */
@@ -75,6 +81,19 @@ export default function Productos() {
   const [universalEditando, setUniversalEditando] = useState<UniversalInventario | 'nuevo' | null>(null)
   const lectorRef = useRef<HTMLInputElement>(null)
   const termino = useDebounce(q.trim())
+  // S-124: la búsqueda (ya con su retardo) pasa a la URL; la página la reinicia useListaPaginada al cambiar los filtros.
+  const qEnUrl = params.get('q') ?? ''
+  useEffect(() => {
+    if (qEnUrl === termino) return // sin escribir la URL otra vez (evita un ciclo con la navegación)
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      if (termino) n.set('q', termino)
+      else n.delete('q')
+      return n
+    }, { replace: true })
+    // Solo cuando cambia el texto ya retardado; lo que haya en la URL en ese momento es lo que se compara.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termino])
   /** Filtros que van al servidor, los mismos para la lista y para su resumen (S-121). */
   const filtrosApi = {
     q: termino || undefined,
@@ -85,10 +104,12 @@ export default function Productos() {
     universal_id: universalParam ?? undefined,
   }
 
+  const paginaUrl = usePaginaUrl()
   const { filas: items, resultado, info, pagina, irA, cargando, error: errorCarga, reintentar } = useListaPaginada<ItemInventario>({
     clave: ['inventario', termino, proveedorId, verInactivas, universalParam, categoriaId],
     filtros: [q, proveedorId, verInactivas, universalParam, categoriaId],
     prefetch: true,
+    paginaUrl, // S-124
     porPagina: { defecto: POR_PAGINA }, // S-70
     traer: (n, porPagina) => traerInventario({ ...filtrosApi, page: n, por_pagina: porPagina }),
   })
@@ -224,12 +245,10 @@ export default function Productos() {
       const ids = porBarras.length > 1 ? porBarras.map((r) => r.id) : [referencia.id]
       const filtro = porBarras.length > 1 || referencia.codigo_fabricante === codigo ? codigo : referencia.codigo_referencia
       // Los demás filtros podrían ocultar lo encontrado: el escaneo los limpia.
-      fijarFiltro({ categoria: '', universal: '' })
-      setProveedorId('')
+      fijarFiltro({ categoria: '', universal: '', proveedor: '' })
       setResaltadas(ids)
       setUniversalResaltado(null)
       setQ(filtro)
-      irA(1)
       // Queda en el campo el código encontrado, seleccionado: el próximo escaneo lo reemplaza.
       if (lectorRef.current) {
         lectorRef.current.value = filtro
@@ -271,10 +290,9 @@ export default function Productos() {
     if (lectorRef.current) lectorRef.current.value = ''
     scanner.reiniciar()
     setQ('')
-    fijarFiltro({ categoria: '' })
+    fijarFiltro({ categoria: '', q: '' }) // la búsqueda sale de la URL en la misma escritura (sin pisar la categoría)
     setResaltadas([])
     setUniversalResaltado(null)
-    irA(1)
     lectorRef.current?.focus()
   }
   const quitarUniversalParam = () => {
@@ -383,6 +401,7 @@ export default function Productos() {
             <input
               ref={lectorRef}
               className="escaner"
+              defaultValue={q}
               placeholder="Escanee o busque por código, código universal o descripción"
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
