@@ -116,7 +116,8 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
     expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[1]).toBe('2026-12-01 15:46') // 20:46 UTC = 15:46 en Bogotá
+    expect(celdas[1]).toBe('2026-12-01') // S-129: solo el día, en hora de Bogotá
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toContain('2026-12-01 15:46') // la hora queda en el tooltip (20:46 UTC)
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {

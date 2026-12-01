@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fechaHoraCompacta } from './fechas'
+import { fechaCompacta, fechaHoraCompacta } from './fechas'
 
 // S-125: «2026-12-01 15:46» en hora de Colombia (America/Bogota, UTC−5, 24 h) para la columna «Creado» de Compras.
 describe('fechaHoraCompacta', () => {
@@ -20,5 +20,18 @@ describe('fechaHoraCompacta', () => {
     expect(fechaHoraCompacta(null)).toBe('—')
     expect(fechaHoraCompacta('')).toBe('—')
     expect(fechaHoraCompacta('no es una fecha')).toBe('—')
+  })
+})
+
+describe('fechaCompacta (S-129)', () => {
+  it('muestra solo el día en hora de Colombia, sin recortar el texto en UTC', () => {
+    expect(fechaCompacta('2026-12-01T20:46:05.000000Z')).toBe('2026-12-01')
+    expect(fechaCompacta('2026-12-01T03:30:00Z')).toBe('2026-11-30') // aún es el día anterior en Bogotá
+    expect(fechaCompacta('2026-12-02T05:00:00Z')).toBe('2026-12-02')
+  })
+
+  it('vacío o inválido = «—»', () => {
+    expect(fechaCompacta(null)).toBe('—')
+    expect(fechaCompacta('no es una fecha')).toBe('—')
   })
 })

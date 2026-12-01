@@ -2424,17 +2424,19 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Compras (S-91, presentación): desde 769 px las columnas tienen un ancho fijo que suma todo el ancho útil, sin huecos: el
    sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
    scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
+/* S-129: anchos fijos en px (Proveedor toma el sobrante) y relleno de 12 × 16 px igual en encabezado y cuerpo; si el contenedor es
+   más angosto que la suma (1030 px + el mínimo del proveedor), la caja se desplaza en horizontal en vez de apretar las columnas. */
 @media (min-width: 769px) {
-  .tabla-compras { table-layout: fixed; min-width: 68rem; }
-  .tabla-compras col.c-fecha { width: 9%; }
-  .tabla-compras col.c-creado { width: 11%; }
-  .tabla-compras col.c-tipo { width: 7%; }
-  .tabla-compras col.c-documento { width: 17%; }
-  .tabla-compras col.c-proveedor { width: 22%; }
-  .tabla-compras col.c-unidades { width: 8%; }
-  .tabla-compras col.c-estado { width: 9%; }
-  .tabla-compras col.c-usuario { width: 10%; }
-  .tabla-compras col.c-accion { width: 7rem; }
+  .tabla-compras { table-layout: fixed; width: 100%; min-width: 1290px; }
+  .tabla-compras col.c-fecha { width: 120px; }
+  .tabla-compras col.c-creado { width: 120px; }
+  .tabla-compras col.c-tipo { width: 100px; }
+  .tabla-compras col.c-documento { width: 190px; }
+  .tabla-compras col.c-proveedor { width: auto; }
+  .tabla-compras col.c-unidades { width: 110px; }
+  .tabla-compras col.c-estado { width: 130px; }
+  .tabla-compras col.c-usuario { width: 130px; }
+  .tabla-compras col.c-accion { width: 130px; }
 }
 @media (max-width: 768px) {
   .tabla-compras .col-documento { width: 22%; }
@@ -2442,7 +2444,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .tabla-compras .col-fecha { width: 7.5rem; }
 }
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha, .tabla-compras .col-creado { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla-compras .col-fecha, .tabla-compras .col-creado, .tabla-compras .col-tipo, .tabla-compras .col-documento, .tabla-compras .col-estado { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* S-125: la última columna lleva su encabezado «Acciones» y un botón «Abrir» con icono. */
 .tabla-compras th.col-acciones, .tabla-compras td.col-acciones { width: auto; text-align: center; }
 
@@ -2631,7 +2633,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 769px) {
   /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; Unidades y Estado centrados; la acción, a la derecha. */
-  .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
+  .tabla-compras .col-estado { text-align: center; }
   /* Filas de la misma altura con o sin «Asesor» o chip «Corregida»; todo centrado en vertical. */
   .tabla-compras tbody td { height: 4rem; vertical-align: middle; }
   .tabla-compras th { overflow: hidden; text-overflow: ellipsis; }
@@ -2691,7 +2693,7 @@ p.vacio.vacio-recuadro {
 .tabla-viva { min-height: 6rem; }
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
-.tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }
+.tabla-compras th, .tabla-compras td { padding: 12px 16px; }
 .tabla-compras .col-unidades, .tabla-compras .col-estado, .tabla-compras td .chip { white-space: nowrap; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
 .titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }

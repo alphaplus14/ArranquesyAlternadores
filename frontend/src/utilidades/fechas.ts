@@ -68,6 +68,13 @@ const formatoCompacto = new Intl.DateTimeFormat('en-CA', {
   timeZone: ZONA_COLOMBIA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
 
+/** S-129: solo el día de un instante, en hora de Colombia («2026-12-01»); no recorta el texto en UTC. Vacío o inválido = «—». */
+export function fechaCompacta(valor: string | Date | null | undefined): string {
+  if (!valor) return '—'
+  const fecha = aInstante(valor)
+  return Number.isNaN(fecha.getTime()) ? '—' : diaEnColombia(fecha)
+}
+
 /** S-125: «2026-12-01 15:46» (hora de Colombia, 24 h) para columnas de fecha y hora de creación. Vacío o inválido = «—». */
 export function fechaHoraCompacta(valor: string | Date | null | undefined): string {
   if (!valor) return '—'
