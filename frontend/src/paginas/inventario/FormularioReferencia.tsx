@@ -105,12 +105,14 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
         alElegir={() => campoDescripcion.current?.focus()}
         onChange={elegirCategoria}
       />
-      {admiteUniversal && (
-        // S-59: elegir o crear el universal en línea, con la categoría de la referencia.
-        <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />
-      )}
     </>
   )
+  const bloqueUniversal = admiteUniversal ? (
+    // S-59: elegir o crear el universal en línea, con la categoría de la referencia (ocupa todo el ancho de la grilla).
+    <div className="referencia-ancho">
+      <SelectorUniversal categoriaId={f.categoria_id} value={f.codigo_universal_id} onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))} />
+    </div>
+  ) : null
   const bloqueDescripcion = (
     <CampoDescripcion prefijo={chip} valor={detalle} onCambio={escribirDetalle} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
   )
@@ -119,13 +121,15 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       <label>Referencia del proveedor
         <input ref={crear ? campoReferencia : undefined} required={f.codigo_fabricante.trim() === ''} maxLength={80} aria-describedby={f.codigo_fabricante.trim() ? 'referencia-ayuda' : undefined} onBlur={consultar} {...campo('codigo_referencia')} />
       </label>
-      {f.codigo_fabricante.trim() !== '' && (
-        <p id="referencia-ayuda" className="ayuda">Si el producto no trae otra referencia, déjela vacía y se usará el código de barras.</p>
-      )}
-      <label>Código de barras o QR del producto (si lo trae)
+      <label>Código de barras o QR (si lo trae)
         <input maxLength={120} autoComplete="off" onBlur={consultar} {...campo('codigo_fabricante')} />
       </label>
-      <AvisoCoincidencias codigos={consultados} proveedorId={f.proveedor_id || null} accion={id ? 'guardarla' : 'crearla'} />
+      {f.codigo_fabricante.trim() !== '' && (
+        <p id="referencia-ayuda" className="ayuda referencia-ancho">Sin otra referencia, déjela vacía: se usa el código de barras.</p>
+      )}
+      <div className="referencia-ancho">
+        <AvisoCoincidencias codigos={consultados} proveedorId={f.proveedor_id || null} accion={id ? 'guardarla' : 'crearla'} />
+      </div>
     </>
   )
   const bloqueCalidad = (
@@ -147,6 +151,7 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
     // Marco compartido: X de cerrar, Escape, foco atrapado y bloqueo del scroll.
     <Dialogo
       titulo={id ? 'Editar referencia' : 'Nueva referencia'}
+      variante="referencia"
       pendiente={guardar.isPending}
       onCerrar={onCerrar}
       onEnviar={() => guardar.mutate()}
@@ -158,29 +163,35 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       )}
     >
       <DialogoSeccion>
-        {/* S-108: al CREAR el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor; al editar, el de siempre. */}
-        {crear
-          ? <>{bloqueCodigos}{bloqueCategoria}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}</>
-          : <>{bloqueCodigos}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}{bloqueCategoria}</>}
-        <label>Precio de venta
-          <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
-        </label>
-        <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
-          {errorPrecioVenta ?? 'Con IVA incluido. Mayor que 0: una referencia sin precio no se puede vender.'}
-        </p>
-        {universalElegido ? (
-          <p className="ayuda">Stock mínimo: se define en el código universal y se evalúa sobre la suma de sus referencias.</p>
-        ) : (
-          <>
-            <label>Stock mínimo (opcional)
-              <input type="number" min="0" max="9999" step="1" inputMode="numeric" aria-invalid={errorMinimo !== null} aria-describedby="stock-minimo-ayuda" {...campo('stock_minimo')} />
+        {/* S-128: grilla de 2 columnas, en pares que se leen por filas (y se recorren con Tab en ese orden). Al CREAR:
+            Referencia | Código de barras · Categoría | Calidad · Descripción | Proveedor · Precio | Stock mínimo.
+            Al editar se conserva el orden de S-108 (Descripción antes de Proveedor y Categoría). */}
+        <div className="referencia-grilla">
+          {crear
+            ? <>{bloqueCodigos}{bloqueCategoria}{bloqueCalidad}{bloqueUniversal}{bloqueDescripcion}{bloqueProveedor}</>
+            : <>{bloqueCodigos}{bloqueDescripcion}{bloqueCalidad}{bloqueUniversal}{bloqueProveedor}{bloqueCategoria}</>}
+          <div className="referencia-campo">
+            <label>Precio de venta
+              <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
             </label>
-            <p id="stock-minimo-ayuda" className={errorMinimo ? 'ayuda error' : 'ayuda'}>
-              {errorMinimo ?? 'Vacío = usa el general; 0 = este producto no maneja stock mínimo.'}
+            <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
+              {errorPrecioVenta ?? 'Con IVA incluido; mayor que 0.'}
             </p>
-          </>
-        )}
-        {guardar.isError && <AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina>}
+          </div>
+          {universalElegido ? (
+            <p className="ayuda referencia-campo">Stock mínimo: lo define el código universal (suma de sus referencias).</p>
+          ) : (
+            <div className="referencia-campo">
+              <label>Stock mínimo (opcional)
+                <input type="number" min="0" max="9999" step="1" inputMode="numeric" aria-invalid={errorMinimo !== null} aria-describedby="stock-minimo-ayuda" {...campo('stock_minimo')} />
+              </label>
+              <p id="stock-minimo-ayuda" className={errorMinimo ? 'ayuda error' : 'ayuda'}>
+                {errorMinimo ?? 'Vacío = general; 0 = sin stock mínimo.'}
+              </p>
+            </div>
+          )}
+          {guardar.isError && <div className="referencia-ancho"><AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina></div>}
+        </div>
       </DialogoSeccion>
       {cambioPrefijo && (
         <Confirmar
