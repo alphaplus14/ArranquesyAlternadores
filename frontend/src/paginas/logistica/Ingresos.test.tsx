@@ -94,7 +94,7 @@ describe('Compras: filtros y orden', () => {
     const tabla = await screen.findByRole('table')
     const cab = within(tabla).getAllByRole('columnheader')
     const clase = (t: string) => cab.find((c) => c.textContent === t)!.className
-    expect(clase('#')).toContain('col-id')
+    expect(cab.some((c) => c.textContent === '#')).toBe(false)
     expect(clase('Unidades')).toContain('col-unidades')
     expect(clase('Estado')).toContain('col-estado')
     expect(clase('Proveedor')).toContain('col-proveedor')
@@ -113,10 +113,10 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     montar()
     await screen.findByText('F-100')
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
-    expect(encabezados.slice(0, 4)).toEqual(['#', 'Fecha', 'Creado', 'Tipo'])
+    expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
-    expect(celdas[1]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[2]).toBe('2026-12-01 15:46') // 20:46 UTC = 15:46 en Bogotá
+    expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
+    expect(celdas[1]).toBe('2026-12-01 15:46') // 20:46 UTC = 15:46 en Bogotá
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {

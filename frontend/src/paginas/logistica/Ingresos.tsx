@@ -232,14 +232,13 @@ export default function Ingresos() {
         <table className="tabla-compras">
           {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
           <colgroup>
-            <col className="c-id" /><col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
+            <col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
             <col className="c-unidades" /><col className="c-estado" /><col className="c-usuario" /><col className="c-accion" />
           </colgroup>
-          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
+          <thead><tr><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
-                <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
                 <td className="col-creado" title="Cuándo se creó el documento (hora de Colombia)">{fechaHoraCompacta(i.created_at)}</td>
                 <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>

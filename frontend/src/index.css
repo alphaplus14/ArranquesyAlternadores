@@ -2426,12 +2426,11 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
    scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
 @media (min-width: 769px) {
   .tabla-compras { table-layout: fixed; min-width: 68rem; }
-  .tabla-compras col.c-id { width: 4%; }
   .tabla-compras col.c-fecha { width: 9%; }
   .tabla-compras col.c-creado { width: 11%; }
   .tabla-compras col.c-tipo { width: 7%; }
-  .tabla-compras col.c-documento { width: 15%; }
-  .tabla-compras col.c-proveedor { width: 20%; }
+  .tabla-compras col.c-documento { width: 17%; }
+  .tabla-compras col.c-proveedor { width: 22%; }
   .tabla-compras col.c-unidades { width: 8%; }
   .tabla-compras col.c-estado { width: 9%; }
   .tabla-compras col.c-usuario { width: 10%; }
@@ -2628,11 +2627,11 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
 /* Por debajo de 769 px la tabla conserva lo de antes: cifras a la derecha y el nombre del proveedor se parte. */
-.tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
+.tabla-compras .col-unidades { text-align: right; }
 .tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 769px) {
-  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; #, Unidades y Estado centrados; la acción, a la derecha. */
-  .tabla-compras .col-id, .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
+  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; Unidades y Estado centrados; la acción, a la derecha. */
+  .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
   /* Filas de la misma altura con o sin «Asesor» o chip «Corregida»; todo centrado en vertical. */
   .tabla-compras tbody td { height: 4rem; vertical-align: middle; }
   .tabla-compras th { overflow: hidden; text-overflow: ellipsis; }
