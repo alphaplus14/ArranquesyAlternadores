@@ -3,6 +3,7 @@ import { api } from '../api/cliente'
 import type { FilaBajoMinimo, Pagina, Referencia } from '../api/tipos'
 import { useCategorias, useProveedores } from '../hooks/useCatalogos'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
 import Medida from '../componentes/Medida'
 import Resumen from '../componentes/Resumen'
@@ -48,10 +49,12 @@ export default function Agotados() {
 
   const params = { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, q: termino || undefined }
 
+  const paginaUrl = usePaginaUrl()
   const agotados = useListaPaginada<Referencia>({
     clave: ['agotados', proveedorId, categoriaId, termino],
     filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'agotados',
+    paginaUrl, // S-124
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<Referencia>>('/reportes/agotados', {
       params: { ...params, page: pagina, por_pagina: porPagina },
@@ -62,6 +65,7 @@ export default function Agotados() {
     clave: ['bajo-minimo', proveedorId, categoriaId, termino],
     filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'bajo-minimo',
+    paginaUrl, // S-124
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<FilaBajoMinimo>>('/reportes/bajo-minimo', {
       params: { ...params, page: pagina, por_pagina: porPagina },

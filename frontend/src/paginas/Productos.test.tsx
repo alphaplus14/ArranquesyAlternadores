@@ -367,3 +367,44 @@ describe('Inventario: doble clic abre los movimientos de la referencia', () => {
     expect(screen.queryByRole('button', { name: /Ver movimientos/ })).toBeNull()
   })
 })
+
+// S-124: búsqueda, proveedor, inactivos y página en la URL: al abrir un detalle y volver (o con «atrás») la lista reaparece igual.
+function UbicacionActual() { const l = useLocation(); return <p data-testid="ubicacion">{l.pathname}{l.search}</p> }
+function montarConUbicacion(url: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={qc}><Productos /><UbicacionActual /></QueryClientProvider></MemoryRouter>)
+}
+
+describe('S-124: Inventario conserva búsqueda, proveedor, inactivos y página en la URL', () => {
+  it('al volver con ?q=&proveedor=&inactivos=1&pagina=2 la lista se pide con esos filtros y el campo muestra la búsqueda', async () => {
+    montarConUbicacion('/?q=ARR&proveedor=3&inactivos=1&pagina=2')
+    await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
+    expect((screen.getByLabelText('Escanear o buscar productos') as HTMLInputElement).value).toBe('ARR')
+    expect(llamadas()[0][1].params).toMatchObject({ q: 'ARR', proveedor_id: '3', inactivas: 1, page: 2 })
+    expect((screen.getByRole('checkbox', { name: 'Ver referencias inactivas' }) as HTMLInputElement).checked).toBe(true)
+    // La página de la URL no se pierde al montar (la búsqueda inicial no cuenta como un cambio de filtros).
+    await new Promise((r) => setTimeout(r, 400))
+    expect(screen.getByTestId('ubicacion').textContent).toContain('pagina=2')
+  })
+
+  it('escribir guarda la búsqueda en la URL (con retardo) y un filtro nuevo vuelve a la primera página', async () => {
+    montarConUbicacion('/?pagina=3')
+    const campo = await screen.findByLabelText('Escanear o buscar productos')
+    await userEvent.setup().type(campo, 'bateria')
+    await waitFor(() => expect(screen.getByTestId('ubicacion').textContent).toContain('q=bateria'))
+    await waitFor(() => expect(screen.getByTestId('ubicacion').textContent).not.toContain('pagina='))
+  })
+
+  it('«Inactivos» se escribe en la URL', async () => {
+    montarConUbicacion('/')
+    await userEvent.setup().click(await screen.findByRole('checkbox', { name: 'Ver referencias inactivas' }))
+    await waitFor(() => expect(screen.getByTestId('ubicacion').textContent).toContain('inactivos=1'))
+  })
+
+  it('el mostrador nunca ve inactivas aunque la URL lo pida', async () => {
+    rol.actual = 'mostrador'
+    montarConUbicacion('/?inactivos=1')
+    await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
+    expect(llamadas()[0][1].params.inactivas).toBeUndefined()
+  })
+})

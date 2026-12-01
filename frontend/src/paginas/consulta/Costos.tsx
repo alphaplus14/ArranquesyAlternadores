@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import type { CompraResumen, FilaCosto, HistorialCostos, Pagina, ProductoCostos, Referencia } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -13,6 +14,7 @@ import { formatoNumero } from '../../componentes/numeros'
 import { useCategorias } from '../../hooks/useCatalogos'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import { usePaginaUrl } from '../../hooks/usePaginaUrl'
 import { useScanner } from '../../hooks/useScanner'
 import { formatearFecha } from '../../utilidades/fechas'
 import './costos.css'
@@ -57,9 +59,11 @@ export default function Costos() {
     return p
   })
 
+  const paginaUrl = usePaginaUrl('page')
   const { filas, resultado, irA, cargando } = useListaPaginada<FilaCosto>({
     clave: ['costos', referenciaId, universalId, proveedorId, categoriaId, desde, hasta, q],
     filtros: [referenciaId, universalId, proveedorId, categoriaId, desde, hasta, q],
+    paginaUrl, // S-124
     porPagina: { defecto: 20, tope: 100 },
     traer: async (pagina, porPagina) => (await api.get<HistorialCostos>('/costos', {
       params: {
@@ -164,6 +168,7 @@ export default function Costos() {
     <div className={`pila costos-pantalla pagina-tabla-fija`}>
       <TituloOculto>Costos por producto</TituloOculto>
 
+      {hay && <div><BotonRegresar alternativa="/consulta/costos" destino="Costos por producto" /></div>}
       {hay && <section className="tarjeta-pagina">{buscador}</section>}
 
       {vigente?.producto && (

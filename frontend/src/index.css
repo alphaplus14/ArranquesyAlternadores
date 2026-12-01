@@ -2425,16 +2425,17 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
    sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
    scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
 @media (min-width: 769px) {
-  .tabla-compras { table-layout: fixed; min-width: 60rem; }
+  .tabla-compras { table-layout: fixed; min-width: 68rem; }
   .tabla-compras col.c-id { width: 4%; }
-  .tabla-compras col.c-fecha { width: 10%; }
-  .tabla-compras col.c-tipo { width: 8%; }
-  .tabla-compras col.c-documento { width: 17%; }
-  .tabla-compras col.c-proveedor { width: 23%; }
-  .tabla-compras col.c-unidades { width: 10%; }
-  .tabla-compras col.c-estado { width: 10%; }
-  .tabla-compras col.c-usuario { width: 11%; }
-  .tabla-compras col.c-accion { width: 3.5rem; }
+  .tabla-compras col.c-fecha { width: 9%; }
+  .tabla-compras col.c-creado { width: 9%; }
+  .tabla-compras col.c-tipo { width: 7%; }
+  .tabla-compras col.c-documento { width: 15%; }
+  .tabla-compras col.c-proveedor { width: 22%; }
+  .tabla-compras col.c-unidades { width: 8%; }
+  .tabla-compras col.c-estado { width: 9%; }
+  .tabla-compras col.c-usuario { width: 10%; }
+  .tabla-compras col.c-accion { width: 7rem; }
 }
 @media (max-width: 768px) {
   .tabla-compras .col-documento { width: 22%; }
@@ -2442,7 +2443,9 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .tabla-compras .col-fecha { width: 7.5rem; }
 }
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha { white-space: nowrap; }
+.tabla-compras .col-fecha, .tabla-compras .col-creado { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* S-125: la última columna lleva su encabezado «Acciones» y un botón «Abrir» con icono. */
+.tabla-compras th.col-acciones, .tabla-compras td.col-acciones { width: auto; text-align: center; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,
@@ -2742,13 +2745,14 @@ p.vacio.vacio-recuadro {
 /* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
 .encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
 .encabezado-volver > div { min-width: 0; }
-a.boton-volver {
+a.boton-volver, button.boton-volver {
   flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
   border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.9rem;
 }
-a.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
-a.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
-@media (max-width: 560px) { a.boton-volver .boton-volver-texto { display: none; } a.boton-volver { padding: 0 10px; } }
+a.boton-volver:hover, button.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
+a.boton-volver:focus-visible, button.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+button.boton-volver { cursor: pointer; font-family: inherit; }
+@media (max-width: 560px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto

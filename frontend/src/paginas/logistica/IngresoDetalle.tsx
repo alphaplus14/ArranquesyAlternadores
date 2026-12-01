@@ -1,5 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import BotonRegresar from '../../componentes/BotonRegresar'
+import { urlVolver } from '../contable/cartera'
+
+const RUTA_INGRESOS = '/logistica/ingresos'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import { useAviso, useAvisoTexto } from '../../componentes/Avisos'
@@ -277,9 +281,12 @@ export default function IngresoDetalle() {
   return (
     // RF-28: en corrección, un solo scroll (el de la página); ver .detalle-compra.corrigiendo en index.css.
     <div className={`pila detalle-compra${corrigiendo ? ' corrigiendo' : ''}`}>
-      <div className="pagina-encabezado">
-        <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
-        <p>{i.proveedor?.nombre} · {i.fecha.slice(0, 10)}{i.proveedor?.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</p>
+      <div className="pagina-encabezado encabezado-volver">
+        <BotonRegresar alternativa={urlVolver(RUTA_INGRESOS, RUTA_INGRESOS)} destino="Compras" />
+        <div>
+          <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
+          <p>{i.proveedor?.nombre} · {i.fecha.slice(0, 10)}{i.proveedor?.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</p>
+        </div>
       </div>
       {corregido && !corrigiendo && (
         <div className="aviso ok" role="status">

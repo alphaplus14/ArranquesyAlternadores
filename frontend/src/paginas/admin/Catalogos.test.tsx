@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosProvider } from '../../componentes/Avisos'
 
@@ -33,7 +34,7 @@ beforeEach(() => {
 
 async function abrirCategorias() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  render(<QueryClientProvider client={qc}><AvisosProvider><Catalogos /></AvisosProvider></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><MemoryRouter><AvisosProvider><Catalogos /></AvisosProvider></MemoryRouter></QueryClientProvider>)
   const usuario = userEvent.setup()
   await usuario.click(await screen.findByRole('tab', { name: /Categorías/ }))
   await screen.findByText('Automáticos / solenoides')
@@ -101,7 +102,7 @@ describe('S-123: nombre del producto de la categoría', () => {
       ? { data: [{ id: 9, nombre: 'Proveedor Uno', nit: '1', asesor: null, plazo_dias: 30 }] }
       : { data: [] }))
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={qc}><AvisosProvider><Catalogos /></AvisosProvider></QueryClientProvider>)
+    render(<QueryClientProvider client={qc}><MemoryRouter><AvisosProvider><Catalogos /></AvisosProvider></MemoryRouter></QueryClientProvider>)
     // Los proveedores se editan con su diálogo propio (S-29): aquí no hay campo de nombre del producto.
     await screen.findByText('Proveedor Uno')
     expect(screen.queryByLabelText(/Nombre del producto/)).toBeNull()

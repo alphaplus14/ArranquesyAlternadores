@@ -59,7 +59,7 @@ class IngresoController extends Controller
             'proveedor_id' => ['sometimes', 'nullable', 'integer'],
             'estado' => ['sometimes', 'nullable', 'in:borrador,confirmado'],
             'tipo' => ['sometimes', 'nullable', 'in:factura,remision'],
-            'orden' => ['sometimes', 'nullable', 'in:fecha,editados'],
+            'orden' => ['sometimes', 'nullable', 'in:fecha,editados,creados'],
             'mes' => ['sometimes', 'nullable', 'date_format:Y-m'],
             'desde' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'hasta' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],

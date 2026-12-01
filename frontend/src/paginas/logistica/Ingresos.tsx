@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { guardarVolver } from '../contable/cartera'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
@@ -7,6 +8,7 @@ import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
+import { fechaCreacion, fechaHoraCompacta } from '../../utilidades/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
@@ -26,6 +28,8 @@ interface FilaIngreso {
   tipo: TipoIngreso
   numero_documento: string
   fecha: string
+  /** S-125: cuándo se creó el documento (instante ISO en UTC). */
+  created_at?: string
   estado: string
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
@@ -68,6 +72,9 @@ export default function Ingresos() {
   )
   // S-91: período "Por mes" (select Mes) o "Personalizada" (Desde/Hasta). Con fechas en la URL abre
   // solo en Personalizada; mes y fechas no conviven: elegir uno limpia el otro.
+  // S-124: «Regresar» de un documento vuelve aquí con estos filtros y esta página aunque se haya entrado directo.
+  const ubicacion = useLocation()
+  useEffect(() => { guardarVolver('/logistica/ingresos', `${ubicacion.pathname}${ubicacion.search}`) }, [ubicacion.pathname, ubicacion.search])
   const [personalAbierta, setPersonalAbierta] = useState(() => f.desde !== '' || f.hasta !== '')
   const personalizada = personalAbierta || f.desde !== '' || f.hasta !== ''
   const rangoMalo = f.desde !== '' && f.hasta !== '' && f.hasta < f.desde
@@ -80,6 +87,8 @@ export default function Ingresos() {
   useEffect(() => {
     if (f.borradores === '1') fijar({ borradores: '', estado: f.estado || 'borrador' }, { conservarPagina: true })
   }, [f.borradores, f.estado, fijar])
+  /** S-125: fecha del documento (por defecto), de creación o de última edición; un valor desconocido en la URL vale «fecha». */
+  const ordenActual: 'fecha' | 'creados' | 'editados' = f.orden === 'editados' ? 'editados' : f.orden === 'creados' ? 'creados' : 'fecha'
   const activosBarra = activos - (f.desde !== '' && f.hasta !== '' ? 1 : 0) - (f.orden !== '' ? 1 : 0) - (f.borradores === '1' && f.estado !== '' ? 1 : 0)
   const porPagina = useFilasPorPagina(25) // S-70
   const filtrosServidor = {
@@ -91,7 +100,7 @@ export default function Ingresos() {
   }
   const paramsEscritos = {
     ...filtrosServidor,
-    orden: f.orden === 'editados' ? 'editados' : undefined, // por defecto, por fecha del documento
+    orden: ordenActual === 'fecha' ? undefined : ordenActual, // por defecto, por fecha del documento
 
     mes: f.mes || undefined,
     desde: f.mes ? undefined : f.desde || undefined,
@@ -168,8 +177,9 @@ export default function Ingresos() {
             </select>
           </CampoFiltro>
           <CampoFiltro etiqueta="Orden">
-            <select value={f.orden === 'editados' ? 'editados' : 'fecha'} onChange={(e) => fijar({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
+            <select value={ordenActual} onChange={(e) => fijar({ orden: e.target.value === 'fecha' ? '' : e.target.value })}>
               <option value="fecha">Fecha del documento</option>
+              <option value="creados">Fecha de creación</option>
               <option value="editados">Más recientemente editados</option>
             </select>
           </CampoFiltro>
@@ -222,15 +232,16 @@ export default function Ingresos() {
         <table className="tabla-compras">
           {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
           <colgroup>
-            <col className="c-id" /><col className="c-fecha" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
+            <col className="c-id" /><col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
             <col className="c-unidades" /><col className="c-estado" /><col className="c-usuario" /><col className="c-accion" />
           </colgroup>
-          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
                 <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
+                <td className="col-creado" title={i.created_at ? `Creado el ${fechaHoraCompacta(i.created_at)} (hora de Colombia)` : undefined}>{fechaCreacion(i.created_at)}</td>
                 <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
                 <td className="col-documento">
                   <span className="celda-documento">
@@ -246,8 +257,8 @@ export default function Ingresos() {
                 <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
                 <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
-                <td className="boton-fila-columna boton-fila-icono">
-                  <BotonFila soloIcono variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
+                <td className="boton-fila-columna col-acciones">
+                  <BotonFila variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
                 </td>
               </tr>
             ))}
