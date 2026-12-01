@@ -8,6 +8,7 @@ import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
+import { fechaHoraCompacta } from '../../utilidades/fechas'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
@@ -27,6 +28,8 @@ interface FilaIngreso {
   numero_documento: string
   fecha: string
   estado: string
+  /** S-125: cuándo se creó el documento (instante ISO en UTC). */
+  created_at?: string
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
   usuario: { name: string }
@@ -84,6 +87,8 @@ export default function Ingresos() {
   const porPagina = useFilasPorPagina(25) // S-70
   const filtrosServidor = {
     q: f.q || undefined,
+  /** S-125: fecha del documento (por defecto), de creación o de última edición; un valor desconocido en la URL vale «fecha». */
+  const ordenActual: 'fecha' | 'creados' | 'editados' = f.orden === 'editados' ? 'editados' : f.orden === 'creados' ? 'creados' : 'fecha'
     corregidos: f.corregidos ? 1 : undefined,
     proveedor_id: f.proveedor || undefined,
     estado: estadoActual || undefined,
@@ -91,7 +96,7 @@ export default function Ingresos() {
   }
   const paramsEscritos = {
     ...filtrosServidor,
-    orden: f.orden === 'editados' ? 'editados' : undefined, // por defecto, por fecha del documento
+    orden: ordenActual === 'fecha' ? undefined : ordenActual, // por defecto, por fecha del documento
 
     mes: f.mes || undefined,
     desde: f.mes ? undefined : f.desde || undefined,
@@ -168,12 +173,13 @@ export default function Ingresos() {
             </select>
           </CampoFiltro>
           <CampoFiltro etiqueta="Orden">
-            <select value={f.orden === 'editados' ? 'editados' : 'fecha'} onChange={(e) => fijar({ orden: e.target.value === 'editados' ? 'editados' : '' })}>
+            <select value={ordenActual} onChange={(e) => fijar({ orden: e.target.value === 'fecha' ? '' : e.target.value })}>
               <option value="fecha">Fecha del documento</option>
               <option value="editados">Más recientemente editados</option>
             </select>
           </CampoFiltro>
           <CampoFiltro etiqueta="Mes">
+              <option value="creados">Fecha de creación</option>
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
               <option value="">Todos los meses</option>
               {f.mes && !meses.data?.some((m) => m.mes === f.mes) && <option value={f.mes}>{nombreMes(f.mes)}</option>}
@@ -222,10 +228,10 @@ export default function Ingresos() {
         <table className="tabla-compras">
           {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
           <colgroup>
-            <col className="c-id" /><col className="c-fecha" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
+            <col className="c-id" /><col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
             <col className="c-unidades" /><col className="c-estado" /><col className="c-usuario" /><col className="c-accion" />
           </colgroup>
-          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna boton-fila-icono"><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
@@ -235,6 +241,7 @@ export default function Ingresos() {
                 <td className="col-documento">
                   <span className="celda-documento">
                     <span className="celda-recorte" title={i.numero_documento}>{i.numero_documento}</span>
+                <td className="col-creado" title="Cuándo se creó el documento (hora de Colombia)">{fechaHoraCompacta(i.created_at)}</td>
                     {i.corregido && <span className="chip corregida" title={`${i.correcciones_count ?? 1} corrección(es) auditada(s)`}>Corregida</span>}
                   </span>
                 </td>
@@ -246,8 +253,8 @@ export default function Ingresos() {
                 <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
                 <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
-                <td className="boton-fila-columna boton-fila-icono">
-                  <BotonFila soloIcono variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
+                <td className="boton-fila-columna col-acciones">
+                  <BotonFila variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
                 </td>
               </tr>
             ))}

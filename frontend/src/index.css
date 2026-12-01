@@ -2425,16 +2425,17 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
    sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
    scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
 @media (min-width: 769px) {
-  .tabla-compras { table-layout: fixed; min-width: 60rem; }
+  .tabla-compras { table-layout: fixed; min-width: 68rem; }
   .tabla-compras col.c-id { width: 4%; }
-  .tabla-compras col.c-fecha { width: 10%; }
-  .tabla-compras col.c-tipo { width: 8%; }
-  .tabla-compras col.c-documento { width: 17%; }
-  .tabla-compras col.c-proveedor { width: 23%; }
-  .tabla-compras col.c-unidades { width: 10%; }
-  .tabla-compras col.c-estado { width: 10%; }
-  .tabla-compras col.c-usuario { width: 11%; }
-  .tabla-compras col.c-accion { width: 3.5rem; }
+  .tabla-compras col.c-fecha { width: 9%; }
+  .tabla-compras col.c-creado { width: 11%; }
+  .tabla-compras col.c-tipo { width: 7%; }
+  .tabla-compras col.c-documento { width: 15%; }
+  .tabla-compras col.c-proveedor { width: 20%; }
+  .tabla-compras col.c-unidades { width: 8%; }
+  .tabla-compras col.c-estado { width: 9%; }
+  .tabla-compras col.c-usuario { width: 10%; }
+  .tabla-compras col.c-accion { width: 7rem; }
 }
 @media (max-width: 768px) {
   .tabla-compras .col-documento { width: 22%; }
@@ -2442,7 +2443,9 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .tabla-compras .col-fecha { width: 7.5rem; }
 }
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha { white-space: nowrap; }
+.tabla-compras .col-fecha, .tabla-compras .col-creado { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* S-125: la última columna lleva su encabezado «Acciones» y un botón «Abrir» con icono. */
+.tabla-compras th.col-acciones, .tabla-compras td.col-acciones { width: auto; text-align: center; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,

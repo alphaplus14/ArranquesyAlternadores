@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\DB;
  * RF-04 / RF-05 (S-91): listado de Compras, solo consulta. Paginado en el servidor con orden estable
  * (fecha del documento y, a igualdad, id, los dos descendentes; índice `ingresos (fecha, id)`),
  * filtros por texto, borradores, corregidos, proveedor, mes o rango de fechas, y conteo por mes
- * para el selector "Mes". Sin consultas por fila.
+ * para el selector "Mes". Sin consultas por fila. Cada fila trae `created_at` (instante UTC en ISO 8601; la pantalla lo
+ * muestra en hora de Bogotá, S-125) junto a `fecha` (el día del documento).
  *
  * Filtros (todos opcionales): q, borradores (bool), corregidos (bool), proveedor_id, estado,
- * tipo (factura|remision), orden (fecha|editados), mes (YYYY-MM; si llega, se ignoran desde/hasta), desde, hasta.
+ * tipo (factura|remision), orden (fecha|editados|creados), mes (YYYY-MM; si llega, se ignoran desde/hasta), desde, hasta.
  */
 class ListadoIngresosService
 {
@@ -30,7 +31,11 @@ class ListadoIngresosService
             ->when(
                 ($filtros['orden'] ?? null) === 'editados',
                 fn ($q) => $q->orderByDesc('updated_at')->orderByDesc('id'), // índice (updated_at, id)
-                fn ($q) => $q->orderByDesc('fecha')->orderByDesc('id'),
+                fn ($q) => $q->when(
+                    ($filtros['orden'] ?? null) === 'creados',
+                    fn ($w) => $w->orderByDesc('created_at')->orderByDesc('id'), // S-125: índice (created_at, id)
+                    fn ($w) => $w->orderByDesc('fecha')->orderByDesc('id'),
+                ),
             )
             ->paginate($porPagina);
         $pagina->getCollection()->each(fn (Ingreso $i) => $i->setAttribute('corregido', $i->correcciones_count > 0));

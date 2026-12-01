@@ -161,6 +161,8 @@ export interface Ingreso {
   proveedor?: Proveedor
   numero_documento: string
   fecha: string
+  /** S-125: cuándo se creó el documento (instante ISO en UTC); `fecha` es el día del documento. */
+  created_at?: string
   vence_el: string | null
   /** S-22: en pesos; si se digitó en %, descuento_documento_porcentaje lo indica (solo en borrador). */
   descuento_documento: string
