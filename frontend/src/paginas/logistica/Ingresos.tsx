@@ -8,7 +8,7 @@ import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
-import { fechaCreacion, fechaHoraCompacta } from '../../utilidades/fechas'
+import { fechaCompacta, fechaHoraCompacta } from '../../utilidades/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
@@ -228,20 +228,19 @@ export default function Ingresos() {
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
         ) : (
-        <div className="tabla-desplazable tabla-viva llena" aria-busy={lista.isFetching}>
+        <div className="tabla-desplazable tabla-viva llena tabla-compras-caja" aria-busy={lista.isFetching}>
         <table className="tabla-compras">
           {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
           <colgroup>
-            <col className="c-id" /><col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
+            <col className="c-fecha" /><col className="c-creado" /><col className="c-tipo" /><col className="c-documento" /><col className="c-proveedor" />
             <col className="c-unidades" /><col className="c-estado" /><col className="c-usuario" /><col className="c-accion" />
           </colgroup>
-          <thead><tr><th className="col-id">#</th><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
+          <thead><tr><th className="col-fecha">Fecha</th><th className="col-creado">Creado</th><th className="col-tipo">Tipo</th><th className="col-documento">Documento</th><th className="col-proveedor">Proveedor</th><th className="col-unidades">Unidades</th><th className="col-estado">Estado</th><th className="col-usuario">Usuario</th><th className="boton-fila-columna col-acciones">Acciones</th></tr></thead>
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
-                <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
-                <td className="col-creado" title={i.created_at ? `Creado el ${fechaHoraCompacta(i.created_at)} (hora de Colombia)` : undefined}>{fechaCreacion(i.created_at)}</td>
+                <td className="col-creado" title={`Creado el ${fechaHoraCompacta(i.created_at)} (hora de Colombia)`}>{fechaCompacta(i.created_at)}</td>
                 <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
                 <td className="col-documento">
                   <span className="celda-documento">

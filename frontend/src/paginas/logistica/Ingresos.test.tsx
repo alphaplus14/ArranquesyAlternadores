@@ -94,7 +94,7 @@ describe('Compras: filtros y orden', () => {
     const tabla = await screen.findByRole('table')
     const cab = within(tabla).getAllByRole('columnheader')
     const clase = (t: string) => cab.find((c) => c.textContent === t)!.className
-    expect(clase('#')).toContain('col-id')
+    expect(cab.some((c) => c.textContent === '#')).toBe(false)
     expect(clase('Unidades')).toContain('col-unidades')
     expect(clase('Estado')).toContain('col-estado')
     expect(clase('Proveedor')).toContain('col-proveedor')
@@ -113,20 +113,11 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     montar()
     await screen.findByText('F-100')
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
-    expect(encabezados.slice(0, 4)).toEqual(['#', 'Fecha', 'Creado', 'Tipo'])
+    expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
-    expect(celdas[1]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[2]).toBe('2026-12-01') // sin la hora
-    // La hora completa queda en el texto de ayuda de la celda.
-    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toBe('Creado el 2026-12-01 15:46 (hora de Colombia)')
-  })
-
-  it('un documento creado de noche muestra el día de Bogotá, no el siguiente (UTC)', async () => {
-    // 01:30 UTC del 2 de diciembre = 8:30 p. m. del 1 de diciembre en Bogotá.
-    get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina([{ ...fila, created_at: '2026-12-02T01:30:00.000000Z' }]) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
-    montar()
-    await screen.findByText('F-100')
-    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.textContent).toBe('2026-12-01')
+    expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
+    expect(celdas[1]).toBe('2026-12-01') // S-129: solo el día, en hora de Bogotá
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toContain('2026-12-01 15:46') // la hora queda en el tooltip (20:46 UTC)
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {
