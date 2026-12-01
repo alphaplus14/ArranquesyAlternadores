@@ -22,6 +22,7 @@ function datosS85(int $proveedorId, array $cambios = []): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'automático peugeot xsara',
         'precio_venta' => 50000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
         ...$cambios,
     ];
 }
@@ -104,7 +105,7 @@ it('S-85 (RF-20): crear la referencia que falta desde el ingreso normaliza a may
     ])->assertCreated()->json('id');
     $this->postJson("/api/ingresos/{$ingreso}/escanear", ['codigo' => 'nueva-s85'])->assertNotFound();
 
-    $this->postJson('/api/referencias', datosS85($existente->proveedor_id, ['codigo_referencia' => 'nueva-s85', 'descripcion' => 'pieza recibida']))
+    $this->postJson('/api/referencias', datosS85($existente->proveedor_id, ['codigo_referencia' => 'nueva-s85', 'descripcion' => 'pieza recibida', 'costo_inicial' => null, 'desde_ingreso' => true]))
         ->assertCreated()->assertJsonPath('codigo_referencia', 'NUEVA-S85')->assertJsonPath('descripcion', 'PIEZA RECIBIDA');
 
     $escaneo = $this->postJson("/api/ingresos/{$ingreso}/escanear", ['codigo' => 'NUEVA-S85'])->assertCreated();
