@@ -36,7 +36,7 @@ beforeEach(() => {
 
 const VACIO = {
   codigo_referencia: '', codigo_fabricante: '', calidad: '' as const, proveedor_id: '', categoria_id: '',
-  codigo_universal_id: '', descripcion: '', precio_venta: '', stock_minimo: '',
+  codigo_universal_id: '', descripcion: '', precio_venta: '', costo_inicial: '', stock_minimo: '',
 }
 
 async function abrir(id: number | null, inicial = VACIO) {
@@ -68,9 +68,9 @@ function ordenDe(etiquetas: string[]) {
 const AYUDA_INICIAL = 'Elija la categoría y escriba el vehículo o el detalle'
 
 describe('S-108 / S-123: Nueva referencia', () => {
-  it('al crear, el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor → Precio → Stock mínimo', async () => {
+  it('al crear, el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor → Precio → Costo neto → Stock mínimo', async () => {
     await abrir(null)
-    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Descripción', 'Calidad', 'Proveedor', 'Precio de venta', 'Stock mínimo']
+    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Descripción', 'Calidad', 'Proveedor', 'Precio de venta', 'Costo neto', 'Stock mínimo']
     expect(ordenDe([...esperado].reverse())).toEqual(esperado)
   })
 
@@ -108,6 +108,8 @@ describe('S-108 / S-123: Nueva referencia', () => {
     expect(vista.getAttribute('aria-live')).toBe('polite')
     expect(descripcion.value).toBe('mazda 3') // el campo conserva lo escrito: el prefijo lo pone el servidor
     await usuario.type(screen.getByLabelText('Precio de venta'), '50000')
+    expect(guardar.disabled).toBe(true) // S-124: falta el costo neto
+    await usuario.type(screen.getByLabelText('Costo neto'), '30000')
     expect(guardar.disabled).toBe(false)
 
     post.mockResolvedValue({ data: {} })
@@ -161,6 +163,50 @@ describe('S-108 / S-123: Nueva referencia', () => {
     expect(screen.queryByText(/Código universal/)).toBeNull()
     await usuario.selectOptions(categoria, 'Automáticos / solenoides')
     expect(await screen.findByText(/Código universal/)).toBeTruthy()
+  })
+})
+
+describe('S-124: Nueva referencia pide el costo neto', () => {
+  async function llenar() {
+    const a = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
+    await a.usuario.selectOptions(a.categoria, 'Arranque')
+    await a.usuario.type(a.descripcion, 'RENAULT 9')
+    await a.usuario.type(screen.getByLabelText('Precio de venta'), '50000')
+    return a
+  }
+
+  it('sin costo neto no deja guardar y la ayuda dice que es por unidad, antes de IVA y sin descuento', async () => {
+    const { guardar } = await llenar()
+    expect(screen.getByText(/Por unidad, antes de IVA y sin descuento/)).toBeTruthy()
+    expect(guardar.disabled).toBe(true)
+  })
+
+  it('un costo neto en 0 muestra «El costo neto debe ser mayor que 0.» y no deja guardar', async () => {
+    const { usuario, guardar } = await llenar()
+    await usuario.type(screen.getByLabelText('Costo neto'), '0')
+    expect(screen.getByText('El costo neto debe ser mayor que 0.')).toBeTruthy()
+    expect(guardar.disabled).toBe(true)
+  })
+
+  it('con costo neto envía `costo_inicial` sin el formato de miles', async () => {
+    post.mockResolvedValue({ data: { id: 9 } })
+    const { usuario, guardar } = await llenar()
+    await usuario.type(screen.getByLabelText('Costo neto'), '1250000')
+    expect((screen.getByLabelText('Costo neto') as HTMLInputElement).value).toBe('1.250.000')
+    expect(screen.getByText(/Sugiere el costo de la primera compra/)).toBeTruthy()
+    expect(guardar.disabled).toBe(false)
+    await usuario.click(guardar)
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post.mock.calls[0][1]).toMatchObject({ costo_inicial: 1250000, precio_venta: 50000 })
+  })
+
+  it('al editar una referencia no hay «Costo neto» y el PUT no lo envía', async () => {
+    put.mockResolvedValue({ data: {} })
+    const { usuario, guardar } = await abrir(5, { ...VACIO, codigo_referencia: 'RG-1', categoria_id: '1', proveedor_id: '1', descripcion: 'ARRANQUE RENAULT 9', precio_venta: '50.000' })
+    expect(screen.queryByLabelText('Costo neto')).toBeNull()
+    await usuario.click(guardar)
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put.mock.calls[0][1]).not.toHaveProperty('costo_inicial')
   })
 })
 

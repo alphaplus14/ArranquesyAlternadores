@@ -31,8 +31,11 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
   const guardar = useMutation({
     mutationFn: async () => {
       const conUniversal = admiteUniversal && f.codigo_universal_id !== ''
+      const { costo_inicial: costoEscrito, ...resto } = f
       const datos = {
-        ...f,
+        ...resto,
+        // S-124: el costo neto inicial se envía solo al crear (el backend lo exige > 0); al editar no va.
+        ...(id ? {} : { costo_inicial: leerNumero(costoEscrito) }),
         descripcion: f.descripcion.trim(),
         precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
         codigo_fabricante: f.codigo_fabricante.trim() || null,
@@ -57,6 +60,9 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
   // es la descripción completa; si empieza por el nombre del producto de la categoría se ve como chip + detalle y, si no
   // (datos viejos), como texto completo editable sin prefijo, para no dañar lo que ya existe.
   const crear = id === null
+  // S-124: al crear, el costo neto es obligatorio y mayor que 0 (el backend también lo valida).
+  const errorCostoInicial = !crear || f.costo_inicial === '' ? null : (leerNumero(f.costo_inicial) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0.'
+  const faltaCostoInicial = crear && (f.costo_inicial === '' || errorCostoInicial !== null)
   const campoReferencia = useRef<HTMLInputElement>(null)
   const campoDescripcion = useRef<HTMLInputElement>(null)
   // El foco empieza en el primer campo (dentro de un portal `autoFocus` no lo toma).
@@ -153,7 +159,7 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       pie={(
         <>
           <BotonCancelar />
-          <button type="submit" className="primario" disabled={guardar.isPending || descripcionIncompleta || errorPrecioVenta !== null || (!universalElegido && errorMinimo !== null)}>Guardar</button>
+          <button type="submit" className="primario" disabled={guardar.isPending || descripcionIncompleta || errorPrecioVenta !== null || faltaCostoInicial || (!universalElegido && errorMinimo !== null)}>Guardar</button>
         </>
       )}
     >
@@ -168,6 +174,16 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
         <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
           {errorPrecioVenta ?? 'Con IVA incluido. Mayor que 0: una referencia sin precio no se puede vender.'}
         </p>
+        {crear && (
+          <>
+            <label>Costo neto
+              <CampoMoneda required aria-invalid={errorCostoInicial !== null} aria-describedby="costo-inicial-ayuda" {...campo('costo_inicial')} />
+            </label>
+            <p id="costo-inicial-ayuda" className={errorCostoInicial ? 'ayuda error' : 'ayuda'}>
+              {errorCostoInicial ?? 'Por unidad, antes de IVA y sin descuento. Mayor que 0. Sugiere el costo de la primera compra; el costo real es el de la factura.'}
+            </p>
+          </>
+        )}
         {universalElegido ? (
           <p className="ayuda">Stock mínimo: se define en el código universal y se evalúa sobre la suma de sus referencias.</p>
         ) : (

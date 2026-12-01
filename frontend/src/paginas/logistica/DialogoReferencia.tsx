@@ -33,20 +33,21 @@ const TIPOS_CODIGO: OpcionSegmento<TipoCodigo>[] = [
  * RF-20: crea la referencia que no existe con el código leído y el proveedor del ingreso (ambos
  * fijos). Precio de venta > 0 (S-20). Calidad opcional (S-23). El IVA de venta no se pide: el
  * backend lo deja en 19 % (S-15). S-24: logística también puede crear la categoría (sin código universal).
- * S-107: pide el costo unitario (sin IVA, > 0) y lo entrega con la referencia para agregar la línea con él.
+ * S-124 (reemplaza a S-107 en este diálogo): NO pide el costo. Una referencia creada desde un ingreso queda sin costo
+ * inicial (`desde_ingreso`) y la línea nace sin costo: se escribe en su celda de la tabla, que es de donde sale el costo
+ * de la compra. El costo neto inicial se pide solo al crear la referencia en Inventario.
  */
 export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerrar }: {
   codigo: string
   proveedor: Opcion
-  /** S-107: junto con la referencia creada va el costo unitario (sin IVA) escrito aquí, para agregar la línea con él. */
-  onCreada: (referencia: Referencia, costoUnitario: number) => void
+  onCreada: (referencia: Referencia) => void
   onCerrar: () => void
 }) {
   const categorias = useCategorias()
   const campoCategoria = useRef<HTMLSelectElement>(null)
   const campoCalidad = useRef<HTMLSelectElement>(null)
   const campoDescripcion = useRef<HTMLInputElement>(null)
-  const [f, setF] = useState({ calidad: '', categoria_id: '', descripcion: '', precio_venta: '', costo_unitario: '', codigo_universal_id: '' })
+  const [f, setF] = useState({ calidad: '', categoria_id: '', descripcion: '', precio_venta: '', codigo_universal_id: '' })
   // S-25: el código leído puede ser el de barras del producto o la referencia del proveedor.
   // De 8 a 14 dígitos se toma como código de barras; si no, como referencia.
   const [tipo, setTipo] = useState<TipoCodigo>(/^\d{8,14}$/.test(codigo) ? 'barras' : 'referencia')
@@ -78,16 +79,14 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
       categoria_id: Number(f.categoria_id),
       descripcion: f.descripcion.trim(),
       precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
+      desde_ingreso: true, // S-124: el costo no se pide aquí; se escribe en la línea del documento
       codigo_universal_id: admiteUniversal && f.codigo_universal_id ? Number(f.codigo_universal_id) : null,
     })).data,
-    // S-107: el costo no es de la referencia (no se guarda en ella): viaja al ingreso con el escaneo.
-    onSuccess: (referencia) => onCreada(referencia, leerNumero(f.costo_unitario) ?? 0),
+    onSuccess: (referencia) => onCreada(referencia),
   })
 
   const errorPrecio = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
-  const errorCosto = f.costo_unitario === '' ? null : (leerNumero(f.costo_unitario) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0'
   const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !vistaPrevia?.error && f.precio_venta !== '' && errorPrecio === null
-    && f.costo_unitario !== '' && errorCosto === null
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
   return (
@@ -181,10 +180,7 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
           <CampoMoneda required aria-invalid={errorPrecio !== null} {...campo('precio_venta')} />
         </label>
         <p className={errorPrecio ? 'ayuda error' : 'ayuda'}>{errorPrecio ?? 'Con IVA incluido. Mayor que 0. Si no lo conoce, consúltelo con el administrador antes de crearla.'}</p>
-        <label>Costo neto
-          <CampoMoneda required aria-invalid={errorCosto !== null} aria-describedby="costo-ayuda" {...campo('costo_unitario')} />
-        </label>
-        <p id="costo-ayuda" className={errorCosto ? 'ayuda error' : 'ayuda'}>{errorCosto ?? 'Costo por unidad, antes de IVA y sin descuento; el descuento y el IVA se ajustan en la tabla'}</p>
+        <p className="ayuda">El costo de la compra se escribe en la línea de la tabla, con su descuento y su IVA.</p>
         {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
