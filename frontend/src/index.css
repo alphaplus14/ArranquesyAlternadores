@@ -2824,8 +2824,8 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
  * margen inferior que en la barra no existe). Inventario (`.barra-busqueda`) conserva sus 48 px a propósito (S-91).
  */
 .barra-filtros { --alto-filtro: var(--alto-control); }
-.barra-filtros .segmentado { box-sizing: border-box; height: var(--alto-filtro); align-items: stretch; }
-.barra-filtros button.segmento { min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 1rem; }
+.barra-filtros .segmentado { box-sizing: border-box; height: var(--alto-filtro); align-items: stretch; padding: 2px; border: 1px solid var(--borde); border-radius: 8px; }
+.barra-filtros button.segmento { box-sizing: border-box; height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 1rem; line-height: 1.2; border-radius: 6px; }
 .barra-filtros .barra-filtros-campo > input, .barra-filtros .barra-filtros-campo > select,
 .barra-filtros .barra-filtros-campo .selector input, .barra-filtros .barra-filtros-busqueda .campo-unico input {
   box-sizing: border-box; height: var(--alto-filtro); min-height: var(--alto-filtro); margin-bottom: 0;
