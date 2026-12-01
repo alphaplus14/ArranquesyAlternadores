@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Arr;
 
 /** RF-01 / RF-11. Catálogo con búsqueda y paginación en servidor. */
 class ReferenciaController extends Controller
@@ -151,7 +152,8 @@ class ReferenciaController extends Controller
 
     public function store(ReferenciaRequest $request): JsonResponse
     {
-        $referencia = Referencia::create($request->validated());
+        // S-124: `desde_ingreso` solo dice de dónde viene el alta (decide si se exige el costo inicial); no es una columna.
+        $referencia = Referencia::create(Arr::except($request->validated(), ['desde_ingreso']));
 
         return (new ReferenciaResource($referencia->load(self::relaciones())))->response()->setStatusCode(201);
     }

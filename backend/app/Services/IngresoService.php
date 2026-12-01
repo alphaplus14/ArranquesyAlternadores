@@ -124,7 +124,7 @@ class IngresoService
                 $item = $bloqueado->items()->create([
                     'referencia_id' => $referencia->id,
                     'cantidad' => 1,
-                    'costo_unitario' => $costo !== null ? self::dosDecimales($costo) : ($this->ultimoCosto($referencia->id) ?? 0),
+                    'costo_unitario' => $costo !== null ? self::dosDecimales($costo) : ($this->costoSugerido($referencia) ?? 0),
                     'descuento_porcentaje' => 0,
                     // S-22: el IVA de la línea se copia de la referencia y se corrige en la tabla.
                     'iva_porcentaje' => $referencia->iva_venta_porcentaje ?? 0,
@@ -149,7 +149,7 @@ class IngresoService
             ->when($referenciaId, fn ($q) => $q->whereKey($referenciaId))
             ->orderBy('id')
             ->limit(5)
-            ->get(['id', 'codigo_referencia', 'codigo_fabricante', 'descripcion', 'iva_venta_porcentaje', 'activo']);
+            ->get(['id', 'codigo_referencia', 'codigo_fabricante', 'descripcion', 'iva_venta_porcentaje', 'costo_inicial', 'activo']);
         $coinciden = $todas->where('activo', true)->values();
 
         // S-26: el código es de una referencia inactiva: no se agrega ni se ofrece crear otra.
@@ -754,7 +754,7 @@ class IngresoService
                     'referencia_id' => $referencia->id,
                     'codigo_referencia' => $referencia->codigo_referencia,
                     'cantidad' => (int) ($l['cantidad'] ?? 0),
-                    'costo_unitario' => self::dosDecimales($l['costo_unitario'] ?? $this->ultimoCosto($referencia->id) ?? 0),
+                    'costo_unitario' => self::dosDecimales($l['costo_unitario'] ?? $this->costoSugerido($referencia) ?? 0),
                     'descuento_porcentaje' => self::dosDecimales($l['descuento_porcentaje'] ?? 0),
                     'iva_porcentaje' => self::dosDecimales($l['iva_porcentaje'] ?? $referencia->iva_venta_porcentaje ?? 0),
                     'cubierta_antes' => 0,
@@ -1018,7 +1018,7 @@ class IngresoService
     /** S-58: la referencia de una línea nueva debe existir, estar activa y ser del proveedor del ingreso. */
     private function referenciaParaCorreccion(Ingreso $ingreso, int $referenciaId): Referencia
     {
-        $referencia = Referencia::query()->find($referenciaId, ['id', 'proveedor_id', 'codigo_referencia', 'iva_venta_porcentaje', 'activo']);
+        $referencia = Referencia::query()->find($referenciaId, ['id', 'proveedor_id', 'codigo_referencia', 'iva_venta_porcentaje', 'costo_inicial', 'activo']);
         if (! $referencia) {
             throw new ReglaInventarioException('La referencia del ítem nuevo no existe.', 422);
         }
@@ -1210,6 +1210,23 @@ class IngresoService
                 ['errors' => ['vence_el' => ['Escriba el vencimiento que trae el documento.']]],
             );
         }
+    }
+
+    /**
+     * Costo con que nace una línea nueva: el último de un ingreso confirmado y, si la referencia nunca entró, su costo inicial
+     * (S-124, el que se digitó al crearla en Inventario). Solo prellena la línea: el costo real es el del documento y nada
+     * de esto entra a «Costos por producto», que lee solo ingresos confirmados.
+     */
+    private function costoSugerido(Referencia $referencia): ?string
+    {
+        $ultimo = $this->ultimoCosto($referencia->id);
+        if ($ultimo !== null) {
+            return $ultimo;
+        }
+
+        return $referencia->costo_inicial !== null && bccomp((string) $referencia->costo_inicial, '0', 2) > 0
+            ? self::dosDecimales($referencia->costo_inicial)
+            : null;
     }
 
     /** Último costo con que entró la referencia en un ingreso confirmado (null si nunca entró). */

@@ -29,6 +29,7 @@ class Referencia extends Model
     protected $fillable = [
         'codigo_referencia', 'codigo_fabricante', 'calidad', 'proveedor_id', 'categoria_id',
         'codigo_universal_id', 'descripcion', 'precio_venta', 'iva_venta_porcentaje',
+        'costo_inicial', // S-124: costo neto sugerido para la primera compra (no es un costo de compra)
         'stock_minimo', // RF-22: null = usa el general; 0 = no maneja mínimo
     ];
 
@@ -50,6 +51,7 @@ class Referencia extends Model
         return [
             'calidad' => Calidad::class, // S-23: fino, genérico o null
             'precio_venta' => 'decimal:2',
+            'costo_inicial' => 'decimal:2', // S-124
             'iva_venta_porcentaje' => 'decimal:2', // RF-14 / S-15: 19, o 0 = sin IVA
             'existencia' => 'integer',
             'activo' => 'boolean',

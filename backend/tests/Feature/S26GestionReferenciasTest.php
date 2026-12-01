@@ -21,6 +21,7 @@ function datosNuevaReferencia(string $codigo): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Pieza S-26',
         'precio_venta' => 12000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
     ];
 }
 

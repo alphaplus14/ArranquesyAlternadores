@@ -20,6 +20,7 @@ function referenciaConCalidad(array $extra = []): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Pieza de prueba',
         'precio_venta' => 1000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
         ...$extra,
     ];
 }

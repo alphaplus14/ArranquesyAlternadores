@@ -18,6 +18,7 @@ function referenciaNueva(mixed $precio): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id') ?? Categoria::value('id'),
         'descripcion' => 'Pieza de prueba',
         'precio_venta' => $precio,
+        'costo_inicial' => 50000, // S-124: se exige al crear
     ];
 }
 

@@ -30,6 +30,7 @@ it('RF-01: una referencia de una categoría que no admite universal no puede ten
         'codigo_universal_id' => $im204->id,
         'descripcion' => 'Arranque forzado a universal',
         'precio_venta' => 1000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
     ])->assertUnprocessable()->assertJsonValidationErrors('codigo_universal_id');
 });
 
@@ -52,6 +53,7 @@ it('RF-01: el universal debe ser de la misma categoría que la referencia', func
         'codigo_universal_id' => CodigoUniversal::where('codigo', 'IM204')->value('id'), // es de reguladores
         'descripcion' => 'Polea',
         'precio_venta' => 1000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
     ])->assertUnprocessable()->assertJsonValidationErrors('codigo_universal_id');
 });
 

@@ -26,7 +26,7 @@ function s123Crear(Categoria $categoria, string $codigo, ?string $descripcion, a
 
     return test()->postJson('/api/referencias', [
         'codigo_referencia' => $codigo, 'proveedor_id' => $proveedorId, 'categoria_id' => $categoria->id,
-        'descripcion' => $descripcion, 'precio_venta' => 50000, ...$extra,
+        'descripcion' => $descripcion, 'precio_venta' => 50000, 'costo_inicial' => 50000, ...$extra, // S-124
     ]);
 }
 

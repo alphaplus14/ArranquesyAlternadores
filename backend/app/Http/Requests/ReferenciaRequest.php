@@ -20,6 +20,11 @@ use Illuminate\Validation\Validator;
  * Si la referencia llega vacía y hay código de barras, la referencia es ese mismo código. Los dos
  * se recortan; vacío equivale a no tenerlo.
  *
+ * S-124: al CREAR una referencia se exige `costo_inicial` > 0 (costo neto, sin IVA): es la sugerencia para su primera compra.
+ * Solo se exceptúa el alta desde un ingreso (el diálogo «Crear referencia» del ingreso y de la corrección RF-28 manda
+ * `desde_ingreso`): ahí el costo se escribe en la línea del documento y la referencia queda sin costo inicial. Al editar
+ * no se pide ni se cambia: el costo de una referencia existente se actualiza con las compras confirmadas.
+ *
  * S-108: al CREAR (todos los caminos de alta: Inventario, el diálogo del ingreso y la corrección RF-28) la descripción
  * final es `prefijo de la categoría + ' ' + lo escrito` (DescripcionReferencia). Al editar no se antepone nada.
  */
@@ -96,6 +101,9 @@ class ReferenciaRequest extends FormRequest
             'marca_id' => ['prohibited'],
             'descripcion' => [$requerido, 'string', 'max:255'],
             'precio_venta' => [$requerido, 'numeric', 'gt:0', 'max:9999999999'], // RF-14: ningún precio puede ser 0
+            // S-124: costo neto inicial (> 0) al crear; el alta desde un ingreso no lo pide. No se edita aquí.
+            'desde_ingreso' => ['sometimes', 'boolean'],
+            'costo_inicial' => $referencia ? ['prohibited'] : [Rule::requiredIf(! $this->boolean('desde_ingreso')), 'nullable', 'numeric', 'gt:0', 'max:9999999999'],
             'iva_venta_porcentaje' => ['sometimes', 'numeric', Rule::in([0, 19])], // RF-14 / S-15
             // RF-22: null = usa el general; 0 = no maneja mínimo.
             'stock_minimo' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.StockMinimoService::MAXIMO],
@@ -110,6 +118,10 @@ class ReferenciaRequest extends FormRequest
             'descripcion.required' => self::SIN_DETALLE,
             'codigo_referencia.unique' => 'Este proveedor ya tiene una referencia con ese código.',
             'codigo_fabricante.unique' => 'Este proveedor ya tiene otra referencia con ese código de barras.',
+            'costo_inicial.required' => 'Escriba el costo neto de la referencia (mayor que 0).',
+            'costo_inicial.gt' => 'El costo neto debe ser mayor que 0.',
+            'costo_inicial.numeric' => 'El costo neto debe ser un número.',
+            'costo_inicial.prohibited' => 'El costo de una referencia existente se actualiza con sus compras confirmadas.',
             'stock_minimo.integer' => 'El stock mínimo debe ser un número entero.',
             'stock_minimo.min' => 'El stock mínimo no puede ser negativo.',
             'stock_minimo.max' => 'El stock mínimo no puede pasar de '.StockMinimoService::MAXIMO.'.',

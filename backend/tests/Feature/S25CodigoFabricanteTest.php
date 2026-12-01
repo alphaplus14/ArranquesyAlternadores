@@ -26,6 +26,7 @@ function nuevaReferencia(array $datos = []): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Automático Peugeot Xsara',
         'precio_venta' => 50000,
+        'costo_inicial' => 50000, // S-124: se exige al crear
         ...$datos,
     ];
 }
