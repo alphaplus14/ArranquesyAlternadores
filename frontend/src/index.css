@@ -1435,6 +1435,11 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* Campo con una acción al lado (p. ej. «+ Crear categoría», S-24). */
 .campo-con-accion { display: flex; flex-direction: column; gap: 4px; }
+/* S-130: Precio de venta y Costo neto en la misma fila (cada uno con su ayuda debajo); en pantallas angostas, uno bajo el otro. */
+.campos-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.campo-con-ayuda { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo-con-ayuda > .ayuda { margin: 0; }
+@media (max-width: 560px) { .campos-par { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 /* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
 .campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
 .campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }

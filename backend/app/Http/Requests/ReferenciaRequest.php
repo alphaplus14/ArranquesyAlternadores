@@ -96,6 +96,8 @@ class ReferenciaRequest extends FormRequest
             'marca_id' => ['prohibited'],
             'descripcion' => [$requerido, 'string', 'max:255'],
             'precio_venta' => [$requerido, 'numeric', 'gt:0', 'max:9999999999'], // RF-14: ningún precio puede ser 0
+            // S-130: al CREAR, el costo neto unitario (sin IVA) es obligatorio y mayor que 0. Al editar no se acepta ni se cambia.
+            ...($referencia ? [] : ['costo_inicial' => ['required', 'numeric', 'gt:0', 'max:9999999999']]),
             'iva_venta_porcentaje' => ['sometimes', 'numeric', Rule::in([0, 19])], // RF-14 / S-15
             // RF-22: null = usa el general; 0 = no maneja mínimo.
             'stock_minimo' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.StockMinimoService::MAXIMO],
@@ -108,6 +110,9 @@ class ReferenciaRequest extends FormRequest
             'marca_id.prohibited' => 'El sistema no maneja marcas: la referencia se distingue por código, proveedor y calidad (S-23).',
             'codigo_referencia.required' => 'Escriba la referencia del proveedor o el código de barras del producto.',
             'descripcion.required' => self::SIN_DETALLE,
+            'costo_inicial.required' => 'Escriba el costo neto de la referencia.',
+            'costo_inicial.numeric' => 'El costo neto debe ser un número.',
+            'costo_inicial.gt' => 'El costo neto debe ser mayor que 0.',
             'codigo_referencia.unique' => 'Este proveedor ya tiene una referencia con ese código.',
             'codigo_fabricante.unique' => 'Este proveedor ya tiene otra referencia con ese código de barras.',
             'stock_minimo.integer' => 'El stock mínimo debe ser un número entero.',

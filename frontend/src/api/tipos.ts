@@ -1451,6 +1451,8 @@ export interface UltimoCosto {
   ingreso_id?: number
   tipo?: TipoIngreso
   numero_documento?: string
+  /** S-130: costo con el que se creó la referencia; se muestra solo mientras no tenga compras confirmadas. */
+  inicial?: boolean
 }
 
 /** S-71: una compra del historial de costos. Cifras en cadenas decimales del backend. */

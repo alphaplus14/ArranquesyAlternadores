@@ -31,8 +31,11 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
   const guardar = useMutation({
     mutationFn: async () => {
       const conUniversal = admiteUniversal && f.codigo_universal_id !== ''
+      // S-130: el costo neto solo viaja al CREAR (al editar no se muestra ni se acepta).
+      const { costo_inicial: costoEscrito, ...resto } = f
       const datos = {
-        ...f,
+        ...resto,
+        ...(id ? {} : { costo_inicial: leerNumero(costoEscrito) }), // S-67: sin el formato
         descripcion: f.descripcion.trim(),
         precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
         codigo_fabricante: f.codigo_fabricante.trim() || null,
@@ -48,6 +51,9 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
   })
 
   const errorPrecioVenta = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
+  // S-130: costo neto obligatorio y mayor que 0 (el servidor también lo valida).
+  const errorCosto = f.costo_inicial === '' ? null : (leerNumero(f.costo_inicial) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0.'
+  const costoIncompleto = id === null && (f.costo_inicial === '' || errorCosto !== null)
   const universalElegido = admiteUniversal && f.codigo_universal_id !== ''
   const errorMinimo = errorStockMinimo(f.stock_minimo)
   const campo = (k: keyof Formulario) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
@@ -153,7 +159,7 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
       pie={(
         <>
           <BotonCancelar />
-          <button type="submit" className="primario" disabled={guardar.isPending || descripcionIncompleta || errorPrecioVenta !== null || (!universalElegido && errorMinimo !== null)}>Guardar</button>
+          <button type="submit" className="primario" disabled={guardar.isPending || descripcionIncompleta || errorPrecioVenta !== null || costoIncompleto || (!universalElegido && errorMinimo !== null)}>Guardar</button>
         </>
       )}
     >
@@ -162,12 +168,27 @@ export function FormularioReferencia({ id, inicial, onListo, onCerrar }: { id: n
         {crear
           ? <>{bloqueCodigos}{bloqueCategoria}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}</>
           : <>{bloqueCodigos}{bloqueDescripcion}{bloqueCalidad}{bloqueProveedor}{bloqueCategoria}</>}
-        <label>Precio de venta
-          <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
-        </label>
-        <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
-          {errorPrecioVenta ?? 'Con IVA incluido. Mayor que 0: una referencia sin precio no se puede vender.'}
-        </p>
+        {/* S-130: Precio de venta y Costo neto comparten la fila (el costo solo se pide al CREAR). */}
+        <div className={crear ? 'campos-par' : undefined}>
+          <div className="campo-con-ayuda">
+            <label>Precio de venta
+              <CampoMoneda required aria-invalid={errorPrecioVenta !== null} aria-describedby="precio-venta-ayuda" {...campo('precio_venta')} />
+            </label>
+            <p id="precio-venta-ayuda" className={errorPrecioVenta ? 'ayuda error' : 'ayuda'}>
+              {errorPrecioVenta ?? 'Con IVA incluido. Mayor que 0: una referencia sin precio no se puede vender.'}
+            </p>
+          </div>
+          {crear && (
+            <div className="campo-con-ayuda">
+              <label>Costo neto
+                <CampoMoneda required aria-invalid={errorCosto !== null} aria-describedby="costo-neto-ayuda" {...campo('costo_inicial')} />
+              </label>
+              <p id="costo-neto-ayuda" className={errorCosto ? 'ayuda error' : 'ayuda'}>
+                {errorCosto ?? 'Sin IVA y sin descuento, por unidad. Es el costo inicial: el de compra sale de cada factura.'}
+              </p>
+            </div>
+          )}
+        </div>
         {universalElegido ? (
           <p className="ayuda">Stock mínimo: se define en el código universal y se evalúa sobre la suma de sus referencias.</p>
         ) : (
