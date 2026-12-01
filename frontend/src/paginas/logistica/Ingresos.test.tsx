@@ -109,14 +109,24 @@ describe('Compras: filtros y orden', () => {
 })
 
 describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
-  it('«Creado» va justo después de Fecha, en hora de Bogotá, y no cambia la columna Fecha', async () => {
+  it('«Creado» va justo después de Fecha, solo con el día (en hora de Bogotá), y no cambia la columna Fecha', async () => {
     montar()
     await screen.findByText('F-100')
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
     expect(encabezados.slice(0, 4)).toEqual(['#', 'Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
     expect(celdas[1]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[2]).toBe('2026-12-01 15:46') // 20:46 UTC = 15:46 en Bogotá
+    expect(celdas[2]).toBe('2026-12-01') // sin la hora
+    // La hora completa queda en el texto de ayuda de la celda.
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toBe('Creado el 2026-12-01 15:46 (hora de Colombia)')
+  })
+
+  it('un documento creado de noche muestra el día de Bogotá, no el siguiente (UTC)', async () => {
+    // 01:30 UTC del 2 de diciembre = 8:30 p. m. del 1 de diciembre en Bogotá.
+    get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina([{ ...fila, created_at: '2026-12-02T01:30:00.000000Z' }]) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+    montar()
+    await screen.findByText('F-100')
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.textContent).toBe('2026-12-01')
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {

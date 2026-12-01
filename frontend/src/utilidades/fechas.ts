@@ -76,3 +76,14 @@ export function fechaHoraCompacta(valor: string | Date | null | undefined): stri
   const p = Object.fromEntries(formatoCompacto.formatToParts(fecha).map((x) => [x.type, x.value])) as Record<string, string>
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
 }
+
+/**
+ * S-125: el día (AAAA-MM-DD) de un instante en hora de Colombia, para la columna «Creado» de Compras. Se calcula con
+ * America/Bogota (no UTC): un registro creado a las 8 p. m. del 1 de diciembre llega como 2 de diciembre en UTC y se
+ * muestra como 2026-12-01. Vacío o inválido = «—».
+ */
+export function fechaCreacion(valor: string | Date | null | undefined): string {
+  if (!valor) return '—'
+  const fecha = aInstante(valor)
+  return Number.isNaN(fecha.getTime()) ? '—' : formatoDiaIso.format(fecha)
+}

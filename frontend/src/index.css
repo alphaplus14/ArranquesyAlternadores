@@ -2428,10 +2428,10 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .tabla-compras { table-layout: fixed; min-width: 68rem; }
   .tabla-compras col.c-id { width: 4%; }
   .tabla-compras col.c-fecha { width: 9%; }
-  .tabla-compras col.c-creado { width: 11%; }
+  .tabla-compras col.c-creado { width: 9%; }
   .tabla-compras col.c-tipo { width: 7%; }
   .tabla-compras col.c-documento { width: 15%; }
-  .tabla-compras col.c-proveedor { width: 20%; }
+  .tabla-compras col.c-proveedor { width: 22%; }
   .tabla-compras col.c-unidades { width: 8%; }
   .tabla-compras col.c-estado { width: 9%; }
   .tabla-compras col.c-usuario { width: 10%; }

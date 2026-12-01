@@ -8,7 +8,7 @@ import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
-import { fechaHoraCompacta } from '../../utilidades/fechas'
+import { fechaCreacion, fechaHoraCompacta } from '../../utilidades/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
@@ -241,7 +241,7 @@ export default function Ingresos() {
               <tr key={i.id}>
                 <td className="col-id">{i.id}</td>
                 <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
-                <td className="col-creado" title="Cuándo se creó el documento (hora de Colombia)">{fechaHoraCompacta(i.created_at)}</td>
+                <td className="col-creado" title={i.created_at ? `Creado el ${fechaHoraCompacta(i.created_at)} (hora de Colombia)` : undefined}>{fechaCreacion(i.created_at)}</td>
                 <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
                 <td className="col-documento">
                   <span className="celda-documento">
