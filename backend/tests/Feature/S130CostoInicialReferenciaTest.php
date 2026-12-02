@@ -6,8 +6,8 @@ use App\Models\Categoria;
 use App\Models\Referencia;
 
 /*
- * S-130 (RF-01, RF-04, RF-20; ajusta S-71, S-107): al CREAR una referencia el costo neto unitario (sin IVA) es obligatorio y
- * mayor que 0 y se guarda en `referencias.costo_inicial`. Solo se escribe al crear; no es el costo de compra: el último
+ * S-130 (RF-01, RF-04, RF-20; ajusta S-71, S-107) y S-132: al CREAR una referencia el costo neto unitario (sin IVA) es OPCIONAL;
+ * si viene debe ser mayor que 0 y se guarda en `referencias.costo_inicial`. Solo se escribe al crear; no es el costo de compra: el último
  * costo, el anterior y la variación siguen saliendo de las compras confirmadas (S-71). Inventario lo muestra, marcado
  * «inicial», mientras la referencia no tenga compras confirmadas. La creación queda auditada con usuario y fecha.
  */
@@ -34,26 +34,43 @@ it('S-130: crear una referencia guarda el costo neto en costo_inicial', function
     expect(Referencia::find($id)->costo_inicial)->toBe('31500.50');
 });
 
-it('S-130: sin costo, con costo 0, negativo o no numérico responde 422 y no crea la referencia', function (mixed $costo) {
+it('S-132: sin costo (omitido, null o vacío) la referencia se crea sin costo inicial', function (mixed $costo) {
     actuarComo(Rol::Logistica);
 
     $datos = s130Datos('S130-B', $costo === '__falta__' ? [] : ['costo_inicial' => $costo]);
-    $this->postJson('/api/referencias', $datos)->assertUnprocessable()->assertJsonValidationErrors('costo_inicial');
+    $id = $this->postJson('/api/referencias', $datos)->assertCreated()->json('id');
 
-    expect(Referencia::where('codigo_referencia', 'S130-B')->exists())->toBeFalse();
-})->with(['__falta__', null, '', 0, '0.00', -1000, 'abc']);
+    expect(Referencia::find($id)->costo_inicial)->toBeNull();
+})->with(['__falta__', null, '']);
+
+it('S-132: un costo con 0, negativo o no numérico responde 422 y no crea la referencia', function (mixed $costo) {
+    actuarComo(Rol::Logistica);
+
+    $this->postJson('/api/referencias', s130Datos('S130-F', ['costo_inicial' => $costo]))->assertUnprocessable()->assertJsonValidationErrors('costo_inicial');
+
+    expect(Referencia::where('codigo_referencia', 'S130-F')->exists())->toBeFalse();
+})->with([0, '0.00', -1000, 'abc']);
+
+it('S-132: el precio de venta sigue siendo obligatorio y mayor que 0, con o sin costo', function () {
+    actuarComo(Rol::Logistica);
+
+    $this->postJson('/api/referencias', s130Datos('S130-G', ['precio_venta' => 0, 'costo_inicial' => 1000]))->assertUnprocessable()->assertJsonValidationErrors('precio_venta');
+    $sin = s130Datos('S130-G');
+    unset($sin['precio_venta']);
+    $this->postJson('/api/referencias', $sin)->assertUnprocessable()->assertJsonValidationErrors('precio_venta');
+});
 
 it('S-130: los mensajes de error son claros', function () {
     actuarComo(Rol::Logistica);
 
-    $this->postJson('/api/referencias', s130Datos('S130-C'))->assertJsonPath('errors.costo_inicial.0', 'Escriba el costo neto de la referencia.');
     $this->postJson('/api/referencias', s130Datos('S130-C', ['costo_inicial' => 0]))->assertJsonPath('errors.costo_inicial.0', 'El costo neto debe ser mayor que 0.');
+    $this->postJson('/api/referencias', s130Datos('S130-C', ['costo_inicial' => 'abc']))->assertJsonPath('errors.costo_inicial.0', 'El costo neto debe ser un número.');
 });
 
-it('S-130: el admin también lo debe enviar y el mostrador no crea (403)', function () {
+it('S-130: el admin también puede crear (con o sin costo) y el mostrador no crea (403)', function () {
     actuarComo(Rol::Admin);
-    $this->postJson('/api/referencias', s130Datos('S130-D'))->assertUnprocessable()->assertJsonValidationErrors('costo_inicial');
-    $this->postJson('/api/referencias', s130Datos('S130-D', ['costo_inicial' => 1000]))->assertCreated();
+    $this->postJson('/api/referencias', s130Datos('S130-D'))->assertCreated();
+    $this->postJson('/api/referencias', s130Datos('S130-H', ['costo_inicial' => 1000]))->assertCreated();
 
     actuarComo(Rol::Mostrador);
     $this->postJson('/api/referencias', s130Datos('S130-E', ['costo_inicial' => 1000]))->assertForbidden();
