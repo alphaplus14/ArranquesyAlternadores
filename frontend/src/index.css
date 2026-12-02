@@ -2278,10 +2278,10 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .ingreso-lector .escaner { margin-bottom: 4px; height: 3rem; font-size: 1.05rem; }
 .ingreso-lector-fila { display: flex; align-items: center; gap: 8px; }
 /* S-132: el lector sugiere referencias del proveedor debajo del input (combobox). No cambia el input ni el escáner. */
-.buscador-ref { position: relative; flex: 1 1 0; min-width: 0; }
+.buscador-ref { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; }
 .buscador-ref .escaner { width: 100%; box-sizing: border-box; }
 .buscador-ref-lista {
-  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 30;
+  position: absolute; left: 0; top: calc(100% + 2px); width: 100%; box-sizing: border-box; z-index: 30;
   max-height: min(24rem, 60vh); overflow-y: auto;
   border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
 }
@@ -2302,7 +2302,8 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
   .buscador-ref-lista li .chip { justify-self: start; }
   .buscador-ref-desc { grid-column: 1 / -1; }
 }
-.ingreso-lector-fila .escaner { flex: 1 1 0; width: auto; min-width: 0; margin-bottom: 0; }
+/* S-132: el input vive dentro de .buscador-ref (que es el que crece en la fila), así que ocupa todo su ancho; este bloque va después de .buscador-ref y por eso antes lo dejaba con width:auto (~260 px). */
+.ingreso-lector-fila .escaner { flex: 1 1 0; width: 100%; min-width: 0; margin-bottom: 0; }
 .ultima-lectura {
   min-height: 1.25rem; margin: 0; font-size: 0.85rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
