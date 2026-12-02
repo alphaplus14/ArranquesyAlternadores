@@ -376,13 +376,27 @@ class CarteraService
             ->with('usuario:id,name', 'anulacion.usuario:id,name', 'venta:id,factura_contapyme')
             ->get();
 
-        foreach ($abonos as $a) {
+        // S-140: las filas de un recibo se muestran como UN abono (valor total) con sus aplicaciones.
+        foreach ($abonos->groupBy(fn (AbonoCliente $a) => $a->recibo_id ?? 'solo-'.$a->id) as $grupo) {
+            $a = $grupo->first();
+            $esRecibo = $a->recibo_id !== null;
+            $valor = $grupo->reduce(fn (string $suma, AbonoCliente $x) => bcadd($suma, (string) $x->valor, self::ESCALA), '0');
+            $favor = $grupo->contains('saldo_a_favor', true);
             $movimientos->push([
                 'tipo' => 'abono', 'dia' => $a->fecha->toDateString(), 'momento' => $local($a->created_at)->toIso8601String(), 'orden' => 3,
-                'descripcion' => 'Abono · '.$a->medio->value.($a->referencia ? " · {$a->referencia}" : ''),
+                'descripcion' => ($esRecibo ? "Recibo #{$a->recibo_id}" : 'Abono').' · '.$a->medio->value.($a->referencia ? " · {$a->referencia}" : ''),
                 'abono_id' => $a->id, 'medio' => $a->medio->value, 'referencia' => $a->referencia, 'nota' => $a->nota,
-                // S-32: a qué se aplicó (venta dirigida o "General").
-                'venta_id' => $a->venta_id, 'aplicado_a' => $a->aplicadoA(),
+                // S-32: a qué se aplicó (venta dirigida o "General"); S-140: el recibo, sus aplicaciones y su saldo a favor.
+                'venta_id' => $esRecibo ? null : $a->venta_id,
+                'aplicado_a' => $esRecibo ? 'Recibo #'.$a->recibo_id : $a->aplicadoA(),
+                'recibo_id' => $a->recibo_id,
+                'aplicaciones' => $esRecibo ? $grupo->map(fn (AbonoCliente $x) => [
+                    'venta_id' => $x->venta_id,
+                    'documento' => $x->saldo_a_favor ? 'Saldo a favor' : $x->aplicadoA(),
+                    'valor' => self::pesos((string) $x->valor),
+                    'saldo_a_favor' => (bool) $x->saldo_a_favor,
+                ])->values()->all() : null,
+                'con_saldo_a_favor' => $favor,
                 'usuario' => $a->usuario?->name,
                 'anulado' => $a->anulacion !== null,
                 'anulacion' => $a->anulacion ? [
@@ -390,16 +404,16 @@ class CarteraService
                     'usuario' => $a->anulacion->usuario?->name,
                     'fecha' => $local($a->anulacion->created_at)->toIso8601String(),
                 ] : null,
-                'cargo' => '0', 'abono' => self::dec($a->valor),
+                'cargo' => '0', 'abono' => $valor,
             ]);
 
             if ($a->anulacion) {
                 $momento = $local($a->anulacion->created_at);
                 $movimientos->push([
                     'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4,
-                    'descripcion' => "Anulación del abono del {$a->fecha->toDateString()}",
-                    'abono_id' => $a->id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
-                    'cargo' => self::dec($a->valor), 'abono' => '0',
+                    'descripcion' => ($esRecibo ? "Anulación del recibo #{$a->recibo_id}" : "Anulación del abono del {$a->fecha->toDateString()}"),
+                    'abono_id' => $a->id, 'recibo_id' => $a->recibo_id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
+                    'cargo' => $valor, 'abono' => '0',
                 ]);
             }
         }
@@ -545,10 +559,12 @@ class CarteraService
                 SUM(CASE WHEN f.dias > 90 THEN f.pendiente ELSE 0 END) AS mas_90");
 
         $abonos = $this->abonadoPorCliente($corte, $clienteId);
+        $favor = $this->favorDisponiblePorCliente($corte, $clienteId);
 
         return DB::table('clientes as cl')
             ->leftJoinSub($agregado, 'ag', 'ag.cliente_id', '=', 'cl.id')
             ->leftJoinSub($abonos, 'ab', 'ab.cliente_id', '=', 'cl.id')
+            ->leftJoinSub($favor, 'fv', 'fv.cliente_id', '=', 'cl.id')
             // En la lista, solo clientes con algún movimiento a crédito o abono; el resumen de un
             // cliente se devuelve aunque no tenga ninguno.
             ->when(! $clienteId, fn ($q) => $q->where(fn ($w) => $w->whereNotNull('ag.cliente_id')->orWhereNotNull('ab.cliente_id')))
@@ -560,6 +576,7 @@ class CarteraService
             ->selectRaw('cl.id, cl.nombre, cl.documento, cl.telefono, cl.plazo_dias, cl.activo,
                 COALESCE(ag.ventas, 0) AS ventas,
                 COALESCE(ab.abonado, 0) AS abonado,
+                COALESCE(fv.disponible, 0) AS favor_disponible,
                 COALESCE(ag.ventas_periodo, 0) AS ventas_periodo, COALESCE(ag.n_periodo, 0) AS n_periodo,
                 COALESCE(ag.ventas, 0) - COALESCE(ab.abonado, 0) AS saldo,
                 COALESCE(ag.vencido, 0) AS vencido,
@@ -582,14 +599,21 @@ class CarteraService
     {
         $abonos = $this->abonadoPorCliente($corte, $clienteId);
         $dirigidos = $this->dirigidoPorVenta($corte, $clienteId);
+        // S-140: el saldo a favor disponible NO entra al pool FIFO (solo se aplica cuando se elige) y
+        // lo ya aplicado de él cuenta como dirigido a su venta.
+        $favor = $this->favorDisponiblePorCliente($corte, $clienteId);
+        $favorAplicado = $this->favorAplicadoPorVenta($corte, $clienteId);
+        $dir = 'LEAST(COALESCE(d.dirigido, 0) + COALESCE(fa.aplicado, 0), vn.neto)';
 
         $conAcumulado = DB::query()->fromSub($this->ventasNetas($corte, $clienteId), 'vn')
             ->leftJoinSub($abonos, 'ab', 'ab.cliente_id', '=', 'vn.cliente_id')
+            ->leftJoinSub($favor, 'fv', 'fv.cliente_id', '=', 'vn.cliente_id')
             ->leftJoinSub($dirigidos, 'd', 'd.venta_id', '=', 'vn.id')
-            ->selectRaw('vn.*,
-                LEAST(COALESCE(d.dirigido, 0), vn.neto) AS aplicado_dirigido,
-                COALESCE(ab.abonado, 0) - SUM(LEAST(COALESCE(d.dirigido, 0), vn.neto)) OVER (PARTITION BY vn.cliente_id) AS pool,
-                SUM(vn.neto - LEAST(COALESCE(d.dirigido, 0), vn.neto)) OVER (PARTITION BY vn.cliente_id ORDER BY vn.cerrada_at, vn.id) AS acumulado');
+            ->leftJoinSub($favorAplicado, 'fa', 'fa.venta_id', '=', 'vn.id')
+            ->selectRaw("vn.*,
+                {$dir} AS aplicado_dirigido,
+                COALESCE(ab.abonado, 0) - COALESCE(fv.disponible, 0) - SUM({$dir}) OVER (PARTITION BY vn.cliente_id) AS pool,
+                SUM(vn.neto - {$dir}) OVER (PARTITION BY vn.cliente_id ORDER BY vn.cerrada_at, vn.id) AS acumulado");
 
         return DB::query()->fromSub($conAcumulado, 'x')
             ->selectRaw('x.id, x.cliente_id, x.cerrada_at, x.vence_el, x.factura_contapyme, x.tipo_documento, x.neto, x.bruto, x.aplicado_dirigido,
@@ -610,6 +634,73 @@ class CarteraService
             ->when($clienteId, fn ($q, $id) => $q->where('a.cliente_id', $id))
             ->groupBy('a.venta_id')
             ->selectRaw('a.venta_id, SUM(a.valor) AS dirigido');
+    }
+
+    /**
+     * S-140: saldo a favor disponible al corte por cliente = filas de saldo a favor vigentes − lo ya
+     * aplicado a facturas. Una columna `disponible` por cliente que tiene saldo a favor.
+     */
+    protected function favorDisponiblePorCliente(string $corte, ?int $clienteId = null): Builder
+    {
+        $fin = RangoFechas::finExclusivo($corte)->format('Y-m-d H:i:s');
+
+        $favor = DB::table('abonos_clientes as a')
+            ->leftJoin('abono_anulaciones as an', fn ($j) => $j->on('an.abono_id', '=', 'a.id')->where('an.created_at', '<', $fin))
+            ->where('a.saldo_a_favor', true)
+            ->where('a.fecha', '<=', $corte)
+            ->whereNull('an.id')
+            ->when($clienteId, fn ($q, $id) => $q->where('a.cliente_id', $id))
+            ->groupBy('a.cliente_id')
+            ->selectRaw('a.cliente_id, SUM(a.valor) AS favor');
+        $aplicado = DB::table('aplicaciones_saldo_favor as s')
+            ->where('s.fecha', '<=', $corte)
+            ->when($clienteId, fn ($q, $id) => $q->where('s.cliente_id', $id))
+            ->groupBy('s.cliente_id')
+            ->selectRaw('s.cliente_id, SUM(s.valor) AS aplicado');
+
+        return DB::query()->fromSub($favor, 'f')
+            ->leftJoinSub($aplicado, 'p', 'p.cliente_id', '=', 'f.cliente_id')
+            ->selectRaw('f.cliente_id, f.favor - COALESCE(p.aplicado, 0) AS disponible');
+    }
+
+    /** S-140: lo aplicado de un saldo a favor a cada venta al corte (índice cliente_id, venta_id). */
+    protected function favorAplicadoPorVenta(string $corte, ?int $clienteId = null): Builder
+    {
+        return DB::table('aplicaciones_saldo_favor as s')
+            ->where('s.fecha', '<=', $corte)
+            ->when($clienteId, fn ($q, $id) => $q->where('s.cliente_id', $id))
+            ->groupBy('s.venta_id')
+            ->selectRaw('s.venta_id, SUM(s.valor) AS aplicado');
+    }
+
+    /** S-140: saldo a favor disponible hoy de un cliente (texto con 2 decimales). */
+    public function favorDisponibleDe(Cliente $cliente): string
+    {
+        $fila = DB::query()->fromSub($this->favorDisponiblePorCliente(RangoFechas::hoy(), $cliente->id), 'f')->first();
+
+        return self::pesos($fila->disponible ?? 0);
+    }
+
+    /**
+     * S-140: facturas y remisiones con saldo pendiente hoy de un cliente, de la más antigua a la más
+     * nueva (cierre, luego id). Base de la propuesta de reparto y del diálogo «Registrar abono».
+     *
+     * @return Collection<int, array{id:int, factura_contapyme:?string, documento:?string, cerrada_at:string, vence_el:?string, pendiente:string}>
+     */
+    public function ventasConSaldo(Cliente $cliente): Collection
+    {
+        return DB::query()->fromSub($this->asignacion(RangoFechas::hoy(), $cliente->id), 'f')
+            ->where('f.pendiente', '>', 0)
+            ->orderBy('f.cerrada_at')->orderBy('f.id')
+            ->get()
+            ->map(fn ($v) => [
+                'id' => (int) $v->id,
+                'factura_contapyme' => $v->factura_contapyme,
+                'documento' => $v->tipo_documento ? TipoDocumentoVenta::from($v->tipo_documento)->descripcion($v->factura_contapyme) : null,
+                'cerrada_at' => Carbon::parse($v->cerrada_at, config('app.timezone'))->utc()->toIso8601ZuluString(),
+                'vence_el' => $v->vence_el,
+                'pendiente' => self::pesos($v->pendiente),
+            ]);
     }
 
     /**
@@ -702,6 +793,8 @@ class CarteraService
             'abonado' => self::pesos($f->abonado ?? 0),
             'saldo' => self::pesos($saldo),
             'saldo_a_favor' => bccomp($saldo, '0', self::ESCALA) < 0,
+            // S-140: saldo a favor por aplicar (recibos con excedente), aparte del saldo neto.
+            'a_favor_disponible' => self::pesos($f->favor_disponible ?? 0),
             'vencido' => self::pesos($f->vencido ?? 0),
             'proximo_vencimiento' => $f->proximo_vencimiento ?? null,
             'vencida_desde' => $f->vencida_desde ?? null,
@@ -745,7 +838,9 @@ class CarteraService
                 'cargos' => self::pesos($f->ventas),
                 'abonos' => self::pesos($f->abonado),
                 'saldo' => self::pesos($saldo),
-                'a_favor' => self::pesos(bccomp($saldo, '0', self::ESCALA) < 0 ? ltrim($saldo, '-') : '0'),
+                // S-140: el saldo negativo (abonos antiguos) o el saldo a favor de los recibos, el mayor.
+                'a_favor' => self::pesos(max(self::dec(bccomp($saldo, '0', self::ESCALA) < 0 ? ltrim($saldo, '-') : '0'), self::dec($f->favor_disponible ?? 0))),
+                'a_favor_disponible' => self::pesos($f->favor_disponible ?? 0),
                 'vencido' => self::pesos($f->vencido),
                 'rangos' => array_combine(self::RANGOS, array_map(fn ($r) => self::pesos($f->{$r}), self::RANGOS)),
             ];
@@ -847,6 +942,8 @@ class CarteraService
             $this->ventasCredito([$cliente->id], $corte)->get($cliente->id, collect()),
             $this->abonado([$cliente->id], $corte)[$cliente->id] ?? '0',
             $corte,
+            // S-140: el saldo a favor disponible no se reparte FIFO.
+            $this->favorDisponible([$cliente->id], $corte)[$cliente->id] ?? '0',
         );
     }
 
@@ -920,7 +1017,51 @@ class CarteraService
      */
     public function abonadoPorVenta(?array $clienteIds, CarbonInterface $corte): array
     {
-        return $this->movimientosVigentes('abonos_clientes', 'abono_anulaciones', 'abono_id', 'cliente_id', $clienteIds, $corte, 'venta_id');
+        $dirigido = $this->movimientosVigentes('abonos_clientes', 'abono_anulaciones', 'abono_id', 'cliente_id', $clienteIds, $corte, 'venta_id');
+
+        // S-140: lo aplicado de un saldo a favor también cuenta como dirigido a su venta.
+        $hasta = Carbon::instance($corte)->endOfDay()->toDateString();
+        $aplicado = DB::table('aplicaciones_saldo_favor')->where('fecha', '<=', $hasta)
+            ->when($clienteIds !== null, fn ($q) => $q->whereIn('cliente_id', $clienteIds))
+            ->groupBy('venta_id')->selectRaw('venta_id, SUM(valor) AS valor')->pluck('valor', 'venta_id');
+        foreach ($aplicado as $ventaId => $valor) {
+            $dirigido[(int) $ventaId] = bcadd($dirigido[(int) $ventaId] ?? '0', (string) $valor, self::ESCALA);
+        }
+
+        return $dirigido;
+    }
+
+    /**
+     * S-140: saldo a favor disponible al corte por cliente (recibos con excedente, vigentes, menos lo
+     * aplicado a facturas). No entra al FIFO de Antiguedad.
+     *
+     * @param  list<int>|null  $clienteIds  null = todos
+     * @return array<int, string>
+     */
+    public function favorDisponible(?array $clienteIds, CarbonInterface $corte): array
+    {
+        return DB::query()->fromSub($this->favorDisponiblePorCliente(Carbon::instance($corte)->toDateString()), 'f')
+            ->when($clienteIds !== null, fn ($q) => $q->whereIn('f.cliente_id', $clienteIds))
+            ->pluck('f.disponible', 'f.cliente_id')
+            ->map(fn ($v) => (string) $v)
+            ->all();
+    }
+
+    /**
+     * S-140: abonado por cliente MENOS su saldo a favor disponible: lo que se reparte FIFO (saldo por
+     * documento de los vencimientos). El saldo total sigue siendo cargos − abonado().
+     *
+     * @param  list<int>|null  $clienteIds  null = todos
+     * @return array<int, string>
+     */
+    public function abonadoLibre(?array $clienteIds, CarbonInterface $corte): array
+    {
+        $libre = $this->abonado($clienteIds, $corte);
+        foreach ($this->favorDisponible($clienteIds, $corte) as $id => $favor) {
+            $libre[$id] = bcsub($libre[$id] ?? '0', $favor, self::ESCALA);
+        }
+
+        return $libre;
     }
 
     /**

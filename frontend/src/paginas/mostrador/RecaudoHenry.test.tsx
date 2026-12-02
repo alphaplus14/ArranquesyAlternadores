@@ -41,9 +41,16 @@ const VENTAS: Record<number, ReturnType<typeof venta>[]> = {
 beforeEach(() => {
   get.mockReset()
   post.mockReset()
-  get.mockImplementation(async (url: string, opciones?: { params?: { busqueda?: string } }) => {
+  get.mockImplementation(async (url: string, opciones?: { params?: { busqueda?: string; valor?: number } }) => {
     if (url === '/cartera') return { data: { data: opciones?.params?.busqueda === 'zz' ? [] : CLIENTES } }
     if (url === '/cuentas-pago') return { data: { data: [{ id: 1, nombre: 'Efectivo', tipo: 'efectivo', activa: true }] } }
+    // S-140: reparto sugerido del servidor (aquí, todo a la primera factura con saldo).
+    const pr = /^\/clientes\/(\d+)\/recibos\/propuesta$/.exec(url)
+    if (pr) {
+      const [primera] = VENTAS[Number(pr[1])] ?? []
+      const valor = String(opciones?.params?.valor ?? 0)
+      return { data: { modo: 'antiguas', valor, aplicado: valor, saldo_a_favor: '0.00', aplicaciones: primera ? [{ venta_id: primera.id, valor: `${valor}.00`, pendiente: primera.pendiente }] : [] } }
+    }
     const m = /^\/clientes\/(\d+)\/cartera$/.exec(url)
     if (m) return { data: { resumen: {}, ventas: VENTAS[Number(m[1])] ?? [], ventas_total: 1, abonos: [] } }
     throw new Error(`GET inesperado ${url}`)
@@ -84,13 +91,20 @@ describe('S-105: «Recaudo de cartera Henry», paso 1 (elegir el cliente)', () =
     expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('al volver a escribir en el buscador se pierde el cliente elegido y Continuar se deshabilita', async () => {
+  it('S-141: elegir el cliente REEMPLAZA el paso 1 (nunca dos modales); «Atrás» lo recupera con el cliente y, al volver a escribir, se pierde', async () => {
     const { usuario, buscador } = abrirFlujo()
     await usuario.type(buscador, 'ta')
     await usuario.click((await screen.findAllByRole('option'))[0])
+
+    expect(await screen.findByText('Registrar abono · Talleres Henry')).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.queryByText('Recaudo de cartera Henry')).toBeNull()
+
+    await usuario.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(screen.getByText(/Cliente elegido:/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(false)
-    await usuario.type(buscador, 'l')
+    await usuario.type(screen.getByRole('combobox'), 'l')
     expect(screen.queryByText(/Cliente elegido:/)).toBeNull()
     expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -103,10 +117,10 @@ describe('S-105: «Recaudo de cartera Henry», paso 1 (elegir el cliente)', () =
     await usuario.keyboard('{ArrowDown}{Enter}')
 
     expect(await screen.findByText('Registrar abono · Taller Norte')).toBeTruthy()
-    const facturas = await screen.findAllByRole('radio')
+    // S-140: una casilla por factura con saldo; ninguna marcada hasta repartir.
+    const facturas = (await screen.findAllByRole('checkbox')).filter((c) => !/Seleccionar todas/.test(c.getAttribute('aria-label') ?? ''))
     expect(facturas).toHaveLength(2)
-    // Abono dirigido (S-77): la que vence primero queda elegida y se puede cambiar.
-    expect(facturas.filter((f) => f.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+    expect(facturas.filter((f) => (f as HTMLInputElement).checked)).toHaveLength(0)
   })
 })
 
@@ -119,18 +133,22 @@ describe('S-105: pasos 2 y 3 (facturas y abono) con el diálogo del módulo Cart
     return f
   }
 
-  it('un cliente con una sola factura la trae elegida y el abono se registra a esa factura', async () => {
-    post.mockResolvedValue({ data: { abono: { id: 99, cliente_id: 1, valor: '80000.00', aplicado_a: 'Venta #11 · FE-1042' }, resumen: { cliente: { nombre: 'Talleres Henry' } } } })
+  it('S-140: el recibo se reparte con «Aplicar a las más antiguas» y se registra UNA vez en /recibos', async () => {
+    post.mockResolvedValue({ data: { recibo: { id: 99, cliente_id: 1, valor: '80000.00', aplicaciones: [{ id: 1, venta_id: 11, valor: '80000.00', saldo_a_favor: false }] }, resumen: { cliente: { nombre: 'Talleres Henry' } } } })
     const { usuario, onGuardado } = await elegirTalleresHenry()
+    const registrar = screen.getByRole('button', { name: 'Registrar abono' }) as HTMLButtonElement
+    expect(registrar.disabled).toBe(true)
 
-    const radios = await screen.findAllByRole('radio')
-    expect(radios).toHaveLength(1)
-    expect(radios[0].getAttribute('aria-checked')).toBe('true')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '80000')
+    await usuario.click(screen.getByRole('button', { name: 'Aplicar a las más antiguas' }))
 
-    await usuario.click(screen.getByRole('button', { name: 'Registrar abono' }))
+    await vi.waitFor(() => expect((screen.getByLabelText('Aplicar a Factura FE-1042') as HTMLInputElement).checked).toBe(true))
+    await vi.waitFor(() => expect(registrar.disabled).toBe(false))
+    await usuario.click(registrar)
 
     await vi.waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
-    expect(post).toHaveBeenCalledWith('/clientes/1/abonos', expect.objectContaining({ venta_id: 11, valor: 80000, cuenta_pago_id: 1 }))
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledWith('/clientes/1/recibos', expect.objectContaining({ valor: 80000, cuenta_pago_id: 1, aplicaciones: [{ venta_id: 11, valor: 80000 }] }))
   })
 
   it('«Atrás» vuelve a elegir cliente con el cliente conservado; «Cancelar» cierra todo', async () => {

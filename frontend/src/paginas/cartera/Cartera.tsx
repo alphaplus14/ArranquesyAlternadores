@@ -12,7 +12,7 @@ import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
-import DialogoAbono from '../../componentes/cartera/DialogoAbono'
+import DialogoRegistrarAbono from '../../componentes/cartera/DialogoRegistrarAbono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
@@ -116,7 +116,7 @@ export default function Cartera() {
                 <tr key={f.cliente.id}>
                   <td data-etiqueta="Cliente">
                     <span>
-                      <strong>{f.cliente.nombre}</strong>{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}
+                      <strong className="nombre-fila">{f.cliente.nombre}</strong>{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}
                       {f.coincidencia && (
                         <small className="bloque coincidencia-venta">
                           Venta #{f.coincidencia.venta_id}{f.coincidencia.factura_contapyme ? ` · factura ${f.coincidencia.factura_contapyme}` : ''}
@@ -127,6 +127,8 @@ export default function Cartera() {
                   {enPeriodo && <td data-etiqueta="Ventas del período" className="col-numero">{pesos(f.ventas_periodo ?? '0')}</td>}
                   <td data-etiqueta="Saldo" className="col-numero">
                     {f.saldo_a_favor ? <span className="chip saldo-favor">{textoSaldo(f.saldo)}</span> : <strong>{pesos(f.saldo)}</strong>}
+                    {/* S-140: saldo a favor por aplicar a facturas (recibos con excedente). */}
+                    {Number(f.a_favor_disponible ?? 0) > 0 && <small className="bloque"><span className="chip saldo-favor">A favor {pesos(f.a_favor_disponible ?? 0)}</span></small>}
                   </td>
                   <td data-etiqueta="Vencido" className={Number(f.vencido) > 0 ? 'col-numero agotado' : 'col-numero'}>{pesos(f.vencido)}</td>
                   <td data-etiqueta="Próximo vencimiento">{f.proximo_vencimiento ? fechaCorta(f.proximo_vencimiento) : '—'}</td>
@@ -160,14 +162,16 @@ export default function Cartera() {
       </section>
 
       {abonando?.cliente && (
-        <DialogoAbono
+        <DialogoRegistrarAbono
           cliente={abonando.cliente}
           saldo={abonando.saldo}
           onCerrar={cerrarAbono}
-          onGuardado={(abono, resumen) => {
+          onGuardado={(recibo, resumen) => {
             qc.invalidateQueries({ queryKey: ['cartera'] })
-            qc.invalidateQueries({ queryKey: ['cartera-cliente', abono.cliente_id] })
-            setAviso(`Abono de ${pesos(abono.valor)} registrado a ${resumen.cliente?.nombre} (a la venta ${abono.aplicado_a.replace(/^Venta /, '')}). Saldo: ${textoSaldo(resumen.saldo)}.`)
+            qc.invalidateQueries({ queryKey: ['cartera-cliente', recibo.cliente_id] })
+            qc.invalidateQueries({ queryKey: ['caja'] })
+            const favor = recibo.aplicaciones.filter((a) => a.saldo_a_favor).reduce((s, a) => s + Number(a.valor), 0)
+            setAviso(`Abono de ${pesos(recibo.valor)} registrado a ${resumen.cliente?.nombre}${favor > 0 ? ` (${pesos(favor)} quedan como saldo a favor)` : ''}. Saldo: ${textoSaldo(resumen.saldo)}.`)
             cerrarAbono()
           }}
         />

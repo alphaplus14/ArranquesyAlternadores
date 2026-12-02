@@ -23,7 +23,7 @@ class AbonoCliente extends Model
 
     protected $table = 'abonos_clientes';
 
-    protected $fillable = ['cliente_id', 'venta_id', 'fecha', 'valor', 'medio', 'cuenta_pago_id', 'referencia', 'nota', 'usuario_id'];
+    protected $fillable = ['cliente_id', 'venta_id', 'fecha', 'valor', 'medio', 'cuenta_pago_id', 'referencia', 'nota', 'usuario_id', 'recibo_id', 'saldo_a_favor'];
 
     protected function casts(): array
     {
@@ -31,6 +31,7 @@ class AbonoCliente extends Model
             'fecha' => 'date:Y-m-d',
             'valor' => 'decimal:2',
             'medio' => MedioPago::class,
+            'saldo_a_favor' => 'boolean',
         ];
     }
 
@@ -56,6 +57,10 @@ class AbonoCliente extends Model
      */
     public function aplicadoA(): string
     {
+        if ($this->saldo_a_favor) {
+            return 'Saldo a favor';
+        }
+
         if ($this->venta_id === null) {
             return 'General';
         }

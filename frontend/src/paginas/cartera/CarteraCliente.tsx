@@ -12,7 +12,8 @@ import Resumen from '../../componentes/Resumen'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import FiltroPeriodo, { type ValorPeriodo } from '../../componentes/FiltroPeriodo'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
-import DialogoAbono from '../../componentes/cartera/DialogoAbono'
+import DialogoRegistrarAbono from '../../componentes/cartera/DialogoRegistrarAbono'
+import DialogoAplicarSaldoFavor from '../../componentes/cartera/DialogoAplicarSaldoFavor'
 import DialogoAnularAbono from '../../componentes/cartera/DialogoAnularAbono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
@@ -62,6 +63,8 @@ export default function CarteraCliente() {
   /** Botón que abrió la modal de abono: recupera el foco al cerrarla. */
   const disparadorAbono = useRef<HTMLButtonElement | null>(null)
   const [anulando, setAnulando] = useState<MovimientoCuenta | null>(null)
+  /** S-140: aplicar el saldo a favor a facturas. */
+  const [aplicandoFavor, setAplicandoFavor] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const botonAbono = useRef<HTMLButtonElement>(null)
 
@@ -169,6 +172,8 @@ export default function CarteraCliente() {
   // S-79: todo abono va a una venta con pendiente (de todas las del cliente, no solo las filtradas).
   const conSaldo = detalle.data.ventas.some((v) => Number(v.pendiente) > 0)
   const motivoSinAbono = !c.activo ? 'Cliente inactivo' : !conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined
+  // S-140: saldo a favor por aplicar (recibos con excedente).
+  const aFavor = Number(resumen.a_favor_disponible ?? 0)
 
   return (
     <div className="pila">
@@ -191,6 +196,12 @@ export default function CarteraCliente() {
             Registrar abono
           </button>
           {motivoSinAbono && <small id="abono-no-disponible" className="ayuda">{motivoSinAbono}</small>}
+          {aFavor > 0 && (
+            <>
+              <span className="chip saldo-favor">A favor {pesos(aFavor)}</span>
+              <button type="button" className="secundario" disabled={!c.activo || !conSaldo} title={!conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined} onClick={() => { setAviso(null); setAplicandoFavor(true) }}>Aplicar saldo a favor</button>
+            </>
+          )}
         </div>
       </div>
 
@@ -310,11 +321,16 @@ export default function CarteraCliente() {
                         <span>
                           {m.venta_id && m.tipo === 'venta'
                             ? <span className="texto-movimiento">{m.descripcion}</span>
-                            : <span className="texto-movimiento">{m.tipo === 'abono' && m.medio ? `Abono · ${NOMBRE_MEDIO[m.medio]}${m.referencia ? ` · ${m.referencia}` : ''}` : m.descripcion}</span>}
+                            : <span className="texto-movimiento">{m.tipo === 'abono' && m.medio ? `${m.recibo_id ? `Recibo #${m.recibo_id}` : 'Abono'} · ${NOMBRE_MEDIO[m.medio]}${m.referencia ? ` · ${m.referencia}` : ''}` : m.descripcion}</span>}
                           {m.anulado && <span className="chip anulado"> Anulado</span>}
                           {m.motivo && <small className="bloque">Motivo: {m.motivo}{m.usuario ? ` · ${m.usuario}` : ''}</small>}
                           {m.anulacion && <small className="bloque">Anulado por {m.anulacion.usuario ?? '—'} el {fechaHora(m.anulacion.fecha)}: {m.anulacion.motivo}</small>}
-                          {m.tipo === 'abono' && m.aplicado_a && <small className="bloque aplicado-a">Aplicado a: {m.aplicado_a === 'General' ? 'General (las más antiguas)' : m.aplicado_a}</small>}
+                          {m.tipo === 'abono' && m.aplicaciones ? (
+                            <details className="bloque aplicaciones-recibo">
+                              <summary>Aplicado a {m.aplicaciones.filter((a) => !a.saldo_a_favor).length} documento(s){m.con_saldo_a_favor ? ' y saldo a favor' : ''}</summary>
+                              <ul>{m.aplicaciones.map((a, i) => <li key={`${a.venta_id ?? 'favor'}-${i}`}>{a.documento}: {pesos(a.valor)}</li>)}</ul>
+                            </details>
+                          ) : m.tipo === 'abono' && m.aplicado_a && <small className="bloque aplicado-a">Aplicado a: {m.aplicado_a === 'General' ? 'General (las más antiguas)' : m.aplicado_a}</small>}
                           {m.tipo === 'abono' && !m.anulacion && m.usuario && <small className="bloque">Registró {m.usuario}</small>}
                         </span>
                       </td>
@@ -338,23 +354,38 @@ export default function CarteraCliente() {
       </section>
 
       {abonando && (
-        <DialogoAbono
+        <DialogoRegistrarAbono
           cliente={c}
           saldo={resumen.saldo}
-          ventaInicial={abonando.venta}
           onCerrar={cerrarAbono}
-          onGuardado={(abono, nuevo) => {
+          onGuardado={(recibo, nuevo) => {
             // Saldo y antigüedad nuevos al instante; las listas se refrescan en segundo plano.
-            qc.setQueryData<DetalleCartera>(['cartera-cliente', id], (d) => (d ? { ...d, resumen: nuevo, abonos: [abono, ...d.abonos] } : d))
+            qc.setQueryData<DetalleCartera>(['cartera-cliente', id], (d) => (d ? { ...d, resumen: nuevo } : d))
             refrescar()
-            // S-79: todo abono nuevo va a una venta.
-            setAviso(`Abono de ${pesos(abono.valor)} registrado a la venta ${abono.aplicado_a.replace(/^Venta /, '')}. Saldo: ${textoSaldo(nuevo.saldo)}.`)
+            qc.invalidateQueries({ queryKey: ['caja'] })
+            const favor = recibo.aplicaciones.filter((a) => a.saldo_a_favor).reduce((s, a) => s + Number(a.valor), 0)
+            const facturas = recibo.aplicaciones.filter((a) => !a.saldo_a_favor).length
+            setAviso(`Abono de ${pesos(recibo.valor)} registrado${facturas > 0 ? ` a ${facturas} ${facturas === 1 ? 'factura' : 'facturas'}` : ''}${favor > 0 ? `; ${pesos(favor)} quedan como saldo a favor` : ''}. Saldo: ${textoSaldo(nuevo.saldo)}.`)
             cerrarAbono()
+          }}
+        />
+      )}
+      {aplicandoFavor && (
+        <DialogoAplicarSaldoFavor
+          cliente={c}
+          disponible={String(aFavor)}
+          onCerrar={() => setAplicandoFavor(false)}
+          onGuardado={(nuevo) => {
+            qc.setQueryData<DetalleCartera>(['cartera-cliente', id], (d) => (d ? { ...d, resumen: nuevo } : d))
+            refrescar()
+            setAviso(`Saldo a favor aplicado. Saldo: ${textoSaldo(nuevo.saldo)}.`)
+            setAplicandoFavor(false)
           }}
         />
       )}
       {anulando?.abono_id && (
         <DialogoAnularAbono
+          reciboId={anulando.recibo_id ?? undefined}
           abono={{ id: anulando.abono_id, fecha: anulando.dia, valor: anulando.abono, medio: anulando.medio ?? 'otro', referencia: anulando.referencia, aplicadoA: anulando.aplicado_a }}
           cliente={c.nombre}
           saldoActual={resumen.saldo}

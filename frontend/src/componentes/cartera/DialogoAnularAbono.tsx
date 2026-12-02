@@ -11,7 +11,9 @@ import { fechaCorta } from '../fechas'
  * el servidor). Exige motivo (3 a 500) y muestra el abono y el saldo que vuelve a tener el cliente. El
  * abono no se borra: queda visible, tachado, con el motivo y quién lo anuló. Resta en la caja de hoy.
  */
-export default function DialogoAnularAbono({ abono, cliente, saldoActual, onAnulado, onCerrar }: {
+export default function DialogoAnularAbono({ abono, reciboId, cliente, saldoActual, onAnulado, onCerrar }: {
+  /** S-140: con `reciboId` se anula el recibo COMPLETO (todas sus aplicaciones y su saldo a favor). */
+  reciboId?: number
   abono: { id: number; fecha: string; valor: string; medio: MedioPago; referencia?: string | null; aplicadoA?: string | null }
   /** Nombre del cliente, para el resumen. */
   cliente?: string
@@ -22,7 +24,7 @@ export default function DialogoAnularAbono({ abono, cliente, saldoActual, onAnul
 }) {
   const [motivo, setMotivo] = useState('')
   const anular = useMutation({
-    mutationFn: async () => (await api.post<{ resumen: ResumenCartera }>(`/abonos/${abono.id}/anulaciones`, { motivo: motivo.trim() })).data,
+    mutationFn: async () => (await api.post<{ resumen: ResumenCartera }>(reciboId ? `/recibos/${reciboId}/anulaciones` : `/abonos/${abono.id}/anulaciones`, { motivo: motivo.trim() })).data,
     onSuccess: (d) => onAnulado(d.resumen),
   })
   const errores = anular.isError ? erroresCampo(anular.error) : {}
@@ -30,10 +32,10 @@ export default function DialogoAnularAbono({ abono, cliente, saldoActual, onAnul
 
   return (
     <DialogoApilado
-      titulo="Anular abono"
+      titulo={reciboId ? 'Anular recibo' : 'Anular abono'}
       nota={(
         <p className="nota-obligatorio">
-          Abono de {pesos(abono.valor)}{abono.aplicadoA ? ` a ${abono.aplicadoA === 'General' ? 'las ventas más antiguas' : abono.aplicadoA}` : ''}{cliente ? ` de ${cliente}` : ''}.
+          {reciboId ? 'Recibo' : 'Abono'} de {pesos(abono.valor)}{reciboId ? ' (se anula completo, con todas sus aplicaciones y su saldo a favor)' : ''}{!reciboId && abono.aplicadoA ? ` a ${abono.aplicadoA === 'General' ? 'las ventas más antiguas' : abono.aplicadoA}` : ''}{cliente ? ` de ${cliente}` : ''}.
           {saldoActual !== undefined && <> El saldo del cliente vuelve a ser {pesos(Number(saldoActual) + Number(abono.valor))}.</>}
         </p>
       )}
@@ -42,7 +44,7 @@ export default function DialogoAnularAbono({ abono, cliente, saldoActual, onAnul
       pie={(
         <>
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
-          <button type="submit" className="peligro" disabled={!listo}>{anular.isPending ? 'Anulando…' : 'Anular abono'}</button>
+          <button type="submit" className="peligro" disabled={!listo}>{anular.isPending ? 'Anulando…' : reciboId ? 'Anular recibo' : 'Anular abono'}</button>
         </>
       )}
     >
