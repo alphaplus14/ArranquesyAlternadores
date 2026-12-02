@@ -75,3 +75,5 @@ Cada fila: titular, documento, vencimiento, días para vencer o días de mora, v
 | S-27 | El contable no anula pagos ni registra o anula abonos de clientes; lo hace el admin (y el mostrador en abonos). Si se equivoca en un pago, lo anula el admin. |
 | S-28 | El aviso es de 1 día y es el mismo para proveedores y clientes. Un documento sin vencimiento usa su fecha. |
 | S-29 | Un pago se liga a lo sumo a un ingreso; para pagar varias facturas se registra un pago por factura. **Ajustado por S-79 (26-nov-2026):** todo pago nuevo se liga a exactamente un ingreso (sin FIFO). |
+
+**Nota (2-dic-2026, S-147):** el módulo contable suma una pantalla «Comparativo» (`/contable/comparativo`, solo lectura): compara dos meses en compras, ventas, cartera y proveedores con las definiciones de los informes. Supuesto provisional por confirmar: el contable ve ahí las ventas totales. Detalle en `docs/supuestos.md`.
