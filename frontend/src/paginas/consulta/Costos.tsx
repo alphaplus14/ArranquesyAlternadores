@@ -168,13 +168,13 @@ export default function Costos() {
     <div className={`pila costos-pantalla pagina-tabla-fija`}>
       <TituloOculto>Costos por producto</TituloOculto>
 
-      {hay && <div><BotonRegresar alternativa="/consulta/costos" destino="Costos por producto" /></div>}
       {hay && <section className="tarjeta-pagina">{buscador}</section>}
 
       {vigente?.producto && (
         <>
           <Cabecera
             producto={vigente.producto}
+            inicio={<BotonRegresar alternativa="/consulta/costos" destino="Costos por producto" />}
             onReferencia={(id) => elegir({ referencia: String(id), universal: null, proveedor: null })}
             onUniversal={(id) => elegir({ universal: String(id), referencia: null, proveedor: null })}
           />
@@ -317,12 +317,13 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal, children }: { 
   )
 }
 
-function Cabecera({ producto, onReferencia, onUniversal }: { producto: ProductoCostos; onReferencia: (id: number) => void; onUniversal: (id: number) => void }) {
+function Cabecera({ producto, onReferencia, onUniversal, inicio }: { producto: ProductoCostos; onReferencia: (id: number) => void; onUniversal: (id: number) => void; inicio?: ReactNode }) {
   const { referencia: r, universal: u } = producto
   if (r) {
     return (
       <section className="tarjeta-pagina costos-cabecera">
         <div className="costos-cabecera-titulo">
+          {inicio}
           <h2>{r.codigo_referencia}</h2>
           {r.calidad && <ChipCalidad calidad={r.calidad} />}
           {!r.activo && <span className="chip inactiva">Inactiva</span>}
@@ -343,6 +344,7 @@ function Cabecera({ producto, onReferencia, onUniversal }: { producto: ProductoC
   return (
     <section className="tarjeta-pagina costos-cabecera costos-cabecera-fija">
       <div className="costos-cabecera-titulo">
+        {inicio}
         <h2>Universal {u.codigo}</h2>
         <span className="chip">Existencia total {u.existencia_total}</span>
       </div>

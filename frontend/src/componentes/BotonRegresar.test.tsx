@@ -61,3 +61,23 @@ describe('S-124: estado de la lista en la URL y botón Regresar', () => {
     expect(screen.getByTestId('url').textContent).toBe('/lista?q=guardada')
   })
 })
+
+describe('S-146: «Regresar» compacto en listas (soloConHistorial)', () => {
+  function Pantalla() { return <div><BotonRegresar soloConHistorial alternativa="/lista" destino="la lista" /><Ubicacion /></div> }
+  function montarSolo(inicial: string[]) {
+    render(
+      <MemoryRouter initialEntries={inicial} initialIndex={inicial.length - 1}>
+        <Routes><Route path="/lista" element={<Ubicacion />} /><Route path="/pantalla" element={<Pantalla />} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+  it('sin historial interno no se muestra', () => {
+    montarSolo(['/pantalla'])
+    expect(screen.queryByRole('button', { name: /Regresar/ })).toBeNull()
+  })
+  it('con historial interno se muestra y vuelve un paso atrás', async () => {
+    montarSolo(['/lista?q=x', '/pantalla'])
+    await userEvent.click(screen.getByRole('button', { name: 'Regresar a la lista' }))
+    expect(screen.getByTestId('url').textContent).toBe('/lista?q=x')
+  })
+})

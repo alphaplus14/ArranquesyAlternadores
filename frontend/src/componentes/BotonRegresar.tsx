@@ -5,10 +5,16 @@ import { useLocation, useNavigate } from 'react-router-dom'
  * atrás (la lista reaparece con la URL que tenía: búsqueda, filtros y página); si se entró directo (enlace,
  * recarga), va a `alternativa`, la lista de origen con los filtros que guardó.
  */
-export default function BotonRegresar({ alternativa, destino }: { alternativa: string; destino: string }) {
+export default function BotonRegresar({ alternativa, destino, soloConHistorial = false }: {
+  alternativa: string
+  destino: string
+  /** Listas y pantallas de primer nivel: solo aparece si se llegó desde otra pantalla de la app (S-146). */
+  soloConHistorial?: boolean
+}) {
   const navigate = useNavigate()
   const { key } = useLocation()
   const hayHistorial = key !== 'default'
+  if (soloConHistorial && !hayHistorial) return null
   return (
     <button
       type="button"

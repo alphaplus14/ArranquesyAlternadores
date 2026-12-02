@@ -2901,7 +2901,13 @@ a.boton-volver, button.boton-volver {
 a.boton-volver:hover, button.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
 a.boton-volver:focus-visible, button.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 button.boton-volver { cursor: pointer; font-family: inherit; }
-@media (max-width: 560px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
+/* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
+a.boton-volver, button.boton-volver { min-height: 40px; }
+@media (max-width: 899px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
+/* Botón «Regresar» en la línea de la franja «Resumen». */
+.resumen-fila { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+.resumen-fila > .resumen { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+:is(.pagina-agotados, .pagina-compacta) .resumen-fila { margin-bottom: 8px; }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
@@ -3098,7 +3104,6 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 }
 
 /* S-142: nombre principal de fila (Proveedores, Categorías, Clientes, Empleados, Cartera, Inventario, Costos…):
-.inventario-regresar { margin-bottom: 8px; }
    la fuente de cuerpo en semi-negrita (600), sin mayúsculas ni espaciado de letras; no afecta títulos, modales,
    encabezados de columna ni cifras (totales y saldos conservan su negrita funcional). */
 .nombre-fila { font-family: var(--fuente-nombre); font-weight: var(--peso-nombre); line-height: var(--interlineado-nombre); letter-spacing: normal; text-transform: none; color: var(--texto); overflow-wrap: anywhere; }

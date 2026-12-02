@@ -343,11 +343,11 @@ export default function Productos() {
   return (
     <div className="pagina-tabla-fija pagina-inventario">
       <TituloOculto>Inventario</TituloOculto>
-      {/* S-124 (provisional): solo Logística y admin; con historial interno vuelve atrás, si no, al inicio del rol. */}
-      {usuario && (usuario.rol === 'logistica' || usuario.rol === 'admin') && <div className="inventario-regresar"><BotonRegresar alternativa={rutaInicio(usuario.rol)} destino="la pantalla de inicio" /></div>}
 
       <Resumen
         clave="productos-resumen"
+        // S-146 (provisional): en la línea de la franja, solo Logística y admin y solo si se llegó desde otra pantalla.
+        inicio={usuario && (usuario.rol === 'logistica' || usuario.rol === 'admin') ? <BotonRegresar soloConHistorial alternativa={rutaInicio(usuario.rol)} destino="la pantalla de inicio" /> : undefined}
         compacto={(
           <>
             <span>

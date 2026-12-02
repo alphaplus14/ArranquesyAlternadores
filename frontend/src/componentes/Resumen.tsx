@@ -5,10 +5,12 @@ import Icono from './Icono'
  * Las tarjetas de resumen ocupan el alto que necesita el trabajo de la página.
  * Cerrado, queda una línea con los mismos datos. La elección se recuerda en este navegador.
  */
-export default function Resumen({ clave, compacto, children }: {
+export default function Resumen({ clave, compacto, children, inicio }: {
   clave: string
   compacto: ReactNode
   children: ReactNode
+  /** S-146: botón «Regresar» a la izquierda de la franja, en su misma línea (sin fila propia). */
+  inicio?: ReactNode
 }) {
   const [abierto, setAbierto] = useState(() => {
     try {
@@ -18,7 +20,7 @@ export default function Resumen({ clave, compacto, children }: {
     }
   })
 
-  return (
+  const franja = (
     <div className={abierto ? 'resumen abierto' : 'resumen'}>
       <button
         type="button"
@@ -42,4 +44,5 @@ export default function Resumen({ clave, compacto, children }: {
       )}
     </div>
   )
+  return inicio ? <div className="resumen-fila">{inicio}{franja}</div> : franja
 }

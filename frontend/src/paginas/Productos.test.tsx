@@ -18,7 +18,6 @@ vi.mock('../auth/AuthProvider', () => ({
   }),
 }))
 
-import { rutaInicio } from '../rutas'
 import Productos from './Productos'
 
 const referencia = {
@@ -428,26 +427,34 @@ describe('Inventario: botón «Regresar» (S-124)', () => {
   }
   const boton = () => screen.queryByRole('button', { name: /Regresar/ })
 
-  it('logística y admin lo ven; el mostrador no', async () => {
+  it('logística y admin lo ven (llegando desde otra pantalla); el mostrador no', async () => {
     for (const r of ['logistica', 'admin', 'mostrador'] as const) {
       rol.actual = r
-      montarRegreso(['/productos'], 0)
+      montarRegreso(['/logistica/ingresos', '/productos'], 1)
       await screen.findByText('Inventario')
       expect(!!boton()).toBe(r !== 'mostrador')
       cleanup()
     }
   })
 
-  it('con historial interno vuelve atrás (a la pantalla de la que venía)', async () => {
+  it('sin historial interno (menú, recarga o enlace directo con filtros) no se muestra y no altera la URL', async () => {
+    montarRegreso(['/productos?q=IM204'], 0)
+    await screen.findByText('Inventario')
+    expect(boton()).toBeNull()
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/productos?q=IM204')
+  })
+
+  it('no ocupa fila propia: comparte contenedor con la franja «Resumen»', async () => {
+    montarRegreso(['/logistica/ingresos', '/productos'], 1)
+    const b = await screen.findByRole('button', { name: /Regresar/ })
+    const fila = b.parentElement as HTMLElement
+    expect(fila.className).toContain('resumen-fila')
+    expect(fila.querySelector('.resumen')).toBeTruthy()
+  })
+
+  it('con historial interno vuelve atrás (a la pantalla de la que venía, con su búsqueda)', async () => {
     montarRegreso(['/logistica/ingresos?q=abc', '/productos?q=IM204'], 1)
     await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
     expect(screen.getByTestId('ubicacion').textContent).toBe('/logistica/ingresos?q=abc')
-  })
-
-  it('sin historial (enlace directo con filtros) va al inicio del rol y el botón no altera la URL de Inventario', async () => {
-    montarRegreso(['/productos?q=IM204'], 0)
-    expect(screen.getByTestId('ubicacion').textContent).toBe('/productos?q=IM204')
-    await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
-    expect(screen.getByTestId('ubicacion').textContent).toBe(rutaInicio('logistica'))
   })
 })

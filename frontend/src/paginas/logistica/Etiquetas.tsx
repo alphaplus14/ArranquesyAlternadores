@@ -47,9 +47,13 @@ export default function Etiquetas() {
   return (
     <div className="pila pagina-tabla-fija">
       <TituloOculto>Etiquetas</TituloOculto>
-      {ingresoId !== '' && <div><BotonRegresar alternativa={`/logistica/ingresos/${ingresoId}`} destino="la compra" /></div>}
     <div className="panel tarjeta-tabla">
-      <div className="fila-titulo"><h2>Unidades del ingreso</h2></div>
+      <div className="fila-titulo">
+        <div className="fila-titulo-inicio">
+          {ingresoId !== '' && <BotonRegresar soloConHistorial alternativa={`/logistica/ingresos/${ingresoId}`} destino="la compra" />}
+          <h2>Unidades del ingreso</h2>
+        </div>
+      </div>
       <form className="formulario en-linea" onSubmit={(e) => {
         e.preventDefault()
         setParams({ ingreso: String(new FormData(e.currentTarget).get('ingreso') ?? '') })
