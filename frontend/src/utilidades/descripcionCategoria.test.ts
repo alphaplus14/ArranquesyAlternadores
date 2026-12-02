@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  descripcionFinal, normalizarNombreProducto, prefijoDeCategoria, repartirDescripcion, sugerirNombreProducto, vistaPreviaDescripcion,
+  descripcionFinal, normalizarNombreProducto, prefijoDeCategoria, repartirDescripcion, vistaPreviaDescripcion,
 } from './descripcionCategoria'
 
 // S-123 (RF-01): el nombre del producto de la categoría inicia la descripción; misma regla que el servidor.
@@ -11,17 +11,6 @@ describe('descripcionCategoria', () => {
     expect(prefijoDeCategoria({ nombre_producto: ' regulador ' })).toBe('REGULADOR')
     expect(prefijoDeCategoria({ nombre_producto: null })).toBe('') // sin nombre del producto no hay prefijo
     expect(prefijoDeCategoria(undefined)).toBe('')
-  })
-
-  it('sugiere el singular quitando la «s» o «es» final', () => {
-    expect(sugerirNombreProducto('Reguladores')).toBe('Regulador')
-    expect(sugerirNombreProducto('Alternadores')).toBe('Alternador')
-    expect(sugerirNombreProducto('Arranques')).toBe('Arranque')
-    expect(sugerirNombreProducto('Bobinas')).toBe('Bobina')
-    expect(sugerirNombreProducto('Solenoides')).toBe('Solenoide')
-    expect(sugerirNombreProducto('Automáticos / solenoides')).toBe('Automático') // primera parte
-    expect(sugerirNombreProducto('Reg')).toBe('Reg') // muy corta: no se toca
-    expect(sugerirNombreProducto('')).toBe('')
   })
 
   it('arma la descripción final sin duplicar el prefijo (palabra completa) y sin prefijo deja lo escrito', () => {

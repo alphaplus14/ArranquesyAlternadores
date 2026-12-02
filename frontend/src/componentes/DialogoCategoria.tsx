@@ -6,7 +6,7 @@ import { api, erroresCampo, mensajeError } from '../api/cliente'
 import type { Categoria } from '../api/tipos'
 import DialogoApilado from './DialogoApilado'
 import BotonCancelar from './BotonCancelar'
-import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto, sugerirNombreProducto } from '../utilidades/descripcionCategoria'
+import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto } from '../utilidades/descripcionCategoria'
 
 /** Categoría existente que devuelve el 422 por nombre repetido (S-24). */
 function existenteDe(error: unknown): { id: number; nombre: string } | null {
@@ -18,8 +18,8 @@ function existenteDe(error: unknown): { id: number; nombre: string } | null {
 /**
  * S-24: "Nueva categoría" encima del formulario de referencia. Logística y admin la crean; nace
  * sin código universal (si la crea logística, el backend lo fuerza; activarlo es del admin).
- * S-123: pide el «nombre del producto» en singular (inicio de la descripción de sus referencias); se sugiere a partir del
- * nombre (quitando la «s» o «es» final) y es editable. Lo fijan logística y admin al crear.
+ * S-123: pide el «nombre del producto» en singular (inicio de la descripción de sus referencias). Es independiente del
+ * nombre de la categoría: no se autocompleta (la categoría es una cosa y el nombre del producto, otra). Lo fijan logística y admin al crear.
  */
 export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
   onCreada: (categoria: Categoria) => void
@@ -29,8 +29,6 @@ export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
   const qc = useQueryClient()
   const [nombre, setNombre] = useState('')
   const [producto, setProducto] = useState('')
-  /** Mientras no se escriba a mano, el nombre del producto sigue la sugerencia del nombre de la categoría. */
-  const [productoEditado, setProductoEditado] = useState(false)
 
   const crear = useMutation({
     mutationFn: async () => (await api.post<Categoria>('/categorias', { nombre: nombre.trim(), nombre_producto: normalizarNombreProducto(producto) })).data,
@@ -69,7 +67,6 @@ export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
           aria-describedby={errores.nombre ? 'categoria-nombre-error' : 'categoria-nota'}
           onChange={(e) => {
             setNombre(e.target.value)
-            if (!productoEditado) setProducto(sugerirNombreProducto(e.target.value))
             crear.reset()
           }}
         />
@@ -84,7 +81,7 @@ export default function DialogoCategoria({ onCreada, onUsar, onCerrar }: {
           value={producto}
           aria-invalid={!!errores.nombre_producto}
           aria-describedby="categoria-producto-ayuda"
-          onChange={(e) => { setProducto(e.target.value); setProductoEditado(true); crear.reset() }}
+          onChange={(e) => { setProducto(e.target.value); crear.reset() }}
         />
         <small id="categoria-producto-ayuda" className={errores.nombre_producto ? 'ayuda error' : 'ayuda'}>{errores.nombre_producto ?? AYUDA_NOMBRE_PRODUCTO}</small>
       </label>

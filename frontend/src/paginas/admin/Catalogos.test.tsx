@@ -49,26 +49,21 @@ describe('S-123: nombre del producto de la categoría', () => {
     expect(screen.getByText('Sin prefijo')).toBeTruthy()
   })
 
-  it('al agregar una categoría se pide el nombre del producto, sugerido desde el nombre (editable), y se envía normalizado', async () => {
+  it('al agregar una categoría el nombre del producto es independiente (no se autocompleta) y se envía normalizado', async () => {
     const usuario = await abrirCategorias()
     const nombre = screen.getByLabelText('Nueva categoría') as HTMLInputElement
     const producto = screen.getByLabelText('Nombre del producto (singular)') as HTMLInputElement
     expect(screen.getByText('Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3')).toBeTruthy()
 
-    await usuario.type(nombre, 'Reguladores')
-    expect(producto.value).toBe('Regulador') // quitó «es»
-    await usuario.clear(nombre)
-    await usuario.type(nombre, 'Bobinas')
-    expect(producto.value).toBe('Bobina') // quitó «s»
+    await usuario.type(nombre, 'Cebollas de ignición')
+    expect(producto.value).toBe('') // la categoría es una cosa y el nombre del producto, otra
 
-    // Editado a mano, la sugerencia deja de pisarlo.
-    await usuario.clear(producto)
-    await usuario.type(producto, '  bobina  de   encendido ')
+    await usuario.type(producto, '  cebolla   de ignicion ')
     await usuario.type(nombre, 'x')
-    expect(producto.value).toBe('  bobina  de   encendido ')
+    expect(producto.value).toBe('  cebolla   de ignicion ')
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Bobinasx', nombre_producto: 'BOBINA DE ENCENDIDO' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Cebollas de igniciónx', nombre_producto: 'CEBOLLA DE IGNICION' }))
   })
 
   it('editar una categoría trae su nombre del producto y lo guarda normalizado junto con el nombre', async () => {

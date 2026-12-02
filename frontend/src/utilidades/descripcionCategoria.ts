@@ -20,18 +20,6 @@ export function prefijoDeCategoria(categoria: { nombre_producto?: string | null 
   return normalizarNombreProducto(categoria?.nombre_producto)
 }
 
-/**
- * Sugerencia del nombre del producto a partir del nombre de la categoría (plural → singular): «Reguladores» →
- * «Regulador», «Arranques» → «Arranque», «Bobinas» → «Bobina». Solo una ayuda: el campo es editable.
- */
-export function sugerirNombreProducto(nombreCategoria: string): string {
-  // «Automáticos / solenoides» → se sugiere sobre la primera parte.
-  const texto = (nombreCategoria.split('/')[0] ?? '').replace(/\s+/g, ' ').trim()
-  // «…ores», «…ares», «…eres»: la «r» es de la palabra, se quita «es»; en los demás casos, solo la «s».
-  if (/[aeiouáéíóú]res$/i.test(texto)) return texto.slice(0, -2)
-  return /s$/i.test(texto) && texto.length > 3 ? texto.slice(0, -1) : texto
-}
-
 /** `PREFIJO + ' ' + lo escrito`; si lo escrito ya empieza por el prefijo (palabra completa) no se repite. Sin prefijo, lo escrito. */
 export function descripcionFinal(prefijo: string, escrita: string): string {
   const texto = escrita.trim().toUpperCase()

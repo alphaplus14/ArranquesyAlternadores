@@ -13,7 +13,7 @@ import { filtrarProveedores } from '../../componentes/filtroProveedores'
 import { useCategorias, useProveedores } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
 import { TituloOculto } from '../../componentes/TituloOculto'
-import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto, sugerirNombreProducto } from '../../utilidades/descripcionCategoria'
+import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto } from '../../utilidades/descripcionCategoria'
 
 /** Proveedores y categorías se muestran de a 15. Los selectores siguen usando la lista completa. */
 const CATALOGO_POR_PAGINA = 15
@@ -184,12 +184,11 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
   const [edicion, setEdicion] = useState<{ id: number; nombre: string; producto?: string } | null>(null)
 
   const refrescar = () => qc.invalidateQueries({ queryKey: [clave] })
-  /** S-123: al crear una categoría se pide su nombre del producto (singular), sugerido desde el nombre y editable. */
+  /** S-123: al crear una categoría se pide su nombre del producto (singular), que se escribe aparte y no se autocompleta con el nombre. */
   const [producto, setProducto] = useState('')
-  const [productoEditado, setProductoEditado] = useState(false)
   const crear = useMutation({
     mutationFn: () => api.post(`/${ruta}`, esCategoria ? { nombre, nombre_producto: normalizarNombreProducto(producto) } : { nombre }),
-    onSuccess: () => { setNombre(''); setProducto(''); setProductoEditado(false); refrescar() },
+    onSuccess: () => { setNombre(''); setProducto(''); refrescar() },
   })
   // S-123: en categorías se edita también el nombre del producto (vacío = sin prefijo); el cambio queda auditado.
   const renombrar = useMutation({
@@ -222,7 +221,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
             required
             placeholder={alta}
             value={nombre}
-            onChange={(e) => { setNombre(e.target.value); if (esCategoria && !productoEditado) setProducto(sugerirNombreProducto(e.target.value)) }}
+            onChange={(e) => setNombre(e.target.value)}
             aria-label={alta}
           />
           {esCategoria && (
@@ -232,7 +231,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
               autoComplete="off"
               placeholder="Nombre del producto (singular)"
               value={producto}
-              onChange={(e) => { setProducto(e.target.value); setProductoEditado(true) }}
+              onChange={(e) => setProducto(e.target.value)}
               aria-label="Nombre del producto (singular)"
               aria-describedby="ayuda-nombre-producto-alta"
             />
