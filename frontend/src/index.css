@@ -504,6 +504,9 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+/* S-128: salida suave de la alerta que se retira sola. */
+.aviso.aviso-saliendo { opacity: 0; transition: opacity 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .aviso.aviso-saliendo { transition: none; } }
 .aviso-flotante {
   z-index: 80; right: 24px; bottom: 24px;
   width: min(420px, calc(100% - 32px));
@@ -2766,6 +2769,29 @@ p.vacio.vacio-recuadro {
 @media (max-width: 700px) {
   .barra-uniforme > .barra-filtros-campo.barra-filtros-busqueda, .barra-uniforme > .barra-filtros-limpiar { flex: 1 1 100%; margin-left: 0; min-width: 0; }
   .barra-uniforme > .barra-filtros-campo, .barra-uniforme > .barra-filtros-campo.barra-campo-grande, .barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 1 1 calc(50% - 7px); width: auto; min-width: 0; }
+}
+
+/*
+ * S-128: «Nueva referencia» / «Editar referencia» en una grilla de 2 columnas que cabe en 1920×1080 sin scroll
+ * (con espacio para un campo más, p. ej. el costo neto). Cabecera y pie fijos (ficha-modal), 90vh de respaldo con
+ * scroll interno. Por debajo de 720 px vuelve a una columna.
+ */
+.ficha-modal.referencia-modal { max-width: 820px; max-height: 90vh; padding: 14px 20px; gap: 6px; }
+.referencia-modal .modal-seccion { gap: 0; }
+.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; align-items: start; }
+.referencia-grilla > .referencia-ancho { grid-column: 1 / -1; }
+.referencia-grilla > .referencia-ancho:empty { display: none; }
+.referencia-grilla label { gap: 2px; font-size: 0.82rem; }
+.referencia-grilla input, .referencia-grilla select { min-height: 40px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
+.referencia-grilla .ayuda { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.25; }
+.referencia-grilla .campo-descripcion { min-width: 0; }
+.referencia-grilla .campo-descripcion > label { margin-bottom: 2px; }
+/* «+ Crear categoría» en la misma línea que la etiqueta. */
+.referencia-grilla .campo-con-accion { position: relative; min-width: 0; }
+.referencia-grilla .campo-con-accion .accion-campo { position: absolute; right: 0; top: -2px; min-height: 0; line-height: 1.2; font-size: 0.8rem; }
+@media (max-width: 719px) {
+  .ficha-modal.referencia-modal { padding: 12px 14px; }
+  .referencia-grilla { grid-template-columns: 1fr; }
 }
 
 /* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */

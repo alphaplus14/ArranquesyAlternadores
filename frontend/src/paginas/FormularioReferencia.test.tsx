@@ -68,10 +68,17 @@ function ordenDe(etiquetas: string[]) {
 const AYUDA_INICIAL = 'Elija la categoría y escriba el vehículo o el detalle'
 
 describe('S-108 / S-123: Nueva referencia', () => {
-  it('al crear, el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor → Precio → Stock mínimo', async () => {
+  it('al crear, la grilla se lee por filas: Referencia | Código de barras · Categoría | Calidad · Descripción | Proveedor · Precio | Stock mínimo (S-128)', async () => {
     await abrir(null)
-    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Descripción', 'Calidad', 'Proveedor', 'Precio de venta', 'Stock mínimo']
+    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Calidad', 'Descripción', 'Proveedor', 'Precio de venta', 'Stock mínimo']
     expect(ordenDe([...esperado].reverse())).toEqual(esperado)
+  })
+
+  it('S-128: usa la variante compacta en grilla de 2 columnas y el foco empieza en Referencia del proveedor', async () => {
+    await abrir(null)
+    expect(document.querySelector('.referencia-modal')).not.toBeNull()
+    expect(document.querySelectorAll('.referencia-grilla > label, .referencia-grilla > div, .referencia-grilla > p').length).toBeGreaterThanOrEqual(8)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Referencia del proveedor/)))
   })
 
   it('al editar se conserva el orden de siempre (códigos, descripción, calidad, proveedor, categoría)', async () => {

@@ -13,6 +13,7 @@ import DialogoUniversal from '../componentes/DialogoUniversal'
 import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
 import { useDebounce } from '../hooks/useDebounce'
+import { useAvisoTemporal } from '../hooks/useAvisoTemporal'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useScanner } from '../hooks/useScanner'
@@ -21,7 +22,7 @@ import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
 import { RUTA_AJUSTES } from '../rutas'
 import './consulta/costos.css'
-import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { AVISO_OK_MS, AVISO_SALIDA_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
@@ -75,6 +76,9 @@ export default function Productos() {
   /** S-82: universales desplegados (en el cliente; se limpia al cambiar de página o de filtros). */
   const [desplegados, setDesplegados] = useState<Set<number>>(() => new Set(universalParam ? [Number(universalParam)] : []))
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  // S-128: solo la alerta «ok» se retira sola. Cada alerta nueva es otro objeto: reinicia el temporizador, y el
+  // efecto lo limpia al cambiar la alerta o al desmontar. El texto buscado y la tabla no se tocan.
+  const avisoSaliendo = useAvisoTemporal(aviso, setAviso, AVISO_OK_MS, AVISO_SALIDA_MS)
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [editando, setEditando] = useState<{ id: number | null; datos: Formulario } | null>(null)
   /** S-82: modal del universal (null = cerrada; 'nuevo' o el universal a editar). */
@@ -440,7 +444,7 @@ export default function Productos() {
             <button type="button" className="enlace" onClick={quitarUniversalParam}>Ver todo el inventario</button>
           </div>
         )}
-        {aviso && <div className={`aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
+        {aviso && <div className={`aviso ${aviso.tipo}${avisoSaliendo === aviso ? ' aviso-saliendo' : ''}`} role="status">{aviso.texto}</div>}
 
         <div className="tabla-contenedor">
         <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>
