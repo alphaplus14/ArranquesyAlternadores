@@ -55,7 +55,7 @@ export default function Auditoria() {
   const etiquetaTabla = TABLAS_AUDITORIA.find((t) => t.valor === tabla)?.etiqueta ?? 'Todas las tablas'
 
   return (
-    <div className="pila">
+    <div className="pila pagina-tabla-fija">
       <TituloOculto>Auditoría</TituloOculto>
       <Resumen
         clave="auditoria-resumen"
@@ -73,7 +73,7 @@ export default function Auditoria() {
         <Medida etiqueta="Tabla" valor={tabla ? etiquetaTabla : 'Todas'} tono="verde" icono="caja" codigo={!!tabla} />
         <Medida etiqueta="Registro" valor={registroId || '—'} tono="rojo" icono="buscar" />
       </Resumen>
-      <section className="tarjeta-pagina">
+      <section className="tarjeta-pagina tarjeta-tabla">
         <div className="fila-titulo">
           <h2>Historial</h2>
           <div className="acciones">
@@ -95,7 +95,7 @@ export default function Auditoria() {
         </div>
       {error && <ErrorCarga onReintentar={reintentar} />}
       {/* Scroll horizontal propio: la página nunca se desborda. En < 768 px, cada fila es una tarjeta. */}
-      <div className="tabla-auditoria-scroll">
+      <div className="tabla-viva llena tabla-auditoria-scroll" role="region" aria-label="Historial de ediciones (desplazable)" tabIndex={0}>
         <table className="tabla-auditoria">
           <colgroup>
             <col className="col-fecha" /><col className="col-usuario" /><col className="col-tabla" />
@@ -105,10 +105,10 @@ export default function Auditoria() {
           <tbody>
             {filas.map((a) => (
               <tr key={a.id}>
-                <td data-etiqueta="Fecha">{formatearFechaHora(a.created_at)}</td>
+                <td data-etiqueta="Fecha" className="celda-fecha">{formatearFechaHora(a.created_at)}</td>
                 <td data-etiqueta="Usuario">{a.usuario?.name ?? 'sistema'}</td>
-                <td data-etiqueta="Tabla">{a.tabla}</td>
-                <td data-etiqueta="Registro">{a.registro_id}</td>
+                <td data-etiqueta="Tabla" className="celda-codigo">{a.tabla}</td>
+                <td data-etiqueta="Registro" className="celda-codigo">{a.registro_id}</td>
                 <td data-etiqueta="Campo"><CampoAuditado fila={a} /></td>
                 <td data-etiqueta="Antes" className="antes valor-auditoria"><ValorAuditado fila={a} valor={a.valor_anterior} nombres={nombres} /></td>
                 <td data-etiqueta="Después" className="despues valor-auditoria"><ValorAuditado fila={a} valor={a.valor_nuevo} nombres={nombres} /></td>

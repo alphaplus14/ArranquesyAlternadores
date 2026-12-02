@@ -33,7 +33,8 @@ export function formatearFechaHora(valor: string | Date | null | undefined): str
   const fecha = aInstante(valor)
   if (Number.isNaN(fecha.getTime())) return '—'
   // es-CO separa con ", " la fecha de la hora; se deja un espacio.
-  return formatoFechaHora.format(fecha).replace(', ', ' ')
+  // Espacios no separables: «23/11/2026 9:33 p. m.» nunca se parte en dos líneas.
+  return formatoFechaHora.format(fecha).replace(', ', ' ').replace(/[ \u202f]/g, '\u00a0')
 }
 
 /**

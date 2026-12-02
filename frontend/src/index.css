@@ -1607,17 +1607,16 @@ tr.fila-con-error td { background: var(--error-fondo); }
 }
 
 /* Auditoría: siete columnas visibles en 1366 px; scroll horizontal propio si no caben. */
-.tabla-auditoria-scroll { overflow-x: auto; max-width: 100%; margin-top: 12px; }
-.tabla-auditoria { table-layout: fixed; width: 100%; min-width: 760px; margin-top: 0; }
-.tabla-auditoria .col-fecha { width: 150px; }
-.tabla-auditoria .col-usuario { width: 110px; }
-.tabla-auditoria .col-tabla { width: 130px; }
-.tabla-auditoria .col-registro { width: 76px; }
-.tabla-auditoria .col-campo { width: 150px; }
+.tabla-auditoria-scroll { max-width: 100%; margin-top: 12px; }
+.tabla-auditoria { table-layout: fixed; width: 100%; min-width: 1100px; margin-top: 0; }
+.tabla-auditoria .col-fecha { width: 175px; }
+.tabla-auditoria .col-usuario { width: 120px; }
+.tabla-auditoria .col-tabla { width: 140px; }
+.tabla-auditoria .col-registro { width: 90px; }
+.tabla-auditoria .col-campo { width: 180px; }
 .tabla-auditoria td { overflow-wrap: anywhere; }
 /* Antes y Después se reparten el resto, con salto de línea y alto acotado para textos largos. */
 .tabla-auditoria .valor-auditoria { word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
-.tabla-auditoria .valor-auditoria:not(:empty) { max-width: 360px; }
 @media (max-width: 767px) {
   .tabla-auditoria { min-width: 0; table-layout: auto; }
   .tabla-auditoria colgroup, .tabla-auditoria thead { display: none; }
@@ -2034,15 +2033,15 @@ th.boton-fila-columna, td.boton-fila-columna { width: 140px; text-align: right; 
 th.boton-fila-columna.boton-fila-icono, td.boton-fila-columna.boton-fila-icono { width: 3.25rem; padding-left: 0; padding-right: 10px; }
 th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble { width: 200px; }
 .boton-fila-acciones { display: inline-flex; gap: 8px; justify-content: flex-end; align-items: center; }
+th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple { width: 360px; }
+.boton-fila-acciones > .boton-fila { min-width: 104px; } /* mismo ancho mínimo en una fila de acciones */
+.formulario-cliente { margin-top: 8px; } /* aire bajo el título «Nuevo cliente» */
+.formulario-cliente > label { display: flex; flex-direction: column; gap: 4px; }
 /* En una tarjeta (columna flex), el botón compacto conserva su ancho y va bajo el texto. */
 .boton.boton-fila.boton-fila-compacto { align-self: flex-start; margin-top: 4px; }
 @media (max-width: 639px), (pointer: coarse) {
   .boton.boton-fila { min-height: 44px; }
 }
-th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple { width: 360px; }
-.boton-fila-acciones > .boton-fila { min-width: 104px; } /* mismo ancho mínimo en una fila de acciones */
-.formulario-cliente { margin-top: 8px; } /* aire bajo el título «Nuevo cliente» */
-.formulario-cliente > label { display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 639px) {
   .tabla-apilable td.boton-fila-columna { width: auto; text-align: left; white-space: normal; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta] { display: block; }
@@ -3105,3 +3104,16 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 /* Asesor del proveedor (S-29): gris medio como «No» de Categorías, peso normal; el guion vacío, más claro. Sin cortar: salta de línea. */
 .asesor-fila { font-weight: 400; overflow-wrap: anywhere; }
 .asesor-vacio { opacity: 0.6; }
+
+/* S-145 (presentación): reglas de celda comunes a todas las tablas. Fechas, ids, códigos, cifras y
+   encabezados en una sola línea; el texto largo se acota a 3 líneas con su valor completo en `title`. */
+.celda-fecha, .celda-codigo, td.col-fecha, td.col-numero, td.cifra, td.col-codigo, td.col-referencia-id,
+td[data-etiqueta="Fecha"], td[data-label="Fecha"], td[data-etiqueta="Registro"], td[data-etiqueta="Vence"],
+td.costos-col-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.col-numero, td.cifra { text-align: right; }
+.tabla-viva thead th, .tabla-desplazable thead th, .tabla-auditoria thead th, .tabla-datos thead th { white-space: nowrap; }
+.texto-acotado { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
+.tabla-auditoria .celda-fecha, .tabla-auditoria .celda-codigo { overflow-wrap: normal; }
+.tabla-auditoria td[data-etiqueta="Campo"] { overflow-wrap: break-word; }
+.tabla-viva:focus-visible, .tabla-desplazable:focus-visible { outline: 2px solid var(--resalte); outline-offset: -2px; }
+@media (max-width: 767px) { .tabla-auditoria .texto-acotado { display: block; -webkit-line-clamp: unset; } }
