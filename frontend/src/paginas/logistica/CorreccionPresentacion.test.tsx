@@ -71,7 +71,7 @@ describe('RF-28: filas de la corrección más bajas', () => {
     expect(regla('.tabla-lineas.tabla-correccion select')).toMatch(/height:\s*36px/)
     const celdas = regla('.tabla-correccion td')
     expect(celdas).toMatch(/vertical-align:\s*middle/)
-    expect(celdas).toMatch(/padding-top:\s*6px/)
+    expect(celdas).toMatch(/padding-top:\s*8px/)
     expect(regla('.tabla-correccion td.celda-referencia button.boton-referencia')).toMatch(/white-space:\s*nowrap/)
   })
 
