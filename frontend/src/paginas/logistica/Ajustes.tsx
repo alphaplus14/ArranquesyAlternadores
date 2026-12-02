@@ -106,7 +106,10 @@ export default function Ajustes() {
 
   const cambiar = (p: Pestana) => setParams(p === 'salidas' ? {} : { p }, { replace: true })
   // Historial y Por producto: una sola lista, un solo scroll (el de la tabla, patrón S-91).
-  const tablaFija = pestana === 'historial' || pestana === 'producto'
+  // El admin solo consulta: sin ?p= (o con una pestaña de operación) ve «Historial». Las clases de la página y del panel salen
+  // de la sección que de verdad se pinta; antes salían de `pestana` (= 'salidas') y el primer render quedaba sin el panel de tabla fija.
+  const seccionVisible = soloConsulta ? (pestana === 'producto' ? 'producto' : 'historial') : pestana
+  const tablaFija = seccionVisible === 'historial' || seccionVisible === 'producto'
   const clasePagina = tablaFija ? 'pila ajustes pagina-tabla-fija' : 'pila ajustes'
   const clasePanel = tablaFija ? 'panel tarjeta-tabla panel-movimientos' : 'panel'
 
@@ -131,8 +134,8 @@ export default function Ajustes() {
           </div>
         </div>
         <section className={clasePanel}>
-          <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS_CONSULTA} valor={pestana === 'producto' ? 'producto' : 'historial'} onCambio={cambiar} />
-          {pestana === 'producto' ? <MovimientosPorProducto /> : <Historial puedeReintegrar={false} />}
+          <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS_CONSULTA} valor={seccionVisible} onCambio={cambiar} />
+          {seccionVisible === 'producto' ? <MovimientosPorProducto /> : <Historial puedeReintegrar={false} />}
         </section>
       </div>
     )
