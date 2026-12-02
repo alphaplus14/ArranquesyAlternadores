@@ -2954,3 +2954,25 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .referencia-modal .codigos-referencia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
 .referencia-modal .codigos-referencia > .ayuda { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 719px) { .referencia-modal .datos-fijos, .referencia-modal .codigos-referencia { grid-template-columns: 1fr; } }
+
+/*
+ * S-133 (ajuste, presentación; sin cambio de datos, reglas ni permisos): en «Crear referencia» y «Nueva referencia» todos los controles
+ * miden lo mismo (--alto-ref, 40 px: campos, selects, datos fijos con candado, chip del nombre del producto y botones de «Crear código
+ * universal») y las etiquetas tienen la misma letra y separación, así los campos de una fila quedan alineados arriba y abajo.
+ * Mientras se crea un código universal se oculta su ayuda (el placeholder ya da el ejemplo) para que no se monte sobre el campo.
+ */
+.referencia-modal { --alto-ref: 40px; }
+.referencia-grilla input, .referencia-grilla select, .referencia-grilla .valor-fijo, .referencia-grilla .chip-prefijo,
+.referencia-grilla .fila-crear-universal button {
+  height: var(--alto-ref); min-height: var(--alto-ref); box-sizing: border-box; margin: 0;
+}
+.referencia-grilla .valor-fijo, .referencia-grilla .chip-prefijo { padding-top: 0; padding-bottom: 0; line-height: 1.2; }
+.referencia-grilla label, .referencia-grilla .etiqueta-campo, .referencia-grilla .campo-descripcion > label {
+  font-size: 0.82rem; line-height: 1.3; margin: 0;
+}
+.referencia-grilla .campo-descripcion, .referencia-grilla .codigo-fijo { gap: 2px; }
+.referencia-grilla .campo-prefijo { align-items: stretch; gap: 6px; }
+.referencia-modal .fila-crear-universal { flex-wrap: nowrap; gap: 6px; align-items: stretch; }
+.referencia-modal .fila-crear-universal input { flex: 1 1 0; min-width: 0; }
+.referencia-modal .fila-crear-universal button { flex: none; padding-top: 0; padding-bottom: 0; padding-left: 12px; padding-right: 12px; line-height: 1; white-space: nowrap; }
+.referencia-modal .selector-universal.creando > .ayuda:not(.error) { display: none; }

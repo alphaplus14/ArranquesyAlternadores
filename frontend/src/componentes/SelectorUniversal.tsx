@@ -40,7 +40,7 @@ export default function SelectorUniversal({ categoriaId, value, onChange, etique
   const errorCrear = errores.codigo ?? errores.categoria_id ?? (crear.isError && Object.keys(errores).length === 0 ? mensajeError(crear.error) : null)
 
   return (
-    <div className="selector-universal">
+    <div className={creando ? 'selector-universal creando' : 'selector-universal'}>
       <label>{etiqueta}
         <select value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">Sin universal: la referencia es su código único</option>
