@@ -13,6 +13,7 @@ import { NOMBRE_TIPO } from '../../utilidades/movimientosInventario'
 import ChipCalidad from '../ChipCalidad'
 import Dialogo, { DialogoSeccion } from '../Dialogo'
 import ErrorCarga from '../ErrorCarga'
+import Icono from '../Icono'
 import { formatoNumero } from '../numeros'
 import '../../paginas/detalleProducto.css'
 import '../../paginas/logistica/movimientos.css'
@@ -58,6 +59,7 @@ export default function DialogoReferenciaItem({ referenciaId, onCerrar, onActual
   const movimientos = useMovimientosInventario({ referencia_id: String(referenciaId) }, 1, 10, puedeEditar)
   const r = ref.data
   const filas = movimientos.data?.data ?? []
+  const totalMov = movimientos.data?.meta?.total ?? movimientos.data?.total ?? filas.length
 
   const verTodos = r
     ? `${RUTA_AJUSTES}?${new URLSearchParams({ p: 'producto', desde: '', hasta: '', referencia: String(r.id), producto: r.codigo_referencia })}`
@@ -73,13 +75,18 @@ export default function DialogoReferenciaItem({ referenciaId, onCerrar, onActual
         onCerrar={onCerrar}
         pie={(
           <>
-            {puedeEditar && verTodos && <Link className="enlace pie-izquierda" to={verTodos}>Ver todos los movimientos</Link>}
+            {puedeEditar && verTodos && (
+              <Link className="boton secundario boton-44 pie-izquierda boton-con-icono" to={verTodos}>
+                <Icono nombre="historial" />
+                <span>Ver todos los movimientos</span>
+              </Link>
+            )}
             <button type="button" className="secundario boton-44" onClick={onCerrar}>Cerrar</button>
             {puedeEditar && <button type="button" className="primario boton-44" disabled={!r} onClick={() => setEditando(true)}>Editar producto</button>}
           </>
         )}
       >
-        <div className="cierre-cuerpo">
+        <div className="cuerpo-producto">
         <DialogoSeccion titulo="Datos">
           {ref.isPending && <p className="ayuda" role="status">Cargando la referencia…</p>}
           {ref.isError && <ErrorCarga onReintentar={() => { void ref.refetch() }} />}
@@ -96,12 +103,12 @@ export default function DialogoReferenciaItem({ referenciaId, onCerrar, onActual
         </DialogoSeccion>
 
         {puedeEditar && (
-          <DialogoSeccion titulo="Últimos movimientos">
+          <DialogoSeccion titulo={totalMov > filas.length ? `Últimos movimientos · mostrando ${filas.length} de ${totalMov}` : 'Últimos movimientos'}>
             {movimientos.isPending && <p className="ayuda" role="status">Cargando los movimientos…</p>}
             {movimientos.isError && <ErrorCarga onReintentar={() => { void movimientos.refetch() }} />}
             {movimientos.data && filas.length === 0 && <p className="ayuda">Esta referencia todavía no tiene movimientos.</p>}
             {filas.length > 0 && (
-              <div role="region" aria-label="Movimientos de la referencia (desplazable)" tabIndex={0} className="tabla-desplazable">
+              <div role="region" aria-label="Últimos movimientos" tabIndex={0} className="tabla-desplazable tabla-movimientos-scroll">
                 <table className="tabla-movimientos-referencia">
                   <caption className="solo-lector">Últimos {filas.length} movimientos de {r?.codigo_referencia}</caption>
                   <thead><tr><th>Fecha</th><th>Tipo</th><th className="col-numero">Cant.</th><th>Origen</th><th>Usuario</th></tr></thead>
