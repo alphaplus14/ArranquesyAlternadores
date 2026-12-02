@@ -66,6 +66,16 @@ describe('menú por rol (I2)', () => {
     expect(items).not.toContain('Compras')
   })
 
+  it('S-147: en el grupo contable, «Comparativo» va justo debajo de «Informes» (contable y admin)', () => {
+    for (const rol of ['contable', 'admin'] as const) {
+      const items = menu(rol)
+      const i = items.indexOf('Informes')
+      expect(i).toBeGreaterThan(-1)
+      expect(items.slice(i, i + 3)).toEqual(['Informes', 'Comparativo', 'Recaudos de cartera SAS'])
+      cleanup()
+    }
+  })
+
   it('el admin tiene Panel y Administración, no vende (S-43) y su historial se llama «Historial de movimientos»', () => {
     const items = menu('admin')
     expect(items).toEqual(expect.arrayContaining(['Panel', 'Usuarios', 'Historial de movimientos', 'Compras']))
