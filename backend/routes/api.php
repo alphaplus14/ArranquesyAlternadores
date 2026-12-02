@@ -50,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // S-25: aviso de que un código ya existe con otro proveedor. Antes de /referencias/{referencia}.
     Route::get('/referencias/coincidencias', [ReferenciaController::class, 'coincidencias'])->middleware('rol:admin,logistica');
+    Route::get('/referencias/buscar-proveedor', [ReferenciaController::class, 'buscarDeProveedor'])->middleware(['rol:admin,logistica', 'medir:800']); // S-132
 
     // Listas de proveedores y clientes: también las usa el módulo contable (RF-29).
     Route::middleware('rol:admin,logistica,mostrador,contable')->group(function () {

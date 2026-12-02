@@ -2269,6 +2269,31 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .panel-correccion .ingreso-lector { position: static; }
 .ingreso-lector .escaner { margin-bottom: 4px; height: 3rem; font-size: 1.05rem; }
 .ingreso-lector-fila { display: flex; align-items: center; gap: 8px; }
+/* S-132: el lector sugiere referencias del proveedor debajo del input (combobox). No cambia el input ni el escáner. */
+.buscador-ref { position: relative; flex: 1 1 0; min-width: 0; }
+.buscador-ref .escaner { width: 100%; box-sizing: border-box; }
+.buscador-ref-lista {
+  position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 30;
+  max-height: min(24rem, 60vh); overflow-y: auto;
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+.buscador-ref-lista ul { list-style: none; margin: 0; padding: 4px; }
+.buscador-ref-lista li {
+  display: grid; grid-template-columns: minmax(7rem, 11rem) auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.92rem;
+}
+.buscador-ref-lista li.activa { background: var(--suave-fondo); outline: 2px solid var(--primario); outline-offset: -2px; }
+.buscador-ref-codigo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buscador-ref-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); }
+.buscador-ref-existencia { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--suave); white-space: nowrap; }
+.buscador-ref-vacio { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.buscador-ref-vacio p { margin: 0; color: var(--suave); }
+.buscador-ref-vacio button.activa { outline: 2px solid var(--primario); outline-offset: 1px; }
+@media (max-width: 719px) {
+  .buscador-ref-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+  .buscador-ref-lista li .chip { justify-self: start; }
+  .buscador-ref-desc { grid-column: 1 / -1; }
+}
 .ingreso-lector-fila .escaner { flex: 1 1 0; width: auto; min-width: 0; margin-bottom: 0; }
 .ultima-lectura {
   min-height: 1.25rem; margin: 0; font-size: 0.85rem; font-weight: 600;

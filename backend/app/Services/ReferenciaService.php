@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Exceptions\ReglaInventarioException;
 use App\Models\Referencia;
+use App\Models\Unidad;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,5 +47,37 @@ class ReferenciaService
         }
 
         return $referencia;
+    }
+
+    /**
+     * S-132 (RF-20, RF-28): sugerencias para el lector de un ingreso. SOLO referencias activas del proveedor
+     * del documento, por código del proveedor, código de barras del producto, código del local (de una unidad)
+     * o descripción. Lo exacto va primero; luego el prefijo y la relevancia de `buscarTexto`. Dos consultas
+     * indexadas (código exacto y texto), máximo `$limite` filas, sin N+1.
+     *
+     * @return Collection<int, Referencia>
+     */
+    public function buscarDeProveedor(int $proveedorId, string $q, int $limite = 10): Collection
+    {
+        $q = trim($q);
+        $base = fn () => Referencia::query()->activas()->where('referencias.proveedor_id', $proveedorId);
+
+        // Exactas: referencia del proveedor, código de barras del producto o código del local de una unidad.
+        $exactas = $base()
+            ->where(fn ($w) => $w->where('referencias.codigo_referencia', $q)
+                ->orWhere('referencias.codigo_fabricante', $q)
+                ->orWhereIn('referencias.id', Unidad::query()->where('codigo_barras', $q)->select('referencia_id')))
+            ->orderBy('referencias.codigo_referencia')
+            ->limit($limite)
+            ->get();
+
+        $resto = $exactas->count() >= $limite
+            ? new Collection()
+            : $base()->whereNotIn('referencias.id', $exactas->modelKeys())->buscarTexto($q)->limit($limite - $exactas->count())->get();
+
+        $todas = $exactas->concat($resto)->values();
+        $todas->load('proveedor:id,nombre');
+
+        return $todas;
     }
 }
