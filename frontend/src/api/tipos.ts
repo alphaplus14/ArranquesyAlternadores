@@ -1545,3 +1545,49 @@ export interface DiaPendiente {
   /** Ya hay un cierre posterior: el administrador debe reabrirlo antes de cerrar este día (S-53). */
   requiere_reabrir: boolean
 }
+
+/** S-139: un pago a proveedor del informe «Pagado a proveedores» (vista detalle). */
+export interface FilaPagoProveedor {
+  id: number
+  fecha: string
+  proveedor: { id: number; nombre: string; nit: string | null } | null
+  /** null = pago anterior a S-79 (sin documento). */
+  documento: { ingreso_id: number; tipo: 'factura' | 'remision'; numero: string } | null
+  valor: string
+  cuenta: { id: number; nombre: string; tipo: TipoCuentaPago } | null
+  referencia: string | null
+  nota: string | null
+  usuario: { id: number; name: string } | null
+  anulado: boolean
+  anulacion: { motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
+}
+
+/** S-139: un mes del informe (vista por mes); `acumulado` cuenta desde el primer mes del rango filtrado. */
+export interface FilaMesPagado {
+  mes: string
+  pagos: number
+  pagado: string
+  cantidad_anulados: number
+  anulado: string
+  acumulado: string
+}
+
+/** S-139: un proveedor del informe (vista por proveedor) con su saldo actual por pagar. */
+export interface FilaProveedorPagado {
+  proveedor: { id: number; nombre: string; nit: string | null }
+  pagos: number
+  pagado: string
+  anulado: string
+  ultimo_pago: string | null
+  saldo_actual: string
+}
+
+/** S-139: totales de todo lo filtrado (no dependen de la vista, la página ni el estado). */
+export interface TotalesPagados {
+  total_pagado: string
+  cantidad_pagos: number
+  proveedores: number
+  total_anulado: string
+  cantidad_anulados: number
+  por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
+}

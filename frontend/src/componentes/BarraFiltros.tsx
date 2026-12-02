@@ -13,7 +13,7 @@ import Icono from './Icono'
 export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase }: {
   busqueda?: { valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }
   /** `fechasLibres` (Cartera): arranca en «Personalizado», deja vaciar Desde y Hasta y no topa «Hasta» en hoy. */
-  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean }
+  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS }
   activos: number
   onLimpiar: () => void
   children?: ReactNode

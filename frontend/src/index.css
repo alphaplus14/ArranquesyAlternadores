@@ -2997,3 +2997,6 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .referencia-modal .fila-crear-universal input { flex: 1 1 0; min-width: 0; }
 .referencia-modal .fila-crear-universal button { flex: none; padding-top: 0; padding-bottom: 0; padding-left: 12px; padding-right: 12px; line-height: 1; white-space: nowrap; }
 .referencia-modal .selector-universal.creando > .ayuda:not(.error) { display: none; }
+
+/* S-139: «Pagado a proveedores»: la barra proporcional del mes usa la misma barra simple de la franja por cuenta. */
+.recuperado-cuenta-barra.barra-mes { width: 100%; min-width: 80px; }

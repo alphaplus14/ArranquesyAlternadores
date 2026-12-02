@@ -12,6 +12,14 @@ export const ATAJOS: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: str
   { valor: 'este_anio', texto: 'Este año' },
 ]
 
+/** S-139: «Pagado a proveedores»: este mes, mes anterior, este año y «Todo» (sin límite de fechas). */
+export const ATAJOS_PAGOS: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: string }[] = [
+  { valor: 'este_mes', texto: 'Este mes' },
+  { valor: 'mes_anterior', texto: 'Mes anterior' },
+  { valor: 'este_anio', texto: 'Este año' },
+  { valor: 'todos', texto: 'Todo' },
+]
+
 /**
  * Atajos de una fecha de VENCIMIENTO (Vencimientos, RF-30): miran hacia adelante. «Todos» no filtra
  * (desde y hasta vacíos); la semana va de lunes a domingo.
