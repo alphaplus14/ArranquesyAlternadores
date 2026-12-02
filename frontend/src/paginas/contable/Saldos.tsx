@@ -179,7 +179,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable tabla-viva llena">
+        <div role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>

@@ -180,7 +180,7 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
       {visibles.length === 0 ? (
         <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros={`${c.tipo === 'proveedor' ? 'Este proveedor' : 'Este cliente'} no tiene facturas con saldo.`} onLimpiar={limpiar} /></p>
       ) : (
-        <div className="tabla-desplazable">
+        <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
           <table className="documentos-pendientes">
             <thead>
               <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
@@ -286,7 +286,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
       </BarraFiltros>
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={`${nombre}s`} />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table aria-busy={isFetching}>
           <thead>
             <tr><th>Fecha</th><th className="cifra">Valor</th><th>Cuenta</th><th>Aplicado a</th><th>Referencia</th><th>Registró</th><th>Estado</th>{esAdmin && <th className="boton-fila-columna">Acciones</th>}</tr>
