@@ -1,3 +1,4 @@
+import BotonFila from '../../componentes/BotonFila'
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
@@ -80,7 +81,7 @@ function Cuentas() {
       </form>
       {tipo === 'billetera' && <p className="ayuda">El nombre distingue la cuenta (Nequi Dayana, Daviplata Dayana). El dueño agrupa los saldos.</p>}
       {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Catálogo de la caja (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table className="tabla-caja">
         <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Paga a proveedores</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>
@@ -159,7 +160,7 @@ function Categorias() {
         return (
           <details key={g} className="grupo-categorias" open={g === 'vario'}>
             <summary>{NOMBRE_GRUPO_CAJA[g]} <span className="pestana-cuenta">{filas.length}</span></summary>
-            <div className="tabla-desplazable">
+            <div role="region" aria-label="Catálogo de la caja (desplazable)" tabIndex={0} className="tabla-desplazable">
             <table className="tabla-caja">
               <tbody>
                 {filas.map((c) => (
@@ -211,9 +212,9 @@ function FilaEditable({ nombre, detalle, dueno, paga, activa, pendiente, onRenom
       {dueno !== undefined && <td>{dueno}</td>}
       {paga !== undefined && <td>{paga}</td>}
       <td><span className={activa ? 'chip cerrada' : 'chip'}>{activa ? 'Activa' : 'Inactiva'}</span></td>
-      <td className="acciones-fila">
-        {!editando && <button type="button" className="enlace" onClick={() => setEditando(true)}>Renombrar</button>}
-        <button type="button" className="enlace" disabled={pendiente} onClick={() => onActivar(!activa)}>{activa ? 'Desactivar' : 'Activar'}</button>
+      <td className="acciones-fila boton-fila-columna boton-fila-doble">
+        {!editando && <BotonFila variante="editar" etiqueta="Renombrar" descripcion={`Renombrar · ${nombre}`} onClick={() => setEditando(true)} />}
+        <BotonFila variante={activa ? 'desactivar' : 'activar'} descripcion={`${activa ? 'Desactivar' : 'Activar'} · ${nombre}`} disabled={pendiente} onClick={() => onActivar(!activa)} />
       </td>
     </tr>
   )

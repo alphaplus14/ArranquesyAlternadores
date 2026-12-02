@@ -2,19 +2,22 @@ import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icono, { type IconoNombre } from './Icono'
 
-export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar'
+export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar'
 
-const ICONO: Record<VarianteBotonFila, IconoNombre> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar' }
-const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar' }
+const ICONO: Record<VarianteBotonFila, IconoNombre | null> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar', activar: 'activar', desactivar: 'desactivar', quitar: 'quitar', guardar: null, cancelar: null }
+const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar', activar: 'Activar', desactivar: 'Desactivar', quitar: 'Quitar', guardar: 'Guardar', cancelar: 'Cancelar' }
+/** Acciones destructivas o que sacan algo de uso: borde y texto en el color de peligro (S-79). */
+const PELIGRO: VarianteBotonFila[] = ['anular', 'desactivar', 'quitar']
 
 /**
  * S-78: botón de acción de una fila de tabla (columna "Acciones"). Con `to` es un <Link> con
  * apariencia de botón (clic medio o Ctrl+clic abren en otra pestaña); sin `to`, un <button>.
  * `descripcion` va en aria-label: qué abre y de quién (p. ej. "Ver cuenta de Molpartes SAS").
  * Alto: 36 px (32 px con densidad compacta), 44 px en táctil o pantalla angosta; `compacto`, 28 px.
- * S-79: `anular` es secundario con texto y borde en el color de peligro y fondo suave.
+ * S-79: `anular`, `desactivar` y `quitar` son secundarios con texto y borde en el color de peligro y fondo suave;
+ * `guardar` es primario; el resto, secundarios. La confirmación y el motivo los pone quien lo usa (reglas 8 y 9).
  */
-export default function BotonFila({ variante, to, state, onClick, etiqueta, descripcion, disabled = false, title, compacto = false, soloIcono = false, onMouseEnter, onFocus }: {
+export default function BotonFila({ variante, to, state, onClick, etiqueta, descripcion, disabled = false, title, compacto = false, soloIcono = false, onMouseEnter, onFocus, expandido, controla }: {
   variante: VarianteBotonFila
   to?: string
   /** Estado de navegación del <Link> (p. ej. los filtros de la lista de origen, para la miga de vuelta). */
@@ -30,15 +33,19 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
   /** Al pasar el puntero o enfocar: para precargar el destino. */
   onMouseEnter?: () => void
   onFocus?: () => void
+  /** Botón que despliega algo: aria-expanded (y aria-controls con `controla`). */
+  expandido?: boolean
+  controla?: string
 }) {
+  const icono = ICONO[variante]
   const clase = soloIcono
     ? 'icono-accion'
-    : `boton ${variante === 'pagar' ? 'primario' : 'secundario'} boton-fila${variante === 'anular' ? ' boton-fila-anular' : ''}${compacto ? ' boton-fila-compacto' : ''}`
+    : `boton ${variante === 'pagar' || variante === 'guardar' ? 'primario' : 'secundario'} boton-fila${PELIGRO.includes(variante) ? ' boton-fila-anular' : ''}${compacto ? ' boton-fila-compacto' : ''}`
   const contenido = soloIcono
-    ? <Icono nombre={ICONO[variante]} />
+    ? <Icono nombre={icono ?? 'editar'} />
     : (
       <>
-        <Icono nombre={ICONO[variante]} />
+        {icono && <Icono nombre={icono} />}
         <span>{etiqueta ?? TEXTO[variante]}</span>
       </>
     )
@@ -49,7 +56,7 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
   }
 
   return (
-    <button type="button" className={clase} aria-label={descripcion} title={titulo} disabled={disabled} onClick={onClick} onMouseEnter={onMouseEnter} onFocus={onFocus}>
+    <button type="button" className={clase} aria-label={descripcion} title={titulo} disabled={disabled} aria-expanded={expandido} aria-controls={controla} onClick={onClick} onMouseEnter={onMouseEnter} onFocus={onFocus}>
       {contenido}
     </button>
   )

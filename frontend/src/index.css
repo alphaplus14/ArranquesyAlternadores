@@ -2033,6 +2033,10 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 @media (max-width: 639px), (pointer: coarse) {
   .boton.boton-fila { min-height: 44px; }
 }
+th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple { width: 360px; }
+.boton-fila-acciones > .boton-fila { min-width: 104px; } /* mismo ancho mínimo en una fila de acciones */
+.formulario-cliente { margin-top: 8px; } /* aire bajo el título «Nuevo cliente» */
+.formulario-cliente > label { display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 639px) {
   .tabla-apilable td.boton-fila-columna { width: auto; text-align: left; white-space: normal; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta] { display: block; }

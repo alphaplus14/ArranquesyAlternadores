@@ -15,7 +15,8 @@ import { TituloOculto } from '../../componentes/TituloOculto'
 type FiltroActivo = '' | '1' | '0'
 interface Borrador { nombre: string; documento: string; telefono: string; plazo_dias: string }
 
-const vacio: Borrador = { nombre: '', documento: '', telefono: '', plazo_dias: '' }
+/** S-11: el plazo por defecto de un cliente nuevo es 30 días (visible, editable). */
+const vacio: Borrador = { nombre: '', documento: '', telefono: '', plazo_dias: '30' }
 
 /** Texto vacío = null; plazo vacío no se envía (el backend pone el suyo por defecto). */
 function datosDe(b: Borrador) {
@@ -90,12 +91,12 @@ export default function Clientes() {
 
       <section className="tarjeta-pagina">
         <h2>Nuevo cliente</h2>
-        <form className="formulario en-linea" onSubmit={(e) => { e.preventDefault(); crear.mutate() }}>
-          <input required maxLength={150} placeholder="Nombre" aria-label="Nombre" {...campoNuevo('nombre')} />
-          <input maxLength={30} placeholder="Documento (opcional)" aria-label="Documento" {...campoNuevo('documento')} />
-          <input maxLength={30} placeholder="Teléfono (opcional)" aria-label="Teléfono" inputMode="tel" {...campoNuevo('telefono')} />
-          <input type="number" min={0} max={365} placeholder="Plazo (días)" title="Si lo deja vacío, el sistema pone el plazo por defecto" aria-label="Plazo en días" {...campoNuevo('plazo_dias')} />
-          <button className="primario" disabled={crear.isPending || nuevo.nombre.trim() === ''}>Crear cliente</button>
+        <form className="formulario en-linea formulario-cliente" onSubmit={(e) => { e.preventDefault(); crear.mutate() }}>
+          <label><span className="etiqueta-campo">Nombre<span className="obligatorio" aria-hidden="true">*</span></span><input required maxLength={150} {...campoNuevo('nombre')} /></label>
+          <label><span className="etiqueta-campo">Documento (opcional)</span><input maxLength={30} {...campoNuevo('documento')} /></label>
+          <label><span className="etiqueta-campo">Teléfono (opcional)</span><input maxLength={30} inputMode="tel" {...campoNuevo('telefono')} /></label>
+          <label><span className="etiqueta-campo">Plazo (días)</span><input type="number" min={0} max={365} title="Si lo deja vacío, el sistema pone el plazo por defecto" {...campoNuevo('plazo_dias')} /></label>
+          <button className="primario boton-44" disabled={crear.isPending || nuevo.nombre.trim() === ''}>Crear cliente</button>
         </form>
       </section>
 
@@ -114,9 +115,9 @@ export default function Clientes() {
             </select>
           </div>
         </div>
-        <div className="tabla-desplazable">
+        <div role="region" aria-label="Clientes (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table className="tabla-apilable tabla-clientes">
-          <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Plazo</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
+          <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Plazo</th><th>Estado</th><th className="boton-fila-columna boton-fila-triple">Acciones</th></tr></thead>
           <tbody>
             {filas.map((c) => editando?.id === c.id ? (
               <tr key={c.id}>
@@ -124,16 +125,16 @@ export default function Clientes() {
                 <td data-etiqueta="Documento"><input maxLength={30} aria-label="Documento" {...campoEdicion('documento')} /></td>
                 <td data-etiqueta="Teléfono"><input maxLength={30} aria-label="Teléfono" inputMode="tel" {...campoEdicion('telefono')} /></td>
                 <td data-etiqueta="Plazo (días)"><input type="number" min={0} max={365} required aria-label="Plazo en días" {...campoEdicion('plazo_dias')} /></td>
-                <td data-etiqueta="Estado">{c.activo ? 'Activo' : 'Inactivo'}</td>
-                <td className="celda-accion"><div className="acciones-fila">
-                  <button
-                    type="button"
-                    className="enlace"
+                <td data-etiqueta="Estado"><span className={c.activo ? 'chip cerrada' : 'chip'}>{c.activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td className="celda-accion boton-fila-columna boton-fila-triple"><span className="boton-fila-acciones">
+                  <BotonFila
+                    variante="guardar"
+                    descripcion={`Guardar los cambios de ${c.nombre}`}
                     disabled={guardar.isPending || editando.datos.nombre.trim() === '' || editando.datos.plazo_dias === ''}
                     onClick={() => guardar.mutate(editando)}
-                  >Guardar</button>
-                  <button type="button" className="enlace" onClick={() => { setEditando(null); guardar.reset() }}>Cancelar</button>
-                </div></td>
+                  />
+                  <BotonFila variante="cancelar" descripcion={`Cancelar la edición de ${c.nombre}`} onClick={() => { setEditando(null); guardar.reset() }} />
+                </span></td>
               </tr>
             ) : (
               <tr key={c.id} className={c.activo ? '' : 'reversado'}>
@@ -141,21 +142,23 @@ export default function Clientes() {
                 <td data-etiqueta="Documento">{c.documento ?? '—'}</td>
                 <td data-etiqueta="Teléfono">{c.telefono ?? '—'}</td>
                 <td data-etiqueta="Plazo">{c.plazo_dias} días</td>
-                <td data-etiqueta="Estado">
-                  <button type="button" className="enlace" disabled={alternar.isPending} onClick={() => alternar.mutate(c)}>
-                    {c.activo ? 'Activo · desactivar' : 'Inactivo · activar'}
-                  </button>
-                </td>
-                <td className="celda-accion boton-fila-columna boton-fila-doble"><span className="boton-fila-acciones">
+                <td data-etiqueta="Estado"><span className={c.activo ? 'chip cerrada' : 'chip'}>{c.activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td className="celda-accion boton-fila-columna boton-fila-triple"><span className="boton-fila-acciones">
                   <BotonFila variante="ver" to={`/cartera/${c.id}`} etiqueta="Ver cartera" descripcion={`Ver cartera de ${c.nombre}`} />
-                  <button
-                    type="button"
-                    className="enlace"
+                  <BotonFila
+                    variante="editar"
+                    descripcion={`Editar · ${c.nombre}`}
                     onClick={() => {
                       guardar.reset()
                       setEditando({ id: c.id, datos: { nombre: c.nombre, documento: c.documento ?? '', telefono: c.telefono ?? '', plazo_dias: String(c.plazo_dias) } })
                     }}
-                  >Editar</button>
+                  />
+                  <BotonFila
+                    variante={c.activo ? 'desactivar' : 'activar'}
+                    descripcion={`${c.activo ? 'Desactivar' : 'Activar'} · ${c.nombre}`}
+                    disabled={alternar.isPending}
+                    onClick={() => alternar.mutate(c)}
+                  />
                 </span></td>
               </tr>
             ))}

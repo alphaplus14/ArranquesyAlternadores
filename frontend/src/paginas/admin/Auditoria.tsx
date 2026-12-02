@@ -1,3 +1,4 @@
+import BotonFila from '../../componentes/BotonFila'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
@@ -140,16 +141,26 @@ function ValorAuditado({ fila, valor, nombres }: { fila: TAuditoria; valor: stri
   const [abierto, setAbierto] = useState(false)
   const id = useId()
   if (valor === null) return null
-  if (fila.campo !== '*') return <>{formatearValor(fila.tabla, fila.campo, valor, nombres)}</>
+  if (fila.campo !== '*') {
+    // Texto largo: máximo 3 líneas y el valor completo en el tooltip.
+    const texto = formatearValor(fila.tabla, fila.campo, valor, nombres)
+    return <span className="texto-acotado" title={texto.length > 60 ? texto : undefined}>{texto}</span>
+  }
 
   const foto = leerFoto(valor)
   if (!foto) return <>{valor}</>
   return (
     <span className="auditoria-foto">
       <span className="auditoria-resumen">{resumenFoto(fila.tabla, foto, nombres)}</span>
-      <button type="button" className="enlace auditoria-ver" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((v) => !v)}>
-        {abierto ? 'Ocultar detalle' : 'Ver detalle'}
-      </button>
+      <BotonFila
+        variante="ver"
+        compacto
+        etiqueta={abierto ? 'Ocultar detalle' : 'Ver detalle'}
+        descripcion={abierto ? 'Ocultar detalle' : 'Ver detalle'}
+        expandido={abierto}
+        controla={id}
+        onClick={() => setAbierto((v) => !v)}
+      />
       {abierto && (
         <dl id={id} className="auditoria-detalle">
           {camposDeFoto(fila.tabla, foto, nombres).map((c) => (

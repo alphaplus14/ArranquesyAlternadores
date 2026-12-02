@@ -1,0 +1,33 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import BotonFila from './BotonFila'
+
+describe('BotonFila: variantes de acción', () => {
+  it('desactivar, quitar y anular usan el estilo de peligro; activar y editar, secundario', () => {
+    render(<MemoryRouter><>
+      <BotonFila variante="desactivar" descripcion="Desactivar · a" />
+      <BotonFila variante="quitar" descripcion="Quitar · b" />
+      <BotonFila variante="anular" descripcion="Anular · c" />
+      <BotonFila variante="activar" descripcion="Activar · d" />
+      <BotonFila variante="editar" descripcion="Editar · e" />
+    </></MemoryRouter>)
+    for (const n of ['Desactivar · a', 'Quitar · b', 'Anular · c']) expect(screen.getByRole('button', { name: n }).className).toContain('boton-fila-anular')
+    for (const n of ['Activar · d', 'Editar · e']) {
+      const c = screen.getByRole('button', { name: n }).className
+      expect(c).toContain('secundario'); expect(c).not.toContain('boton-fila-anular')
+    }
+  })
+
+  it('guardar es primario, disabled no dispara y expandido pone aria-expanded', async () => {
+    const alClic = vi.fn()
+    render(<><BotonFila variante="guardar" descripcion="Guardar" onClick={alClic} /><BotonFila variante="ver" descripcion="Ver" disabled onClick={alClic} expandido={false} /></>)
+    const g = screen.getByRole('button', { name: 'Guardar' })
+    expect(g.className).toContain('primario')
+    await userEvent.click(g)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    expect(alClic).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Ver' }).getAttribute('aria-expanded')).toBe('false')
+  })
+})
