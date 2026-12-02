@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CodigoUniversalController;
 use App\Http\Controllers\Api\ConfiguracionController;
+use App\Http\Controllers\Api\ComparativoController;
 use App\Http\Controllers\Api\ConsultaContableController;
 use App\Http\Controllers\Api\CostoController;
 use App\Http\Controllers\Api\CuentaController;
@@ -192,6 +193,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/reportes/cartera-recuperada', [ConsultaContableController::class, 'carteraRecuperada']); // S-97
             Route::get('/reportes/pagos-proveedores', [ConsultaContableController::class, 'pagosProveedores']); // S-139
             Route::get('/reportes/recaudo-cartera', [ConsultaContableController::class, 'recaudoCartera']); // S-146
+            Route::get('/contable/comparativo', ComparativoController::class); // S-147
         });
     });
 

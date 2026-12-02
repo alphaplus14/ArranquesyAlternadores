@@ -35,6 +35,16 @@ class RecaudoCarteraService
         return [...$pagina->toArray(), 'data' => $this->completar($pagina->getCollection()->all()), 'totales' => $this->totales($union())];
     }
 
+    /**
+     * S-147: totales vigentes del rango (abonos reales y recaudo SAS por separado), los mismos del informe «Recaudo de cartera».
+     *
+     * @return array<string, mixed>
+     */
+    public function totalesDelPeriodo(string $desde, string $hasta): array
+    {
+        return $this->totales(DB::query()->fromSub($this->union(['desde' => $desde, 'hasta' => $hasta]), 'u'));
+    }
+
     /** Las dos fuentes con las mismas columnas. Fecha, cuenta, cliente y texto se filtran dentro de cada rama. */
     private function union(array $f): Builder
     {

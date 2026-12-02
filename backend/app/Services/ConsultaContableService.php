@@ -552,6 +552,16 @@ class ConsultaContableService
         ];
     }
 
+    /**
+     * S-147: totales pagados (no anulados) por la fecha del pago en el rango, los mismos de «Pagado a proveedores» (S-139).
+     *
+     * @return array<string, mixed>
+     */
+    public function totalesPagadosEntre(string $desde, string $hasta): array
+    {
+        return $this->totalesPagados(PagoProveedor::query()->tap(fn (Builder $q) => $this->filtrosComunes($q, 'pagos_proveedores', ['desde' => $desde, 'hasta' => $hasta])));
+    }
+
     /** @return array<string, mixed> */
     private function totalesPagados(Builder $q): array
     {
