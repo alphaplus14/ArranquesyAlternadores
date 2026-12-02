@@ -1,3 +1,4 @@
+import BotonFila from '../../../componentes/BotonFila'
 import { memo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, mensajeError } from '../../../api/cliente'
@@ -59,9 +60,13 @@ export default memo(function FilaItem({ item: i, ventaId, abierta, editable, edi
       </td>
       <td className="celda-accion">
         {i.reverso_id ? <em>reversado</em> : (
-          <button className="enlace" onClick={() => onReverso(i, abierta ? 'anulacion' : 'devolucion')}>
-            {abierta ? 'Quitar' : 'Devolver'}
-          </button>
+          <BotonFila
+            variante={abierta ? 'quitar' : 'anular'}
+            compacto
+            etiqueta={abierta ? 'Quitar' : 'Devolver'}
+            descripcion={`${abierta ? 'Quitar' : 'Devolver'} · ${i.unidad.referencia?.codigo_referencia ?? 'ítem'}`}
+            onClick={() => onReverso(i, abierta ? 'anulacion' : 'devolucion')}
+          />
         )}
       </td>
     </tr>

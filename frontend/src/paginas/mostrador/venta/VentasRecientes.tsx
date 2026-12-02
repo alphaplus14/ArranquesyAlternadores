@@ -1,3 +1,4 @@
+import BotonFila from '../../../componentes/BotonFila'
 import { memo } from 'react'
 import { NOMBRE_TIPO_DOCUMENTO, type TipoDocumentoVenta, type Venta as TVenta } from '../../../api/tipos'
 import { formatearFechaHora } from '../../../utilidades/fechas'
@@ -32,7 +33,7 @@ export const VentasRecientes = memo(function VentasRecientes({ ventas, onElegir 
         {ventas?.map((r) => (
           <li key={r.id}>
             <span className="reciente-linea">
-              <button className="enlace" onClick={() => onElegir(r.id)}>#{r.id}</button>
+              <BotonFila variante="ver" compacto etiqueta={`#${r.id}`} descripcion={`Abrir la venta #${r.id}`} onClick={() => onElegir(r.id)} />
               {r.forma_pago === 'credito' ? <span className="chip credito">Crédito</span> : <span className="chip">Contado</span>}
               {r.tipo_documento && <span className="credito-documento">{NOMBRE_TIPO_DOCUMENTO[r.tipo_documento]}</span>}
               {r.forma_pago === 'credito' && <span className="reciente-cliente">{r.cliente?.nombre}</span>}
