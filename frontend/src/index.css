@@ -2905,3 +2905,20 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 
 /* S-128: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
 .tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
+/*
+ * S-127: una sola altura para todos los controles de una barra de filtros (`.barra-filtros`: Agotados, Compras, Cartera,
+ * Informes), la de --alto-control (44 px): selector segmentado, select, campo de texto, selector de proveedor y buscador, con
+ * el mismo radio (8 px), tamaño de letra (1 rem) y sin relleno vertical que los infle. El segmentado medía 48 px (40 de segmento
+ * + 3 de relleno + 1 de borde por lado) y la lupa y el botón de limpiar del buscador quedaban 4 px más arriba (compensaban un
+ * margen inferior que en la barra no existe). Inventario (`.barra-busqueda`) conserva sus 48 px a propósito (S-91).
+ */
+.barra-filtros { --alto-filtro: var(--alto-control); }
+.barra-filtros .segmentado { box-sizing: border-box; height: var(--alto-filtro); align-items: stretch; padding: 2px; border: 1px solid var(--borde); border-radius: 8px; }
+.barra-filtros button.segmento { box-sizing: border-box; height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 1rem; line-height: 1.2; border-radius: 6px; }
+.barra-filtros .barra-filtros-campo > input, .barra-filtros .barra-filtros-campo > select,
+.barra-filtros .barra-filtros-campo .selector input, .barra-filtros .barra-filtros-busqueda .campo-unico input {
+  box-sizing: border-box; height: var(--alto-filtro); min-height: var(--alto-filtro); margin-bottom: 0;
+  padding-top: 0; padding-bottom: 0; border-radius: 8px; font-size: 1rem; line-height: 1.2;
+}
+.barra-filtros .campo-unico > svg, .barra-filtros .campo-unico .busca-limpiar { transform: translateY(-50%); }
+.barra-filtros .campo-unico .busca-limpiar { height: calc(var(--alto-filtro) - 10px); }
