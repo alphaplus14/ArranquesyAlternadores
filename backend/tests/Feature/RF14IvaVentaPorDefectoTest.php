@@ -23,7 +23,7 @@ it('RF-14: crear una referencia sin enviar el IVA de venta la deja en 19 %', fun
         'proveedor_id' => Proveedor::value('id'),
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Pieza sin IVA enviado',
-        'precio_venta' => 1000,
+        'precio_venta' => 1000, 'costo_inicial' => 10000,
     ])->assertCreated()->json('id');
 
     expect(DB::table('referencias')->where('id', $id)->value('iva_venta_porcentaje'))->toBe('19.00');
