@@ -384,7 +384,7 @@ function Salidas({ lote, setLote }: { lote: ItemLote[]; setLote: (f: (l: ItemLot
       {n === 0 ? (
         <p className="vacio">El lote está vacío. Escanee las unidades que salen del inventario.</p>
       ) : (
-        <div className="tabla-viva">
+        <div className="tabla-viva tabla-lote-viva">
         <table className="tabla-apilable tabla-lote">
           <caption className="solo-lector">Unidades del lote de salida, agrupadas por referencia</caption>
           <thead><tr><th>Producto</th><th className="col-numero">Cantidad</th><th>Unidades</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
