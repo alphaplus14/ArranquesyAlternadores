@@ -237,3 +237,73 @@ describe('RF-29: informe «Remisiones»', () => {
   })
 })
 
+// S-146 (RF-29, RF-30): pestaña «Recaudo de cartera» (abonos reales + anotaciones «Recaudo SAS»).
+const totalesRecaudo = {
+  abonos: '800000.00', cantidad_abonos: 1, recaudo_sas: '50000.00', cantidad_recaudo_sas: 1, total_recaudado: '850000.00',
+  aplicado_a_facturas: '700000.00', saldo_a_favor: '100000.00', total_anulado: '0.00', cantidad_anulados: 0,
+  por_cuenta: [{ cuenta_id: 1, cuenta: 'Efectivo', tipo: 'efectivo', abonos: '800000.00', recaudo_sas: '50000.00', total: '850000.00', cantidad: 2 }],
+}
+const filaAbono = {
+  clave: 'abono-r4', origen: 'abono', id: 9, recibo_id: 4, fecha: '2026-12-01', cliente: { id: 3, nombre: 'Talleres Henry', documento: '900123' },
+  valor: '800000.00', cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, referencia: 'TRF-1', nota: null,
+  documentos: [{ venta_id: 1, tipo: 'factura', numero: 'FE-1', valor: '300000.00' }, { venta_id: 2, tipo: 'factura', numero: 'FE-2', valor: '400000.00' }],
+  documento_contapyme: null, aplicado: '700000.00', saldo_a_favor: '100000.00', usuario: { id: 2, name: 'Ana' }, anulado: false, motivo_anulacion: null,
+}
+const filaSas = {
+  clave: 'sas-5', origen: 'sas', id: 5, recibo_id: null, fecha: '2026-12-02', cliente: null, valor: '50000.00', cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' },
+  referencia: null, nota: 'cobro', documentos: [], documento_contapyme: { tipo: 'factura', numero: 'FE-777' }, aplicado: null, saldo_a_favor: null,
+  usuario: { id: 2, name: 'Ana' }, anulado: false, motivo_anulacion: null,
+}
+
+describe('S-146: Recaudo de cartera', () => {
+  it('el selector tiene «Recaudo de cartera» después de «Cartera recuperada» y antes de «Pagado a proveedores»', async () => {
+    abrir('/contable/informes')
+    const nombres = (await screen.findAllByRole('radio')).map((r) => r.getAttribute('aria-label') ?? r.textContent)
+    const i = nombres.findIndex((n) => /Recaudo de cartera/.test(n ?? ''))
+    expect(nombres.map((n) => n?.trim())).toEqual(expect.arrayContaining(['Cartera recuperada', 'Recaudo de cartera', 'Pagado a proveedores']))
+    expect(nombres[i - 1]).toMatch(/Cartera recuperada/)
+    expect(nombres[i + 1]).toMatch(/Pagado a proveedores/)
+  })
+
+  it('abre con el mes vigente y sin más filtros, y pide /reportes/recaudo-cartera', async () => {
+    const mes = rangoAtajo('este_mes')
+    abrir('/contable/informes?informe=recaudo-cartera')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/reportes/recaudo-cartera', expect.anything()))
+    const params = get.mock.calls.find((c) => c[0] === '/reportes/recaudo-cartera')![1].params
+    expect(params).toMatchObject({ desde: mes.desde, hasta: mes.hasta })
+    expect(params.origen).toBeUndefined()
+    expect(params.estado).toBeUndefined()
+  })
+
+  it('los filtros viven en la URL: origen y período se envían al servidor', async () => {
+    abrir('/contable/informes?informe=recaudo-cartera&desde=2026-11-01&hasta=2026-11-30&origen=sas')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/reportes/recaudo-cartera', expect.anything()))
+    const params = get.mock.calls.find((c) => c[0] === '/reportes/recaudo-cartera')![1].params
+    expect(params).toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30', origen: 'sas' })
+    expect((await screen.findByLabelText('Origen') as HTMLSelectElement).value).toBe('sas')
+  })
+
+  it('muestra las pastillas de origen, los subtotales separados y el total', async () => {
+    get.mockImplementation(async (url: string) => (url === '/reportes/recaudo-cartera'
+      ? { data: { data: [filaSas, filaAbono], meta: { current_page: 1, last_page: 1, per_page: 50, total: 2 }, totales: totalesRecaudo } }
+      : { data: [] }))
+    abrir('/contable/informes?informe=recaudo-cartera')
+    expect(await screen.findByText('Recaudo SAS', { selector: '.chip' })).toBeTruthy()
+    expect(screen.getByText('Abono', { selector: '.chip' })).toBeTruthy()
+    expect(screen.getByText('FE-777', { exact: false })).toBeTruthy() // número de Contapyme como texto
+    expect(screen.getByText(/2 documentos/)).toBeTruthy() // un recibo en varias facturas
+    expect(screen.getByLabelText('Recaudado por cuenta')).toBeTruthy()
+    expect(screen.getByText('Abonos de clientes').closest('article')?.textContent).toMatch(/afecta la cartera/)
+    expect(screen.getByText('Recaudo SAS (anotado)').closest('article')?.textContent).toMatch(/no afecta la cartera/)
+    expect(screen.getByText('Total recaudado', { selector: '.medida-etiqueta' }).closest('article')?.textContent).toMatch(/850\.000/)
+  })
+
+  it('sin registros muestra «No hay recaudos en este período»', async () => {
+    get.mockImplementation(async (url: string) => (url === '/reportes/recaudo-cartera'
+      ? { data: { data: [], meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 }, totales: { ...totalesRecaudo, abonos: '0', recaudo_sas: '0', total_recaudado: '0', por_cuenta: [] } } }
+      : { data: [] }))
+    abrir('/contable/informes?informe=recaudo-cartera')
+    expect(await screen.findByText('No hay recaudos en este período')).toBeTruthy()
+  })
+})
+

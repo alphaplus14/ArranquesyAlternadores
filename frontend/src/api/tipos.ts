@@ -819,6 +819,43 @@ export interface TotalesRecuperados {
   por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
 }
 
+/** S-146: una fila del informe «Recaudo de cartera»: un abono real (un recibo es una fila) o una anotación «Recaudo SAS». */
+export interface FilaRecaudoCartera {
+  clave: string
+  origen: 'abono' | 'sas'
+  id: number
+  recibo_id: number | null
+  fecha: string
+  cliente: { id: number; nombre: string; documento: string | null } | null
+  valor: string
+  cuenta: { id: number; nombre: string; tipo: TipoCuentaPago } | null
+  referencia: string | null
+  nota: string | null
+  /** Abono: las facturas o remisiones a las que se aplicó (vacío = general, anterior a S-79). */
+  documentos: Array<{ venta_id: number; tipo: 'factura' | 'remision' | null; numero: string | null; valor: string }>
+  /** Recaudo SAS: el número de Contapyme, solo como texto de referencia. */
+  documento_contapyme: { tipo: 'factura' | 'remision'; numero: string } | null
+  aplicado: string | null
+  saldo_a_favor: string | null
+  usuario: { id: number; name: string } | null
+  anulado: boolean
+  motivo_anulacion: string | null
+}
+
+/** S-146: totales de todo lo filtrado (sin el estado). Solo «abonos» mueve la cartera; «recaudo_sas» es una anotación. */
+export interface TotalesRecaudoCartera {
+  abonos: string
+  cantidad_abonos: number
+  recaudo_sas: string
+  cantidad_recaudo_sas: number
+  total_recaudado: string
+  aplicado_a_facturas: string
+  saldo_a_favor: string
+  total_anulado: string
+  cantidad_anulados: number
+  por_cuenta: Array<{ cuenta_id: number; cuenta: string; tipo: TipoCuentaPago; abonos: string; recaudo_sas: string; total: string; cantidad: number }>
+}
+
 /** RF-18: informe paginado en el servidor; los totales cubren todas las filas, no solo la página. */
 export interface PaginaInforme<T, Totales = Record<string, string>> extends Pagina<T> {
   totales: Totales

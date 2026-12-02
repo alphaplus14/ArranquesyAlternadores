@@ -4,7 +4,7 @@ import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
 import {
   infoPagina, type FilaAbonoRecuperado, type FilaClienteRecuperado, type FilaCompra, type FilaMesPagado, type FilaPagoProveedor, type FilaProveedorPagado,
-  type FilaRemisionPendiente, type FilaVentaCredito, type Opcion, type Pagina, type PaginaInforme, type TotalesPagados, type TotalesRecuperados,
+  type FilaRecaudoCartera, type FilaRemisionPendiente, type FilaVentaCredito, type Opcion, type Pagina, type PaginaInforme, type TotalesPagados, type TotalesRecaudoCartera, type TotalesRecuperados,
 } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
 import Medida from '../../componentes/Medida'
@@ -22,8 +22,9 @@ import { useDebounce } from '../../hooks/useDebounce'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
 
-type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada' | 'pagos-proveedores'
+type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada' | 'recaudo-cartera' | 'pagos-proveedores'
 type Vista = 'detalle' | 'por_cliente' | 'por_mes' | 'por_proveedor'
 
 const RUTA: Record<Informe, string> = {
@@ -31,11 +32,12 @@ const RUTA: Record<Informe, string> = {
   'ventas-credito': '/reportes/ventas-credito',
   'remisiones-pendientes': '/reportes/remisiones-pendientes',
   'cartera-recuperada': '/reportes/cartera-recuperada', // S-97
+  'recaudo-cartera': '/reportes/recaudo-cartera', // S-146
   'pagos-proveedores': '/reportes/pagos-proveedores', // S-139
 }
 
 /** Filtros que se limpian al cambiar de informe o con "Limpiar filtros" (el informe y la vista se conservan). */
-const SIN_FILTROS = { proveedor: '', cliente: '', cliente_nombre: '', forma_pago: '', tipo: '', estado: 'vigentes', antiguedad: '', q: '', cuenta: '', aplicacion: 'todos', orden: '' }
+const SIN_FILTROS = { proveedor: '', cliente: '', cliente_nombre: '', forma_pago: '', tipo: '', estado: 'vigentes', antiguedad: '', q: '', cuenta: '', aplicacion: 'todos', orden: '', origen: 'todos' }
 
 /**
  * RF-18 (1, 2 y 6) y S-89: compras, ventas a crédito y remisiones pendientes de facturar, para el
@@ -58,10 +60,16 @@ export default function Informes() {
   const vista = f.vista as Vista
   const recuperada = informe === 'cartera-recuperada'
   const pagos = informe === 'pagos-proveedores'
+  const recaudo = informe === 'recaudo-cartera' // S-146
   const anio = rangoAtajo('este_anio')
   const porPagina = useFilasPorPagina(50) // S-70
   const cuentas = useCuentasPago(true)
-  const params: Record<string, string | undefined> = pagos
+  const params: Record<string, string | undefined> = recaudo
+    ? {
+        desde: f.desde, hasta: f.hasta, origen: f.origen === 'todos' ? undefined : f.origen, cliente_id: f.cliente || undefined,
+        cuenta_pago_id: f.cuenta || undefined, estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined,
+      }
+    : pagos
     ? {
         vista, desde: f.desde, hasta: f.hasta, proveedor_id: f.proveedor || undefined,
         estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined, orden: f.orden || undefined,
@@ -102,6 +110,7 @@ export default function Informes() {
     fijar({ vista: v, orden: '', ...(periodoPorDefecto ?? {}) })
   }
   const totalesRecuperados = recuperada && data ? (data as PaginaInforme<unknown, TotalesRecuperados>).totales : null
+  const totalesRecaudo = recaudo && data ? (data as PaginaInforme<unknown, TotalesRecaudoCartera>).totales : null
   const totalesPagados = pagos && data ? (data as PaginaInforme<unknown, TotalesPagados>).totales : null
   const periodo = informe !== 'remisiones-pendientes'
     ? { desde: f.desde, hasta: f.hasta, onCambio: (desde: string, hasta: string) => fijar({ desde, hasta }), ...(pagos ? { atajos: ATAJOS_PAGOS } : {}) }
@@ -111,6 +120,7 @@ export default function Informes() {
     <div className="pila pagina-tabla-fija">
       <TituloOculto>Informes</TituloOculto>
       {recuperada && <ResumenRecuperado totales={totalesRecuperados} filtrado={filtrosActivos > 0} />}
+      {recaudo && <ResumenRecaudo totales={totalesRecaudo} filtrado={filtrosActivos > 0} />}
       {pagos && <ResumenPagado totales={totalesPagados} filtrado={filtrosActivos > 0} />}
       <section className="tarjeta-pagina tarjeta-tabla">
         <ControlSegmentado<Informe>
@@ -123,6 +133,7 @@ export default function Informes() {
             { valor: 'ventas-credito', texto: 'Ventas a crédito' },
             { valor: 'remisiones-pendientes', texto: 'Remisiones' }, // la clave y la URL no cambian: solo el rótulo visible
             { valor: 'cartera-recuperada', texto: 'Cartera recuperada' },
+            { valor: 'recaudo-cartera', texto: 'Recaudo de cartera' },
             { valor: 'pagos-proveedores', texto: 'Pagado a proveedores' },
           ]}
         />
@@ -133,12 +144,12 @@ export default function Informes() {
           busqueda={informe !== 'remisiones-pendientes' ? {
             valor: f.q,
             onCambio: (q) => fijar({ q }),
-            placeholder: pagos ? 'Proveedor, NIT, documento, referencia o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
+            placeholder: pagos ? 'Proveedor, NIT, documento, referencia o nota' : recaudo ? 'Cliente, factura, recibo o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
           } : undefined}
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
+          clase={recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -177,7 +188,32 @@ export default function Informes() {
               </CampoFiltro>
             </>
           )}
-          {informe !== 'ventas-credito' && !recuperada && (
+          {recaudo && (
+            <>
+              <CampoFiltro etiqueta="Origen">
+                <select value={f.origen} onChange={(e) => fijar({ origen: e.target.value })}>
+                  <option value="todos">Todos</option>
+                  <option value="abono">Abonos</option>
+                  <option value="sas">Recaudo SAS</option>
+                </select>
+              </CampoFiltro>
+              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
+              <CampoFiltro etiqueta="Cuenta">
+                <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
+                  <option value="">Todas las cuentas</option>
+                  {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                </select>
+              </CampoFiltro>
+              <CampoFiltro etiqueta="Estado">
+                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
+                  <option value="vigentes">Vigentes</option>
+                  <option value="anulados">Anulados</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </CampoFiltro>
+            </>
+          )}
+          {informe !== 'ventas-credito' && !recuperada && !recaudo && (
             <CampoFiltro etiqueta="Proveedor" ancho="grande">
               <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(proveedor) => fijar({ proveedor })} opcionTodos="Todos los proveedores" />
             </CampoFiltro>
@@ -216,7 +252,7 @@ export default function Informes() {
               </CampoFiltro>
             </>
           )}
-          {informe !== 'remisiones-pendientes' && !recuperada && !pagos && (
+          {informe !== 'remisiones-pendientes' && !recuperada && !pagos && !recaudo && (
             <CampoFiltro etiqueta="Tipo de documento" ancho="fijo">
               <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>
                 <option value="">Todos</option>
@@ -254,6 +290,7 @@ export default function Informes() {
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && recuperada && vista === 'detalle' && <TablaRecuperadoDetalle datos={data as PaginaInforme<FilaAbonoRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && recuperada && vista === 'por_cliente' && <TablaRecuperadoClientes datos={data as PaginaInforme<FilaClienteRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
+          {data && recaudo && <TablaRecaudoCartera datos={data as PaginaInforme<FilaRecaudoCartera, TotalesRecaudoCartera>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && pagos && vista === 'detalle' && <TablaPagadoDetalle datos={data as PaginaInforme<FilaPagoProveedor, TotalesPagados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && pagos && vista === 'por_mes' && <TablaPagadoMeses datos={data as PaginaInforme<FilaMesPagado, TotalesPagados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && pagos && vista === 'por_proveedor' && <TablaPagadoProveedores datos={data as PaginaInforme<FilaProveedorPagado, TotalesPagados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}

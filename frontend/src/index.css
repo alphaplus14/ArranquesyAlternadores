@@ -3179,3 +3179,15 @@ td.col-numero, td.cifra { text-align: right; }
 .tabla-auditoria td[data-etiqueta="Campo"] { overflow-wrap: break-word; }
 .tabla-viva:focus-visible, .tabla-desplazable:focus-visible { outline: 2px solid var(--resalte); outline-offset: -2px; }
 @media (max-width: 767px) { .tabla-auditoria .texto-acotado { display: block; -webkit-line-clamp: unset; } }
+/* S-146: «Recaudo de cartera»: pastillas de origen y documentos de un recibo. El abono es real (azul suave); el recaudo SAS es una anotación (ámbar suave). */
+.chip.origen-abono { background: #E3ECFB; color: #1B3F8B; font-weight: 600; }
+.chip.origen-sas { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
+.recaudo-documentos > summary { cursor: pointer; }
+.recaudo-documentos ul { margin: 4px 0 0; padding-left: 16px; }
+.fila-subtotal td { font-weight: 400; color: var(--suave); }
+/* S-146: los seis filtros de «Recaudo de cartera» caben en una fila a 1366 px; pastilla de origen y documento sin partirse. */
+.barra-uniforme.barra-recaudo > .barra-filtros-campo { flex: 1 1 8rem; }
+.barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-filtros-busqueda { flex: 2 1 12rem; min-width: 12rem; }
+.barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-campo-grande { flex: 2 1 11rem; }
+.chip[class*='origen-'] { white-space: nowrap; }
+.tabla-recaudo-cartera td:nth-child(4) { white-space: nowrap; }
