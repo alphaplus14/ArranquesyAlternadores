@@ -121,7 +121,13 @@ class CostoCompraService
         $ultimos = $this->ultimosDe($referencias->pluck('id')->map(fn ($id) => (int) $id)->all());
         foreach ($referencias as $referencia) {
             $costo = $ultimos[$referencia->id] ?? null;
-            $referencia->setRelation('ultimoCosto', $costo === null || $conDocumento ? $costo : ['valor' => $costo['valor']]);
+            // S-130: sin compras confirmadas se muestra el costo inicial con el que se creó (marcado «inicial»); con una compra
+            // manda siempre el costo de compra. No es un costo de compra: no entra al historial, al anterior ni a la variación.
+            if ($costo === null && $referencia->costo_inicial !== null) {
+                $costo = ['valor' => (string) $referencia->costo_inicial, 'inicial' => true];
+            }
+            // El mostrador recibe solo el valor (y la marca «inicial» si es el costo inicial), sin documento (S-71).
+            $referencia->setRelation('ultimoCosto', $costo === null || $conDocumento ? $costo : array_filter(['valor' => $costo['valor'], 'inicial' => $costo['inicial'] ?? null], fn ($v) => $v !== null));
         }
     }
 

@@ -78,6 +78,7 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
       categoria_id: Number(f.categoria_id),
       descripcion: f.descripcion.trim(),
       precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
+      costo_inicial: leerNumero(f.costo_unitario), // S-130: el mismo «Costo neto» de la línea queda también como costo inicial de la referencia
       codigo_universal_id: admiteUniversal && f.codigo_universal_id ? Number(f.codigo_universal_id) : null,
     })).data,
     // S-107: el costo no es de la referencia (no se guarda en ella): viaja al ingreso con el escaneo.

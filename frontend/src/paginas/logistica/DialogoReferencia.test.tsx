@@ -135,7 +135,7 @@ describe('S-108 / S-107: orden y «Costo neto»', () => {
 
     await waitFor(() => expect(onCreada).toHaveBeenCalledTimes(1))
     expect(onCreada).toHaveBeenCalledWith(expect.objectContaining({ id: 77 }), 1250000)
-    expect(post).toHaveBeenCalledWith('/referencias', expect.objectContaining({ descripcion: 'RENAULT 9', categoria_id: 1 }))
+    expect(post).toHaveBeenCalledWith('/referencias', expect.objectContaining({ descripcion: 'RENAULT 9', categoria_id: 1, costo_inicial: 1250000 })) // S-130: el costo neto también queda como costo inicial
     expect(post).toHaveBeenCalledWith('/referencias', expect.not.objectContaining({ costo_unitario: expect.anything() }))
   })
 })
