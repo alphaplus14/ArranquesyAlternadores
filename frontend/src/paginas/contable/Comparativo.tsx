@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import BotonFila from '../../componentes/BotonFila'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import ErrorCarga from '../../componentes/ErrorCarga'
@@ -67,11 +68,18 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla }: {
   titulo: string; informe: string; desde: string; hasta: string; resumen: string; children: ReactNode; tabla: { cabeza: string[]; filas: string[][] }
 }) {
   const id = useId()
+  const navegar = useNavigate()
   return (
     <section className="panel comp-bloque" aria-labelledby={id}>
       <div className="comp-bloque-cabeza">
         <h2 id={id}>{titulo}</h2>
-        <Link to={`/contable/informes?informe=${informe}&desde=${desde}&hasta=${hasta}`} className="enlace">Ver informe</Link>
+        {/* Botón del sistema de botones de fila (S-78): misma ruta y período de siempre, sin subrayado de enlace. */}
+        <BotonFila
+          variante="abrir"
+          etiqueta="Ver informe"
+          descripcion={`Ver informe de ${titulo}`}
+          onClick={() => navegar(`/contable/informes?informe=${informe}&desde=${desde}&hasta=${hasta}`)}
+        />
       </div>
       <p className="solo-lector">{resumen}</p>
       {children}

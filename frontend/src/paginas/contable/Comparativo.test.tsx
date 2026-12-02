@@ -92,16 +92,21 @@ describe('S-147: Comparativo', () => {
     expect(u).toBeTruthy()
   })
 
-  it('cada bloque enlaza a su informe con el período aplicado', async () => {
-    montar()
+  it('cada bloque tiene su botón «Ver informe» con el período aplicado', async () => {
+    const u = montar()
     await screen.findByText(/Comparando/)
-    const hrefs = screen.getAllByRole('link', { name: 'Ver informe' }).map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual([
-      '/contable/informes?informe=compras&desde=2026-12-01&hasta=2026-12-02',
-      '/contable/informes?informe=ventas-credito&desde=2026-12-01&hasta=2026-12-02',
-      '/contable/informes?informe=recaudo-cartera&desde=2026-12-01&hasta=2026-12-02',
-      '/contable/informes?informe=pagos-proveedores&desde=2026-12-01&hasta=2026-12-02',
-    ])
+    // Botones (no enlaces subrayados) con el nombre del bloque; cada uno navega al informe con el período aplicado.
+    expect(screen.queryAllByRole('link', { name: /Ver informe/ })).toHaveLength(0)
+    expect(document.querySelectorAll('a.enlace')).toHaveLength(0)
+    const esperados: [string, string][] = [
+      ['Compras', 'compras'], ['Ventas', 'ventas-credito'], ['Cartera', 'recaudo-cartera'], ['Proveedores', 'pagos-proveedores'],
+    ]
+    for (const [bloque, informe] of esperados) {
+      const boton = screen.getByRole('button', { name: `Ver informe de ${bloque}` })
+      expect(boton.className).toContain('secundario')
+      await u.click(boton)
+      expect(screen.getByTestId('ruta').textContent).toBe(`?informe=${informe}&desde=2026-12-01&hasta=2026-12-02`)
+    }
   })
 
   it('los gráficos tienen alternativa accesible: aria-label y tabla de datos plegable', async () => {
