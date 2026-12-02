@@ -162,6 +162,19 @@ describe('modal de categoría: alta y edición (S-123, S-138)', () => {
     expect((modal().getByLabelText(/^Nombre\*?$/) as HTMLInputElement).value).toBe('Arranques')
   })
 
+  it('los proveedores se paginan de a 15 con la misma paginación que las categorías', async () => {
+    get.mockImplementation(async (url: string) => (url === '/proveedores'
+      ? { data: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, nombre: `Proveedor ${String(i + 1).padStart(2, '0')}`, nit: '1', asesor: null, plazo_dias: 30 })) }
+      : { data: [] }))
+    const usuario = pintar()
+    await screen.findByText('Proveedor 01')
+    expect(screen.getByText('Proveedor 15')).toBeTruthy()
+    expect(screen.queryByText('Proveedor 16')).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: /siguiente|›|»/i }))
+    expect(await screen.findByText('Proveedor 16')).toBeTruthy()
+    expect(screen.queryByText('Proveedor 01')).toBeNull()
+  })
+
   it('los proveedores siguen con su diálogo propio: sin campo de nombre del producto', async () => {
     pintar()
     await screen.findByText('Proveedor Uno')

@@ -77,7 +77,7 @@ export default function Catalogos() {
           ))}
         </div>
         {activa === 'proveedores' ? (
-          <ListaProveedores filas={proveedores.data ?? []} cargando={proveedores.isLoading} />
+          <ListaProveedores key={porPagina} filas={proveedores.data ?? []} cargando={proveedores.isLoading} porPagina={porPagina} />
         ) : (
           <ListaCategorias key={porPagina} filas={categorias.data ?? []} cargando={categorias.isLoading} porPagina={porPagina} />
         )}
@@ -127,11 +127,19 @@ function FilaVacia({ columnas, children }: { columnas: number; children: ReactNo
  * S-29: proveedores con NIT y asesor. "Nuevo proveedor" y "Editar" abren el mismo diálogo. El
  * buscador filtra en el navegador por nombre, NIT (sin puntos ni guiones) y asesor.
  */
-function ListaProveedores({ filas, cargando }: { filas: Proveedor[]; cargando: boolean }) {
-  const [busqueda, setBusqueda] = useParamUrl('q', '')
+function ListaProveedores({ filas, cargando, porPagina }: { filas: Proveedor[]; cargando: boolean; porPagina: number }) {
+  const [busqueda, setBusqueda] = useParamUrl('q', '', ['pagina'])
+  const [paginaTexto, setPaginaTexto] = useParamUrl('pagina', '1')
+  const pagina = Math.max(1, Number(paginaTexto) || 1)
   const [dialogo, setDialogo] = useState<{ proveedor?: Proveedor } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const visibles = useMemo(() => filtrarProveedores(filas, busqueda), [filas, busqueda])
+  const filtrados = useMemo(() => filtrarProveedores(filas, busqueda), [filas, busqueda])
+  const ultima = Math.max(1, Math.ceil(filtrados.length / porPagina))
+  const actual = Math.min(pagina, ultima)
+  const visibles = filtrados.slice((actual - 1) * porPagina, actual * porPagina)
+  const paginaLista: Pagina<Proveedor> | undefined = ultima > 1
+    ? { data: visibles, current_page: actual, last_page: ultima, total: filtrados.length }
+    : undefined
 
   return (
     <div role="tabpanel" id="panel-catalogo" aria-labelledby="pestana-proveedores" className="catalogo-panel">
@@ -161,6 +169,7 @@ function ListaProveedores({ filas, cargando }: { filas: Proveedor[]; cargando: b
           </tr>
         ))}
       </TablaCatalogo>
+      {paginaLista && <Paginacion pagina={paginaLista} onCambiar={(n) => setPaginaTexto(String(n))} />}
       {dialogo && (
         <DialogoProveedor
           key={dialogo.proveedor?.id ?? 'nuevo'}
