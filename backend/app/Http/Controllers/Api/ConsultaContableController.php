@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RecaudoCarteraRequest;
 use App\Models\Cliente;
 use App\Models\Proveedor;
 use App\Services\ConsultaContableService;
+use App\Services\RecaudoCarteraService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,7 +17,7 @@ use Illuminate\Http\Request;
  */
 class ConsultaContableController extends Controller
 {
-    public function __construct(private readonly ConsultaContableService $consultas) {}
+    public function __construct(private readonly ConsultaContableService $consultas, private readonly RecaudoCarteraService $recaudos) {}
 
     /** S-97: cartera recuperada (abonos de clientes del período), en detalle o por cliente. */
     public function carteraRecuperada(Request $request): JsonResponse
@@ -67,6 +69,24 @@ class ConsultaContableController extends Controller
         }
 
         return response()->json($this->consultas->pagosProveedores($datos, (int) ($datos['por_pagina'] ?? 50)));
+    }
+
+    /**
+     * S-146: recaudo de cartera (abonos reales de clientes y anotaciones «Recaudo de cartera SAS»), solo lectura.
+     * Por defecto, el mes vigente (días de Bogotá); `desde`/`hasta` enviados vacíos = sin límite.
+     */
+    public function recaudoCartera(RecaudoCarteraRequest $request): JsonResponse
+    {
+        $datos = $request->validated();
+        $hoy = now(config('app.zona_local', 'America/Bogota'));
+        if (! $request->has('desde')) {
+            $datos['desde'] = $hoy->copy()->startOfMonth()->toDateString();
+        }
+        if (! $request->has('hasta')) {
+            $datos['hasta'] = $hoy->toDateString();
+        }
+
+        return response()->json($this->recaudos->consultar($datos, (int) ($datos['por_pagina'] ?? 50)));
     }
 
     /** Historial de pagos de un proveedor (vigentes por defecto; anulados o todos). */
