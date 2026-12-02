@@ -227,7 +227,7 @@ function ListaCategorias({ filas, cargando, porPagina }: { filas: Categoria[]; c
           <tr key={c.id}>
             <td data-etiqueta="Nombre"><strong>{c.nombre}</strong></td>
             <td data-etiqueta="Código universal">{c.admite_codigo_universal ? <span className="chip">Admite</span> : <span className="suave">No</span>}</td>
-            <td data-etiqueta="Nombre del producto">{c.nombre_producto ? <strong>{c.nombre_producto}</strong> : <span className="suave">Sin prefijo</span>}</td>
+            <td data-etiqueta="Nombre del producto">{c.nombre_producto ? <span className="chip chip-producto">{c.nombre_producto}</span> : <span className="suave" aria-label="Sin nombre de producto">—</span>}</td>
             <td className="col-accion">
               <button type="button" className="accion" aria-label={`Editar ${c.nombre}`} onClick={() => { setAviso(null); setDialogo({ categoria: c }) }}>Editar</button>
             </td>

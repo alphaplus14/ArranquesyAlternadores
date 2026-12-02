@@ -39,6 +39,9 @@
   --grafico-rejilla: #E4EAF4;
   --sombra-barra: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
   --fuente: 'Segoe UI', sans-serif;
+  /* Nombre del producto de una categoría (ALTERNADOR, ARRANQUE…): pastilla azul marino de la marca sobre azul muy claro; sigue el acento elegido (todas las paletas cumplen AA). */
+  --chip-producto-texto: var(--acento);
+  --chip-producto-fondo: var(--acento-suave);
   font-family: var(--fuente);
   /* S-70: tamaño de letra (normal 100 %, grande 112,5 %, muy grande 125 %). Todo lo demás va en rem. */
   font-size: calc(15px * var(--escala-letra, 1));
@@ -1381,6 +1384,7 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 .flecha-universal:hover { background: var(--acento-suave); }
 .flecha-universal:focus-visible { outline: 2px solid var(--resalte); outline-offset: 0; }
 @media (prefers-reduced-motion: reduce) { .flecha-universal svg { transition: none; } }
+.chip.chip-producto { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; line-height: 15px; color: var(--chip-producto-texto); background: var(--chip-producto-fondo); max-width: 100%; overflow-wrap: anywhere; } /* misma altura que «Admite»; no transforma el dato ni lo corta */
 .chip.chip-universal { background: var(--acento-suave); color: var(--acento); font-weight: 600; white-space: nowrap; }
 /* Bloque del grupo desplegado: barra continua y fondo claro en las hijas; la última cierra el bloque. */
 .tabla-fila.fila-universal.desplegada::after,
@@ -1475,6 +1479,8 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
   border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); color: var(--texto);
   font-weight: 700; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none;
 }
+/* El mismo dato (nombre del producto) como prefijo de la descripción: mismos colores y tipografía que la pastilla de Categorías; la geometría del campo no cambia. */
+.chip-prefijo { background: var(--chip-producto-fondo); color: var(--chip-producto-texto); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; border-color: transparent; }
 .campo-descripcion > .ayuda { margin: 0; }
 .campo-con-accion .accion-campo { align-self: flex-end; font-size: 0.85rem; min-height: 32px; }
 

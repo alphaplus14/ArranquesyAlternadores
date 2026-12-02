@@ -70,7 +70,10 @@ describe('barra y tabla de Proveedores y categorías (S-138)', () => {
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Código universal', 'Nombre del producto', 'Acciones'])
     expect(screen.getByText('Admite')).toBeTruthy()
     expect(screen.getByText('AUTOMÁTICO')).toBeTruthy()
-    expect(screen.getByText('Sin prefijo')).toBeTruthy()
+    // El nombre del producto va como pastilla (dato sin transformar); sin nombre, «—» sin pastilla.
+    expect(screen.getByText('AUTOMÁTICO').classList.contains('chip-producto')).toBe(true)
+    expect(screen.getByLabelText('Sin nombre de producto').classList.contains('chip')).toBe(false)
+    expect(screen.getByLabelText('Sin nombre de producto').textContent).toBe('—')
     const editar = screen.getByRole('button', { name: 'Editar Arranques' })
     expect(editar.textContent).toBe('Editar')
     expect(screen.queryByRole('button', { name: /borrar|eliminar/i })).toBeNull()
