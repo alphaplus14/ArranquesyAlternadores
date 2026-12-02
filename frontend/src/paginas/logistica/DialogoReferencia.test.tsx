@@ -92,8 +92,8 @@ describe('S-108: descripción con vista previa (el servidor pone el prefijo)', (
   })
 })
 
-describe('S-108 / S-132: orden y «Costo (opcional)»', () => {
-  async function llenarSinCosto() {
+describe('S-108 / S-137: orden y sin costo', () => {
+  async function llenar() {
     const a = await abrir()
     await a.usuario.selectOptions(a.categoria, 'Arranque')
     await a.usuario.type(a.descripcion, 'RENAULT 9')
@@ -101,51 +101,35 @@ describe('S-108 / S-132: orden y «Costo (opcional)»', () => {
     return a
   }
 
-  it('el orden es Categoría → Descripción → Calidad → Precio de venta → Costo (opcional)', async () => {
+  it('el orden es Categoría → Calidad → Descripción → Precio de venta, en la grilla de 2 columnas', async () => {
     await abrir()
-    const campos = ['Categoría', 'Descripción', 'Calidad', 'Precio de venta', 'Costo \\(opcional\\)']
+    const campos = ['Categoría', 'Calidad', 'Descripción', 'Precio de venta']
     const orden = campos
       .map((e) => ({ e, el: screen.getByLabelText(new RegExp(`^${e}`)) }))
       .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       .map((x) => x.e)
     expect(orden).toEqual(campos)
+    expect(screen.getByLabelText('Precio de venta').closest('.referencia-grilla')).toBeTruthy()
   })
 
-  it('sin costo deja crear y la ayuda dice que vacío = se escribe en la línea', async () => {
-    const { crear } = await llenarSinCosto()
-    expect(screen.getByText('Por unidad, antes de IVA y sin descuento. Vacío = se escribe en la línea de la tabla.')).toBeTruthy()
+  it('no hay campo ni ayuda de costo', async () => {
+    await abrir()
+    expect(screen.queryByLabelText(/Costo/)).toBeNull()
+    expect(screen.queryByText(/antes de IVA/)).toBeNull()
+  })
+
+  it('crea sin enviar costo y entrega solo la referencia', async () => {
+    post.mockResolvedValue({ data: { id: 77, codigo_referencia: 'ABC123' } })
+    const { usuario, crear, onCreada } = await llenar()
     expect(crear.disabled).toBe(false)
-  })
-
-  it('un costo en 0 muestra «El costo neto debe ser mayor que 0» y no deja crear', async () => {
-    const { usuario, crear } = await llenarSinCosto()
-    await usuario.type(screen.getByLabelText('Costo (opcional)'), '0')
-    expect(screen.getByText('El costo neto debe ser mayor que 0')).toBeTruthy()
-    expect(crear.disabled).toBe(true)
-  })
-
-  it('sin costo crea con costo_inicial null y entrega la referencia sin costo (la línea nace sin costo)', async () => {
-    post.mockResolvedValue({ data: { id: 77, codigo_referencia: 'ABC123' } })
-    const { usuario, crear, onCreada } = await llenarSinCosto()
 
     await usuario.click(crear)
 
     await waitFor(() => expect(onCreada).toHaveBeenCalledTimes(1))
-    expect(onCreada).toHaveBeenCalledWith(expect.objectContaining({ id: 77 }), undefined)
-    expect(post).toHaveBeenCalledWith('/referencias', expect.objectContaining({ costo_inicial: null }))
-  })
-
-  it('con costo lo guarda como costo inicial, sin formato, y lo entrega para la línea', async () => {
-    post.mockResolvedValue({ data: { id: 77, codigo_referencia: 'ABC123' } })
-    const { usuario, crear, onCreada } = await llenarSinCosto()
-    await usuario.type(screen.getByLabelText('Costo (opcional)'), '1250000')
-    expect((screen.getByLabelText('Costo (opcional)') as HTMLInputElement).value).toBe('1.250.000')
-
-    await usuario.click(crear)
-
-    await waitFor(() => expect(onCreada).toHaveBeenCalledTimes(1))
-    expect(onCreada).toHaveBeenCalledWith(expect.objectContaining({ id: 77 }), 1250000)
-    expect(post).toHaveBeenCalledWith('/referencias', expect.objectContaining({ descripcion: 'RENAULT 9', categoria_id: 1, costo_inicial: 1250000 }))
-    expect(post).toHaveBeenCalledWith('/referencias', expect.not.objectContaining({ costo_unitario: expect.anything() }))
+    expect(onCreada).toHaveBeenCalledWith(expect.objectContaining({ id: 77 }))
+    const cuerpo = post.mock.calls[0][1]
+    expect(cuerpo).toMatchObject({ descripcion: 'RENAULT 9', categoria_id: 1 })
+    expect(cuerpo).not.toHaveProperty('costo_inicial')
+    expect(cuerpo).not.toHaveProperty('costo_unitario')
   })
 })

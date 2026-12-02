@@ -486,7 +486,7 @@ export default function IngresoDetalle() {
             codigo={creando}
             proveedor={i.proveedor}
             // S-107: la línea se agrega con el costo escrito en el diálogo; no se pide otra vez en la tabla.
-            onCreada={(_, costoUnitario) => { setCreando(null); escanear.mutate({ codigo: creando, costoUnitario }) }}
+            onCreada={() => { setCreando(null); escanear.mutate({ codigo: creando }) }}
             onCerrar={() => setCreando(null)}
           />
         </Suspense>

@@ -33,21 +33,20 @@ const TIPOS_CODIGO: OpcionSegmento<TipoCodigo>[] = [
  * RF-20: crea la referencia que no existe con el código leído y el proveedor del ingreso (ambos
  * fijos). Precio de venta > 0 (S-20). Calidad opcional (S-23). El IVA de venta no se pide: el
  * backend lo deja en 19 % (S-15). S-24: logística también puede crear la categoría (sin código universal).
- * S-107 / S-132: el costo unitario (sin IVA) es OPCIONAL; si se escribe (> 0) se guarda como costo inicial de la referencia y
- * también como costo de la línea que se agrega; vacío = la referencia queda sin costo y la línea nace sin costo (se escribe en la tabla).
+ * S-137: la modal NO pide costo (ni al ingresar ni al corregir): la referencia nace sin costo inicial y el costo se escribe solo
+ * en la línea de la tabla del documento. Va en la misma grilla de 2 columnas de «Nueva referencia», sin scroll a 1920×1080.
  */
 export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerrar }: {
   codigo: string
   proveedor: Opcion
-  /** S-107: junto con la referencia creada va el costo unitario (sin IVA) escrito aquí, si lo hay (S-132: opcional). */
-  onCreada: (referencia: Referencia, costoUnitario?: number) => void
+  onCreada: (referencia: Referencia) => void
   onCerrar: () => void
 }) {
   const categorias = useCategorias()
   const campoCategoria = useRef<HTMLSelectElement>(null)
   const campoCalidad = useRef<HTMLSelectElement>(null)
   const campoDescripcion = useRef<HTMLInputElement>(null)
-  const [f, setF] = useState({ calidad: '', categoria_id: '', descripcion: '', precio_venta: '', costo_unitario: '', codigo_universal_id: '' })
+  const [f, setF] = useState({ calidad: '', categoria_id: '', descripcion: '', precio_venta: '', codigo_universal_id: '' })
   // S-25: el código leído puede ser el de barras del producto o la referencia del proveedor.
   // De 8 a 14 dígitos se toma como código de barras; si no, como referencia.
   const [tipo, setTipo] = useState<TipoCodigo>(/^\d{8,14}$/.test(codigo) ? 'barras' : 'referencia')
@@ -79,23 +78,20 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
       categoria_id: Number(f.categoria_id),
       descripcion: f.descripcion.trim(),
       precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
-      costo_inicial: f.costo_unitario.trim() === '' ? null : leerNumero(f.costo_unitario), // S-130/S-132: opcional; el mismo costo de la línea queda también como costo inicial de la referencia
       codigo_universal_id: admiteUniversal && f.codigo_universal_id ? Number(f.codigo_universal_id) : null,
     })).data,
-    // S-107: el costo no es de la referencia (no se guarda en ella): viaja al ingreso con el escaneo.
-    onSuccess: (referencia) => onCreada(referencia, f.costo_unitario.trim() === '' ? undefined : (leerNumero(f.costo_unitario) ?? undefined)),
+    onSuccess: (referencia) => onCreada(referencia),
   })
 
   const errorPrecio = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
-  const errorCosto = f.costo_unitario === '' ? null : (leerNumero(f.costo_unitario) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0'
   const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !vistaPrevia?.error && f.precio_venta !== '' && errorPrecio === null
-    && errorCosto === null
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
   return (
     // Marco compartido: X de cerrar, Escape, foco atrapado y bloqueo del scroll.
     <Dialogo
       titulo="Crear referencia"
+      variante="referencia"
       pendiente={crear.isPending}
       onCerrar={onCerrar}
       onEnviar={() => crear.mutate()}
@@ -107,8 +103,9 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
       )}
     >
       <DialogoSeccion>
+        <div className="referencia-grilla">
         {/* Datos fijos: no son campos (no se enfocan ni se editan). */}
-        <dl className="datos-fijos">
+        <dl className="datos-fijos referencia-ancho">
           <div>
             <dt>Código leído</dt>
             <dd><Candado />{codigo}<span className="solo-lector">, fijado por el escaneo</span></dd>
@@ -118,7 +115,8 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
             <dd><Candado />{proveedor.nombre}<span className="solo-lector">, fijado por el ingreso</span></dd>
           </div>
         </dl>
-        <p className="ayuda">El código no existe para este proveedor. Se crea para el proveedor de este ingreso, con el código escaneado, y al guardarla se agrega el ítem.</p>
+        <p className="ayuda referencia-ancho">No existe para este proveedor: se crea con el código escaneado y al guardarla se agrega el ítem.</p>
+        <div className="referencia-ancho">
         <ControlSegmentado
           id="tipo-codigo-leido"
           etiqueta="¿Qué es el código leído?"
@@ -126,7 +124,8 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
           valor={tipo}
           onCambio={(nuevo) => { setTipo(nuevo); setOtro(''); setOtroConsultado('') }}
         />
-        <div className="codigos-referencia">
+        </div>
+        <div className="codigos-referencia referencia-ancho">
           {/* El campo del código leído es un dato fijo (no se enfoca); el otro, opcional y editable. */}
           {tipo === 'referencia' ? (
             <div className="codigo-fijo">
@@ -152,7 +151,8 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
             </label>
           )}
         </div>
-        <AvisoCoincidencias codigos={[codigo, otroConsultado]} proveedorId={proveedor.id} />
+        <div className="referencia-ancho"><AvisoCoincidencias codigos={[codigo, otroConsultado]} proveedorId={proveedor.id} /></div>
+        <div className="campo-con-accion">
         <SelectorCategoria
           selectRef={campoCategoria}
           autoFocus
@@ -160,18 +160,7 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
           onChange={elegirCategoria}
           alElegir={enfocarDescripcion}
         />
-        {admiteUniversal ? (
-          // S-59: logística elige o crea el universal en línea, sin salir de la factura.
-          <SelectorUniversal
-            etiqueta="Código universal (opcional)"
-            categoriaId={f.categoria_id}
-            value={f.codigo_universal_id}
-            onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))}
-          />
-        ) : f.categoria_id !== '' && (
-          <p className="ayuda">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro que el administrador haya marcado), pídale que active esa opción en Proveedores y categorías.</p>
-        )}
-        <CampoDescripcion prefijo={prefijo} valor={f.descripcion} onCambio={(descripcion) => setF((v) => ({ ...v, descripcion }))} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
+        </div>
         <label>Calidad (opcional)
           <select ref={campoCalidad} {...campo('calidad')}>
             <option value="">—</option>
@@ -179,15 +168,26 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
             <option value="generico">Genérico</option>
           </select>
         </label>
-        <label>Precio de venta
-          <CampoMoneda required aria-invalid={errorPrecio !== null} {...campo('precio_venta')} />
-        </label>
-        <p className={errorPrecio ? 'ayuda error' : 'ayuda'}>{errorPrecio ?? 'Con IVA incluido. Mayor que 0. Si no lo conoce, consúltelo con el administrador antes de crearla.'}</p>
-        <label>Costo (opcional)
-          <CampoMoneda aria-invalid={errorCosto !== null} aria-describedby="costo-ayuda" {...campo('costo_unitario')} />
-        </label>
-        <p id="costo-ayuda" className={errorCosto ? 'ayuda error' : 'ayuda'}>{errorCosto ?? 'Por unidad, antes de IVA y sin descuento. Vacío = se escribe en la línea de la tabla.'}</p>
-        {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
+        {admiteUniversal ? (
+          // S-59: logística elige o crea el universal en línea, sin salir de la factura.
+          <div className="referencia-ancho"><SelectorUniversal
+            etiqueta="Código universal (opcional)"
+            categoriaId={f.categoria_id}
+            value={f.codigo_universal_id}
+            onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))}
+          /></div>
+        ) : f.categoria_id !== '' && (
+          <p className="ayuda referencia-ancho">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro que el administrador haya marcado), pídale que active esa opción en Proveedores y categorías.</p>
+        )}
+        <CampoDescripcion prefijo={prefijo} valor={f.descripcion} onCambio={(descripcion) => setF((v) => ({ ...v, descripcion }))} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
+        <div>
+          <label>Precio de venta
+            <CampoMoneda required aria-invalid={errorPrecio !== null} {...campo('precio_venta')} />
+          </label>
+          <p className={errorPrecio ? 'ayuda error' : 'ayuda'}>{errorPrecio ?? 'Con IVA incluido. Mayor que 0.'}</p>
+        </div>
+        {crear.isError && <div className="referencia-ancho"><AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina></div>}
+        </div>
       </DialogoSeccion>
     </Dialogo>
   )

@@ -552,7 +552,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
         <DialogoReferencia
           codigo={creando}
           proveedor={ingreso.proveedor}
-          onCreada={(r, costo) => { setCreando(null); agregar(r, costo) }}
+          onCreada={(r) => { setCreando(null); agregar(r) }}
           onCerrar={() => { setCreando(null); requestAnimationFrame(() => lector.current?.focus()) }}
         />
       )}
