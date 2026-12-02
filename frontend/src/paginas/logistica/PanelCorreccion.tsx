@@ -5,6 +5,7 @@ import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import type { CorreccionIngreso, Ingreso, LineaCorreccionEnvio, Pagina, Referencia, VistaPreviaCorreccion } from '../../api/tipos'
 import BotonReferencia from '../../componentes/ingresos/BotonReferencia'
+import { useBuscadorReferencias } from '../../componentes/ingresos/BuscadorReferencias'
 import TarjetaCorreccion from '../../componentes/ingresos/TarjetaCorreccion'
 import TarjetaDescuento from '../../componentes/ingresos/TarjetaDescuento'
 import ResumenCorreccion from '../../componentes/ingresos/ResumenCorreccion'
@@ -313,7 +314,16 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   }
   const buscarRef = useRef(buscar)
   buscarRef.current = buscar
+  const agregarRef = useRef(agregar)
+  agregarRef.current = agregar
   const scanner = useScanner(useCallback((codigo: string) => { void buscarRef.current(codigo) }, []))
+  // S-132: el lector también sugiere referencias del proveedor del ingreso. El escaneo no cambia.
+  const buscador = useBuscadorReferencias({
+    proveedorId: ingreso.proveedor_id,
+    entrada: lector,
+    alElegir: (r) => { scanner.reiniciar(); agregarRef.current(r) },
+    alCrear: puedeCrear ? (texto) => { setAvisoLector(null); setCreando(texto) } : undefined,
+  })
 
   // El lector recupera el foco salvo con un diálogo abierto, las opciones a la vista o una celda en
   // edición. Mientras se crea una referencia, el diálogo atrapa el foco: el lector no captura nada.
@@ -449,18 +459,22 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       {!soloEncabezado && (
         // Fijo bajo la barra superior: con muchas líneas se sigue escaneando sin subir.
         <div ref={zonaLector} className="ingreso-lector">
-          <input
-            ref={lector}
-            className="escaner"
-            placeholder="Agregar ítem: escanee el código o escriba la referencia y pulse Enter"
-            aria-label="Agregar ítem por código o búsqueda"
-            // RF-28: al abrir "Corregir", el foco va al lector.
-            autoFocus
-            onKeyDown={scanner.onKeyDown}
-            onPaste={scanner.onPaste}
-            onBlur={reenfocar}
-            autoComplete="off"
-          />
+          <div className="buscador-ref">
+            <input
+              ref={lector}
+              className="escaner"
+              placeholder="Agregar ítem: escanee el código o escriba la referencia y pulse Enter"
+              aria-label="Agregar ítem por código o búsqueda"
+              {...buscador.propsEntrada}
+              // RF-28: al abrir "Corregir", el foco va al lector.
+              autoFocus
+              onKeyDown={(e) => buscador.alTeclear(e, scanner.onKeyDown)}
+              onPaste={scanner.onPaste}
+              onBlur={() => { buscador.cerrar(); reenfocar() }}
+              autoComplete="off"
+            />
+            {buscador.panel}
+          </div>
           {avisoLector && <div className={`aviso ${avisoLector.tono}`} role="alert">{avisoLector.texto}</div>}
           {opciones && (
             <div

@@ -149,6 +149,20 @@ class ReferenciaController extends Controller
         ]));
     }
 
+    /**
+     * S-132 (RF-20, RF-28): sugerencias del lector de un ingreso, solo del proveedor dado (mínimo 2 caracteres,
+     * máximo 10). Solo lectura; no reemplaza el escaneo ni `coincidencias`.
+     */
+    public function buscarDeProveedor(Request $request, ReferenciaService $servicio): AnonymousResourceCollection
+    {
+        $datos = $request->validate([
+            'proveedor_id' => ['required', 'integer', 'exists:proveedores,id'],
+            'q' => ['required', 'string', 'min:2', 'max:120'],
+        ]);
+
+        return ReferenciaResource::collection($servicio->buscarDeProveedor((int) $datos['proveedor_id'], trim($datos['q'])));
+    }
+
     public function store(ReferenciaRequest $request): JsonResponse
     {
         $referencia = Referencia::create($request->validated());

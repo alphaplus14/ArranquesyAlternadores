@@ -12,6 +12,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { NOMBRE_CONDICION, condicionDe } from '../../componentes/ingresos/condicionDescuento'
 import { formatoNumero, pesos } from '../../componentes/numeros'
 import { useScanner } from '../../hooks/useScanner'
+import { useBuscadorReferencias } from '../../componentes/ingresos/BuscadorReferencias'
 import Icono from '../../componentes/Icono'
 import { useAltoLector } from './useAltoLector'
 import { CAMPOS, cambiosDe, erroresDe, valoresDe, type Campo, type Fila, type LineaEditable } from './lineaIngreso'
@@ -243,6 +244,13 @@ export default function IngresoDetalle() {
     escanear.mutate({ codigo })
   }, [escanear])
   const scanner = useScanner(onCodigo)
+  // S-132: el lector también sugiere referencias del proveedor del documento. El escaneo no cambia.
+  const buscador = useBuscadorReferencias({
+    proveedorId: i?.proveedor_id,
+    entrada: inputRef,
+    alElegir: (r) => { scanner.reiniciar(); escanear.mutate({ codigo: r.codigo_referencia, referenciaId: r.id }) },
+    alCrear: (texto) => setCreando(texto),
+  })
 
   // El lector recupera el foco salvo que haya un diálogo abierto, una fila en edición o una
   // confirmación de quitar. Así lo que se digita en ellos no lo captura el escáner.
@@ -344,16 +352,20 @@ export default function IngresoDetalle() {
           <CifrasIngreso ingreso={i} borrador />
           <div ref={zonaLector} className="ingreso-lector">
             <div className="ingreso-lector-fila">
-              <input
-                ref={inputRef}
-                className="escaner"
-                placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
-                aria-label="Lector de código de referencia"
-                onKeyDown={scanner.onKeyDown}
-                onPaste={scanner.onPaste}
-                onBlur={reenfocar}
-                autoComplete="off"
-              />
+              <div className="buscador-ref">
+                <input
+                  ref={inputRef}
+                  className="escaner"
+                  placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
+                  aria-label="Lector de código de referencia"
+                  {...buscador.propsEntrada}
+                  onKeyDown={(e) => buscador.alTeclear(e, scanner.onKeyDown)}
+                  onPaste={scanner.onPaste}
+                  onBlur={() => { buscador.cerrar(); reenfocar() }}
+                  autoComplete="off"
+                />
+                {buscador.panel}
+              </div>
               <AyudaLector proveedor={i.proveedor?.nombre} alCerrar={() => inputRef.current?.focus()} />
             </div>
             <p className="ultima-lectura" aria-live="polite">{ultima ?? ''}</p>
