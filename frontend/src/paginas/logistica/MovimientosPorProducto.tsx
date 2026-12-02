@@ -168,7 +168,7 @@ export default function MovimientosPorProducto() {
       ) : filas.length === 0 ? (
         <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activos > 0} sinFiltros="Aún no hay movimientos." onLimpiar={limpiar} /></p>
       ) : (
-        <div className="tabla-viva llena" aria-busy={lista.isFetching}>
+        <div role="region" aria-label="Movimientos por producto (desplazable)" tabIndex={0} className="tabla-viva llena" aria-busy={lista.isFetching}>
           <table className={lista.isFetching ? 'tabla-datos tabla-apilable actualizando' : 'tabla-datos tabla-apilable'}>
             <caption className="solo-lector">Movimientos de inventario por producto</caption>
             <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Unidad</th><th>Origen</th><th>Usuario</th></tr></thead>

@@ -384,7 +384,7 @@ export default function IngresoDetalle() {
             faltan {pesos(i.totales.descuento_pendiente)} por aplicar. Agregue ítems o corrija el descuento antes de confirmar.
           </p>
         )}
-        <div className="tabla-desplazable ingreso-tabla">
+        <div role="region" aria-label="Líneas del ingreso (desplazable)" tabIndex={0} className="tabla-desplazable ingreso-tabla">
         {/* S-96: la columna de acciones solo existe en el borrador ("Quitar"); confirmado no hay acciones por fila. */}
         <table ref={tablaRef} className={borrador ? 'tabla-lineas' : 'tabla-lineas confirmado'} aria-label={`Ítems de ${i.tipo === 'factura' ? 'la factura' : 'la remisión'} ${i.numero_documento}`}>
           <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th>Desc. %</th><th>IVA %</th><th>Neto</th><th>IVA</th>{borrador && <th>Acciones</th>}</tr></thead>

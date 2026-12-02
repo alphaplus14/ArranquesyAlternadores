@@ -121,7 +121,7 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
         {u && u.referencias.length > 0 && (
           <div className="detalle-desglose">
             <h3>Desglose por referencia</h3>
-            <div className="tabla-desplazable">
+            <div role="region" aria-label="Referencias del producto (desplazable)" tabIndex={0} className="tabla-desplazable">
               <table>
                 <caption className="solo-lector">Referencias del código universal {u.codigo}</caption>
                 <thead>

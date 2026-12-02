@@ -101,7 +101,7 @@ export default function DialogoReferenciaItem({ referenciaId, onCerrar, onActual
             {movimientos.isError && <ErrorCarga onReintentar={() => { void movimientos.refetch() }} />}
             {movimientos.data && filas.length === 0 && <p className="ayuda">Esta referencia todavía no tiene movimientos.</p>}
             {filas.length > 0 && (
-              <div className="tabla-desplazable">
+              <div role="region" aria-label="Movimientos de la referencia (desplazable)" tabIndex={0} className="tabla-desplazable">
                 <table className="tabla-movimientos-referencia">
                   <caption className="solo-lector">Últimos {filas.length} movimientos de {r?.codigo_referencia}</caption>
                   <thead><tr><th>Fecha</th><th>Tipo</th><th className="col-numero">Cant.</th><th>Origen</th><th>Usuario</th></tr></thead>

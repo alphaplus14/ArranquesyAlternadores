@@ -127,7 +127,7 @@ export default function Agotados() {
         {vista === 'agotados' ? (
           <>
             {agotados.resultado && agotados.filas.length > 0 && (
-              <div className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
+              <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">
                   <caption className="solo-lector">Referencias agotadas, por proveedor y código</caption>
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
@@ -168,7 +168,7 @@ export default function Agotados() {
         ) : (
           <>
             {bajo.resultado && bajo.filas.length > 0 && (
-              <div className="tabla-desplazable tabla-viva llena" aria-busy={bajo.cargando}>
+              <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={bajo.cargando}>
                 <table className="tabla-apilable tabla-bajo-minimo">
                   <caption className="solo-lector">Productos bajo mínimo, mayor faltante primero</caption>
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th className="col-numero">Existencia</th><th className="col-numero">Mínimo</th><th className="col-numero">Faltante</th></tr></thead>

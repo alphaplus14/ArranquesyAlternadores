@@ -69,7 +69,7 @@ export default function Etiquetas() {
             ))}
           </fieldset>
 
-          <div className="tabla-viva llena">
+          <div role="region" aria-label="Etiquetas por imprimir (desplazable)" tabIndex={0} className="tabla-viva llena">
           <table className="tabla-etiquetas">
             <thead><tr><th></th><th>Código</th><th>Referencia</th><th>Proveedor</th><th>Estado</th></tr></thead>
             <tbody>

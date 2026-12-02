@@ -228,7 +228,7 @@ export default function Ingresos() {
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro"><VacioFiltros hayFiltros={activosBarra > 0} sinFiltros="Aún no hay compras." onLimpiar={limpiarTodo} /></p>
         ) : (
-        <div className="tabla-desplazable tabla-viva llena tabla-compras-caja" aria-busy={lista.isFetching}>
+        <div role="region" aria-label="Compras (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena tabla-compras-caja" aria-busy={lista.isFetching}>
         <table className="tabla-compras">
           {/* Columnas de ancho fijo y simétricas (desde 769 px; ver .tabla-compras en index.css). */}
           <colgroup>

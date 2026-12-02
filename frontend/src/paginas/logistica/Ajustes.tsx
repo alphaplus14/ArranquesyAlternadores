@@ -387,7 +387,7 @@ function Salidas({ lote, setLote }: { lote: ItemLote[]; setLote: (f: (l: ItemLot
       {n === 0 ? (
         <p className="vacio">El lote está vacío. Escanee las unidades que salen del inventario.</p>
       ) : (
-        <div className="tabla-viva tabla-lote-viva">
+        <div role="region" aria-label="Movimientos de inventario (desplazable)" tabIndex={0} className="tabla-viva tabla-lote-viva">
         <table className="tabla-apilable tabla-lote">
           <caption className="solo-lector">Unidades del lote de salida, agrupadas por referencia</caption>
           <thead><tr><th>Producto</th><th className="col-numero">Cantidad</th><th>Unidades</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
@@ -1099,7 +1099,7 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
       ) : filas.length === 0 ? (
         <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'No hay ajustes con esos filtros.'}</p>
       ) : (
-        <div className="tabla-viva llena" aria-busy={cargando}>
+        <div role="region" aria-label="Movimientos de inventario (desplazable)" tabIndex={0} className="tabla-viva llena" aria-busy={cargando}>
         <table className={`tabla-datos historial-ajustes ${cargando ? 'tabla-apilable actualizando' : 'tabla-apilable'}`}>
           <caption className="solo-lector">Historial de movimientos de inventario</caption>
           <thead><tr><th>Fecha</th><th>Tipo y motivo</th><th>Usuario</th><th>Unidades</th>{puedeReintegrar && <th><span className="solo-lector">Acciones</span></th>}</tr></thead>
