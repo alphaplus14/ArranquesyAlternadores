@@ -12,6 +12,7 @@ import FiltroCategoria from '../componentes/FiltroCategoria'
 import DialogoUniversal from '../componentes/DialogoUniversal'
 import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
+import BotonRegresar from '../componentes/BotonRegresar'
 import { useDebounce } from '../hooks/useDebounce'
 import { useAvisoTemporal } from '../hooks/useAvisoTemporal'
 import { useListaPaginada } from '../hooks/useListaPaginada'
@@ -20,7 +21,7 @@ import { useScanner } from '../hooks/useScanner'
 import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
-import { RUTA_AJUSTES } from '../rutas'
+import { RUTA_AJUSTES, rutaInicio } from '../rutas'
 import './consulta/costos.css'
 import { AVISO_OK_MS, AVISO_SALIDA_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { formularioDe, vacio, type Formulario } from './inventario/formulario'
@@ -342,6 +343,8 @@ export default function Productos() {
   return (
     <div className="pagina-tabla-fija pagina-inventario">
       <TituloOculto>Inventario</TituloOculto>
+      {/* S-124 (provisional): solo Logística y admin; con historial interno vuelve atrás, si no, al inicio del rol. */}
+      {usuario && (usuario.rol === 'logistica' || usuario.rol === 'admin') && <div className="inventario-regresar"><BotonRegresar alternativa={rutaInicio(usuario.rol)} destino="la pantalla de inicio" /></div>}
 
       <Resumen
         clave="productos-resumen"

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -18,6 +18,7 @@ vi.mock('../auth/AuthProvider', () => ({
   }),
 }))
 
+import { rutaInicio } from '../rutas'
 import Productos from './Productos'
 
 const referencia = {
@@ -406,5 +407,47 @@ describe('S-124: Inventario conserva búsqueda, proveedor, inactivos y página e
     montarConUbicacion('/?inactivos=1')
     await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
     expect(llamadas()[0][1].params.inactivas).toBeUndefined()
+  })
+})
+
+// S-124 (provisional): «Regresar» en Inventario para Logística y admin.
+describe('Inventario: botón «Regresar» (S-124)', () => {
+  function UbicacionRegreso() { return <span data-testid="ubicacion">{useLocation().pathname + useLocation().search}</span> }
+  function montarRegreso(entradas: string[], indice: number) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <MemoryRouter initialEntries={entradas} initialIndex={indice}>
+        <QueryClientProvider client={qc}>
+          <Routes>
+            <Route path="/productos" element={<><Productos /><UbicacionRegreso /></>} />
+            <Route path="*" element={<UbicacionRegreso />} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+  }
+  const boton = () => screen.queryByRole('button', { name: /Regresar/ })
+
+  it('logística y admin lo ven; el mostrador no', async () => {
+    for (const r of ['logistica', 'admin', 'mostrador'] as const) {
+      rol.actual = r
+      montarRegreso(['/productos'], 0)
+      await screen.findByText('Inventario')
+      expect(!!boton()).toBe(r !== 'mostrador')
+      cleanup()
+    }
+  })
+
+  it('con historial interno vuelve atrás (a la pantalla de la que venía)', async () => {
+    montarRegreso(['/logistica/ingresos?q=abc', '/productos?q=IM204'], 1)
+    await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/logistica/ingresos?q=abc')
+  })
+
+  it('sin historial (enlace directo con filtros) va al inicio del rol y el botón no altera la URL de Inventario', async () => {
+    montarRegreso(['/productos?q=IM204'], 0)
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/productos?q=IM204')
+    await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
+    expect(screen.getByTestId('ubicacion').textContent).toBe(rutaInicio('logistica'))
   })
 })
