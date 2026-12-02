@@ -59,3 +59,20 @@ export function marcarFacturas(ventas: VentaCartera[], aplicar: Record<number, s
   }
   return sig
 }
+
+/**
+ * S-144: reparte `totalC` centavos entre las facturas en el orden dado (ya ordenadas): cada una recibe
+ * min(pendiente, lo que falta) y la que no recibe nada no se marca. Lo que sobra es saldo a favor.
+ */
+export function repartir(ventas: VentaCartera[], totalC: number, formato: (n: number) => string): Record<number, string> {
+  const reparto: Record<number, string> = {}
+  let faltaC = totalC
+  for (const v of ventas) {
+    if (faltaC <= 0) break
+    const tomaC = Math.min(centavos(Number(v.pendiente)), faltaC)
+    if (tomaC <= 0) continue
+    reparto[v.id] = formato(tomaC / 100)
+    faltaC -= tomaC
+  }
+  return reparto
+}

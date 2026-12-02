@@ -51,7 +51,7 @@ export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, 
   return createPortal(
     <ContextoCierreDialogo.Provider value={contexto}>
       <div
-        className="modal modal-apilado"
+        className={`modal modal-apilado${amplio ? ' modal-amplio' : ''}`}
         onMouseDown={fondo.onMouseDown}
         onClick={fondo.onClick}
         onKeyDown={(e) => {

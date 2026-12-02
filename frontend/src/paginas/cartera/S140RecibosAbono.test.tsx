@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 // S-140 (RF-15; ajusta S-79, S-104, S-105): recibo de abono repartido en facturas y saldo a favor.
 const get = vi.hoisted(() => vi.fn())
@@ -67,55 +69,82 @@ const resumenRecibo = () => screen.getByLabelText('Resumen del abono')
 const marcada = (nombre: string) => (screen.getByLabelText(`Aplicar a ${nombre}`) as HTMLInputElement).checked
 const valorDe = (nombre: string) => (screen.getByLabelText(`Valor a aplicar a ${nombre}`) as HTMLInputElement).value
 
-describe('S-140: diálogo «Registrar abono»', () => {
-  it('«Aplicar a las más antiguas» reparte $800.000 y el botón se habilita cuando cuadra', async () => {
+describe('S-144: diálogo «Registrar abono»: distribución por orden', () => {
+  const favorTexto = () => within(resumenRecibo()).getByText('Saldo a favor').nextSibling?.textContent ?? ''
+
+  it('no tiene botones «Aplicar a las más antiguas / nuevas»: el único control es «Distribuir en orden»', async () => {
+    abrir()
+    await screen.findByLabelText('Aplicar a Factura F-1')
+    expect(screen.queryByRole('button', { name: /Aplicar a las más/ })).toBeNull()
+    const orden = screen.getByLabelText('Distribuir en orden') as HTMLSelectElement
+    expect(Array.from(orden.options).map((o) => o.textContent)).toEqual(['Más antiguas primero', 'Más nuevas primero'])
+    expect(orden.value).toBe('antiguas')
+  })
+
+  it('por defecto reparte las más antiguas primero al escribir el valor, y el botón se habilita cuando cuadra', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     expect(registrar().disabled).toBe(true)
 
     await usuario.type(screen.getByLabelText(/Valor recibido/), '800000')
-    await usuario.click(screen.getByRole('button', { name: 'Aplicar a las más antiguas' }))
 
-    await vi.waitFor(() => expect(marcada('Factura F-3')).toBe(true))
-    expect(get).toHaveBeenCalledWith('/clientes/7/recibos/propuesta', { params: { modo: 'antiguas', valor: 800000 } })
     expect([valorDe('Factura F-1'), valorDe('Factura F-2'), valorDe('Factura F-3')]).toEqual(['300.000', '400.000', '100.000'])
+    expect(marcada('Factura F-3')).toBe(true)
+    expect(get).not.toHaveBeenCalledWith('/clientes/7/recibos/propuesta', expect.anything())
     expect(registrar().disabled).toBe(false)
     expect(within(resumenRecibo()).queryByText('Saldo a favor')).toBeNull()
   })
 
-  it('«Aplicar a las más nuevas» empieza por la factura más nueva y deja las viejas sin marcar', async () => {
+  it('cambiar a «más nuevas primero» redistribuye de cero', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
-
     await usuario.type(screen.getByLabelText(/Valor recibido/), '800000')
-    await usuario.click(screen.getByRole('button', { name: 'Aplicar a las más nuevas' }))
+    await usuario.selectOptions(screen.getByLabelText('Distribuir en orden'), 'nuevas')
 
-    await vi.waitFor(() => expect(marcada('Factura F-3')).toBe(true))
-    expect(marcada('Factura F-1')).toBe(false)
     expect([valorDe('Factura F-3'), valorDe('Factura F-2')]).toEqual(['500.000', '300.000'])
+    expect(marcada('Factura F-1')).toBe(false)
+    expect(valorDe('Factura F-1')).toBe('')
   })
 
-  it('ajuste a mano: marcar una factura propone lo que falta y se puede editar; lo que sobra es saldo a favor', async () => {
+  it('un valor mayor que la suma de los pendientes deja el resto como saldo a favor', async () => {
+    const { usuario } = abrir()
+    await screen.findByLabelText('Aplicar a Factura F-1')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '1500000')
+
+    expect([valorDe('Factura F-1'), valorDe('Factura F-2'), valorDe('Factura F-3')]).toEqual(['300.000', '400.000', '500.000'])
+    expect(favorTexto()).toMatch(/300\.000/)
+    expect(registrar().disabled).toBe(false)
+  })
+
+  it('editar un monto pasa a manual (con su ayuda); cambiar el orden o el valor vuelve a repartir de cero', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '350000')
-
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
-    expect(valorDe('Factura F-1')).toBe('300.000') // hasta su pendiente
-    expect(within(resumenRecibo()).getByText('Saldo a favor').nextSibling?.textContent).toMatch(/50\.000/)
-    expect(registrar().disabled).toBe(false) // no se obliga a repartir todo
+    expect(screen.queryByText('Distribución manual; cambia el orden para repartir de nuevo.')).toBeNull()
 
     const campo = screen.getByLabelText('Valor a aplicar a Factura F-1')
     await usuario.clear(campo)
     await usuario.type(campo, '100000')
-    expect(within(resumenRecibo()).getByText('Saldo a favor').nextSibling?.textContent).toMatch(/250\.000/)
+    expect(screen.getByText('Distribución manual; cambia el orden para repartir de nuevo.')).toBeTruthy()
+    expect(valorDe('Factura F-2')).toBe('50.000') // no se redistribuye sola
+    expect(favorTexto()).toMatch(/200\.000/)
+
+    await usuario.selectOptions(screen.getByLabelText('Distribuir en orden'), 'nuevas')
+    expect(screen.queryByText('Distribución manual; cambia el orden para repartir de nuevo.')).toBeNull()
+    expect([valorDe('Factura F-3'), valorDe('Factura F-1')]).toEqual(['350.000', ''])
+
+    // Otra edición a mano y luego un cambio del valor recibido: también reparte de cero.
+    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
+    expect(screen.getByText('Distribución manual; cambia el orden para repartir de nuevo.')).toBeTruthy()
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '0')
+    expect(screen.queryByText('Distribución manual; cambia el orden para repartir de nuevo.')).toBeNull()
+    expect(valorDe('Factura F-3')).toBe('500.000') // 3.500.000 en el orden de más nuevas
   })
 
   it('aplicar más de lo recibido muestra «Por aplicar» como error y bloquea el botón', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '100000')
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
     const campo = screen.getByLabelText('Valor a aplicar a Factura F-1')
     await usuario.clear(campo)
     await usuario.type(campo, '150000')
@@ -124,11 +153,11 @@ describe('S-140: diálogo «Registrar abono»', () => {
     expect(registrar().disabled).toBe(true)
   })
 
-  it('aplicar más que lo pendiente de una factura bloquea el botón y avisa en la fila', async () => {
+  it('no se aplica más que el pendiente: ni al repartir ni al escribir a mano', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '900000')
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
+    expect(valorDe('Factura F-1')).toBe('300.000') // tope = su pendiente
     const campo = screen.getByLabelText('Valor a aplicar a Factura F-1')
     await usuario.clear(campo)
     await usuario.type(campo, '300001')
@@ -137,19 +166,18 @@ describe('S-140: diálogo «Registrar abono»', () => {
     expect(registrar().disabled).toBe(true)
   })
 
-  it('registra UN recibo con el valor recibido y las aplicaciones elegidas; el excedente no se envía', async () => {
+  it('registra UN recibo con el valor recibido y lo repartido; el excedente no se envía', async () => {
     post.mockResolvedValue({ data: { recibo: { id: 5, cliente_id: 7, valor: '350000.00', aplicaciones: [] }, resumen: resumen() } })
     const { usuario, onGuardado } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '350000')
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
     await usuario.type(screen.getByLabelText('Referencia (opcional)'), 'TR-9')
     await usuario.click(registrar())
 
     await vi.waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
     expect(post).toHaveBeenCalledTimes(1)
     expect(post).toHaveBeenCalledWith('/clientes/7/recibos', {
-      valor: 350000, cuenta_pago_id: 1, referencia: 'TR-9', nota: null, aplicaciones: [{ venta_id: 1, valor: 300000 }],
+      valor: 350000, cuenta_pago_id: 1, referencia: 'TR-9', nota: null, aplicaciones: [{ venta_id: 1, valor: 300000 }, { venta_id: 2, valor: 50000 }],
     })
   })
 
@@ -158,6 +186,7 @@ describe('S-140: diálogo «Registrar abono»', () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '40000')
+    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1')) // la desmarca: modo manual sin facturas
 
     expect(registrar().disabled).toBe(false)
     await usuario.click(registrar())
@@ -241,8 +270,8 @@ describe('S-140: saldo a favor visible', () => {
   })
 })
 
-// S-141 (presentación sobre S-140): la cajera ELIGE las facturas; resumen y motivo en el pie.
-describe('S-141: selección libre de facturas', () => {
+// S-141 (presentación sobre S-140) y S-144: la cajera puede ajustar a mano; resumen y motivo en el pie.
+describe('S-141: selección de facturas', () => {
   const resumenTexto = () => screen.getByLabelText('Resumen del abono').textContent ?? ''
 
   it('abre sin ninguna factura marcada y con todos los «Aplicar» vacíos y deshabilitados', async () => {
@@ -257,68 +286,65 @@ describe('S-141: selección libre de facturas', () => {
     expect(document.activeElement).toBe(screen.getByLabelText(/Valor recibido/))
   })
 
-  it('marcar llena min(pendiente, lo que falta) y desmarcar lo devuelve a «por aplicar»', async () => {
+  it('desmarcar libera su parte («por aplicar») y marcar toma min(pendiente, lo que falta)', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
-    await usuario.type(screen.getByLabelText(/Valor recibido/), '500000')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '500000') // reparte F-1 300.000 + F-2 200.000
 
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-2'))
-    expect(valorDe('Factura F-2')).toBe('400.000')
+    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
+    expect(valorDe('Factura F-1')).toBe('')
+    expect(resumenTexto()).toMatch(/Aplicado a facturas\s*\$\s*200\.000/)
+    expect(resumenTexto()).toMatch(/Saldo a favor\s*\$\s*300\.000/)
+
     await usuario.click(screen.getByLabelText('Aplicar a Factura F-3'))
-    expect(valorDe('Factura F-3')).toBe('100.000') // solo lo que faltaba
+    expect(valorDe('Factura F-3')).toBe('300.000') // solo lo que faltaba
     expect(resumenTexto()).toMatch(/Aplicado a facturas\s*\$\s*500\.000/)
-
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-2'))
-    expect(valorDe('Factura F-2')).toBe('')
-    expect(resumenTexto()).toMatch(/Aplicado a facturas\s*\$\s*100\.000/)
-    expect(resumenTexto()).toMatch(/Saldo a favor\s*\$\s*400\.000/)
   })
 
-  it('«Seleccionar todas» reparte en el orden visible hasta agotar lo recibido; otra vez las desmarca', async () => {
+  it('el check del encabezado desmarca todas y, al marcar, aplica el pendiente completo hasta agotar lo recibido', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '500000')
+
+    await usuario.click(screen.getByLabelText('Seleccionar todas las facturas visibles'))
+    expect([marcada('Factura F-1'), marcada('Factura F-2'), marcada('Factura F-3')]).toEqual([false, false, false])
 
     await usuario.click(screen.getByLabelText('Seleccionar todas las facturas visibles'))
     expect([valorDe('Factura F-1'), valorDe('Factura F-2')]).toEqual(['300.000', '200.000'])
     expect(marcada('Factura F-3')).toBe(false) // ya no quedaba valor
     expect(resumenTexto()).not.toMatch(/Saldo a favor/)
-
-    await usuario.click(screen.getByLabelText('Seleccionar todas las facturas visibles'))
-    expect(marcada('Factura F-1')).toBe(false)
   })
 
-  it('el control «Orden» invierte la lista y «Seleccionar todas» sigue ese orden', async () => {
+  it('la lista sigue el orden elegido y el reparto también', async () => {
     const { usuario } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
     await usuario.type(screen.getByLabelText(/Valor recibido/), '600000')
-    await usuario.selectOptions(screen.getByLabelText('Orden de las facturas'), 'nuevas')
+    await usuario.selectOptions(screen.getByLabelText('Distribuir en orden'), 'nuevas')
 
     const nombres = screen.getAllByLabelText(/^Aplicar a Factura/).map((c) => c.getAttribute('aria-label'))
     expect(nombres).toEqual(['Aplicar a Factura F-3', 'Aplicar a Factura F-2', 'Aplicar a Factura F-1'])
-    await usuario.click(screen.getByLabelText('Seleccionar todas las facturas visibles'))
     expect([valorDe('Factura F-3'), valorDe('Factura F-2')]).toEqual(['500.000', '100.000'])
   })
 
-  it('marcar salteadas (la más vieja y la más nueva) y editar a mano; el resumen y el envío siguen el contrato', async () => {
+  it('ajuste manual con facturas salteadas; el resumen y el envío siguen el contrato', async () => {
     post.mockResolvedValue({ data: { recibo: { id: 9, cliente_id: 7, valor: '700000.00', aplicaciones: [] }, resumen: resumen() } })
     const { usuario, onGuardado } = abrir()
     await screen.findByLabelText('Aplicar a Factura F-1')
-    await usuario.type(screen.getByLabelText(/Valor recibido/), '700000')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '700000') // F-1 300.000 + F-2 400.000
+    await usuario.click(screen.getByLabelText('Aplicar a Factura F-2')) // la desmarca
     await usuario.click(screen.getByLabelText('Aplicar a Factura F-3'))
-    await usuario.click(screen.getByLabelText('Aplicar a Factura F-1'))
-    expect([valorDe('Factura F-3'), valorDe('Factura F-1')]).toEqual(['500.000', '200.000'])
+    expect([valorDe('Factura F-3'), valorDe('Factura F-1')]).toEqual(['400.000', '300.000'])
 
     const campo = screen.getByLabelText('Valor a aplicar a Factura F-1')
     await usuario.clear(campo)
     await usuario.type(campo, '150000')
-    expect(resumenTexto()).toMatch(/Saldo a favor\s*\$\s*50\.000/)
+    expect(resumenTexto()).toMatch(/Saldo a favor\s*\$\s*150\.000/)
     expect(screen.getByText('El resto queda como saldo a favor del cliente.')).toBeTruthy()
 
     await usuario.click(registrar())
     await vi.waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
     expect(post).toHaveBeenCalledWith('/clientes/7/recibos', expect.objectContaining({
-      valor: 700000, aplicaciones: [{ venta_id: 1, valor: 150000 }, { venta_id: 3, valor: 500000 }],
+      valor: 700000, aplicaciones: [{ venta_id: 1, valor: 150000 }, { venta_id: 3, valor: 400000 }],
     }))
   })
 
@@ -349,5 +375,68 @@ describe('S-141: selección libre de facturas', () => {
     await usuario.clear(screen.getByLabelText('Buscar la factura por número de venta o de factura'))
     await usuario.click(screen.getByLabelText('Solo vencidas'))
     expect(screen.getAllByLabelText(/^Aplicar a Factura/)).toHaveLength(1)
+  })
+})
+
+// S-144: la modal no hace scroll de ventana; solo la zona de la tabla.
+// Hoja de estilos leída tal cual (vitest no procesa el CSS): se comprueban las reglas que impiden el scroll de la ventana.
+const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+
+describe('S-144: modal sin scroll de ventana y tabla con scroll propio', () => {
+  const reglas = (selector: string) => {
+    const hallazgos = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === selector))
+    return hallazgos.map((m) => m[2]).join(' ')
+  }
+  const muchasVentas = (n: number) => Array.from({ length: n }, (_, i) => venta(200 + i, `D-${i}`, '10000.00', `2026-10-${String(i + 1).padStart(2, '0')}T15:00:00Z`))
+  const conVentas = (ventas: unknown[]) => get.mockImplementation(async (url: string) => {
+    if (url === '/cuentas-pago') return { data: { data: [{ id: 1, nombre: 'Efectivo', tipo: 'efectivo', activa: true }] } }
+    return { data: { resumen: resumen(), ventas, ventas_total: ventas.length, abonos: [] } }
+  })
+
+  it('la ventana y la caja no tienen scroll (overflow hidden, altura máxima de la ventana); la zona de la tabla es el único scroll', () => {
+    expect(reglas('.modal.modal-amplio')).toMatch(/overflow:\s*hidden/)
+    expect(reglas('.dialogo-apilado.dialogo-amplio')).toMatch(/max-height:\s*calc\(100dvh - 32px\)/)
+    expect(reglas('.dialogo-apilado.dialogo-amplio')).toMatch(/overflow:\s*hidden/)
+    expect(reglas('.dialogo-amplio .dialogo-apilado-cuerpo')).toMatch(/overflow:\s*hidden/)
+    expect(reglas('.dialogo-amplio .dialogo-apilado-cuerpo')).not.toMatch(/overflow-y:\s*auto/)
+    const lista = reglas('.aplicaciones-lista')
+    expect(lista).toMatch(/overflow-y:\s*auto/)
+    expect(lista).toMatch(/min-height:\s*0/)
+    expect(lista).toMatch(/flex:\s*1 1 auto/)
+    expect(reglas('.tabla-aplicaciones thead th')).toMatch(/position:\s*sticky/)
+    expect(reglas('.aplicaciones-lista.varias')).toMatch(/min-height:\s*7\.5rem/) // al menos 2 filas visibles
+    expect(reglas('.dialogo-amplio .modal-pie')).toMatch(/flex:\s*none/)
+  })
+
+  it('el overlay lleva la clase que evita el scroll y el cuerpo de la página queda bloqueado', async () => {
+    abrir()
+    await screen.findByLabelText('Aplicar a Factura F-1')
+    expect(document.querySelector('.modal.modal-apilado.modal-amplio')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+  })
+
+  it('con 10 facturas, encabezado y pie quedan fuera de la zona que scrollea y la zona es enfocable con nombre', async () => {
+    conVentas(muchasVentas(10))
+    abrir()
+    await screen.findByLabelText('Aplicar a Factura D-0')
+    const zona = screen.getByRole('region', { name: 'Facturas y remisiones con saldo' })
+    expect(zona.tabIndex).toBe(0)
+    expect(zona.classList.contains('aplicaciones-lista')).toBe(true)
+    expect(zona.querySelectorAll('tbody tr')).toHaveLength(10)
+    expect(zona.querySelector('thead')).not.toBeNull() // el encabezado de la tabla es sticky dentro de la zona
+    const caja = screen.getByRole('dialog')
+    expect(zona.contains(caja.querySelector('header'))).toBe(false)
+    expect(zona.contains(caja.querySelector('footer'))).toBe(false)
+    expect(caja.querySelector('footer')?.contains(registrar())).toBe(true)
+    expect(zona.classList.contains('varias')).toBe(true)
+    // Es el único contenedor de la modal marcado para hacer scroll.
+    expect(caja.querySelectorAll('.aplicaciones-lista')).toHaveLength(1)
+  })
+
+  it('con 1 factura la zona no reserva altura mínima (la modal se encoge a su contenido)', async () => {
+    conVentas(muchasVentas(1))
+    abrir()
+    await screen.findByLabelText('Aplicar a Factura D-0')
+    expect(screen.getByRole('region', { name: 'Facturas y remisiones con saldo' }).classList.contains('varias')).toBe(false)
   })
 })

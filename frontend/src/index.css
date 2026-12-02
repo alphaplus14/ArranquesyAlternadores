@@ -3015,12 +3015,16 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
    fijos y UN solo scroll (la lista de facturas). */
 .dialogo-apilado.dialogo-amplio { max-width: 920px; max-height: calc(100dvh - 32px); }
 .dialogo-amplio .dialogo-apilado-cuerpo { display: flex; flex-direction: column; overflow: hidden; }
-.dialogo-amplio .modal-pie { display: block; }
-.recibo-cuerpo { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+.dialogo-amplio .modal-pie { display: block; flex: none; }
+/* S-144: la ventana no hace scroll con la modal abierta (ni el fondo ni la caja); solo la tabla de facturas. */
+.modal.modal-amplio { overflow: hidden; padding: 16px; }
+.dialogo-apilado.dialogo-amplio { overflow: hidden; }
+.dialogo-amplio .modal-cabeza { flex: none; }
+.recibo-cuerpo { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
 .recibo-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .recibo-datos label, .recibo-nota { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .recibo-datos input, .recibo-datos select { min-height: var(--alto-control); height: var(--alto-control); box-sizing: border-box; width: 100%; }
-.recibo-nota textarea { resize: none; min-height: 0; width: 100%; box-sizing: border-box; }
+.recibo-nota textarea { resize: none; min-height: var(--alto-control); max-height: 4.2rem; field-sizing: content; width: 100%; box-sizing: border-box; }
 .recibo-facturas { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
 .atajos-reparto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .atajos-reparto .etiqueta-campo { flex: 1 1 auto; margin: 0; }
@@ -3029,7 +3033,12 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .aplicaciones-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .aplicaciones-busca { flex: 1 1 14rem; }
 .aplicaciones-orden { margin-left: auto; }
-.aplicaciones-lista { overflow-y: auto; overflow-x: hidden; min-height: 8rem; border: 1px solid var(--borde); border-radius: 10px; }
+.aplicaciones-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--borde); border-radius: 10px; }
+.aplicaciones-lista.varias { min-height: 7.5rem; } /* al menos 2 filas visibles */
+.aplicaciones-lista:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-left: auto; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden .etiqueta-campo { flex: none; margin: 0; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden select { width: auto; min-width: 12rem; }
 .tabla-aplicaciones { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .tabla-aplicaciones thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-suave, #f3f5f9); text-align: left; font-size: 0.8rem; padding: 8px; white-space: nowrap; }
 .tabla-aplicaciones td { padding: 4px 8px; height: 48px; border-top: 1px solid var(--borde); vertical-align: middle; overflow: hidden; }

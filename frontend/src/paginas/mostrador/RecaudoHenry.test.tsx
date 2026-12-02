@@ -133,14 +133,13 @@ describe('S-105: pasos 2 y 3 (facturas y abono) con el diálogo del módulo Cart
     return f
   }
 
-  it('S-140: el recibo se reparte con «Aplicar a las más antiguas» y se registra UNA vez en /recibos', async () => {
+  it('S-144: el recibo se reparte solo (más antiguas primero) y se registra UNA vez en /recibos', async () => {
     post.mockResolvedValue({ data: { recibo: { id: 99, cliente_id: 1, valor: '80000.00', aplicaciones: [{ id: 1, venta_id: 11, valor: '80000.00', saldo_a_favor: false }] }, resumen: { cliente: { nombre: 'Talleres Henry' } } } })
     const { usuario, onGuardado } = await elegirTalleresHenry()
     const registrar = screen.getByRole('button', { name: 'Registrar abono' }) as HTMLButtonElement
     expect(registrar.disabled).toBe(true)
 
     await usuario.type(screen.getByLabelText(/Valor recibido/), '80000')
-    await usuario.click(screen.getByRole('button', { name: 'Aplicar a las más antiguas' }))
 
     await vi.waitFor(() => expect((screen.getByLabelText('Aplicar a Factura FE-1042') as HTMLInputElement).checked).toBe(true))
     await vi.waitFor(() => expect(registrar.disabled).toBe(false))

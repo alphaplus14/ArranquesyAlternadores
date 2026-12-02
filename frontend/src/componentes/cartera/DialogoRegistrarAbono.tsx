@@ -2,19 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
-import { etiquetaCuenta, type DetalleCartera, type PropuestaRecibo, type Recibo, type ResumenCartera } from '../../api/tipos'
+import { etiquetaCuenta, type DetalleCartera, type Recibo, type ResumenCartera } from '../../api/tipos'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import DialogoApilado from '../DialogoApilado'
 import BotonCancelar from '../BotonCancelar'
 import CampoMoneda from '../CampoMoneda'
 import { formatoNumero, pesos } from '../numeros'
 import TablaAplicaciones, { type OrdenFacturas } from './TablaAplicaciones'
-import { centavos, marcarFacturas, numeroDe, resumirAplicaciones } from '../../utilidades/aplicaciones'
+import { centavos, marcarFacturas, numeroDe, repartir, resumirAplicaciones } from '../../utilidades/aplicaciones'
 
 /**
  * RF-15 (S-140, ajusta S-79; presentación S-141): «Registrar abono». UN pago del cliente (valor, cuenta,
- * referencia y nota) repartido en las facturas o remisiones que la cajera ELIGE (ninguna nace marcada).
- * Los atajos «más antiguas / más nuevas» son solo ayudas. Lo que sobra queda como SALDO A FAVOR; el
+ * referencia y nota) repartido en las facturas o remisiones. S-144: el valor se distribuye solo, en el orden
+ * «Distribuir en orden» (más antiguas primero por defecto), cada una min(pendiente, lo que falta); si la cajera
+ * edita un monto o una casilla pasa a modo manual hasta que cambie el orden o el valor. Lo que sobra queda como SALDO A FAVOR; el
  * excedente lo calcula el servidor. El botón se habilita cuando cuadra (aplicado ≤ recibido) y dice por
  * qué no, si no; el servidor es el juez. La fecha es siempre hoy (S-105).
  */
@@ -30,8 +31,9 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
   const [f, setF] = useState({ cuenta: '' as number | '', referencia: '', nota: '' })
   const [valorTexto, setValorTexto] = useState('')
   const [orden, setOrden] = useState<OrdenFacturas>('antiguas')
-  /** Texto del valor a aplicar de cada factura marcada (id de venta → texto). Vacío al abrir. */
-  const [aplicar, setAplicar] = useState<Record<number, string>>({})
+  /** S-144: con `manual` los montos son los de la cajera; si no, se derivan del valor recibido y del orden. */
+  const [manual, setManual] = useState(false)
+  const [aplicarManual, setAplicarManual] = useState<Record<number, string>>({})
   const cuentas = useCuentasPago()
   const cuentaElegida = f.cuenta !== '' ? f.cuenta : (cuentas.data?.find((c) => c.tipo === 'efectivo')?.id ?? '')
   const campoValor = useRef<HTMLInputElement>(null)
@@ -52,8 +54,10 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
 
   const recibido = numeroDe(valorTexto)
   const valorInvalido = valorTexto.trim() !== '' && (recibido === null || recibido <= 0)
+  const recibidoC = recibido !== null && recibido > 0 && !valorInvalido ? centavos(recibido) : 0
+  // Texto del valor a aplicar de cada factura marcada (id de venta → texto).
+  const aplicar = manual ? aplicarManual : repartir(ventas, recibidoC, formatoNumero)
   const { centavos: aplicadoC, valido: filasValidas } = resumirAplicaciones(base, aplicar)
-  const recibidoC = recibido !== null && recibido > 0 ? centavos(recibido) : 0
   const sobraC = recibidoC - aplicadoC
   const excede = aplicadoC > recibidoC
   const listo = recibidoC > 0 && !valorInvalido && filasValidas && !excede && cuentaElegida !== ''
@@ -62,14 +66,6 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
       : cuentaElegida === '' ? 'Elija la cuenta de pago.'
         : !filasValidas ? 'Revise el valor de las facturas marcadas.'
           : excede ? 'Lo aplicado supera lo recibido.' : null
-
-  const propuesta = useMutation({
-    mutationFn: async (modo: OrdenFacturas) => (await api.get<PropuestaRecibo>(`/clientes/${cliente.id}/recibos/propuesta`, { params: { modo, valor: recibido } })).data,
-    onSuccess: (p) => {
-      setOrden(p.modo)
-      setAplicar(Object.fromEntries(p.aplicaciones.map((a) => [a.venta_id, formatoNumero(a.valor)])))
-    },
-  })
 
   const guardar = useMutation({
     mutationFn: async () => (await api.post<{ recibo: Recibo; resumen: ResumenCartera }>(`/clientes/${cliente.id}/recibos`, {
@@ -90,28 +86,24 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
     if (datos?.campo && datos.message) errores[datos.campo] = datos.message
   }
   const general = guardar.isError && Object.keys(errores).length === 0 ? mensajeError(guardar.error) : null
-  const limpiarError = () => { guardar.reset(); propuesta.reset() }
+  const limpiarError = () => guardar.reset()
+  const fijarManual = (sig: Record<number, string>) => { setAplicarManual(sig); setManual(true); limpiarError() }
 
   const marcar = (id: number, marcada: boolean) => {
-    limpiarError()
-    setAplicar((a) => {
-      if (marcada) return marcarFacturas(base, a, [id], recibidoC, formatoNumero)
-      const sig = { ...a }
-      delete sig[id]
-      return sig
-    })
+    if (marcada) return fijarManual(marcarFacturas(base, aplicar, [id], recibidoC, formatoNumero))
+    const sig = { ...aplicar }
+    delete sig[id]
+    fijarManual(sig)
   }
   const todas = (ids: number[], marcada: boolean) => {
-    limpiarError()
-    setAplicar((a) => {
-      if (marcada) return marcarFacturas(base, a, ids, recibidoC, formatoNumero)
-      const sig = { ...a }
-      ids.forEach((id) => delete sig[id])
-      return sig
-    })
+    if (marcada) return fijarManual(marcarFacturas(base, aplicar, ids, recibidoC, formatoNumero))
+    const sig = { ...aplicar }
+    ids.forEach((id) => delete sig[id])
+    fijarManual(sig)
   }
+  // Cambiar el valor o el orden vuelve a repartir de cero.
+  const cambiarOrden = (o: OrdenFacturas) => { setOrden(o); setManual(false); limpiarError() }
   const saldoNum = Number(saldo)
-  const atajoInactivo = recibidoC <= 0 || valorInvalido || sinFacturas || propuesta.isPending
 
   return (
     <DialogoApilado
@@ -123,7 +115,7 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
           {favorPrevio > 0 && <> · a favor por aplicar: <strong>{pesos(favorPrevio)}</strong></>}
         </p>
       )}
-      modificado={valorTexto !== '' || Object.keys(aplicar).length > 0 || f.referencia !== '' || f.nota !== ''}
+      modificado={valorTexto !== '' || manual || f.referencia !== '' || f.nota !== ''}
       onCerrar={onCerrar}
       onEnviar={() => { if (listo && !guardar.isPending) guardar.mutate() }}
       pendiente={guardar.isPending}
@@ -156,7 +148,7 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
               placeholder="Ej: 800.000"
               aria-invalid={valorInvalido || !!errores.valor}
               value={valorTexto}
-              onChange={(e) => { setValorTexto(e.target.value); limpiarError() }}
+              onChange={(e) => { setValorTexto(e.target.value); setManual(false); limpiarError() }}
             />
             {(errores.valor || valorInvalido) && <small className="ayuda error" role="alert">{errores.valor ?? 'Mayor que 0, hasta 2 decimales.'}</small>}
           </label>
@@ -175,16 +167,23 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
         </div>
         <label className="recibo-nota">
           <span className="etiqueta-campo">Nota (opcional)</span>
-          <textarea rows={2} maxLength={255} value={f.nota} onChange={(e) => { setF({ ...f, nota: e.target.value }); limpiarError() }} />
+          <textarea rows={1} maxLength={255} value={f.nota} onChange={(e) => { setF({ ...f, nota: e.target.value }); limpiarError() }} />
         </label>
 
         <div className="recibo-facturas">
           <div className="atajos-reparto">
             <span className="etiqueta-campo">Facturas o remisiones a las que aplica</span>
-            <button type="button" className="secundario" disabled={atajoInactivo} onClick={() => propuesta.mutate('antiguas')}>Aplicar a las más antiguas</button>
-            <button type="button" className="secundario" disabled={atajoInactivo} onClick={() => propuesta.mutate('nuevas')}>Aplicar a las más nuevas</button>
+            {!sinFacturas && (
+              <label className="aplicaciones-orden">
+                <span className="etiqueta-campo">Distribuir en orden</span>
+                <select value={orden} onChange={(e) => cambiarOrden(e.target.value as OrdenFacturas)}>
+                  <option value="antiguas">Más antiguas primero</option>
+                  <option value="nuevas">Más nuevas primero</option>
+                </select>
+              </label>
+            )}
           </div>
-          {propuesta.isError && <small className="ayuda error" role="alert">{mensajeError(propuesta.error)}</small>}
+          {manual && <small className="ayuda" role="status">Distribución manual; cambia el orden para repartir de nuevo.</small>}
           {detalle.isLoading ? <p className="ayuda">Cargando facturas…</p> : sinFacturas ? (
             <p className="aviso info" role="status">Este cliente no tiene facturas con saldo: lo recibido queda como saldo a favor.</p>
           ) : (
@@ -192,10 +191,11 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
               ventas={ventas}
               aplicar={aplicar}
               orden={orden}
-              onOrden={setOrden}
+              onOrden={cambiarOrden}
+              ocultarOrden
               onMarcar={marcar}
               onTodas={todas}
-              onCambio={(id, texto) => { setAplicar((a) => ({ ...a, [id]: texto })); limpiarError() }}
+              onCambio={(id, texto) => fijarManual({ ...aplicar, [id]: texto })}
             />
           )}
           {errores.aplicaciones && <small className="ayuda error" role="alert">{errores.aplicaciones}</small>}

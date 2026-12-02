@@ -19,7 +19,7 @@ const MUCHAS = 6
  * vertical (el de esta lista). `aplicar` guarda el texto de cada factura marcada; el servidor vuelve a
  * validar todo. Ninguna factura nace marcada: la cajera elige.
  */
-export default function TablaAplicaciones({ ventas, aplicar, orden, onOrden, onCambio, onMarcar, onTodas, deshabilitado }: {
+export default function TablaAplicaciones({ ventas, aplicar, orden, onOrden, onCambio, onMarcar, onTodas, deshabilitado, ocultarOrden }: {
   /** Facturas con saldo, ya en el orden elegido. */
   ventas: VentaCartera[]
   aplicar: Record<number, string>
@@ -30,6 +30,8 @@ export default function TablaAplicaciones({ ventas, aplicar, orden, onOrden, onC
   /** «Seleccionar todas»: marca (o desmarca) las visibles, en este orden, hasta agotar lo que haya por aplicar. */
   onTodas: (ids: number[], marcar: boolean) => void
   deshabilitado?: boolean
+  /** S-144: el selector de orden va fuera de la tabla (en «Registrar abono» es «Distribuir en orden»). */
+  ocultarOrden?: boolean
 }) {
   const [q, setQ] = useState('')
   const [soloVencidas, setSoloVencidas] = useState(false)
@@ -44,7 +46,7 @@ export default function TablaAplicaciones({ ventas, aplicar, orden, onOrden, onC
 
   return (
     <div className="aplicaciones">
-      <div className="aplicaciones-barra">
+      {(muchas || !ocultarOrden) && <div className="aplicaciones-barra">
         {muchas && (
           <>
             <label className="busca aplicaciones-busca">
@@ -56,16 +58,19 @@ export default function TablaAplicaciones({ ventas, aplicar, orden, onOrden, onC
             </label>
           </>
         )}
-        <label className="aplicaciones-orden">
-          <span className="solo-lector">Orden de las facturas</span>
-          <select value={orden} onChange={(e) => onOrden(e.target.value as OrdenFacturas)} aria-label="Orden de las facturas">
-            <option value="antiguas">Más antiguas primero</option>
-            <option value="nuevas">Más nuevas primero</option>
-          </select>
-        </label>
-      </div>
+        {!ocultarOrden && (
+          <label className="aplicaciones-orden">
+            <span className="solo-lector">Orden de las facturas</span>
+            <select value={orden} onChange={(e) => onOrden(e.target.value as OrdenFacturas)} aria-label="Orden de las facturas">
+              <option value="antiguas">Más antiguas primero</option>
+              <option value="nuevas">Más nuevas primero</option>
+            </select>
+          </label>
+        )}
+      </div>}
 
-      <div className="aplicaciones-lista">
+      {/* S-144: único elemento con scroll de la modal; enfocable con el teclado y con nombre. */}
+      <div className={visibles.length >= 2 ? 'aplicaciones-lista varias' : 'aplicaciones-lista'} tabIndex={0} role="region" aria-label="Facturas y remisiones con saldo">
         <table className="tabla-aplicaciones">
           <caption className="solo-lector">Facturas y remisiones con saldo</caption>
           <thead>
