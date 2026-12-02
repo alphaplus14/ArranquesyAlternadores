@@ -110,7 +110,7 @@ export default function Usuarios() {
 
       <section className="tarjeta-pagina">
       <h2>Listado</h2>
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Usuarios (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table>
         <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Contraseña</th></tr></thead>
         <tbody>
