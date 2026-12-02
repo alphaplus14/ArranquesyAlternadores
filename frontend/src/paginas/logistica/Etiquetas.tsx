@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import { useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import { useAvisoTexto } from '../../componentes/Avisos'
@@ -44,9 +45,10 @@ export default function Etiquetas() {
   }
 
   return (
-    <div className="pila">
+    <div className="pila pagina-tabla-fija">
       <TituloOculto>Etiquetas</TituloOculto>
-    <div className="panel">
+      {ingresoId !== '' && <div><BotonRegresar alternativa={`/logistica/ingresos/${ingresoId}`} destino="la compra" /></div>}
+    <div className="panel tarjeta-tabla">
       <div className="fila-titulo"><h2>Unidades del ingreso</h2></div>
       <form className="formulario en-linea" onSubmit={(e) => {
         e.preventDefault()
@@ -67,7 +69,7 @@ export default function Etiquetas() {
             ))}
           </fieldset>
 
-          <div className="tabla-viva">
+          <div className="tabla-viva llena">
           <table className="tabla-etiquetas">
             <thead><tr><th></th><th>Código</th><th>Referencia</th><th>Proveedor</th><th>Estado</th></tr></thead>
             <tbody>

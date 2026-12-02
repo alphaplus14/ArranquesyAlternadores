@@ -33,13 +33,14 @@ const TIPOS_CODIGO: OpcionSegmento<TipoCodigo>[] = [
  * RF-20: crea la referencia que no existe con el código leído y el proveedor del ingreso (ambos
  * fijos). Precio de venta > 0 (S-20). Calidad opcional (S-23). El IVA de venta no se pide: el
  * backend lo deja en 19 % (S-15). S-24: logística también puede crear la categoría (sin código universal).
- * S-107: pide el costo unitario (sin IVA, > 0) y lo entrega con la referencia para agregar la línea con él.
+ * S-107 / S-132: el costo unitario (sin IVA) es OPCIONAL; si se escribe (> 0) se guarda como costo inicial de la referencia y
+ * también como costo de la línea que se agrega; vacío = la referencia queda sin costo y la línea nace sin costo (se escribe en la tabla).
  */
 export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerrar }: {
   codigo: string
   proveedor: Opcion
-  /** S-107: junto con la referencia creada va el costo unitario (sin IVA) escrito aquí, para agregar la línea con él. */
-  onCreada: (referencia: Referencia, costoUnitario: number) => void
+  /** S-107: junto con la referencia creada va el costo unitario (sin IVA) escrito aquí, si lo hay (S-132: opcional). */
+  onCreada: (referencia: Referencia, costoUnitario?: number) => void
   onCerrar: () => void
 }) {
   const categorias = useCategorias()
@@ -78,16 +79,17 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
       categoria_id: Number(f.categoria_id),
       descripcion: f.descripcion.trim(),
       precio_venta: leerNumero(f.precio_venta), // S-67: sin el formato
+      costo_inicial: f.costo_unitario.trim() === '' ? null : leerNumero(f.costo_unitario), // S-130/S-132: opcional; el mismo costo de la línea queda también como costo inicial de la referencia
       codigo_universal_id: admiteUniversal && f.codigo_universal_id ? Number(f.codigo_universal_id) : null,
     })).data,
     // S-107: el costo no es de la referencia (no se guarda en ella): viaja al ingreso con el escaneo.
-    onSuccess: (referencia) => onCreada(referencia, leerNumero(f.costo_unitario) ?? 0),
+    onSuccess: (referencia) => onCreada(referencia, f.costo_unitario.trim() === '' ? undefined : (leerNumero(f.costo_unitario) ?? undefined)),
   })
 
   const errorPrecio = f.precio_venta === '' ? null : (leerNumero(f.precio_venta) ?? 0) > 0 ? null : 'El precio de venta debe ser mayor que 0.'
   const errorCosto = f.costo_unitario === '' ? null : (leerNumero(f.costo_unitario) ?? 0) > 0 ? null : 'El costo neto debe ser mayor que 0'
   const completo = f.categoria_id !== '' && f.descripcion.trim() !== '' && !vistaPrevia?.error && f.precio_venta !== '' && errorPrecio === null
-    && f.costo_unitario !== '' && errorCosto === null
+    && errorCosto === null
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
 
   return (
@@ -181,10 +183,10 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
           <CampoMoneda required aria-invalid={errorPrecio !== null} {...campo('precio_venta')} />
         </label>
         <p className={errorPrecio ? 'ayuda error' : 'ayuda'}>{errorPrecio ?? 'Con IVA incluido. Mayor que 0. Si no lo conoce, consúltelo con el administrador antes de crearla.'}</p>
-        <label>Costo neto
-          <CampoMoneda required aria-invalid={errorCosto !== null} aria-describedby="costo-ayuda" {...campo('costo_unitario')} />
+        <label>Costo (opcional)
+          <CampoMoneda aria-invalid={errorCosto !== null} aria-describedby="costo-ayuda" {...campo('costo_unitario')} />
         </label>
-        <p id="costo-ayuda" className={errorCosto ? 'ayuda error' : 'ayuda'}>{errorCosto ?? 'Costo por unidad, antes de IVA y sin descuento; el descuento y el IVA se ajustan en la tabla'}</p>
+        <p id="costo-ayuda" className={errorCosto ? 'ayuda error' : 'ayuda'}>{errorCosto ?? 'Por unidad, antes de IVA y sin descuento. Vacío = se escribe en la línea de la tabla.'}</p>
         {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

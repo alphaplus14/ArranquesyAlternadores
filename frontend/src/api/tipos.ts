@@ -161,6 +161,8 @@ export interface Ingreso {
   proveedor?: Proveedor
   numero_documento: string
   fecha: string
+  /** S-125: cuándo se creó el documento (instante ISO en UTC); `fecha` es el día del documento. */
+  created_at?: string
   vence_el: string | null
   /** S-22: en pesos; si se digitó en %, descuento_documento_porcentaje lo indica (solo en borrador). */
   descuento_documento: string
@@ -1451,6 +1453,8 @@ export interface UltimoCosto {
   ingreso_id?: number
   tipo?: TipoIngreso
   numero_documento?: string
+  /** S-130: costo con el que se creó la referencia; se muestra solo mientras no tenga compras confirmadas. */
+  inicial?: boolean
 }
 
 /** S-71: una compra del historial de costos. Cifras en cadenas decimales del backend. */

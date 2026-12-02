@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useParamUrl } from '../../hooks/useParamUrl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, mensajeError } from '../../api/cliente'
@@ -32,7 +33,10 @@ const PESTANAS: { clave: Clave; titulo: string; singular: string; alta: string; 
 export default function Catalogos() {
   const proveedores = useProveedores()
   const categorias = useCategorias()
-  const [activa, setActiva] = useState<Clave>('proveedores')
+  // S-124: pestaña, búsqueda y página en la URL; cambiar de pestaña empieza de cero la búsqueda y la página.
+  const [t, setT] = useParamUrl('t', 'proveedores', ['q', 'pagina'])
+  const activa: Clave = t === 'categorias' ? 'categorias' : 'proveedores'
+  const setActiva = (c: Clave) => setT(c)
   // S-70: filas por página del usuario (15 si no guardó una); cambiarla vuelve a la página 1 (key).
   const porPagina = useFilasPorPagina(CATALOGO_POR_PAGINA)
 
@@ -100,7 +104,7 @@ export default function Catalogos() {
  * buscador filtra en el navegador por nombre, NIT (sin puntos ni guiones) y asesor.
  */
 function ListaProveedores({ filas, cargando }: { filas: Proveedor[]; cargando: boolean }) {
-  const [busqueda, setBusqueda] = useState('')
+  const [busqueda, setBusqueda] = useParamUrl('q', '')
   const [dialogo, setDialogo] = useState<{ proveedor?: Proveedor } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const visibles = useMemo(() => filtrarProveedores(filas, busqueda), [filas, busqueda])
@@ -172,8 +176,11 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
 }) {
   const qc = useQueryClient()
   const [nombre, setNombre] = useState('')
-  const [busqueda, setBusqueda] = useState('')
-  const [pagina, setPagina] = useState(1)
+  const [busqueda, setBusquedaUrl] = useParamUrl('q', '', ['pagina'])
+  const [paginaTexto, setPaginaTexto] = useParamUrl('pagina', '1')
+  const pagina = Math.max(1, Number(paginaTexto) || 1)
+  const setPagina = (n: number) => setPaginaTexto(String(n))
+  const setBusqueda = setBusquedaUrl
   const [edicion, setEdicion] = useState<{ id: number; nombre: string; producto?: string } | null>(null)
 
   const refrescar = () => qc.invalidateQueries({ queryKey: [clave] })
@@ -238,7 +245,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
           <input
             placeholder={`Buscar ${singular}`}
             value={busqueda}
-            onChange={(e) => { setBusqueda(e.target.value); setPagina(1) }}
+            onChange={(e) => setBusqueda(e.target.value)}
             aria-label={`Buscar ${singular}`}
           />
         </label>

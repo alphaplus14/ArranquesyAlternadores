@@ -3,6 +3,8 @@
 /* Columna "Costo" de Inventario: solo el valor (las fechas están en el historial). */
 .costos-celda { min-width: 0; white-space: nowrap; }
 .costos-sin-dato { color: var(--suave); }
+/* S-130: costo con el que se creó la referencia (aún sin compras): marca pequeña junto al valor. */
+.costos-inicial { color: var(--suave); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 
 .costos-buscador { display: flex; flex-direction: column; gap: 8px; }
 .costos-opciones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 10px; max-height: 320px; overflow: auto; }

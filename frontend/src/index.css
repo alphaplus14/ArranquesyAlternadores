@@ -504,6 +504,9 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+/* S-128: salida suave de la alerta que se retira sola. */
+.aviso.aviso-saliendo { opacity: 0; transition: opacity 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .aviso.aviso-saliendo { transition: none; } }
 .aviso-flotante {
   z-index: 80; right: 24px; bottom: 24px;
   width: min(420px, calc(100% - 32px));
@@ -1435,6 +1438,11 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* Campo con una acción al lado (p. ej. «+ Crear categoría», S-24). */
 .campo-con-accion { display: flex; flex-direction: column; gap: 4px; }
+/* S-130: Precio de venta y Costo neto en la misma fila (cada uno con su ayuda debajo); en pantallas angostas, uno bajo el otro. */
+.campos-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.campo-con-ayuda { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo-con-ayuda > .ayuda { margin: 0; }
+@media (max-width: 560px) { .campos-par { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 /* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
 .campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
 .campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
@@ -2421,28 +2429,69 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   .barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
 }
 
-/* Compras (S-91, presentación): desde 769 px las columnas tienen un ancho fijo que suma todo el ancho útil, sin huecos: el
-   sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
-   scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
+/* Compras (S-91, S-129, S-131; presentación). La tabla ocupa SIEMPRE el 100 % de su caja, sin un mínimo que la supere: con espacio
+   suficiente no hay barra horizontal y «Acciones» se ve completa. Anchos en porcentaje con table-layout fixed y la columna PROVEEDOR
+   flexible (toma lo que queda; su texto va con puntos suspensivos). Los umbrales miden el ancho REAL de la caja de la tabla
+   (consulta de contenedor), no el de la ventana: el menú lateral le quita unos 270 px. Con 1400 px o más de caja (ventana de 1920):
+   Fecha 9 %, Creado 9 %, Tipo 7 %, Documento 15 %, Unidades 8 %, Estado 10 %, Usuario 8 %, Acciones 10 % y Proveedor ~24 %. Con
+   900 a 1399 px (ventana de 1366 y similares) las columnas cortas llevan algo más de porcentaje para que la fecha («2026-12-01») y
+   el botón «Abrir» quepan con relleno de 10 px. Con menos de 900 px la caja se desplaza en horizontal con «Acciones» fija a la
+   derecha (sticky). Con ventana de menos de 769 px queda como antes (ancho automático). */
+.tabla-compras-caja { container: compras / inline-size; }
 @media (min-width: 769px) {
-  .tabla-compras { table-layout: fixed; min-width: 60rem; }
-  .tabla-compras col.c-id { width: 4%; }
-  .tabla-compras col.c-fecha { width: 10%; }
-  .tabla-compras col.c-tipo { width: 8%; }
-  .tabla-compras col.c-documento { width: 17%; }
-  .tabla-compras col.c-proveedor { width: 23%; }
-  .tabla-compras col.c-unidades { width: 10%; }
-  .tabla-compras col.c-estado { width: 10%; }
-  .tabla-compras col.c-usuario { width: 11%; }
-  .tabla-compras col.c-accion { width: 3.5rem; }
+  .tabla-compras { table-layout: fixed; width: 100%; }
+  @container compras (min-width: 900px) {
+    .tabla-compras { min-width: 0; }
+    .tabla-compras col.c-fecha { width: 9.5%; }
+    .tabla-compras col.c-creado { width: 9.5%; }
+    .tabla-compras col.c-tipo { width: 8%; }
+    .tabla-compras col.c-documento { width: 15%; }
+    .tabla-compras col.c-proveedor { width: auto; }
+    .tabla-compras col.c-unidades { width: 9%; }
+    .tabla-compras col.c-estado { width: 10.5%; }
+    .tabla-compras col.c-usuario { width: 8.5%; }
+    .tabla-compras col.c-accion { width: 11%; }
+    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: 0.9rem; }
+  }
+  @container compras (min-width: 1400px) {
+    .tabla-compras col.c-fecha { width: 9%; }
+    .tabla-compras col.c-creado { width: 9%; }
+    .tabla-compras col.c-tipo { width: 7%; }
+    .tabla-compras col.c-unidades { width: 8%; }
+    .tabla-compras col.c-estado { width: 10%; }
+    .tabla-compras col.c-usuario { width: 8%; }
+    .tabla-compras col.c-accion { width: 10%; }
+    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: inherit; }
+  }
+  @container compras (max-width: 899px) {
+    /* Angosto: anchos en px y un mínimo para que nada se apriete; la caja se desplaza en horizontal. */
+    .tabla-compras { min-width: 72rem; }
+    .tabla-compras col.c-fecha { width: 112px; }
+    .tabla-compras col.c-creado { width: 112px; }
+    .tabla-compras col.c-tipo { width: 92px; }
+    .tabla-compras col.c-documento { width: 176px; }
+    .tabla-compras col.c-proveedor { width: auto; }
+    .tabla-compras col.c-unidades { width: 92px; }
+    .tabla-compras col.c-estado { width: 124px; }
+    .tabla-compras col.c-usuario { width: 124px; }
+    .tabla-compras col.c-accion { width: 124px; }
+  }
+}
+/* «Acciones» fija a la derecha mientras la tabla se desplaza (caja angosta o ventana pequeña); con fondo propio para que no se vea lo
+   que pasa por debajo. */
+@container compras (max-width: 899px) {
+  .tabla-compras th.col-acciones, .tabla-compras td.col-acciones { position: sticky; right: 0; z-index: 2; background: var(--panel); box-shadow: -1px 0 0 var(--borde); }
 }
 @media (max-width: 768px) {
+  .tabla-compras th.col-acciones, .tabla-compras td.col-acciones { position: sticky; right: 0; z-index: 2; background: var(--panel); box-shadow: -1px 0 0 var(--borde); }
   .tabla-compras .col-documento { width: 22%; }
   .tabla-compras .col-proveedor { width: 30%; }
   .tabla-compras .col-fecha { width: 7.5rem; }
 }
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha { white-space: nowrap; }
+.tabla-compras .col-fecha, .tabla-compras .col-creado, .tabla-compras .col-tipo, .tabla-compras .col-documento, .tabla-compras .col-estado { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* S-125: la última columna lleva su encabezado «Acciones» y un botón «Abrir» con icono. */
+.tabla-compras th.col-acciones, .tabla-compras td.col-acciones { width: auto; text-align: center; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,
@@ -2625,18 +2674,19 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
 /* Por debajo de 769 px la tabla conserva lo de antes: cifras a la derecha y el nombre del proveedor se parte. */
-.tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
+.tabla-compras .col-unidades { text-align: right; }
 .tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 769px) {
-  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; #, Unidades y Estado centrados; la acción, a la derecha. */
-  .tabla-compras .col-id, .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
+  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; Unidades y Estado centrados; la acción, a la derecha. */
+  .tabla-compras .col-estado { text-align: center; }
   /* Filas de la misma altura con o sin «Asesor» o chip «Corregida»; todo centrado en vertical. */
   .tabla-compras tbody td { height: 4rem; vertical-align: middle; }
   .tabla-compras th { overflow: hidden; text-overflow: ellipsis; }
-  /* Texto largo: de una línea, con puntos suspensivos (el texto completo va en el title); el nombre del proveedor, hasta dos líneas. */
+  /* Texto largo: de una línea, con puntos suspensivos (el texto completo va en el title); el proveedor también (S-131), con el asesor en la segunda línea. */
   .tabla-compras .celda-recorte { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tabla-compras .celda-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tabla-compras .celda-nombre { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabla-compras td.col-proveedor { white-space: nowrap; overflow: hidden; }
+  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .tabla-compras .celda-documento .celda-recorte { flex: 0 1 auto; }
   .tabla-compras .celda-documento .chip { flex: none; }
 }
@@ -2689,7 +2739,7 @@ p.vacio.vacio-recuadro {
 .tabla-viva { min-height: 6rem; }
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
-.tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }
+.tabla-compras th, .tabla-compras td { padding: 12px 10px; }
 .tabla-compras .col-unidades, .tabla-compras .col-estado, .tabla-compras td .chip { white-space: nowrap; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
 .titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }
@@ -2726,6 +2776,42 @@ p.vacio.vacio-recuadro {
   .barra-uniforme > .barra-filtros-campo, .barra-uniforme > .barra-filtros-campo.barra-campo-grande, .barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 1 1 calc(50% - 7px); width: auto; min-width: 0; }
 }
 
+/*
+ * S-128: «Nueva referencia» / «Editar referencia» en una grilla de 2 columnas que cabe en 1920×1080 sin scroll
+ * (con espacio para un campo más, p. ej. el costo neto). Cabecera y pie fijos (ficha-modal), 90vh de respaldo con
+ * scroll interno. Por debajo de 720 px vuelve a una columna.
+ */
+.ficha-modal.referencia-modal { max-width: 760px; max-height: 92vh; padding: 12px 20px; gap: 6px; }
+.referencia-modal .modal-seccion { gap: 0; }
+/* Cabecera y pie compactos (S-132): ganan alto para que la modal quepa sin scroll también con el código universal. */
+.referencia-modal .modal-cabeza { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.referencia-modal .modal-cabeza h2 { font-size: 1.1rem; }
+.referencia-modal .modal-pie { padding-top: 8px; padding-bottom: 8px; }
+.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
+.referencia-grilla > .referencia-ancho { grid-column: 1 / -1; }
+.referencia-grilla > .referencia-ancho:empty { display: none; }
+/* S-133: con una categoría que admite código universal el bloque ocupaba tres filas (selector, enlace, ayuda) y la modal pasaba de la
+   altura de una pantalla de 1366×768. Aquí el selector queda a la izquierda y, a su derecha, el enlace «Crear código universal» con su
+   ayuda: una sola fila. Solo dentro de la modal de referencia (el selector se usa también en otras pantallas). */
+.referencia-modal .selector-universal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; row-gap: 2px; align-items: end; }
+.referencia-modal .selector-universal > label { grid-column: 1; grid-row: 1 / span 2; }
+.referencia-modal .selector-universal > button.enlace { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; min-height: 0; padding: 0; }
+.referencia-modal .selector-universal > .ayuda { grid-column: 2; grid-row: 2; align-self: start; }
+.referencia-modal .selector-universal > .fila-crear-universal { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.referencia-modal .selector-universal > .ayuda.error { grid-column: 1 / -1; grid-row: 3; }
+.referencia-grilla label { gap: 2px; font-size: 0.82rem; }
+.referencia-grilla input, .referencia-grilla select { min-height: 40px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
+.referencia-grilla .ayuda { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.25; }
+.referencia-grilla .campo-descripcion { min-width: 0; }
+.referencia-grilla .campo-descripcion > label { margin-bottom: 2px; }
+/* «+ Crear categoría» en la misma línea que la etiqueta. */
+.referencia-grilla .campo-con-accion { position: relative; min-width: 0; }
+.referencia-grilla .campo-con-accion .accion-campo { position: absolute; right: 0; top: -2px; min-height: 0; line-height: 1.2; font-size: 0.8rem; }
+@media (max-width: 719px) {
+  .ficha-modal.referencia-modal { padding: 12px 14px; }
+  .referencia-grilla { grid-template-columns: 1fr; }
+}
+
 /* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */
 .franja-caja {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-bottom: 12px; padding: 4px 8px 4px 14px;
@@ -2742,13 +2828,14 @@ p.vacio.vacio-recuadro {
 /* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
 .encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
 .encabezado-volver > div { min-width: 0; }
-a.boton-volver {
+a.boton-volver, button.boton-volver {
   flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
   border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.9rem;
 }
-a.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
-a.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
-@media (max-width: 560px) { a.boton-volver .boton-volver-texto { display: none; } a.boton-volver { padding: 0 10px; } }
+a.boton-volver:hover, button.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
+a.boton-volver:focus-visible, button.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+button.boton-volver { cursor: pointer; font-family: inherit; }
+@media (max-width: 560px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
@@ -2816,6 +2903,8 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
 .tabla-movimientos-referencia td .chip { white-space: nowrap; }
 
+/* S-128: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
+.tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
 /*
  * S-127: una sola altura para todos los controles de una barra de filtros (`.barra-filtros`: Agotados, Compras, Cartera,
  * Informes), la de --alto-control (44 px): selector segmentado, select, campo de texto, selector de proveedor y buscador, con

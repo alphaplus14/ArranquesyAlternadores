@@ -24,12 +24,13 @@ function atraparTab(e: KeyboardEvent<HTMLElement>) {
   }
 }
 
-export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
+export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'referencia' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
 
 const FONDO: Record<VarianteDialogo, string> = {
   cuenta: 'modal',
   ancha: 'modal',
   ficha: 'modal modal-ficha',
+  referencia: 'modal modal-ficha',
   ingreso: 'modal modal-ingreso',
   proveedor: 'modal modal-proveedor',
   confirmar: 'modal confirmar',
@@ -44,6 +45,7 @@ const CAJA: Record<VarianteDialogo, string> = {
   cuenta: 'modal-caja cuenta-modal',
   ancha: 'modal-caja cuenta-modal dialogo-ancho',
   ficha: 'modal-caja cuenta-modal ficha-modal',
+  referencia: 'modal-caja cuenta-modal ficha-modal referencia-modal',
   ingreso: 'modal-caja cuenta-modal ingreso-modal',
   proveedor: 'modal-caja cuenta-modal proveedor-modal',
   confirmar: 'modal-caja cuenta-modal',

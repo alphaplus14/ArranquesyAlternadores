@@ -20,7 +20,7 @@ function datosNuevaReferencia(string $codigo): array
         'proveedor_id' => Proveedor::where('nombre', 'Repuestos del Norte')->value('id'),
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Pieza S-26',
-        'precio_venta' => 12000,
+        'precio_venta' => 12000, 'costo_inicial' => 10000,
     ];
 }
 
