@@ -1,6 +1,9 @@
 <?php
 
 use App\Enums\Rol;
+use App\Enums\TipoIngreso;
+use App\Services\CarteraService;
+use App\Services\IngresoService;
 use App\Models\Ingreso;
 use App\Models\PagoAnulacion;
 use App\Models\PagoProveedor;
@@ -169,7 +172,7 @@ it('S-139: por proveedor agrupa, ordena y su saldo actual coincide con GET /prov
     expect($fila)->toMatchArray(['pagos' => 1, 'pagado' => '20000.00'])->and($fila['anulado'])->toBe('0.00');
     foreach ([$p, $otro] as $prov) {
         $saldo = $this->getJson("/api/proveedores/{$prov->id}/saldo")->assertOk()->json('saldo');
-        expect($filas->firstWhere('proveedor.id', $prov->id)['saldo_actual'])->toBe($saldo);
+        expect($filas->firstWhere('proveedor.id', $prov->id)['pendiente_actual'])->toBe($saldo);
     }
 });
 
@@ -203,6 +206,121 @@ it('S-139: valida los parámetros (vista, rango invertido, estado)', function ()
     $this->getJson('/api/reportes/pagos-proveedores?estado=raro')->assertUnprocessable();
 });
 
+it('S-139: «por pagar hoy» coincide con Cuentas por pagar y con el saldo del proveedor; el pago anulado no resta', function () {
+    $compra = compra(referencia('RN-4410'), 10, 10000, aCredito()); // 100 000
+    $p = Proveedor::findOrFail($compra->proveedor_id);
+    pagar($p->id, 30000)->assertCreated();
+    s139Anular(PagoProveedor::latest('id')->first()); // el anulado no resta
+    pagar($p->id, 20000)->assertCreated();
+    $otra = compra(referencia('DE-IM204-A'), 1, 5000, aCredito()); // otro proveedor: 5 000
+
+    $todos = s139(['desde' => '', 'hasta' => ''])->json('totales.pendiente_actual');
+    $uno = s139(['proveedor_id' => $p->id])->json('totales.pendiente_actual');
+    expect($uno)->toBe('80000.00')
+        ->and($uno)->toBe($this->getJson("/api/proveedores/{$p->id}/saldo")->assertOk()->json('saldo'))
+        ->and($todos)->toBe('85000.00')
+        ->and($otra->proveedor_id)->not->toBe($p->id);
+
+    actuarComo(Rol::Admin);
+    expect($this->getJson('/api/reportes/cuentas-por-pagar')->assertOk()->json('totales.saldo'))->toBe($todos);
+});
+
+it('S-139: una remisión cubierta por una factura confirmada no cuenta doble en «por pagar hoy»', function () {
+    $ref = referencia('RN-4410');
+    $remision = compra($ref, 2, 1000, ['tipo' => TipoIngreso::Remision, ...aCredito()]);
+    $factura = compra($ref, 2, 1000, ['tipo' => TipoIngreso::Factura, ...aCredito()], confirmar: false);
+    app(IngresoService::class)->ligarRemisiones($factura, [$remision->id]);
+    expect(s139(['desde' => '', 'hasta' => ''])->json('totales.pendiente_actual'))->toBe('2000.00'); // solo la remisión: la factura sigue en borrador
+
+    app(IngresoService::class)->confirmar($factura, User::factory()->rol(Rol::Logistica)->create());
+    expect(s139(['desde' => '', 'hasta' => ''])->json('totales.pendiente_actual'))->toBe('2000.00'); // no 4 000
+});
+
+it('S-139: «pendiente al cierre» por mes = saldo al último día de cada mes, con pagos entre ellos y anulados', function () {
+    Carbon::setTestNow('2026-08-10 10:00:00');
+    $compra = compra(referencia('RN-4410'), 10, 10000, aCredito()); // 100 000
+    $p = Proveedor::findOrFail($compra->proveedor_id);
+    Carbon::setTestNow('2026-08-20 10:00:00');
+    pagar($p->id, 30000)->assertCreated();
+    $deAgosto = PagoProveedor::where('proveedor_id', $p->id)->latest('id')->first();
+    Carbon::setTestNow('2026-09-15 10:00:00');
+    pagar($p->id, 20000)->assertCreated();
+    pagar($p->id, 10000)->assertCreated();
+    Carbon::setTestNow('2026-09-17 10:00:00');
+    s139Anular(PagoProveedor::latest('id')->first()); // anulado en el mismo mes: no resta al cierre de septiembre
+    compra(referencia('RN-4410'), 5, 10000, aCredito()); // +50 000 el 17-sep
+    Carbon::setTestNow('2026-10-05 10:00:00');
+    pagar($p->id, 5000)->assertCreated();
+    s139Anular($deAgosto); // el pago de agosto se anula en octubre: agosto y septiembre lo ven vigente
+    Carbon::setTestNow('2026-10-20 10:00:00');
+
+    $filas = collect(s139(['vista' => 'por_mes', 'orden' => 'mes_asc', 'estado' => 'todos'])->json('data'))->keyBy('mes');
+    foreach (['2026-08' => '2026-08-31', '2026-09' => '2026-09-30', '2026-10' => '2026-10-31'] as $mes => $corte) {
+        $esperado = bcadd((string) app(CarteraService::class)->saldoProveedor($p, Carbon::parse($corte))->saldo, '0', 2);
+        expect($filas[$mes]['pendiente_cierre'])->toBe($esperado);
+    }
+    expect($filas['2026-08']['pendiente_cierre'])->toBe('70000.00')   // 100 000 − 30 000
+        ->and($filas['2026-09']['pendiente_cierre'])->toBe('100000.00') // 70 000 − 20 000 + 50 000 (el de 10 000 se anuló antes del cierre)
+        ->and($filas['2026-10']['pendiente_cierre'])->toBe('125000.00'); // 100 000 − 5 000 + 30 000 (el de agosto se anuló en octubre)
+
+    // El filtro de proveedor se respeta: otro proveedor con deuda no entra al saldo del mes.
+    compra(referencia('DE-IM204-A'), 1, 7000, aCredito());
+    $solo = collect(s139(['vista' => 'por_mes', 'orden' => 'mes_asc', 'estado' => 'todos', 'proveedor_id' => $p->id])->json('data'))->keyBy('mes');
+    $todos = collect(s139(['vista' => 'por_mes', 'orden' => 'mes_asc', 'estado' => 'todos'])->json('data'))->keyBy('mes');
+    expect($solo['2026-10']['pendiente_cierre'])->toBe('125000.00')
+        ->and($todos['2026-10']['pendiente_cierre'])->toBe('132000.00');
+});
+
+it('S-139: por proveedor trae el saldo pendiente por fila y se ordena por él', function () {
+    $a = compra(referencia('RN-4410'), 10, 10000, aCredito());
+    $pa = Proveedor::findOrFail($a->proveedor_id);
+    $b = compra(referencia('DE-IM204-A'), 1, 70000, aCredito());
+    $pb = Proveedor::findOrFail($b->proveedor_id);
+    pagar($pa->id, 1000)->assertCreated();
+    pagar($pb->id, 1000)->assertCreated();
+
+    $desc = collect(s139(['vista' => 'por_proveedor', 'orden' => 'saldo_desc'])->json('data'));
+    expect($desc->pluck('proveedor.id')->all())->toBe([$pa->id, $pb->id])
+        ->and($desc->pluck('pendiente_actual')->all())->toBe(['99000.00', '69000.00'])
+        ->and(s139(['vista' => 'por_proveedor', 'orden' => 'saldo_asc'])->json('data.0.proveedor.id'))->toBe($pb->id);
+    expect(s139(['vista' => 'por_proveedor', 'orden' => 'saldo_desc', 'por_pagina' => 1, 'page' => 2])->json('data.0.proveedor.id'))->toBe($pb->id);
+});
+
+it('S-139: el detalle trae el pendiente del documento pagado; anulados y pagos anteriores sin documento, null', function () {
+    $compra = compra(referencia('RN-4410'), 10, 10000, aCredito()); // 100 000
+    $p = Proveedor::findOrFail($compra->proveedor_id);
+    pagar($p->id, 30000)->assertCreated();
+    $anulado = PagoProveedor::latest('id')->first();
+    pagar($p->id, 20000)->assertCreated();
+    s139Anular($anulado);
+    $antiguo = s139Pago($p, 1000, '2026-10-01'); // anterior a S-79: sin documento
+    $saldado = compra(referencia('RN-4410'), 1, 4000, aCredito());
+    pagar($p->id, 4000, ['ingreso_id' => $saldado->id])->assertCreated();
+
+    $filas = collect(s139(['estado' => 'todos'])->json('data'))->keyBy('id');
+    $vigente = $filas->first(fn ($f) => ! $f['anulado'] && ($f['documento']['ingreso_id'] ?? null) === $compra->id);
+    // El pago anterior sin documento (1 000) se lee FIFO y baja el documento más antiguo, como en cuentas por pagar.
+    expect($vigente['pendiente_documento'])->toBe('79000.00')
+        ->and($filas[$anulado->id]['pendiente_documento'])->toBeNull()
+        ->and($filas[$antiguo->id]['pendiente_documento'])->toBeNull()
+        ->and($filas->first(fn ($f) => ($f['documento']['ingreso_id'] ?? null) === $saldado->id)['pendiente_documento'])->toBe('0.00');
+});
+
+it('S-139: «por pagar hoy» no cambia con la vista, la página, el período, el estado ni la búsqueda', function () {
+    $compra = compra(referencia('RN-4410'), 10, 10000, aCredito());
+    $p = Proveedor::findOrFail($compra->proveedor_id);
+    pagar($p->id, 25000)->assertCreated();
+    foreach (range(1, 4) as $i) {
+        s139Pago($p, 100, '2026-10-0'.$i);
+    }
+
+    $esperado = bcadd((string) app(CarteraService::class)->saldoProveedor($p)->saldo, '0', 2);
+    foreach ([[], ['vista' => 'por_mes'], ['vista' => 'por_proveedor'], ['por_pagina' => 2, 'page' => 2], ['desde' => '2026-10-02', 'hasta' => '2026-10-03'],
+        ['estado' => 'anulados'], ['q' => 'nada-coincide']] as $params) {
+        expect(s139($params)->json('totales.pendiente_actual'))->toBe($esperado);
+    }
+});
+
 it('S-139: con 10 000 pagos en dos años responde bajo 800 ms y sin consultas por fila', function () {
     $prov = Proveedor::factory()->create();
     $cuenta = cuentaEfectivo();
@@ -219,14 +337,30 @@ it('S-139: con 10 000 pagos en dos años responde bajo 800 ms y sin consultas po
         unset($filas);
     }
 
-    foreach (['detalle', 'por_mes', 'por_proveedor'] as $vista) {
+    $consultasDe = function (array $params) {
+        DB::flushQueryLog();
         DB::enableQueryLog();
         $t = microtime(true);
-        s139(['vista' => $vista, 'desde' => '2025-01-01', 'hasta' => '2026-12-31']);
+        s139($params);
         $ms = (microtime(true) - $t) * 1000;
-        $consultas = count(DB::getQueryLog());
+        $n = count(DB::getQueryLog());
         DB::disableQueryLog();
-        fwrite(STDERR, sprintf("S-139 %s: %.0f ms, %d consultas\n", $vista, $ms, $consultas));
-        expect($ms)->toBeLessThan(800)->and($consultas)->toBeLessThan(30);
+        DB::flushQueryLog(); // el registro de consultas no se queda en memoria para el resto de la suite
+
+        return [$ms, $n];
+    };
+    foreach (['detalle', 'por_mes', 'por_proveedor'] as $vista) {
+        $params = ['vista' => $vista, 'desde' => '2025-01-01', 'hasta' => '2026-12-31'];
+        [, $pocas] = $consultasDe([...$params, 'por_pagina' => 5]);
+        $tiempos = [];
+        foreach (range(1, 8) as $i) {
+            [$ms, $consultas] = $consultasDe([...$params, 'por_pagina' => 100]);
+            $tiempos[] = $ms;
+        }
+        sort($tiempos);
+        fwrite(STDERR, sprintf("S-139 %s: p95 %.0f ms (máx. de 8 corridas), %d consultas
+", $vista, end($tiempos), $consultas));
+        // Mismas consultas con 5 o con 100 filas: ninguna por fila.
+        expect(end($tiempos))->toBeLessThan(800)->and($consultas)->toBe($pocas);
     }
 });

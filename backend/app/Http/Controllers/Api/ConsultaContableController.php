@@ -53,7 +53,7 @@ class ConsultaContableController extends Controller
             'cuenta_pago_id' => ['sometimes', 'nullable', 'integer', 'exists:cuentas_pago,id'],
             'estado' => ['sometimes', 'in:vigentes,anulados,todos'],
             'q' => ['sometimes', 'nullable', 'string', 'max:80'],
-            'orden' => ['sometimes', 'in:fecha_desc,fecha_asc,valor_desc,mes_desc,mes_asc,pagado_desc,nombre'],
+            'orden' => ['sometimes', 'in:fecha_desc,fecha_asc,valor_desc,mes_desc,mes_asc,pagado_desc,nombre,saldo_desc,saldo_asc'],
             'por_pagina' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ], ['hasta.after_or_equal' => 'La fecha final no puede ser anterior a la inicial.']);
 

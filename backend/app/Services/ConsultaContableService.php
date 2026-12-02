@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoIngreso;
+use App\Enums\FormaPago;
 use App\Http\Resources\AbonoResource;
 use App\Http\Resources\PagoResource;
 use App\Models\AbonoCliente;
@@ -24,7 +26,7 @@ class ConsultaContableService
 {
     private const ESCALA = 2;
 
-    public function __construct(private readonly CarteraService $cartera) {}
+    public function __construct(private readonly CarteraService $cartera, private readonly ReporteService $reportes) {}
 
     /**
      * @param  array{desde?: ?string, hasta?: ?string, estado?: ?string, cuenta_pago_id?: ?int, q?: ?string}  $filtros
@@ -265,7 +267,7 @@ class ConsultaContableService
         $vista = $filtros['vista'] ?? 'detalle';
 
         $pagina = match ($vista) {
-            'por_mes' => $this->pagadoPorMes($base(), $estado, $filtros['orden'] ?? 'mes_desc', $porPagina),
+            'por_mes' => $this->pagadoPorMes($base(), $estado, $filtros['orden'] ?? 'mes_desc', $porPagina, isset($filtros['proveedor_id']) ? (int) $filtros['proveedor_id'] : null),
             'por_proveedor' => $this->pagadoPorProveedor($base(), $estado, $filtros['orden'] ?? 'pagado_desc', $porPagina),
             default => $this->pagadoDetalle(
                 $base()
@@ -276,7 +278,8 @@ class ConsultaContableService
             ),
         };
 
-        return [...$pagina, 'totales' => $this->totalesPagados($base())];
+        // S-139: «Por pagar hoy» no depende del período, la búsqueda, la cuenta ni el estado; solo del proveedor elegido.
+        return [...$pagina, 'totales' => [...$this->totalesPagados($base()), 'pendiente_actual' => $this->pendienteActual(isset($filtros['proveedor_id']) ? (int) $filtros['proveedor_id'] : null)]];
     }
 
     /** q: número del documento pagado, referencia, nota, o nombre/NIT del proveedor (la intercalación ignora tildes y mayúsculas). */
@@ -302,6 +305,9 @@ class ConsultaContableService
             ->orderBy('pagos_proveedores.id', $asc ? 'asc' : 'desc')
             ->paginate($porPagina);
 
+        // S-139: lo que aún falta de cada documento pagado, a hoy; dos consultas para toda la página.
+        $pendientes = $this->pendientesPorDocumento($pagina->getCollection()->pluck('proveedor_id')->unique()->values()->all());
+
         return [
             ...$pagina->toArray(),
             'data' => $pagina->getCollection()->map(fn (PagoProveedor $p) => [
@@ -310,6 +316,10 @@ class ConsultaContableService
                 'proveedor' => $p->proveedor ? ['id' => $p->proveedor->id, 'nombre' => $p->proveedor->nombre, 'nit' => $p->proveedor->nit] : null,
                 // Sin documento: pagos anteriores a S-79 (se leen FIFO).
                 'documento' => $p->ingreso ? ['ingreso_id' => $p->ingreso->id, 'tipo' => $p->ingreso->tipo, 'numero' => $p->ingreso->numero_documento] : null,
+                // null (se muestra «—») si el pago está anulado o es anterior a S-79 (no se dirigió a un documento).
+                'pendiente_documento' => $p->anulacion !== null || $p->ingreso_id === null
+                    ? null
+                    : ($pendientes[$p->proveedor_id][$p->ingreso_id] ?? '0.00'),
                 'valor' => bcadd((string) $p->valor, '0', self::ESCALA),
                 'cuenta' => $p->cuenta ? ['id' => $p->cuenta->id, 'nombre' => $p->cuenta->nombre, 'tipo' => $p->cuenta->tipo] : null,
                 'referencia' => $p->referencia,
@@ -323,6 +333,99 @@ class ConsultaContableService
                 ] : null,
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * Pendiente de cada documento a crédito (a hoy) de los proveedores dados, con el mismo cálculo de cuentas por pagar
+     * (CarteraService + Antiguedad); un documento que no aparece ya no debe nada.
+     *
+     * @param  list<int>  $proveedorIds
+     * @return array<int, array<int, string>>  proveedor_id => [ingreso_id => pendiente]
+     */
+    private function pendientesPorDocumento(array $proveedorIds): array
+    {
+        if ($proveedorIds === []) {
+            return [];
+        }
+        $corte = Carbon::today(config('app.zona_local', 'America/Bogota'));
+        $documentos = $this->cartera->comprasCredito($proveedorIds, $corte);
+        $pagado = $this->cartera->pagado($proveedorIds, $corte);
+
+        $salida = [];
+        foreach ($proveedorIds as $id) {
+            $salida[$id] = collect(Antiguedad::calcular($documentos->get($id, collect()), $pagado[$id] ?? '0', $corte)->documentos)
+                ->mapWithKeys(fn ($d) => [(int) $d['id'] => bcadd((string) $d['pendiente'], '0', self::ESCALA)])->all();
+        }
+
+        return $salida;
+    }
+
+    /**
+     * Saldo pendiente actual (lo que se debe a hoy). Un proveedor: su saldo de cuentas por pagar. Todos: el total de
+     * «Cuentas por pagar» (`ReporteService::cuentasPorPagar`). No depende del período ni de la cuenta ni de la búsqueda.
+     */
+    private function pendienteActual(?int $proveedorId): string
+    {
+        $hoy = Carbon::today(config('app.zona_local', 'America/Bogota'));
+        $saldo = $proveedorId !== null
+            ? $this->cartera->saldoProveedor(Proveedor::findOrFail($proveedorId), $hoy)->saldo
+            : $this->reportes->cuentasPorPagar($hoy)['totales']['saldo'];
+
+        return bcadd((string) $saldo, '0', self::ESCALA);
+    }
+
+    /**
+     * Saldo pendiente al cierre de cada mes, en UNA consulta agrupada. Es el mismo saldo de cuentas por pagar con corte
+     * (cargos − pagos, sin recortar a 0, sumado entre proveedores): suma + las compras a crédito confirmadas (una remisión
+     * deja de contar el día que la factura que la cubre se confirma, RF-19), − los pagos por su fecha y + el pago el día que
+     * se anula. Acumulado por mes en SQL; cada mes toma el último valor hasta su cierre.
+     *
+     * @return array<string, string>  AAAA-MM => saldo al último día del mes
+     */
+    private function pendientesAlCierre(?int $proveedorId): array
+    {
+        $credito = fn () => DB::table('ingresos as i')
+            ->where('i.forma_pago', FormaPago::Credito->value)
+            ->where('i.estado', EstadoIngreso::Confirmado->value)
+            ->whereNotNull('i.total')
+            ->when($proveedorId, fn ($q, $v) => $q->where('i.proveedor_id', $v));
+        $pagos = fn () => DB::table('pagos_proveedores as p')->when($proveedorId, fn ($q, $v) => $q->where('p.proveedor_id', $v));
+
+        $eventos = $credito()->selectRaw('DATE(i.confirmado_at) AS dia, i.total AS delta')
+            ->unionAll($credito()
+                ->join('ingresos as f', 'f.id', '=', 'i.factura_id')
+                ->where('f.estado', EstadoIngreso::Confirmado->value)
+                ->selectRaw('GREATEST(DATE(f.confirmado_at), DATE(i.confirmado_at)) AS dia, -i.total AS delta'))
+            ->unionAll($pagos()->selectRaw('p.fecha AS dia, -p.valor AS delta'))
+            ->unionAll($pagos()
+                ->join('pago_anulaciones as an', 'an.pago_id', '=', 'p.id')
+                ->selectRaw('GREATEST(p.fecha, DATE(an.created_at)) AS dia, p.valor AS delta'));
+
+        $meses = DB::query()->fromSub($eventos, 'e')
+            ->selectRaw("DATE_FORMAT(e.dia, '%Y-%m') AS mes, SUM(e.delta) AS neto")
+            ->groupByRaw("DATE_FORMAT(e.dia, '%Y-%m')");
+
+        return DB::query()->fromSub($meses, 'm')
+            ->select('m.mes')
+            ->selectRaw('SUM(m.neto) OVER (ORDER BY m.mes) AS pendiente')
+            ->orderBy('m.mes')
+            ->get()
+            ->mapWithKeys(fn ($f) => [$f->mes => bcadd((string) $f->pendiente, '0', self::ESCALA)])
+            ->all();
+    }
+
+    /** Saldo al cierre de `$mes`: el del último mes con movimientos hasta él (sin movimientos, no cambia). */
+    private function pendienteHasta(array $porMes, string $mes): string
+    {
+        $valor = '0.00';
+        foreach ($porMes as $m => $saldo) {
+            if ($m > $mes) {
+                break;
+            }
+            $valor = $saldo;
+        }
+
+        return $valor;
     }
 
     /** Consulta agrupable: pagos con su anulación (una sola, unique) y el estado pedido como filtro de filas. */
@@ -341,7 +444,7 @@ class ConsultaContableService
      *
      * @return array<string, mixed>
      */
-    private function pagadoPorMes(Builder $q, string $estado, string $orden, int $porPagina): array
+    private function pagadoPorMes(Builder $q, string $estado, string $orden, int $porPagina, ?int $proveedorId = null): array
     {
         $meses = $this->pagosConAnulacion($q, $estado)
             ->selectRaw("DATE_FORMAT(pagos_proveedores.fecha, '%Y-%m') AS mes")
@@ -357,6 +460,9 @@ class ConsultaContableService
             ->orderBy('m.mes', $orden === 'mes_asc' ? 'asc' : 'desc')
             ->paginate($porPagina);
 
+        // S-139: saldo pendiente al último día de cada mes, en una sola consulta agrupada (respeta el proveedor elegido).
+        $cierres = $this->pendientesAlCierre($proveedorId);
+
         return [
             ...$pagina->toArray(),
             'data' => $pagina->getCollection()->map(fn ($f) => [
@@ -366,41 +472,83 @@ class ConsultaContableService
                 'cantidad_anulados' => (int) $f->cantidad_anulados,
                 'anulado' => bcadd((string) $f->anulado, '0', self::ESCALA),
                 'acumulado' => bcadd((string) $f->acumulado, '0', self::ESCALA),
+                'pendiente_cierre' => $this->pendienteHasta($cierres, (string) $f->mes),
             ])->values()->all(),
         ];
     }
 
-    /** Una fila por proveedor (agrupada en SQL) y su saldo actual por pagar en dos consultas para la página. */
+    /**
+     * Una fila por proveedor (agrupada en SQL) y su saldo pendiente actual (el de cuentas por pagar). Ordenada por lo
+     * pagado, por nombre o por saldo pendiente; por saldo se ordena en memoria (un proveedor por fila, pocos cientos).
+     */
     private function pagadoPorProveedor(Builder $q, string $estado, string $orden, int $porPagina): array
     {
-        $pagina = $this->pagosConAnulacion($q, $estado)
+        $consulta = $this->pagosConAnulacion($q, $estado)
             ->join('proveedores as pr', 'pr.id', '=', 'pagos_proveedores.proveedor_id')
             ->groupBy('pagos_proveedores.proveedor_id', 'pr.nombre', 'pr.nit')
             ->selectRaw('pagos_proveedores.proveedor_id AS id, pr.nombre, pr.nit')
             ->selectRaw('SUM(CASE WHEN an.id IS NULL THEN 1 ELSE 0 END) AS pagos')
             ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NULL THEN pagos_proveedores.valor END), 0) AS pagado')
             ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NOT NULL THEN pagos_proveedores.valor END), 0) AS anulado')
-            ->selectRaw('MAX(CASE WHEN an.id IS NULL THEN pagos_proveedores.fecha END) AS ultimo_pago')
+            ->selectRaw('MAX(CASE WHEN an.id IS NULL THEN pagos_proveedores.fecha END) AS ultimo_pago');
+
+        $porSaldo = in_array($orden, ['saldo_desc', 'saldo_asc'], true);
+        if ($porSaldo) {
+            $todas = $consulta->get();
+            $saldos = $this->saldosActuales($todas->pluck('id')->map(fn ($id) => (int) $id)->all());
+            $filas = $todas->map(fn ($f) => $this->filaProveedor($f, $saldos))
+                ->sort(fn ($a, $b) => ($orden === 'saldo_asc' ? 1 : -1) * bccomp($a['pendiente_actual'], $b['pendiente_actual'], self::ESCALA)
+                    ?: strcmp($a['proveedor']['nombre'], $b['proveedor']['nombre']))->values();
+            $pagina = new \Illuminate\Pagination\LengthAwarePaginator(
+                $filas->forPage(\Illuminate\Pagination\Paginator::resolveCurrentPage(), $porPagina)->values(),
+                $filas->count(), $porPagina, \Illuminate\Pagination\Paginator::resolveCurrentPage(),
+                ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()],
+            );
+
+            return [...$pagina->toArray(), 'data' => $pagina->getCollection()->all()];
+        }
+
+        $pagina = $consulta
             ->when($orden === 'nombre', fn ($o) => $o->orderBy('pr.nombre'), fn ($o) => $o->orderByDesc('pagado'))
             ->orderBy('pagos_proveedores.proveedor_id')
             ->paginate($porPagina);
-
-        // Saldo por pagar al día de hoy: el mismo cálculo de cuentas por pagar (CarteraService + Antiguedad), sin duplicarlo.
-        $ids = $pagina->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $corte = Carbon::today(config('app.zona_local', 'America/Bogota'));
-        $documentos = $ids === [] ? collect() : $this->cartera->comprasCredito($ids, $corte);
-        $pagado = $ids === [] ? [] : $this->cartera->pagado($ids, $corte);
+        $saldos = $this->saldosActuales($pagina->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         return [
             ...$pagina->toArray(),
-            'data' => $pagina->getCollection()->map(fn ($f) => [
-                'proveedor' => ['id' => (int) $f->id, 'nombre' => $f->nombre, 'nit' => $f->nit],
-                'pagos' => (int) $f->pagos,
-                'pagado' => bcadd((string) $f->pagado, '0', self::ESCALA),
-                'anulado' => bcadd((string) $f->anulado, '0', self::ESCALA),
-                'ultimo_pago' => $f->ultimo_pago ? substr((string) $f->ultimo_pago, 0, 10) : null,
-                'saldo_actual' => bcadd((string) Antiguedad::calcular($documentos->get((int) $f->id, collect()), $pagado[(int) $f->id] ?? '0', $corte)->saldo, '0', self::ESCALA),
-            ])->values()->all(),
+            'data' => $pagina->getCollection()->map(fn ($f) => $this->filaProveedor($f, $saldos))->values()->all(),
+        ];
+    }
+
+    /**
+     * Saldo pendiente a hoy de cada proveedor: el mismo cálculo de cuentas por pagar (CarteraService + Antiguedad), en
+     * dos consultas para todos los proveedores dados.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    private function saldosActuales(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $corte = Carbon::today(config('app.zona_local', 'America/Bogota'));
+        $documentos = $this->cartera->comprasCredito($ids, $corte);
+        $pagado = $this->cartera->pagado($ids, $corte);
+
+        return collect($ids)->mapWithKeys(fn ($id) => [$id => bcadd((string) Antiguedad::calcular($documentos->get($id, collect()), $pagado[$id] ?? '0', $corte)->saldo, '0', self::ESCALA)])->all();
+    }
+
+    /** @param  array<int, string>  $saldos */
+    private function filaProveedor(object $f, array $saldos): array
+    {
+        return [
+            'proveedor' => ['id' => (int) $f->id, 'nombre' => $f->nombre, 'nit' => $f->nit],
+            'pagos' => (int) $f->pagos,
+            'pagado' => bcadd((string) $f->pagado, '0', self::ESCALA),
+            'anulado' => bcadd((string) $f->anulado, '0', self::ESCALA),
+            'ultimo_pago' => $f->ultimo_pago ? substr((string) $f->ultimo_pago, 0, 10) : null,
+            'pendiente_actual' => $saldos[(int) $f->id] ?? '0.00',
         ];
     }
 
