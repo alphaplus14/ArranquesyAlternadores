@@ -1975,6 +1975,29 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 }
 .tabla-correccion .celda-numero { width: 100%; max-width: 120px; text-align: right; }
 .tabla-correccion select { max-width: 90px; }
+/* Corrección: el nombre completo del producto. Referencia es la columna flexible (toma todo lo que sobra, mínimo ≈ 320 px) y
+   Cant., Costo e IVA son angostos; la descripción hace salto de línea (hasta 2 líneas, sin puntos suspensivos) y su `title` la trae completa. */
+@media (min-width: 721px) {
+  .detalle-compra .tabla-lineas.tabla-correccion { width: 100%; }
+  .tabla-correccion th, .tabla-correccion td { padding-left: 10px; padding-right: 10px; }
+  .tabla-correccion th:nth-child(2) { width: 100px; }
+  .tabla-correccion th:nth-child(3) { width: 140px; }
+  .tabla-correccion th:nth-child(4) { width: 140px; }
+  .tabla-correccion th:nth-child(5) { width: 116px; }
+  .tabla-correccion th:nth-child(6) { width: 130px; }
+  .tabla-correccion th:nth-child(7) { width: 110px; }
+  .tabla-correccion td:nth-child(2) .celda-numero { width: 80px; max-width: 80px; }
+  .tabla-correccion td:nth-child(3) .celda-numero { width: 120px; max-width: 120px; }
+  .tabla-correccion td:nth-child(5) select { width: 96px; max-width: 96px; }
+}
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { max-width: none; min-width: 320px; }
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia { font-weight: 600; }
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia small {
+  display: block; font-weight: 400; white-space: normal; overflow: hidden; text-overflow: clip;
+  line-height: 1.3; max-height: 2.6em; overflow-wrap: anywhere;
+}
+@media (min-width: 721px) and (max-width: 1100px) { .detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { min-width: 240px; } }
+@media (max-width: 720px) { .detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { min-width: 0; } }
 .lista-cambios { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 .detalle-correccion { display: flex; flex-direction: column; gap: 8px; }
 /* RF-28: historial de correcciones de un ingreso: una tarjeta por corrección (modal «Correcciones de Factura …»). */

@@ -13,7 +13,7 @@ export default function BotonReferencia({ codigo, descripcion, onAbrir }: { codi
       onClick={onAbrir}
     >
       {codigo}{' '}
-      {descripcion ? <small>{descripcion}</small> : null}
+      {descripcion ? <small title={descripcion}>{descripcion}</small> : null}
     </button>
   )
 }
