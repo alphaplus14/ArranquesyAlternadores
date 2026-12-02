@@ -609,7 +609,7 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabe
   const errores = erroresLinea(l)
   return (
     <tr className={l.quitada ? 'reversado' : ''}>
-      <td data-label="Referencia">
+      <td data-label="Referencia" className="celda-referencia">
         <BotonReferencia codigo={l.codigo} descripcion={l.descripcion} onAbrir={() => onVerReferencia(l.referencia_id)} />
         {l.id === null && <span className="chip corregida">Nueva</span>}
       </td>

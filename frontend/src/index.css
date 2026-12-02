@@ -1961,7 +1961,12 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .casilla { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .panel-correccion { display: flex; flex-direction: column; gap: 8px; }
 .encabezado-correccion label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tabla-correccion td { vertical-align: top; }
+/* Corrección (RF-28): filas más bajas. Inputs y selector de 36 px, relleno vertical menor (fila ≈ 52–56 px), todo centrado
+   verticalmente y el código de la referencia en una sola línea. Solo esta tabla; el resto de la pantalla no cambia. */
+.tabla-correccion td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; }
+.tabla-lineas.tabla-correccion input.celda-numero, .tabla-lineas.tabla-correccion select { min-height: 36px; height: 36px; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; }
+.tabla-correccion td.celda-referencia button.boton-referencia { white-space: nowrap; }
+.tabla-correccion td.celda-referencia button.boton-referencia small { white-space: normal; }
 .tabla-correccion .celda-numero { width: 100%; max-width: 120px; text-align: right; }
 .tabla-correccion select { max-width: 90px; }
 .lista-cambios { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
