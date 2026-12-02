@@ -2929,10 +2929,13 @@ p.vacio.vacio-recuadro {
 .encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
 .encabezado-volver > div { min-width: 0; }
 /* Detalle de ingreso: título en peso 600 y un poco menor; segunda línea con el proveedor destacado, la fecha y el asesor del mismo tamaño. */
-.ingreso-titulo h1 { font-size: 1.25rem; font-weight: 600; color: var(--texto); margin: 0; }
-.ingreso-subtitulo { margin: 2px 0 0; font-size: 0.95rem; color: var(--suave); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.ingreso-titulo h1 { font-size: 1.4rem; line-height: 1.2; font-weight: 600; color: var(--texto); margin: 0; }
+.ingreso-titulo-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.ingreso-titulo-fila .estado-ingreso { font-weight: 600; }
+.ingreso-subtitulo { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.2; color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .ingreso-subtitulo strong { font-weight: 600; color: var(--texto); }
-.ingreso-subtitulo .separador { color: var(--borde-fuerte, #aab4c8); }
+.ingreso-subtitulo .dato-ingreso { display: inline-flex; align-items: center; gap: 6px; }
+.ingreso-subtitulo .dato-ingreso svg { width: 16px; height: 16px; flex: none; color: var(--suave); }
 .ingreso-subtitulo .asesor-etiqueta { color: #66748F; }
 .ingreso-subtitulo .asesor-nombre { color: var(--suave); }
 

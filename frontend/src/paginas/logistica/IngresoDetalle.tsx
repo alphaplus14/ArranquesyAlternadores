@@ -292,17 +292,21 @@ export default function IngresoDetalle() {
       <div className="pagina-encabezado encabezado-volver">
         <BotonRegresar alternativa={urlVolver(RUTA_INGRESOS, RUTA_INGRESOS)} destino="Compras" />
         <div className="ingreso-titulo">
-          <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
-          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor separados por un punto medio. */}
+          <div className="ingreso-titulo-fila">
+            <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
+            {/* Estado que la pantalla ya conoce (no se consulta nada nuevo): corrigiendo, borrador o confirmada. */}
+            {corrigiendo
+              ? <span className="chip borrador estado-ingreso">En corrección</span>
+              : i.estado === 'confirmado'
+                ? <span className="chip confirmado estado-ingreso">Confirmada</span>
+                : <span className="chip estado-ingreso">Borrador</span>}
+          </div>
+          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor, cada uno con su icono y sin separadores. */}
           <p className="ingreso-subtitulo">
-            <strong>{i.proveedor?.nombre}</strong>
-            <span className="separador" aria-hidden="true">·</span>
-            <span>{fechaCorta(i.fecha)}</span>
+            <span className="dato-ingreso"><Icono nombre="edificio" /><strong>{i.proveedor?.nombre}</strong></span>
+            <span className="dato-ingreso"><Icono nombre="calendario" /><span className="fecha-ingreso">{fechaCorta(i.fecha)}</span></span>
             {i.proveedor?.asesor && (
-              <>
-                <span className="separador" aria-hidden="true">·</span>
-                <span className="asesor-linea"><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span>
-              </>
+              <span className="dato-ingreso asesor-linea"><Icono nombre="persona" /><span><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span></span>
             )}
           </p>
         </div>

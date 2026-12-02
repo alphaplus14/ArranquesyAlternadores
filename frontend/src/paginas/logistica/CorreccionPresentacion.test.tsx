@@ -105,7 +105,7 @@ describe('RF-28: «Quitar» compacto', () => {
 })
 
 describe('RF-16: encabezado del detalle de ingreso (solo estilo)', () => {
-  it('título «Factura N»; proveedor, fecha dd/mm/aaaa y «Asesor: nombre» en la segunda línea, sin pastillas nuevas', async () => {
+  it('título «Factura N» con su estado; proveedor, fecha dd/mm/aaaa y «Asesor: nombre» en la segunda línea, cada uno con su icono y sin separadores', async () => {
     montarDetalle()
     expect(await screen.findByRole('heading', { level: 1, name: 'Factura 22512' })).toBeTruthy()
     const linea = document.querySelector('.ingreso-subtitulo') as HTMLElement
@@ -114,23 +114,67 @@ describe('RF-16: encabezado del detalle de ingreso (solo estilo)', () => {
     expect(linea.textContent).not.toContain('2026-11-26') // la fecha ISO no se muestra
     expect(linea.querySelector('.asesor-etiqueta')?.textContent).toBe('Asesor:')
     expect(linea.querySelector('.asesor-nombre')?.textContent).toBe('Mario')
-    expect(linea.querySelectorAll('.separador')).toHaveLength(2)
-    // Sin pastillas de estado ni de forma de pago en el encabezado.
-    expect(document.querySelector('.encabezado-volver .chip')).toBeNull()
+    expect(linea.querySelectorAll('.separador')).toHaveLength(0)
+    const datos = linea.querySelectorAll('.dato-ingreso')
+    expect(datos).toHaveLength(3)
+    datos.forEach((d) => expect(d.querySelector('svg')).toBeTruthy()) // un icono por dato
+    // Una sola pastilla en el encabezado: el estado que la pantalla ya conoce.
+    const chips = document.querySelectorAll('.encabezado-volver .chip')
+    expect(chips).toHaveLength(1)
+    expect(chips[0].textContent).toBe('Confirmada')
+    expect(chips[0].className).toContain('confirmado')
+  })
+
+  it('un borrador se muestra como «Borrador» y no inventa otro estado', async () => {
+    montarDetalle(documento({ estado: 'borrador' } as Partial<Ingreso>))
+    await screen.findByRole('heading', { level: 1 })
+    expect(document.querySelector('.encabezado-volver .estado-ingreso')?.textContent).toBe('Borrador')
   })
 
   it('sin asesor no hay segundo separador ni etiqueta', async () => {
     montarDetalle(documento({ proveedor: { id: 1, nombre: 'Molpartes SAS', asesor: null, plazo_dias: 30 } } as Partial<Ingreso>))
     await screen.findByRole('heading', { level: 1 })
     expect(document.querySelector('.asesor-etiqueta')).toBeNull()
-    expect(document.querySelectorAll('.ingreso-subtitulo .separador')).toHaveLength(1)
+    expect(document.querySelectorAll('.ingreso-subtitulo .dato-ingreso')).toHaveLength(2)
   })
 
   it('el título es de peso 600 y menor que antes; el asesor tiene el mismo tamaño que la línea', () => {
     expect(regla('.ingreso-titulo h1')).toMatch(/font-weight:\s*600/)
-    expect(regla('.ingreso-titulo h1')).toMatch(/font-size:\s*1\.25rem/)
+    expect(regla('.ingreso-titulo h1')).toMatch(/font-size:\s*1\.4rem/)
     expect(regla('.ingreso-subtitulo')).toMatch(/font-size:\s*0\.95rem/)
     expect(regla('.ingreso-subtitulo .asesor-nombre')).not.toMatch(/font-size/)
   })
 })
 
+
+describe('RF-28: nombre completo del producto y campos de cantidad angostos', () => {
+  it('la descripción se renderiza completa, con su title y sin recorte con puntos suspensivos', () => {
+    const larga = 'REGULADOR MAZDA 3 2.0 MODELO 2014 EN ADELANTE CON CONECTOR DE TRES PINES'
+    montarPanel(documento({ items: [{ ...documento().items[0], referencia: { codigo_referencia: 'RN-9', descripcion: larga } }] } as Partial<Ingreso>))
+    const boton = screen.getByRole('button', { name: new RegExp(`RN-9 ${larga}`) })
+    const small = boton.querySelector('small') as HTMLElement
+    expect(small.textContent).toBe(larga) // sin «…» ni recorte en el texto
+    expect(small.getAttribute('title')).toBe(larga)
+    const regla2 = regla('.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia small')
+    expect(regla2).toMatch(/white-space:\s*normal/)
+    expect(regla2).toMatch(/text-overflow:\s*clip/)
+    expect(regla2).toMatch(/max-height:\s*2\.6em/) // hasta 2 líneas
+    expect(regla2).not.toMatch(/text-overflow:\s*ellipsis/)
+    expect(regla('.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia')).toMatch(/font-weight:\s*600/)
+  })
+
+  it('Referencia es la columna flexible (mínimo 320 px) y Cant., Costo e IVA tienen el ancho compacto', () => {
+    expect(regla('.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia')).toMatch(/min-width:\s*320px/)
+    expect(regla('.tabla-correccion td:nth-child(2) .celda-numero')).toMatch(/width:\s*80px/)
+    expect(regla('.tabla-correccion td:nth-child(3) .celda-numero')).toMatch(/width:\s*120px/)
+    expect(regla('.tabla-correccion td:nth-child(5) select')).toMatch(/width:\s*96px/)
+    expect(regla('.tabla-correccion th:nth-child(1)')).toBe('') // la primera columna no lleva ancho: toma lo que sobra
+  })
+
+  it('los inputs de Cant. y Costo siguen siendo numéricos y alineados a la derecha', () => {
+    montarPanel()
+    const cant = screen.getByLabelText('Cantidad de RN-1') as HTMLInputElement
+    expect(cant.className).toContain('celda-numero')
+    expect(regla('.tabla-correccion .celda-numero')).toMatch(/text-align:\s*right/)
+  })
+})
