@@ -86,6 +86,8 @@ export default function App() {
         </Route>
         <Route element={<ConRol roles={['logistica', 'admin']} />}>
           <Route path={RUTA_AJUSTES} element={<Ajustes />} />
+          {/* S-138: logística ve y edita proveedores y categorías (no borra); el resto de /admin sigue solo del admin. */}
+          <Route path="/admin/catalogos" element={<Catalogos />} />
           <Route path="/agotados" element={<Agotados />} />
           {/* S-71: historial de costos (ver-historial-costos: admin y logística; el mostrador vuelve a su inicio). */}
           <Route path={RUTA_COSTOS} element={<Costos />} />
@@ -93,7 +95,6 @@ export default function App() {
         <Route element={<ConRol roles={['admin']} />}>
           <Route path={RUTA_PANEL} element={<Suspense fallback={<div className="cargando">Cargando el panel…</div>}><Panel /></Suspense>} />
           <Route path="/admin/referencias" element={<Navigate to="/productos" replace />} />
-          <Route path="/admin/catalogos" element={<Catalogos />} />
           <Route path="/admin/usuarios" element={<Usuarios />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/auditoria" element={<Auditoria />} />

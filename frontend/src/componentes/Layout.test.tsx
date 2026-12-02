@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,6 +47,16 @@ describe('menú por rol (I2)', () => {
     expect(items).toEqual(expect.arrayContaining(['Compras', 'Etiquetas', 'Movimientos', 'Inventario']))
     expect(items).not.toContain('Venta')
     expect(items).not.toContain('Usuarios')
+  })
+
+  it('S-138: logística ve «Proveedores y categorías»; el mostrador y el contable no; el admin lo tiene una sola vez', () => {
+    expect(menu('logistica')).toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('mostrador')).not.toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('contable')).not.toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('admin').filter((t) => t === 'Proveedores y categorías')).toHaveLength(1)
   })
 
   it('el contable solo ve su módulo (sin Inventario ni Compras)', () => {

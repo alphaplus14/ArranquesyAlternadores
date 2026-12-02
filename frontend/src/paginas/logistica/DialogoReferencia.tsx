@@ -177,7 +177,9 @@ export default function DialogoReferencia({ codigo, proveedor, onCreada, onCerra
             onChange={(codigo_universal_id) => setF((v) => ({ ...v, codigo_universal_id }))}
           /></div>
         ) : f.categoria_id !== '' && (
-          <p className="ayuda referencia-ancho">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro que el administrador haya marcado), pídale que active esa opción en Proveedores y categorías.</p>
+          <p className="ayuda referencia-ancho">Esta categoría no usa código universal. Si este repuesto debería unificarse (regulador, portadiodo u otro), active «Admite código universal» en{' '}
+            <a href="/admin/catalogos?t=categorias" target="_blank" rel="noopener noreferrer">Proveedores y categorías (pestaña Categorías)</a>{' '}
+            y vuelva a elegir la categoría.</p>
         )}
         <CampoDescripcion prefijo={prefijo} valor={f.descripcion} onCambio={(descripcion) => setF((v) => ({ ...v, descripcion }))} inputRef={campoDescripcion} vistaPrevia={vistaPrevia} />
         <div>

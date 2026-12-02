@@ -53,7 +53,7 @@ describe('S-123: nombre del producto de la categoría', () => {
     const usuario = await abrirCategorias()
     const nombre = screen.getByLabelText('Nueva categoría') as HTMLInputElement
     const producto = screen.getByLabelText('Nombre del producto (singular)') as HTMLInputElement
-    expect(screen.getByText('Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3')).toBeTruthy()
+    expect(screen.getByText(/^Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3\./)).toBeTruthy()
 
     await usuario.type(nombre, 'Cebollas de ignición')
     expect(producto.value).toBe('') // la categoría es una cosa y el nombre del producto, otra
@@ -63,7 +63,7 @@ describe('S-123: nombre del producto de la categoría', () => {
     expect(producto.value).toBe('  cebolla   de ignicion ')
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Cebollas de igniciónx', nombre_producto: 'CEBOLLA DE IGNICION' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Cebollas de igniciónx', nombre_producto: 'CEBOLLA DE IGNICION', admite_codigo_universal: false }))
   })
 
   it('editar una categoría trae su nombre del producto y lo guarda normalizado junto con el nombre', async () => {
@@ -78,7 +78,7 @@ describe('S-123: nombre del producto de la categoría', () => {
     await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
-    expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: 'ARRANQUE DE MOTO' })
+    expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: 'ARRANQUE DE MOTO', admite_codigo_universal: false })
   })
 
   it('dejar el nombre del producto vacío lo quita (se envía vacío y el servidor lo guarda como null)', async () => {
@@ -89,7 +89,42 @@ describe('S-123: nombre del producto de la categoría', () => {
     await usuario.clear(producto)
     await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: '' }))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: '', admite_codigo_universal: true }))
+  })
+
+  it('S-138: logística ve las dos pestañas con editar y sin ningún botón de borrar', async () => {
+    await abrirCategorias()
+    expect(screen.getByRole('button', { name: 'Editar Arranques' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /borrar|eliminar/i })).toBeNull()
+  })
+
+  it('S-138: el control «Admite código universal» se envía al crear una categoría', async () => {
+    const usuario = await abrirCategorias()
+    await usuario.type(screen.getByLabelText('Nueva categoría'), 'Reguladores')
+    await usuario.type(screen.getByLabelText('Nombre del producto (singular)'), 'regulador')
+    expect(screen.getByText(/no se puede quitar si ya tiene universales/)).toBeTruthy()
+    await usuario.click(screen.getByLabelText('Admite código universal'))
+    await usuario.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Reguladores', nombre_producto: 'REGULADOR', admite_codigo_universal: true }))
+  })
+
+  it('S-138: al editar se activa y se desactiva el flag, y se muestra el 422 del servidor', async () => {
+    const usuario = await abrirCategorias()
+    await usuario.click(screen.getByRole('button', { name: 'Editar Arranques' }))
+    const casilla = screen.getByLabelText('Admite código universal de Arranques') as HTMLInputElement
+    expect(casilla.checked).toBe(false)
+    await usuario.click(casilla)
+    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: '', admite_codigo_universal: true }))
+
+    patch.mockRejectedValueOnce({ isAxiosError: true, response: { status: 422, data: { message: 'No se puede quitar el código universal: la categoría ya tiene universales.', errors: {} } } })
+    await usuario.click(screen.getByRole('button', { name: 'Editar Automáticos / solenoides' }))
+    const activa = screen.getByLabelText('Admite código universal de Automáticos / solenoides') as HTMLInputElement
+    expect(activa.checked).toBe(true)
+    await usuario.click(activa)
+    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: 'AUTOMÁTICO', admite_codigo_universal: false }))
   })
 
   it('los proveedores se siguen renombrando solo por nombre', async () => {

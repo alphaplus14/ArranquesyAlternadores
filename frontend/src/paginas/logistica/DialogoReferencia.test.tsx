@@ -45,6 +45,17 @@ async function abrir() {
 
 const AYUDA_INICIAL = 'Elija la categoría y escriba el vehículo o el detalle'
 
+describe('S-138: categoría sin código universal', () => {
+  it('indica cómo activarlo, con enlace a Proveedores y categorías (pestaña Categorías), y no pide al administrador', async () => {
+    const { usuario, categoria } = await abrir()
+    await usuario.selectOptions(categoria, 'Arranque')
+    expect(screen.getByText(/Esta categoría no usa código universal/)).toBeTruthy()
+    expect(screen.queryByText(/pídale/)).toBeNull()
+    const enlace = screen.getByRole('link', { name: /Proveedores y categorías/ }) as HTMLAnchorElement
+    expect(enlace.getAttribute('href')).toBe('/admin/catalogos?t=categorias')
+  })
+})
+
 describe('S-108: descripción con vista previa (el servidor pone el prefijo)', () => {
   it('nace vacía, con su placeholder; elegir la categoría no la llena', async () => {
     const { usuario, categoria, descripcion } = await abrir()

@@ -9,6 +9,8 @@
 export const MENSAJE_SIN_DETALLE = 'Agregue el vehículo o el detalle (p. ej. RENAULT 9)'
 export const AYUDA_SIN_CATEGORIA = 'Elija la categoría y escriba el vehículo o el detalle'
 export const AYUDA_NOMBRE_PRODUCTO = 'Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3'
+/** S-138: ayuda del control «Admite código universal» de una categoría. */
+export const AYUDA_UNIVERSAL = 'Activa el código universal para reguladores, portadiodos y similares; no se puede quitar si ya tiene universales.'
 
 /** Nombre del producto tal como lo guarda el servidor: mayúscula, recortado y sin espacios repetidos. */
 export function normalizarNombreProducto(texto: string | null | undefined): string {

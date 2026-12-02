@@ -13,7 +13,7 @@ import { filtrarProveedores } from '../../componentes/filtroProveedores'
 import { useCategorias, useProveedores } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
 import { TituloOculto } from '../../componentes/TituloOculto'
-import { AYUDA_NOMBRE_PRODUCTO, normalizarNombreProducto } from '../../utilidades/descripcionCategoria'
+import { AYUDA_NOMBRE_PRODUCTO, AYUDA_UNIVERSAL, normalizarNombreProducto } from '../../utilidades/descripcionCategoria'
 
 /** Proveedores y categorías se muestran de a 15. Los selectores siguen usando la lista completa. */
 const CATALOGO_POR_PAGINA = 15
@@ -26,8 +26,8 @@ const PESTANAS: { clave: Clave; titulo: string; singular: string; alta: string; 
 ]
 
 /**
- * Proveedores y categorías (antes "Catálogos", S-83; ruta /admin/catalogos), solo admin. Abre en
- * la pestaña Proveedores. RF-11: cada cambio queda auditado. S-23: la empresa no maneja
+ * Proveedores y categorías (antes "Catálogos", S-83; ruta /admin/catalogos), admin y logística (S-138: logística ve y
+ * edita, no borra; aquí tampoco hay borrado). Abre en la pestaña Proveedores. RF-11: cada cambio queda auditado. S-23: la empresa no maneja
  * marcas. S-29: los proveedores se crean y editan con todos sus campos en un diálogo.
  */
 export default function Catalogos() {
@@ -181,18 +181,20 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
   const pagina = Math.max(1, Number(paginaTexto) || 1)
   const setPagina = (n: number) => setPaginaTexto(String(n))
   const setBusqueda = setBusquedaUrl
-  const [edicion, setEdicion] = useState<{ id: number; nombre: string; producto?: string } | null>(null)
+  const [edicion, setEdicion] = useState<{ id: number; nombre: string; producto?: string; admite?: boolean } | null>(null)
 
   const refrescar = () => qc.invalidateQueries({ queryKey: [clave] })
   /** S-123: al crear una categoría se pide su nombre del producto (singular), que se escribe aparte y no se autocompleta con el nombre. */
   const [producto, setProducto] = useState('')
+  /** S-138: admin y logística activan «Admite código universal» al crear y al editar la categoría. */
+  const [admite, setAdmite] = useState(false)
   const crear = useMutation({
-    mutationFn: () => api.post(`/${ruta}`, esCategoria ? { nombre, nombre_producto: normalizarNombreProducto(producto) } : { nombre }),
-    onSuccess: () => { setNombre(''); setProducto(''); refrescar() },
+    mutationFn: () => api.post(`/${ruta}`, esCategoria ? { nombre, nombre_producto: normalizarNombreProducto(producto), admite_codigo_universal: admite } : { nombre }),
+    onSuccess: () => { setNombre(''); setProducto(''); setAdmite(false); refrescar() },
   })
   // S-123: en categorías se edita también el nombre del producto (vacío = sin prefijo); el cambio queda auditado.
   const renombrar = useMutation({
-    mutationFn: (e: { id: number; nombre: string; producto?: string }) => api.patch(`/${ruta}/${e.id}`, esCategoria ? { nombre: e.nombre, nombre_producto: normalizarNombreProducto(e.producto) } : { nombre: e.nombre }),
+    mutationFn: (e: { id: number; nombre: string; producto?: string; admite?: boolean }) => api.patch(`/${ruta}/${e.id}`, esCategoria ? { nombre: e.nombre, nombre_producto: normalizarNombreProducto(e.producto), admite_codigo_universal: e.admite ?? false } : { nombre: e.nombre }),
     onSuccess: () => { setEdicion(null); refrescar() },
   })
   const error = crear.error ?? renombrar.error
@@ -236,9 +238,15 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
               aria-describedby="ayuda-nombre-producto-alta"
             />
           )}
+          {esCategoria && (
+            <label className="casilla">
+              <input type="checkbox" checked={admite} onChange={(e) => setAdmite(e.target.checked)} aria-describedby="ayuda-nombre-producto-alta" />
+              Admite código universal
+            </label>
+          )}
           <button className="primario boton-alta" disabled={crear.isPending}>Agregar</button>
         </form>
-        {esCategoria && <p id="ayuda-nombre-producto-alta" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}</p>}
+        {esCategoria && <p id="ayuda-nombre-producto-alta" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}. {AYUDA_UNIVERSAL}</p>}
         <label className="busca">
           <Icono nombre="buscar" />
           <input
@@ -289,10 +297,22 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                           aria-describedby="ayuda-prefijo-descripcion"
                         />
                       )}
+                      {esCategoria && (
+                        <label className="casilla">
+                          <input
+                            type="checkbox"
+                            checked={edicion.admite ?? false}
+                            aria-label={`Admite código universal de ${f.nombre}`}
+                            onChange={(e) => setEdicion({ ...edicion, admite: e.target.checked })}
+                            aria-describedby="ayuda-prefijo-descripcion"
+                          />
+                          Admite código universal
+                        </label>
+                      )}
                       <button className="primario" disabled={renombrar.isPending}>Guardar</button>
                       <button type="button" className="secundario" onClick={() => setEdicion(null)}>Cancelar</button>
                     </form>
-                    {esCategoria && <p id="ayuda-prefijo-descripcion" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}. Vacío = sin prefijo. Cambiarlo no modifica las referencias ya guardadas.</p>}
+                    {esCategoria && <p id="ayuda-prefijo-descripcion" className="ayuda">{AYUDA_NOMBRE_PRODUCTO}. Vacío = sin prefijo. Cambiarlo no modifica las referencias ya guardadas. {AYUDA_UNIVERSAL}</p>}
                   </td>
                 ) : (
                   <>
@@ -317,7 +337,7 @@ function Catalogo({ titulo, singular, alta, ruta, clave, filas, cargando, esCate
                         className="icono-accion"
                         title={esCategoria ? 'Editar' : 'Renombrar'}
                         aria-label={esCategoria ? `Editar ${f.nombre}` : `Renombrar ${f.nombre}`}
-                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre, producto: 'nombre_producto' in f ? (f.nombre_producto ?? '') : undefined })}
+                        onClick={() => setEdicion({ id: f.id, nombre: f.nombre, producto: 'nombre_producto' in f ? (f.nombre_producto ?? '') : undefined, admite: admiteUniversal(f) })}
                       >
                         <Icono nombre="editar" />
                       </button>

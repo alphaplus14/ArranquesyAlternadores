@@ -94,6 +94,8 @@ export default function Layout() {
             // RF-21. S-44: el admin solo consulta el historial. S-63: "Ajustes" se llama "Movimientos".
             { to: RUTA_AJUSTES, texto: usuario?.rol === 'admin' ? 'Historial de movimientos' : 'Movimientos', icono: 'inventario' },
             // S-82: los códigos universales se ven y gestionan dentro de Inventario (sin ítem propio).
+            // S-138: logística ve y edita proveedores y categorías (el admin los tiene en Administración).
+            ...(usuario?.rol === 'admin' ? [] : [{ to: '/admin/catalogos', texto: 'Proveedores y categorías', icono: 'catalogo' } as ItemMenu]),
           ],
         }
       : null,
