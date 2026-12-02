@@ -691,6 +691,12 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .cuenta-modal { max-width: 560px; padding: 0; gap: 0; overflow: hidden; }
 .cuenta-modal.dialogo-ancho { max-width: 800px; }
 .modal.confirmar .cuenta-modal { max-width: 420px; }
+/* S-144: diálogos «cuenta» y «ancha»: la ventana no hace scroll; cabecera y pie fijos y el cuerpo desplaza dentro de la caja. */
+.modal.modal-cuenta { align-items: center; padding: 16px; overflow: hidden; }
+.modal-cuenta .cuenta-modal { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.modal-cuenta .cuenta-modal .modal-cabeza, .modal-cuenta .cuenta-modal .modal-pie { position: sticky; z-index: 1; }
+.modal-cuenta .cuenta-modal .modal-cabeza { top: 0; }
+.modal-cuenta .cuenta-modal .modal-pie { bottom: 0; }
 .modal-ficha { align-items: center; padding: 32px 16px; }
 .ficha-modal { max-width: 640px; max-height: min(760px, calc(100dvh - 48px)); overflow: auto; }
 .ficha-modal .modal-cabeza,
@@ -3036,6 +3042,7 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .aplicaciones { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
 .aplicaciones-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .aplicaciones-busca { flex: 1 1 14rem; }
+.modal-seccion .aplicaciones-busca input, .dialogo-amplio .aplicaciones-busca input { padding-left: 34px; } /* la lupa no tapa el texto (la regla de .modal-seccion input lo pisaba) */
 .aplicaciones-orden { margin-left: auto; }
 .aplicaciones-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--borde); border-radius: 10px; }
 .aplicaciones-lista.varias { min-height: 7.5rem; } /* al menos 2 filas visibles */

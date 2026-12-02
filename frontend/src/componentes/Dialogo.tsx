@@ -27,8 +27,9 @@ function atraparTab(e: KeyboardEvent<HTMLElement>) {
 export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'referencia' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
 
 const FONDO: Record<VarianteDialogo, string> = {
-  cuenta: 'modal',
-  ancha: 'modal',
+  // S-144: sin scroll de ventana; cabecera y pie fijos y el cuerpo desplaza dentro de la caja.
+  cuenta: 'modal modal-cuenta',
+  ancha: 'modal modal-cuenta',
   ficha: 'modal modal-ficha',
   referencia: 'modal modal-ficha',
   ingreso: 'modal modal-ingreso',
