@@ -60,7 +60,9 @@ export default function TarjetaDescuento({
     <section className={soloLectura ? 'tarjeta-descuento lectura' : 'tarjeta-descuento'} aria-labelledby={`${id}-titulo`}>
       <div className="tarjeta-descuento-cabeza">
         <h3 id={`${id}-titulo`}>Descuento del documento</h3>
-        {(condicion !== 'ninguno' || soloLectura) && <span className={condicion === 'mixto' ? 'chip atencion' : 'chip'}>{NOMBRE_CORTO[condicion]}</span>}
+        {/* El selector ya dice la condición elegida: la pastilla solo queda donde no hay selector que la diga
+            (borrador, solo lectura) o ninguna opción está elegida («Mixto (anterior)»). */}
+        {(soloLectura || condicion === 'mixto') && <span className={condicion === 'mixto' ? 'chip atencion' : 'chip'}>{NOMBRE_CORTO[condicion]}</span>}
       </div>
 
       {!soloLectura && (

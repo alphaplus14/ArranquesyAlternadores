@@ -12,7 +12,7 @@ describe('S-95: TarjetaDescuento', () => {
     ['mixto', 'Mixto (anterior)', 'Documento: $ 67.500 · Ítems: 10 % en 5 ítems'],
   ]
 
-  it.each(casos)('condición %s: chip «%s» y su zona C', (condicion, chip, zonaC) => {
+  it.each(casos)('condición %s (%s): sin pastilla duplicada y su zona C', (condicion, chip, zonaC) => {
     render(
       <TarjetaDescuento
         id="t"
@@ -23,7 +23,9 @@ describe('S-95: TarjetaDescuento', () => {
       />,
     )
     const tarjeta = screen.getByRole('region', { name: 'Descuento del documento' })
-    expect(within(tarjeta).getAllByText(chip)[0].className).toContain('chip')
+    // Con selector, la condición la dice el botón elegido: no hay pastilla junto al título (solo en «Mixto», sin opción elegida).
+    if (condicion === 'mixto') expect(within(tarjeta).getAllByText(chip)[0].className).toContain('chip')
+    else expect(tarjeta.querySelector('.tarjeta-descuento-cabeza .chip')).toBeNull()
     expect(within(tarjeta).getByText(zonaC)).toBeTruthy()
 
     const opciones = within(tarjeta).getAllByRole('radio')
@@ -67,6 +69,16 @@ describe('S-95: TarjetaDescuento', () => {
     expect(onMantener).toHaveBeenCalledTimes(1)
     await usuario.click(within(confirmacion).getByRole('button', { name: 'Cambiar' }))
     expect(onCambiar).toHaveBeenCalledTimes(1)
+  })
+
+  it('«Por producto» y «Del documento» tampoco repiten el nombre del modo junto al título ni en la ayuda', () => {
+    for (const condicion of ['producto', 'documento'] as const) {
+      const { unmount } = render(<TarjetaDescuento id="t" condicion={condicion} onElegir={() => {}} campoDocumento={<label>Valor del descuento<input /></label>} />)
+      const tarjeta = screen.getByRole('region', { name: 'Descuento del documento' })
+      expect(tarjeta.querySelector('.tarjeta-descuento-cabeza .chip')).toBeNull()
+      expect(tarjeta.querySelector('.tarjeta-descuento-contenido')?.textContent).not.toMatch(/Por producto|Del documento/)
+      unmount()
+    }
   })
 
   it('en solo lectura no hay control de condición', () => {
