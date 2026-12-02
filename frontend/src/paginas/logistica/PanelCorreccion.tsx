@@ -650,7 +650,7 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabe
             variante={l.quitada ? 'cancelar' : 'quitar'}
             compacto
             etiqueta={l.quitada ? 'Deshacer' : 'Quitar'}
-            descripcion={`${l.quitada ? 'Deshacer' : 'Quitar'} · ${l.codigo}`}
+            descripcion={l.quitada ? `Deshacer · ${l.codigo}` : `Quitar ${l.codigo}`}
             onClick={() => onQuitar(l.clave)}
           />
         )}

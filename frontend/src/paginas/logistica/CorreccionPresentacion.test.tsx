@@ -81,3 +81,26 @@ describe('RF-28: filas de la corrección más bajas', () => {
     expect(celda.classList.contains('celda-referencia')).toBe(true)
   })
 })
+
+describe('RF-28: «Quitar» compacto', () => {
+  it('32 px, texto e icono de 13 px, sin relleno de más y en contorno de peligro también con el cursor o el foco', () => {
+    const base = regla('.tabla-correccion .acciones-linea .boton.boton-fila')
+    expect(base).toMatch(/height:\s*32px/)
+    expect(base).toMatch(/font-size:\s*13px/)
+    expect(regla('.tabla-correccion .acciones-linea .boton.boton-fila svg')).toMatch(/width:\s*13px/)
+    const hover = regla('.tabla-correccion .acciones-linea .boton.boton-fila-anular:hover:not(:disabled)')
+    expect(hover).toMatch(/background:\s*var\(--error-fondo\)/) // no se llena de rojo sólido
+    expect(hover).toMatch(/color:\s*var\(--peligro\)/)
+  })
+
+  it('el nombre accesible es «Quitar <referencia>» y la acción es la de siempre (marca la línea como quitada)', async () => {
+    const usuario = montarPanel()
+    const boton = screen.getByRole('button', { name: 'Quitar RN-1' })
+    expect(boton.className).toContain('boton-fila-anular')
+    await usuario.click(boton)
+    const fila = screen.getByRole('button', { name: 'Deshacer · RN-1' }).closest('tr')!
+    expect(fila.className).toContain('reversado') // la línea se marca como quitada (se puede deshacer)
+    expect(within(fila).queryByRole('button', { name: 'Quitar RN-1' })).toBeNull()
+  })
+})
+

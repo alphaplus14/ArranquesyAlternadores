@@ -104,7 +104,7 @@ describe('RF-28: resumen y «Total sin IVA» de la corrección', () => {
   it('quitar un ítem baja el resumen y «Deshacer» lo devuelve; la línea quitada no suma en la columna', async () => {
     const usuario = montar()
     const fila = screen.getByText('B-2').closest('tr') as HTMLElement
-    await usuario.click(within(fila).getByRole('button', { name: /^Quitar · / }))
+    await usuario.click(within(fila).getByRole('button', { name: /^Quitar / }))
     expect(valorDe('Subtotal')).toBe(pesos(200000))
     expect(fila.querySelector('td[data-label="Total sin IVA"]')?.textContent).toBe('—')
     expect(sumaColumna()).toBe(180000)

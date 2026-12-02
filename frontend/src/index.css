@@ -1967,6 +1967,12 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .tabla-lineas.tabla-correccion input.celda-numero, .tabla-lineas.tabla-correccion select { min-height: 36px; height: 36px; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; }
 .tabla-correccion td.celda-referencia button.boton-referencia { white-space: nowrap; }
 .tabla-correccion td.celda-referencia button.boton-referencia small { white-space: normal; }
+/* «Quitar» compacto (32 px, 13 px) y siempre en estilo contorno de peligro: con el cursor o el foco solo se tiñe el fondo, no se llena de rojo. */
+.tabla-correccion .acciones-linea .boton.boton-fila { min-height: 32px; height: 32px; padding: 0 10px; font-size: 13px; gap: 4px; box-sizing: border-box; }
+.tabla-correccion .acciones-linea .boton.boton-fila svg { width: 13px; height: 13px; }
+.tabla-correccion .acciones-linea .boton.boton-fila-anular:hover:not(:disabled), .tabla-correccion .acciones-linea .boton.boton-fila-anular:focus-visible, .tabla-correccion tr:hover .acciones-linea .boton.boton-fila-anular {
+  background: var(--error-fondo); color: var(--peligro); border-color: var(--peligro); box-shadow: inset 0 0 0 1px var(--peligro);
+}
 .tabla-correccion .celda-numero { width: 100%; max-width: 120px; text-align: right; }
 .tabla-correccion select { max-width: 90px; }
 .lista-cambios { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
