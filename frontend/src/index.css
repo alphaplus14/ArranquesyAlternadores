@@ -3082,3 +3082,6 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
    la fuente de cuerpo en semi-negrita (600), sin mayúsculas ni espaciado de letras; no afecta títulos, modales,
    encabezados de columna ni cifras (totales y saldos conservan su negrita funcional). */
 .nombre-fila { font-family: var(--fuente-nombre); font-weight: var(--peso-nombre); line-height: var(--interlineado-nombre); letter-spacing: normal; text-transform: none; color: var(--texto); overflow-wrap: anywhere; }
+/* Asesor del proveedor (S-29): gris medio como «No» de Categorías, peso normal; el guion vacío, más claro. Sin cortar: salta de línea. */
+.asesor-fila { font-weight: 400; overflow-wrap: anywhere; }
+.asesor-vacio { opacity: 0.6; }

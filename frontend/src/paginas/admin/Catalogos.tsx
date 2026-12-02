@@ -161,8 +161,8 @@ function ListaProveedores({ filas, cargando, porPagina }: { filas: Proveedor[]; 
         {visibles.map((p) => (
           <tr key={p.id}>
             <td data-etiqueta="Nombre"><strong className="nombre-fila">{p.nombre}</strong></td>
-            <td data-etiqueta="NIT">{p.nit ? <span className="mono">{nitConDv(p.nit, p.dv)}</span> : <span className="chip sin-nit">Sin NIT</span>}</td>
-            <td data-etiqueta="Asesor">{p.asesor ?? <span className="suave">—</span>}</td>
+            <td data-etiqueta="NIT">{p.nit ? <span className="chip chip-producto">{nitConDv(p.nit, p.dv)}</span> : <span className="chip sin-nit">Sin NIT</span>}</td>
+            <td data-etiqueta="Asesor">{p.asesor ? <span className="suave asesor-fila">{p.asesor}</span> : <span className="suave asesor-vacio" aria-label="Sin asesor">—</span>}</td>
             <td className="col-accion">
               <button type="button" className="accion" aria-label={`Editar ${p.nombre}`} onClick={() => { setAviso(null); setDialogo({ proveedor: p }) }}>Editar</button>
             </td>
