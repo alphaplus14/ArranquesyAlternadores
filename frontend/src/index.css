@@ -2902,3 +2902,6 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .modal-pie .pie-izquierda { margin-right: auto; align-self: center; }
 .tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
 .tabla-movimientos-referencia td .chip { white-space: nowrap; }
+
+/* S-128: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
+.tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
