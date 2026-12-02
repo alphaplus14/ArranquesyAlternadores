@@ -51,7 +51,8 @@ export default function TarjetaDescuento({
   const zonaC = contenido ?? (
     condicion === 'documento' ? campoDocumento
       : condicion === 'producto' ? <p className="ayuda">Edite el % de cada ítem en la tabla.</p>
-        : condicion === 'ninguno' ? <p className="ayuda">Sin descuento; elija una condición para darlo.</p>
+        // «Sin descuento»: el selector ya lo dice; ni pastilla ni texto repetido.
+        : condicion === 'ninguno' ? null
           : <p className="tarjeta-descuento-resumen">{resumenMixto}</p>
   )
 
@@ -59,7 +60,7 @@ export default function TarjetaDescuento({
     <section className={soloLectura ? 'tarjeta-descuento lectura' : 'tarjeta-descuento'} aria-labelledby={`${id}-titulo`}>
       <div className="tarjeta-descuento-cabeza">
         <h3 id={`${id}-titulo`}>Descuento del documento</h3>
-        <span className={condicion === 'mixto' ? 'chip atencion' : 'chip'}>{NOMBRE_CORTO[condicion]}</span>
+        {(condicion !== 'ninguno' || soloLectura) && <span className={condicion === 'mixto' ? 'chip atencion' : 'chip'}>{NOMBRE_CORTO[condicion]}</span>}
       </div>
 
       {!soloLectura && (
@@ -78,7 +79,7 @@ export default function TarjetaDescuento({
         </div>
       )}
 
-      <div className="tarjeta-descuento-contenido">{zonaC}</div>
+      {zonaC && <div className="tarjeta-descuento-contenido">{zonaC}</div>}
 
       {cambio && (
         <div

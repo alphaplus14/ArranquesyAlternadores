@@ -9,7 +9,6 @@ describe('S-95: TarjetaDescuento', () => {
   const casos: Array<[CondicionDescuento, string, string]> = [
     ['documento', 'Del documento', 'Valor del descuento'],
     ['producto', 'Por producto', 'Edite el % de cada ítem en la tabla.'],
-    ['ninguno', 'Sin descuento', 'Sin descuento; elija una condición para darlo.'],
     ['mixto', 'Mixto (anterior)', 'Documento: $ 67.500 · Ítems: 10 % en 5 ítems'],
   ]
 
@@ -75,5 +74,15 @@ describe('S-95: TarjetaDescuento', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull()
     expect(screen.getByText('Por producto')).toBeTruthy()
     expect(screen.getByText('texto propio')).toBeTruthy()
+  })
+
+  it('«Sin descuento» deja solo el título y el selector: sin pastilla ni texto de ayuda repetidos', () => {
+    render(<TarjetaDescuento id="t" condicion="ninguno" onElegir={() => {}} />)
+    const tarjeta = screen.getByRole('region', { name: 'Descuento del documento' })
+    expect(tarjeta.querySelector('.tarjeta-descuento-cabeza .chip')).toBeNull()
+    expect(tarjeta.querySelector('.ayuda')).toBeNull()
+    expect(tarjeta.querySelector('.tarjeta-descuento-contenido')).toBeNull()
+    // El selector sigue y marca «Sin descuento».
+    expect(within(tarjeta).getByRole('radio', { name: 'Sin descuento' }).getAttribute('aria-checked')).toBe('true')
   })
 })
