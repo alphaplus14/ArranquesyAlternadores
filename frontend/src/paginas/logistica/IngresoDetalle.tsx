@@ -244,7 +244,7 @@ export default function IngresoDetalle() {
     escanear.mutate({ codigo })
   }, [escanear])
   const scanner = useScanner(onCodigo)
-  // S-132: el lector también sugiere referencias del proveedor del documento. El escaneo no cambia.
+  // S-134: el lector también sugiere referencias del proveedor del documento. El escaneo no cambia.
   const buscador = useBuscadorReferencias({
     proveedorId: i?.proveedor_id,
     entrada: inputRef,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { api } from '../../api/cliente'
 import type { Referencia } from '../../api/tipos'
 
-/** S-132: mínimo de caracteres, espera tras la última tecla y máximo de sugerencias (el backend también lo limita). */
+/** S-134: mínimo de caracteres, espera tras la última tecla y máximo de sugerencias (el backend también lo limita). */
 export const MIN_BUSQUEDA = 2
 export const ESPERA_BUSQUEDA_MS = 250
 
@@ -20,7 +20,7 @@ interface Opciones {
 }
 
 /**
- * S-132 (RF-20, RF-28): el lector también busca. SUMA al input; no cambia el escaneo: Enter sin una sugerencia
+ * S-134 (RF-20, RF-28): el lector también busca. SUMA al input; no cambia el escaneo: Enter sin una sugerencia
  * marcada con las flechas sigue yendo al lector (`delegado`), que decide escaneado/digitado, agrega o ofrece crear.
  *
  * Para no estorbar a la ráfaga del escáner no hay estado de React por tecla: el temporizador (250 ms) y la petición

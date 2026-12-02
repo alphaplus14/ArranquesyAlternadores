@@ -12,14 +12,14 @@ vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ tieneRol: () => tr
 
 import { PanelCorreccion } from './PanelCorreccion'
 
-// S-132 (RF-28): al corregir un ingreso confirmado, el lector también sugiere referencias del proveedor.
+// S-134 (RF-28): al corregir un ingreso confirmado, el lector también sugiere referencias del proveedor.
 const ingreso = {
   id: 41, tipo: 'factura', numero_documento: '22512', fecha: '2026-11-26', forma_pago: 'credito', vence_el: '2026-12-26', proveedor_id: 1,
   descuento_documento: '0.00', factura: null, proveedor: { id: 1, nombre: 'Molpartes SAS' }, items: [],
 } as unknown as Ingreso
 const nueva = { id: 9, codigo_referencia: 'NUE-1', calidad: 'fino', descripcion: 'PIEZA NUEVA', existencia: 2, iva_venta_porcentaje: '19.00', proveedor_id: 1, activo: true }
 
-describe('S-132: sugerencias en el lector de la corrección (RF-28)', () => {
+describe('S-134: sugerencias en el lector de la corrección (RF-28)', () => {
   beforeEach(() => { Object.values(http).forEach((f) => f.mockReset()); Element.prototype.scrollIntoView = vi.fn() })
 
   it('elegir una sugerencia agrega la línea nueva con cantidad 1', async () => {

@@ -317,7 +317,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const agregarRef = useRef(agregar)
   agregarRef.current = agregar
   const scanner = useScanner(useCallback((codigo: string) => { void buscarRef.current(codigo) }, []))
-  // S-132: el lector también sugiere referencias del proveedor del ingreso. El escaneo no cambia.
+  // S-134: el lector también sugiere referencias del proveedor del ingreso. El escaneo no cambia.
   const buscador = useBuscadorReferencias({
     proveedorId: ingreso.proveedor_id,
     entrada: lector,

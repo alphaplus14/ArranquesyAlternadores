@@ -150,7 +150,7 @@ class ReferenciaController extends Controller
     }
 
     /**
-     * S-132 (RF-20, RF-28): sugerencias del lector de un ingreso, solo del proveedor dado (mínimo 2 caracteres,
+     * S-134 (RF-20, RF-28): sugerencias del lector de un ingreso, solo del proveedor dado (mínimo 2 caracteres,
      * máximo 10). Solo lectura; no reemplaza el escaneo ni `coincidencias`.
      */
     public function buscarDeProveedor(Request $request, ReferenciaService $servicio): AnonymousResourceCollection

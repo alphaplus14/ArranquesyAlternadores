@@ -50,7 +50,7 @@ class ReferenciaService
     }
 
     /**
-     * S-132 (RF-20, RF-28): sugerencias para el lector de un ingreso. SOLO referencias activas del proveedor
+     * S-134 (RF-20, RF-28): sugerencias para el lector de un ingreso. SOLO referencias activas del proveedor
      * del documento, por código del proveedor, código de barras del producto, código del local (de una unidad)
      * o descripción. Lo exacto va primero; luego el prefijo y la relevancia de `buscarTexto`. Dos consultas
      * indexadas (código exacto y texto), máximo `$limite` filas, sin N+1.

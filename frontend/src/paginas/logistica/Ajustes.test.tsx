@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
-// S-128: «Regresar» en Movimientos de inventario; la pestaña (y el resto de la URL) se conserva al volver.
+// S-135: «Regresar» en Movimientos de inventario; la pestaña (y el resto de la URL) se conserva al volver.
 const get = vi.hoisted(() => vi.fn())
 vi.mock('../../api/cliente', async (original) => {
   const real = await original<typeof import('../../api/cliente')>()
@@ -35,7 +35,7 @@ function montar(entradas: string[]) {
   return userEvent.setup()
 }
 
-describe('S-128: Regresar en Movimientos de inventario', () => {
+describe('S-135: Regresar en Movimientos de inventario', () => {
   it('con historial vuelve un paso atrás, con la URL que tenía la pantalla de origen', async () => {
     const u = montar(['/productos?q=abc&page=3', '/logistica/ajustes?p=historial'])
     await userEvent.click(await screen.findByRole('button', { name: /Regresar a Inventario/ }))
