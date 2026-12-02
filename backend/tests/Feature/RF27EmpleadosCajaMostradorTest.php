@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     Carbon::setTestNow('2026-11-20 15:00:00'); // 10:00 en Bogotá
-    abrirCaja('2026-11-20', 100000);
+    config(['caja.base' => 100000]); // S-143: la apertura es la base (antes la fijaba el test con abrirCaja)
 });
 
 afterEach(fn () => Carbon::setTestNow());

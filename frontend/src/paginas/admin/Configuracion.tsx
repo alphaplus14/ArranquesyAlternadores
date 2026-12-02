@@ -181,7 +181,7 @@ function MetaVentaDiaria() {
   )
 }
 
-/** S-98: base fija de caja (pesos enteros). Queda en el cajón y no cuenta para el cuadre. */
+/** S-98 / S-143: base fija de caja (pesos enteros): con ella abre la caja de cada día. */
 function BaseCaja() {
   const qc = useQueryClient()
   const actual = useQuery({
@@ -213,7 +213,7 @@ function BaseCaja() {
         <label htmlFor="base-caja-valor">Base fija (pesos)</label>
         <input id="base-caja-valor" inputMode="numeric" value={valor} aria-invalid={error !== null} aria-describedby="base-caja-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
         <p id="base-caja-ayuda" className={error ? 'ayuda error' : 'ayuda'}>
-          {error ?? `${pesos(n ?? 0)}. Siempre queda en el cajón y no cuenta para el cuadre: al cerrar se cuenta todo y el sistema la resta. Un cambio no reescribe los cierres anteriores.`}
+          {error ?? `${pesos(n ?? 0)}. Es la apertura de la caja de cada día, sin importar lo que quedó del día anterior: el efectivo esperado es esta base más el efectivo neto del día. Un cambio vale para los días sin cerrar y no reescribe los cierres anteriores.`}
         </p>
         {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
         {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}

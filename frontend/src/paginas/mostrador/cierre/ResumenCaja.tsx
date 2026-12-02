@@ -92,10 +92,9 @@ export function DesgloseEfectivo({ resumen: r }: { resumen: ResumenCaja }) {
     <>
       <dl className="desglose-efectivo caja-desglose">
         <div className="subtotal"><dt>Efectivo neto del día</dt><dd>{pesos(r.efectivo.neto)}</dd></div>
-        <div><dt>+ Apertura de la caja</dt><dd>{r.apertura ? pesos(r.apertura.valor) : 'Sin registrar'}</dd></div>
+        <div><dt>+ Apertura de la caja (base)</dt><dd>{r.apertura ? pesos(r.apertura.valor) : '—'}</dd></div>
         <div className="total"><dt>Efectivo esperado (cuadre)</dt><dd>{r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}</dd></div>
-        {/* S-98: la base va aparte, en tono neutro: no cuenta en el cuadre pero queda en el cajón. */}
-        <div className="caja-base"><dt>+ Base de caja (no cuenta en el cuadre)</dt><dd>{pesos(r.base_caja)}</dd></div>
+        {/* S-143: la base ya está dentro de la apertura; en el cajón debe haber el esperado. */}
         <div className="caja-cajon"><dt>En el cajón debe haber</dt><dd>{r.efectivo_en_cajon_esperado !== null ? pesos(r.efectivo_en_cajon_esperado) : '—'}</dd></div>
       </dl>
       <button type="button" className="secundario boton-44 caja-ver-detalle" aria-expanded={detalle} aria-controls="caja-detalle-efectivo" onClick={() => setDetalle((v) => !v)}>

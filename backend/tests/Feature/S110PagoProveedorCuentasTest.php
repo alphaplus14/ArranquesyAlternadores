@@ -132,7 +132,6 @@ it('S-110: un pago por Caja Social no cambia el efectivo esperado y uno en efect
     [$proveedor, $factura] = s110Factura();
     actuarComo(Rol::Admin);
     $hoy = RangoFechas::hoy();
-    abrirCaja($hoy, 100000);
     $esperado = fn () => test()->getJson("/api/caja/dias/{$hoy}")->assertOk()->json('resumen.efectivo_esperado');
 
     $antes = $esperado();

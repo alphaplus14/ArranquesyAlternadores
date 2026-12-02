@@ -29,7 +29,6 @@ it('S-105: Henry sale en Cartera recuperada con cliente, cuenta y usuario; SAS n
     [$venta] = ventaCredito($cliente, [100000]);
     $mostrador = actuarComo(Rol::Mostrador);
     $hoy = RangoFechas::hoy();
-    abrirCaja($hoy, 0);
 
     $ventas = Venta::count();
     $movimientos = MovimientoInventario::count();

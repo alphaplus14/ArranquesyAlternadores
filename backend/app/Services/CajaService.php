@@ -6,11 +6,9 @@ use App\Enums\GrupoCaja;
 use App\Enums\Rol;
 use App\Enums\TipoCuentaPago;
 use App\Exceptions\ReglaInventarioException;
-use App\Models\AperturaCaja;
 use App\Models\CierreCaja;
 use App\Models\Configuracion;
 use App\Models\CuentaPago;
-use App\Models\User;
 use App\Support\RangoFechas;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,13 +16,13 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * RF-25 (S-49 a S-51, S-53): cálculo de la caja diaria y del cuadre mensual, configuración (meta),
- * apertura diaria de la caja y la regla "día cerrado". Las escrituras de movimientos y cierres
+ * apertura (la base, S-143) y la regla "día cerrado". Las escrituras de movimientos y cierres
  * están en MovimientoCajaService y CierreCajaService.
  *
  * Días en hora de Bogotá (RangoFechas). Cada origen es UNA consulta agrupada por día y cuenta, para
  * cualquier rango (un día o un mes): ventas pagadas, ventas al cierre (crédito y contado sin detalle),
  * devoluciones, recaudo de cartera, pagos a proveedores, movimientos de caja y préstamos y abonos de
- * empleados (RF-27). Las aperturas, una consulta más por el índice único de fecha.
+ * empleados (RF-27).
  *
  * Fórmulas (S-49, S-51):
  * - total_ingreso_dia = ventas de contado + ventas a crédito + otros ingresos. El recaudo de cartera
@@ -33,11 +31,10 @@ use Illuminate\Support\Facades\DB;
  *   ingresos externos + abonos de empleados en efectivo − devoluciones de contado − pagos a
  *   proveedores en efectivo − egresos − préstamos a empleados (RF-27, S-55: ni la apertura ni el
  *   abono por nómina cuentan; no son venta ni cuentan para la meta).
- * - efectivo_esperado = apertura del día + efectivo_neto_dia. La apertura es el efectivo físico que ya
- *   estaba en la caja al empezar; lo que llega durante el día desde la Caja General es ingreso
- *   externo (RF-26), así no se cuenta dos veces. No hay saldo acumulado encadenado entre días.
- * - diferencia (arqueo) = (efectivo_contado − base) − efectivo_esperado (S-98: la base fija queda en el
- *   cajón y no cuenta); faltante_meta = meta − total.
+ * - efectivo_esperado = apertura del día + efectivo_neto_dia. S-143: la apertura es SIEMPRE la base fija
+ *   (Configuración, hoy $ 135.000), sin arrastre del cierre anterior; lo que llega durante el día desde la
+ *   Caja General es ingreso externo (RF-26), así no se cuenta dos veces. No hay saldo encadenado entre días.
+ * - diferencia (arqueo) = efectivo_contado (todo el cajón) − efectivo_esperado; faltante_meta = meta − total.
  */
 class CajaService
 {
@@ -83,8 +80,8 @@ class CajaService
     }
 
     /**
-     * S-98: el movimiento que se acaba de registrar deja el efectivo esperado del día por debajo de 0:
-     * usaría la base de caja. Solo informa; no bloquea.
+     * S-143 (ajusta S-98): el movimiento que se acaba de registrar deja el efectivo esperado del día por
+     * debajo de 0 (ya incluye la base, así que no alcanzaría ni con ella). Solo informa; no bloquea.
      */
     public function usaBase(string $fecha): bool
     {
@@ -93,153 +90,24 @@ class CajaService
         return $esperado !== null && bccomp($esperado, '0', 2) < 0;
     }
 
-    /* ──────────────── Apertura automática (S-84; antes diaria, S-49) ──────────────── */
+    /* ──────────────── Apertura fija = la base (S-143; reemplaza el arrastre de S-84 y S-98) ──────────────── */
 
     /**
-     * S-84: apertura efectiva de un día, calculada en vivo (no se escriben filas automáticas):
-     *  a. con cierre vigente: la que se guardó en ese cierre (origen `cierre`);
-     *  b. si no, el cambio manual registrado para ese día (origen `manual`, con su motivo);
-     *  c. si no, el efectivo contado del último cierre vigente anterior, sin su base (S-98:
- *     max(contado − base, 0); un cierre anterior a S-98 tiene base 0) (origen `arrastre`);
-     *  d. si no hay nada (primer día sin cierres): null; el día no se cierra hasta registrarla.
-     * El arrastre se recalcula solo: si el admin reabre y vuelve a cerrar el día anterior con otro
-     * contado, cambia la apertura de un día aún sin cerrar; un día cerrado conserva la guardada.
+     * S-143: la apertura de un día es SIEMPRE la base de caja (Configuración, hoy $ 135.000); ya no
+     * depende de ningún cierre anterior ni de un cambio manual. Un día con cierre vigente conserva la
+     * apertura que se guardó al cerrarlo (no se reescribe la historia; null en los cierres anteriores a
+     * la apertura diaria). Las filas viejas de `aperturas_caja` quedan como histórico y no se leen.
      *
-     * @return array{valor: string, origen: string, desde_cierre: ?string, cierre_anterior_valor: ?string, motivo: ?string, fijado_por: ?array{id: int, name: string}, fijado_at: ?string, hay_dias_sin_cerrar: bool}|null
+     * @return array{valor: string, origen: string}|null `origen`: `base` (día sin cerrar) | `cierre` (lo guardado)
      */
     public function aperturaDelDia(string $fecha): ?array
     {
-        $anterior = $this->ultimoCierreVigente($fecha);
-        $arrastre = $anterior?->arrastre(); // S-98: sin la base
         $cierre = $this->cierreVigente($fecha);
-        $manual = AperturaCaja::query()->where('fecha', $fecha)->with('usuario:id,name')->first();
-        // Una apertura registrada antes de S-84 (sin motivo) igual a la del cierre anterior no es un
-        // cambio: se muestra como arrastre.
-        $esCambio = $manual !== null && ! self::igualAlArrastre($manual, $arrastre);
-
-        if ($cierre) {
-            if ($cierre->apertura === null) {
-                return null; // cierre anterior a la apertura de caja (RF-25 viejo): no tiene apertura
-            }
-            $valor = self::dinero($cierre->apertura);
-            $origen = 'cierre';
-        } elseif ($manual) {
-            $valor = self::dinero($manual->valor);
-            $origen = $esCambio ? 'manual' : 'arrastre';
-        } elseif ($arrastre !== null) {
-            $valor = $arrastre;
-            $origen = 'arrastre';
-        } else {
-            return null;
+        if ($cierre === null) {
+            return ['valor' => $this->baseCaja(), 'origen' => 'base'];
         }
 
-        return [
-            'valor' => $valor,
-            'origen' => $origen,
-            // Con cierre: de dónde vino la apertura que se usó (manual si hubo cambio, si no el arrastre).
-            'origen_usado' => $origen === 'cierre' ? ($esCambio ? 'manual' : 'arrastre') : $origen,
-            'desde_cierre' => $anterior?->fecha->toDateString(),
-            'cierre_anterior_valor' => $arrastre,
-            'motivo' => $manual?->motivo,
-            'fijado_por' => $manual?->usuario ? ['id' => $manual->usuario->id, 'name' => $manual->usuario->name] : null,
-            'fijado_at' => $manual?->updated_at?->toIso8601String(),
-            'hay_dias_sin_cerrar' => $cierre === null && $anterior !== null && $this->hayDiasSinCerrar($anterior->fecha->toDateString(), $fecha),
-        ];
-    }
-
-    /** S-84: fila de apertura registrada antes de S-84 (sin motivo) con el mismo valor que el arrastre. */
-    private static function igualAlArrastre(AperturaCaja $manual, ?string $arrastre): bool
-    {
-        return $manual->motivo === null && $arrastre !== null && bccomp(self::dinero($manual->valor), $arrastre, 2) === 0;
-    }
-
-    /**
-     * S-84: entre el último cierre vigente y la fecha quedó algún día con movimientos sin cerrar (un
-     * día sin actividad, como un domingo, no cuenta). Una sola consulta agregada sobre el intervalo;
-     * con más de 31 días de diferencia se avisa sin calcular.
-     */
-    private function hayDiasSinCerrar(string $ultimoCierre, string $fecha): bool
-    {
-        $desde = Carbon::parse($ultimoCierre)->addDay()->toDateString();
-        $hasta = Carbon::parse($fecha)->subDay()->toDateString();
-        if ($desde > $hasta) {
-            return false;
-        }
-        if (Carbon::parse($desde)->diffInDays(Carbon::parse($hasta)) > 31) {
-            return true;
-        }
-        $cuentas = $this->cuentas();
-        foreach ($this->agregados($desde, $hasta, $cuentas) as $dia => $agregado) {
-            $r = $this->componer($dia, $agregado, $cuentas, '0');
-            if (bccomp($r['total_ingreso_dia'], '0', 2) !== 0 || bccomp($r['efectivo_neto_dia'], '0', 2) !== 0 || bccomp($r['egresos']['total'], '0', 2) !== 0) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * S-84 ("Cambiar apertura"; antes S-49): el mostrador cambia a mano el efectivo con que abre la
-     * caja de un día (hoy o antes), solo mientras ese día no tenga cierre vigente. Valor >= 0 con
-     * máximo 2 decimales. Motivo obligatorio (3 a 200) cuando difiere de la apertura del cierre
-     * anterior; en el primer día sin cierres, opcional. Igual al arrastre y sin cambio manual previo:
-     * no crea fila (la apertura ya es esa). Auditable deja la creación y cada cambio (valor y motivo).
-     *
-     * @return array<string, mixed>|null la apertura efectiva resultante
-     */
-    public function fijarApertura(string $fecha, string|int|float $valor, ?string $motivo, User $usuario): ?array
-    {
-        $valor = (string) $valor;
-        if (! preg_match('/^\d+(\.\d{1,2})?$/', $valor)) {
-            throw new ReglaInventarioException('La apertura debe ser un valor en pesos, 0 o mayor, con máximo 2 decimales.', 422, ['campo' => 'valor']);
-        }
-        if ($fecha > RangoFechas::hoy()) {
-            throw new ReglaInventarioException('No se puede abrir la caja de un día futuro.', 422, ['campo' => 'fecha']);
-        }
-        $motivo = trim((string) $motivo);
-
-        DB::transaction(function () use ($fecha, $valor, $motivo, $usuario) {
-            $this->bloquearCaja();
-
-            if ($this->cierreVigente($fecha)) {
-                throw new ReglaInventarioException('El día ya está cerrado: no se puede cambiar la apertura.', 422, ['campo' => 'fecha']);
-            }
-
-            $anterior = $this->ultimoCierreVigente($fecha);
-            $arrastre = $anterior?->arrastre(); // S-98: sin la base
-            $valor = self::dinero($valor);
-            $manual = AperturaCaja::query()->where('fecha', $fecha)->lockForUpdate()->first();
-            $igualAlArrastre = $arrastre !== null && bccomp($valor, $arrastre, 2) === 0;
-            // Un cambio manual de verdad (una fila anterior a S-84 igual al arrastre y sin motivo no lo es).
-            $esCambioManual = $manual !== null && ! self::igualAlArrastre($manual, $arrastre);
-
-            // Igual a la del cierre anterior y sin cambio manual: la apertura ya es esa; nada que guardar.
-            if ($igualAlArrastre && ! $esCambioManual) {
-                return;
-            }
-            // S-100: el motivo es obligatorio si (a) el valor difiere del arrastre o (b) se modifica un
-            // cambio manual (cualquier valor distinto del vigente, también volver al arrastre). El primer
-            // día sin cierres (sin arrastre) sigue opcional.
-            $modificaManual = $esCambioManual && bccomp($valor, self::dinero($manual->valor), 2) !== 0;
-            if ($arrastre !== null && (! $igualAlArrastre || $modificaManual) && mb_strlen($motivo) < 3) {
-                $mensaje = 'Escriba el motivo del cambio de apertura (mínimo 3 caracteres).';
-                throw new ReglaInventarioException($mensaje, 422, ['campo' => 'motivo', 'errors' => ['motivo' => [$mensaje]]]);
-            }
-            if (mb_strlen($motivo) > 200) {
-                throw new ReglaInventarioException('El motivo admite máximo 200 caracteres.', 422, ['campo' => 'motivo', 'errors' => ['motivo' => ['El motivo admite máximo 200 caracteres.']]]);
-            }
-
-            $manual ??= new AperturaCaja(['fecha' => $fecha]);
-            $manual->valor = $valor;
-            $manual->motivo = $motivo !== '' ? $motivo : ($igualAlArrastre ? 'Vuelve a la apertura del cierre anterior' : null);
-            $manual->usuario_id = $usuario->id;
-            if (! $manual->exists || $manual->isDirty(['valor', 'motivo'])) {
-                $manual->save();
-            }
-        });
-
-        return $this->aperturaDelDia($fecha);
+        return $cierre->apertura === null ? null : ['valor' => self::dinero($cierre->apertura), 'origen' => 'cierre'];
     }
 
     /* ───────────────────── Días pendientes de cierre (S-122) ───────────────────── */
@@ -248,7 +116,8 @@ class CajaService
      * S-122: días ANTERIORES a hoy (día de Bogotá) con al menos un movimiento de caja y sin cierre vigente. Solo
      * informa: ninguna operación se rechaza por tenerlos. Cuenta lo que mueve la caja (ventas de contado
      * y sus devoluciones, abonos, pagos a proveedores, recaudos de documentos, movimientos de caja,
-     * préstamos y abonos de empleados, y la apertura registrada a mano) y, por cada día, cuántos son. Un
+     * préstamos y abonos de empleados; S-143: la apertura ya no es un movimiento, es siempre la base) y,
+     * por cada día, cuántos son. Un
      * día sin ninguno no cuenta (un domingo cerrado, por ejemplo); un cierre reabierto y sin volver a
      * cerrar sí cuenta, salvo un domingo sin movimientos. Un día cerrado en su momento no vuelve a salir.
      *
@@ -312,9 +181,6 @@ class CajaService
         $sumar(DB::table('movimiento_empleado_anulaciones as x')->join('movimientos_empleado as m', 'm.id', '=', 'x.movimiento_id')
             ->where('x.created_at', '>=', $ini)->where('x.created_at', '<', $fin)->where('m.apertura', false)
             ->selectRaw($this->dia('x.created_at').' as dia, COUNT(*) as n')->groupBy('dia')->get());
-        // Apertura registrada a mano (S-84).
-        $sumar(DB::table('aperturas_caja as m')->whereBetween('m.fecha', [$desde, $hasta])
-            ->selectRaw('m.fecha as dia, COUNT(*) as n')->groupBy('m.fecha')->get());
 
         // Días con un cierre vigente (sin reapertura) y días cuyo cierre se reabrió y no se volvió a cerrar.
         $cerrados = DB::table('cierres_caja as c')->whereBetween('c.fecha', [$desde, $hasta])
@@ -382,9 +248,9 @@ class CajaService
     /* ───────────────────────── Resumen del día (RF-25) ───────────────────────── */
 
     /**
-     * Resumen calculado en vivo de un día: por cuenta, totales, efectivo neto, apertura efectiva
-     * (S-84: del cierre, manual o arrastre del último cierre), efectivo esperado (null solo sin
-     * apertura efectiva, el primer día: sin ella el día no se cierra) y meta.
+     * Resumen calculado en vivo de un día: por cuenta, totales, efectivo neto, apertura (S-143: la base;
+     * la guardada si el día está cerrado), efectivo esperado (null solo en un cierre anterior a la apertura
+     * diaria, que no la guardó) y meta.
      *
      * @return array<string, mixed>
      */
@@ -418,7 +284,6 @@ class CajaService
         $delDia = $agregados[$fecha] ?? $this->vacio();
         $conteos = $delDia['conteos'];
         $cierre = $this->cierreVigente($fecha);
-        $base = $cierre ? self::dinero($cierre->base) : $this->baseCaja();
         $esperado = $apertura ? bcadd($apertura['valor'], $r['efectivo_neto_dia'], 2) : null;
         $cantidad = fn (array $grupos) => array_sum(array_map(fn (GrupoCaja $g) => $conteos[$g->value], $grupos));
 
@@ -448,12 +313,10 @@ class CajaService
                 ],
             ],
             'apertura' => $apertura,
-            'apertura_editable' => $fecha <= RangoFechas::hoy() && $cierre === null,
             'efectivo_esperado' => $esperado,
-            // S-98: la base (la guardada si el día está cerrado; la vigente si no) va aparte: no suma
-            // al esperado ni a los ingresos. En el cajón debe haber esperado + base.
-            'base_caja' => $base,
-            'efectivo_en_cajon_esperado' => $esperado === null ? null : bcadd($esperado, $base, 2),
+            // S-143: la base ya está dentro de la apertura, así que en el cajón debe haber el esperado. Solo un
+            // cierre de S-98 (cuya base se guardó aparte, fuera del esperado) la suma: así se leyó entonces.
+            'efectivo_en_cajon_esperado' => $esperado === null ? null : bcadd($esperado, $cierre ? self::dinero($cierre->base) : '0', 2),
         ];
     }
 
@@ -486,13 +349,7 @@ class CajaService
             $saldoBilletera = $this->saldosBilleteraAntesDe($desde, $cuentas);
             $netoMes = array_fill_keys(array_keys($saldoBilletera), '0.00');
             $cierres = CierreCaja::vigentes()->whereBetween('fecha', [$desde, $hasta])->get()->keyBy(fn (CierreCaja $c) => $c->fecha->toDateString());
-            $filasApertura = AperturaCaja::query()->whereBetween('fecha', [$desde, $hasta])->get(['fecha', 'valor', 'motivo'])
-                ->keyBy(fn (AperturaCaja $a) => $a->fecha->toDateString());
-            $aperturas = $filasApertura->map(fn (AperturaCaja $a) => self::dinero($a->valor));
-            // S-84: el arrastre de cada día sale del último cierre vigente anterior; se lleva en memoria
-            // con los cierres del mes y el último anterior al mes (una consulta por el índice de fecha).
-            $previo = $this->ultimoCierreVigente($desde);
-            $arrastre = $previo?->arrastre(); // S-98: sin la base
+            // S-143: la apertura de un día sin cerrar es la base vigente (sin arrastre ni cambios a mano).
             $baseVigente = $this->baseCaja();
 
             for ($d = $primero->copy(); $d->toDateString() <= $hasta; $d->addDay()) {
@@ -502,19 +359,13 @@ class CajaService
                 $acumulado = bcadd($acumulado, $r['efectivo_neto_dia'], 2);
 
                 // Cerrado: lo guardado (un cierre anterior a la apertura diaria no tiene apertura).
-                // Sin cerrar (S-84): el cambio manual si lo hay; si no, el arrastre del último cierre.
-                // El origen dice de dónde vino: manual si hubo cambio ese día, si no arrastre.
+                // Sin cerrar (S-143): la base vigente.
                 if ($cierre) {
                     $apertura = $cierre->apertura !== null ? self::dinero($cierre->apertura) : null;
                     $esperado = self::dinero($cierre->efectivo_esperado);
-                    $cambio = isset($filasApertura[$dia]) && ! self::igualAlArrastre($filasApertura[$dia], $arrastre);
-                    $origen = $apertura === null ? null : ($cambio ? 'manual' : 'arrastre');
-                    $arrastre = $cierre->arrastre();
                 } else {
-                    $apertura = $aperturas[$dia] ?? $arrastre;
-                    $cambio = isset($filasApertura[$dia]) && ! self::igualAlArrastre($filasApertura[$dia], $arrastre);
-                    $origen = $cambio ? 'manual' : ($apertura !== null ? 'arrastre' : null);
-                    $esperado = $apertura !== null ? bcadd($apertura, $r['efectivo_neto_dia'], 2) : null;
+                    $apertura = $baseVigente;
+                    $esperado = bcadd($apertura, $r['efectivo_neto_dia'], 2);
                 }
 
                 $porTipo = array_fill_keys(TipoCuentaPago::valores(), '0.00');
@@ -535,7 +386,6 @@ class CajaService
                 $filas[] = [
                     'fecha' => $dia,
                     'apertura' => $apertura,
-                    'apertura_origen' => $origen, // S-84: 'arrastre' | 'manual' | null
                     'ventas_efectivo' => $porTipo['efectivo'],
                     'ventas_banco' => $porTipo['banco'],
                     'ventas_datafono' => $porTipo['datafono'],
@@ -547,8 +397,9 @@ class CajaService
                     'efectivo_neto_dia' => $r['efectivo_neto_dia'],
                     'efectivo_esperado' => $esperado,
                     'efectivo_contado' => $cierre ? self::dinero($cierre->efectivo_contado) : null,
-                    // S-98: la base aparte (la del cierre; la vigente si el día no está cerrado); no suma al esperado ni a los ingresos.
-                    'base' => $cierre ? self::dinero($cierre->base) : $baseVigente,
+                    // S-98 (solo cierres anteriores a S-143): la base se guardó aparte; los cierres nuevos guardan 0
+                    // porque la base ya está en la apertura. Un día sin cerrar no tiene base aparte (null).
+                    'base' => $cierre ? self::dinero($cierre->base) : null,
                     'efectivo_para_cuadre' => $cierre ? $cierre->paraCuadre() : null,
                     'diferencia' => $cierre ? self::dinero($cierre->diferencia) : null,
                     'neto_acumulado_mes' => $acumulado,

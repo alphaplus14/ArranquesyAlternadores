@@ -67,7 +67,6 @@ it('S-104: con la caja de hoy cerrada nadie anula (422)', function () {
     [$venta] = ventaCredito($cliente, [100000]);
     actuarComo(Rol::Mostrador);
     $abono = abonar($cliente, 10000, ['venta_id' => $venta])->assertCreated()->json('abono.id');
-    abrirCaja(RangoFechas::hoy(), 0);
     $this->postJson('/api/caja/cierres', ['fecha' => RangoFechas::hoy(), 'efectivo_contado' => 10000])->assertCreated();
 
     s102Anular($abono)->assertUnprocessable();

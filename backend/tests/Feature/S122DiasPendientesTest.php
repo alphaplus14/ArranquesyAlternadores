@@ -35,7 +35,6 @@ function s122Cerrar(string $fecha, int $contado = 135000): int
 function s122PrimerCierre(): int
 {
     actuarComo(Rol::Mostrador);
-    abrirCaja('2026-11-24', 0);
 
     return s122Cerrar('2026-11-24');
 }
@@ -116,7 +115,6 @@ it('S-122: un cierre reabierto por el admin y no vuelto a cerrar cuenta como pen
 it('S-122: un domingo cerrado sin movimientos y luego reabierto no cuenta como pendiente', function () {
     // El domingo abre por arrastre del cierre del viernes: sin apertura registrada a mano ni movimientos.
     actuarComo(Rol::Mostrador);
-    abrirCaja('2026-11-20', 0);
     s122Cerrar('2026-11-20');
     $domingo = s122Cerrar('2026-11-22');
     actuarComo(Rol::Admin);
@@ -166,10 +164,10 @@ it('S-122: con días pendientes no se bloquea ningún movimiento, venta ni cierr
     $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-30', 'efectivo_contado' => 200000, 'observacion' => 'prueba'])->assertCreated();
 });
 
-it('S-122: una apertura registrada a mano cuenta como movimiento del día', function () {
+it('S-122 / S-143: una apertura vieja registrada a mano ya no cuenta como movimiento del día', function () {
     s122PrimerCierre();
-    actuarComo(Rol::Mostrador);
-    abrirCaja('2026-11-27', 5000);
+    $mostrador = actuarComo(Rol::Mostrador);
+    \App\Models\AperturaCaja::create(['fecha' => '2026-11-27', 'valor' => 5000, 'motivo' => 'Antigua', 'usuario_id' => $mostrador->id]);
 
-    expect(s122Pendientes()->json('data'))->toBe([['fecha' => '2026-11-27', 'movimientos' => 1, 'requiere_reabrir' => false]]);
+    expect(s122Pendientes()->json('data'))->toBe([]);
 });

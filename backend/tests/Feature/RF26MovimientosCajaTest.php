@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Route;
 beforeEach(function () {
     sembrarDemo();
     Carbon::setTestNow('2026-11-20 15:00:00'); // 10:00 en Bogotá
-    abrirCaja('2026-11-20', 100000);
 });
 
 it('RF-26: el seeder crea las categorías de caja por grupo, sin DCTO NEVERA', function () {

@@ -23,12 +23,11 @@ const textoEmpleado = (e: EmpleadoOpcion) =>
  * todo") y sale por una cuenta de pago o por descuento de nómina (forma `nomina`: sin cuenta, no mueve
  * la caja). Lo de "Quedaría en" es informativo: el servidor valida el saldo con el empleado bloqueado.
  */
-export function DialogoEmpleados({ esperado = null, base = '0', onCerrar, onGuardado }: {
-  /** S-98: efectivo esperado de hoy (null si la caja abierta no es la de hoy). */
+export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
+  /** S-143: efectivo esperado de hoy, ya con la base (null si la caja abierta no es la de hoy). */
   esperado?: string | null
-  base?: string
   onCerrar: () => void
-  onGuardado: (aviso: string, avisoBase: boolean) => void
+  onGuardado: (aviso: string, avisoNegativo: boolean) => void
 }) {
   const [tipo, setTipo] = useState<TipoEmpleado>('prestamo')
   const [empleadoId, setEmpleadoId] = useState<number | ''>('')
@@ -57,7 +56,7 @@ export function DialogoEmpleados({ esperado = null, base = '0', onCerrar, onGuar
   const quedaria = elegido && valorValido ? (tipo === 'prestamo' ? saldo + n : saldo - n) : null
   const listo = !!elegido && valorValido && !supera && (tipo === 'prestamo' || cuentaElegida !== '')
 
-  // S-98: el préstamo sale de Efectivo; si deja el esperado de hoy por debajo de 0, usaría la base (solo avisa).
+  // S-143 (ajusta S-98): el préstamo sale de Efectivo; si deja el esperado de hoy por debajo de 0, solo avisa.
   const usaBase = tipo === 'prestamo' && esperado !== null && valorValido && Number(esperado) - (n ?? 0) < 0
 
   const guardar = useMutation({
@@ -184,7 +183,7 @@ export function DialogoEmpleados({ esperado = null, base = '0', onCerrar, onGuar
           <input maxLength={255} autoComplete="off" value={nota} aria-invalid={!!errores.nota} onChange={(e) => setNota(e.target.value)} />
           {errores.nota && <small className="ayuda error">{errores.nota}</small>}
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento usaría la base de caja ({pesos(base)}).</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
         {(general || errores.forma) && <AvisoPagina tono="error">{general ?? errores.forma}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

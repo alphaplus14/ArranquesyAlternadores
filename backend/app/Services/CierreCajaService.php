@@ -48,12 +48,9 @@ class CierreCajaService
             // Mismas reglas de fecha que los movimientos (no antes de un cierre posterior).
             $this->movimientos->exigirFechaEditable($fecha, 'cerrarlo');
 
-            // S-84 (ajusta S-49 y S-53): se exige apertura EFECTIVA (el arrastre del último cierre o un
-            // cambio manual), no una registrada. Sin ninguna (primer día sin cierres), no se cierra.
+            // S-143 (reemplaza S-84 y S-98): la apertura es siempre la base de caja; ya no hay arrastre,
+            // cambio manual ni día sin apertura.
             $apertura = $this->caja->aperturaDelDia($fecha);
-            if ($apertura === null) {
-                throw new ReglaInventarioException('Registre la apertura de la caja (primer día sin cierres anteriores).', 422, ['campo' => 'apertura']);
-            }
 
             $abiertas = $this->ventasAbiertas($fecha);
             if ($abiertas->isNotEmpty()) {
@@ -69,21 +66,16 @@ class CierreCajaService
             $contado = CajaService::dinero((string) $efectivoContado);
             $esperado = bcadd($apertura['valor'], $r['efectivo_neto_dia'], 2);
             $observacion = trim((string) $observacion);
-            // S-98: el mostrador cuenta todo el cajón (base incluida); la base no cuenta para el cuadre.
-            $base = $this->caja->baseCaja();
-            $paraCuadre = bcsub($contado, $base, 2);
-            // Supuesto: faltar la base solo avisa (no bloquea), pero exige explicarlo.
-            if (bccomp($contado, $base, 2) < 0 && $observacion === '') {
-                throw new ReglaInventarioException('Falta la base de caja: escriba la observación.', 422, ['campo' => 'observacion', 'errors' => ['observacion' => ['Falta la base de caja: escriba la observación.']]]);
-            }
 
             return CierreCaja::create([
                 'fecha' => $fecha,
                 'apertura' => $apertura['valor'],
-                'base' => $base,
+                // S-143: la base ya va dentro de la apertura; la columna (S-98) queda en 0 para no sumarla dos veces.
+                'base' => '0.00',
                 'efectivo_contado' => $contado,
                 'efectivo_esperado' => $esperado,
-                'diferencia' => bcsub($paraCuadre, $esperado, 2),
+                // S-143: el mostrador cuenta todo el cajón; diferencia = contado − esperado (esperado ya trae la base).
+                'diferencia' => bcsub($contado, $esperado, 2),
                 // Columnas del modelo anterior (saldo encadenado), que se conservan para no romper
                 // la lectura de los cierres viejos: en los nuevos repiten apertura y esperado.
                 'saldo_anterior' => $apertura['valor'],

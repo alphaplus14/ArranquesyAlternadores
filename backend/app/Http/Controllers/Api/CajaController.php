@@ -61,7 +61,9 @@ class CajaController extends Controller
             ->with('cliente:id,nombre', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'venta:id,factura_contapyme', 'anulacion.usuario:id,name')
             ->orderBy('id')
             ->get();
-        $abonosVigentes = $abonos->filter(fn (AbonoCliente $a) => $a->anulacion === null);
+        // S-140: un recibo repartido en varias facturas es UNA entrada de caja (por su valor total).
+        $entradas = $this->entradasDeAbonos($abonos);
+        $abonosVigentes = $entradas->filter(fn (array $e) => ! $e['anulado']);
         // RF-27: préstamos y abonos de empleados del día (también por nómina), sin la apertura (no toca
         // la caja). Solo nombre del empleado: nunca su saldo (S-57).
         $empleados = MovimientoEmpleado::query()
@@ -83,11 +85,11 @@ class CajaController extends Controller
             'resumen' => $resumen,
             'movimientos' => MovimientoCajaResource::collection($movimientos),
             'recaudos' => RecaudoDocumentoResource::collection($recaudos),
-            'abonos' => AbonoResource::collection($abonos),
+            'abonos' => $entradas->values(),
             // S-105: cantidad y total de los abonos vigentes (para «Recaudos (N)» de Movimientos); solo informativo.
             'abonos_totales' => [
                 'cantidad' => $abonosVigentes->count(),
-                'total' => CajaService::dinero($abonosVigentes->reduce(fn (string $s, AbonoCliente $a) => bcadd($s, (string) $a->valor, 2), '0')),
+                'total' => CajaService::dinero($abonosVigentes->reduce(fn (string $s, array $e) => bcadd($s, (string) $e['valor'], 2), '0')),
             ],
             'movimientos_empleado' => MovimientoEmpleadoResource::collection($empleados),
             'cierre' => $vigente ? new CierreCajaResource($vigente) : null,
@@ -99,6 +101,33 @@ class CajaController extends Controller
                 'usuario' => $v->usuario?->name,
             ])->values(),
         ]);
+    }
+
+    /**
+     * S-140: las filas de abonos del día como entradas de caja. Las que pertenecen a un recibo se
+     * funden en una sola (valor total, `recibo_id`, nº de documentos); los abonos sueltos quedan igual.
+     *
+     * @param  \Illuminate\Support\Collection<int, AbonoCliente>  $abonos
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function entradasDeAbonos($abonos)
+    {
+        $peticion = request();
+        $entradas = collect();
+        foreach ($abonos->groupBy(fn (AbonoCliente $a) => $a->recibo_id ?? 'solo-'.$a->id) as $grupo) {
+            $primero = $grupo->first();
+            $entrada = (new AbonoResource($primero))->resolve($peticion);
+            if ($primero->recibo_id !== null) {
+                $documentos = $grupo->where('saldo_a_favor', false)->count();
+                $favor = $grupo->contains('saldo_a_favor', true);
+                $entrada['valor'] = $grupo->reduce(fn (string $s, AbonoCliente $a) => bcadd($s, (string) $a->valor, 2), '0');
+                $entrada['venta_id'] = null;
+                $entrada['aplicado_a'] = "Recibo #{$primero->recibo_id} · {$documentos} ".($documentos === 1 ? 'documento' : 'documentos').($favor ? ' + saldo a favor' : '');
+            }
+            $entradas->push($entrada);
+        }
+
+        return $entradas->sortBy('id');
     }
 
     public function cerrar(Request $request): JsonResponse
@@ -118,29 +147,6 @@ class CajaController extends Controller
         $cierre = $this->cierres->cerrar($datos['fecha'], (string) $datos['efectivo_contado'], $datos['observacion'] ?? null, $request->user());
 
         return (new CierreCajaResource($cierre->load('usuario:id,name', 'reapertura')))->response()->setStatusCode(201);
-    }
-
-    /**
-     * S-84 ("Cambiar apertura"; antes S-49): el mostrador cambia a mano el efectivo con que abre la
-     * caja de ese día (solo mientras no esté cerrado). Motivo obligatorio si difiere de la apertura del
-     * cierre anterior o si se modifica un cambio manual (S-100; lo valida CajaService). Responde la
-     * apertura efectiva.
-     */
-    public function fijarApertura(Request $request, string $fecha): JsonResponse
-    {
-        $this->validarFecha($fecha);
-        $datos = $request->validate([
-            'valor' => ['required', 'numeric', 'min:0', 'max:999999999999', 'decimal:0,2'],
-            'motivo' => ['nullable', 'string', 'max:200'],
-        ], [
-            'motivo.max' => 'El motivo admite máximo 200 caracteres.',
-            'valor.required' => 'Escriba el efectivo con que abre la caja (puede ser 0).',
-            'valor.numeric' => 'La apertura debe ser un número.',
-            'valor.min' => 'La apertura no puede ser negativa.',
-            'valor.decimal' => 'La apertura admite máximo 2 decimales.',
-        ]);
-
-        return response()->json(['apertura' => $this->caja->fijarApertura($fecha, (string) $datos['valor'], $datos['motivo'] ?? null, $request->user())]);
     }
 
     /** S-53 / S-54: la única escritura del admin en caja. */

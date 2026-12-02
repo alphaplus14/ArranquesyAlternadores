@@ -32,7 +32,6 @@ it('S-105: el abono hecho desde la Caja baja el saldo del cliente y de la factur
     $cliente = Cliente::factory()->create(['nombre' => 'Talleres Henry']);
     [$venta] = ventaCredito($cliente, [100000]);
     actuarComo(Rol::Mostrador);
-    abrirCaja(RangoFechas::hoy(), 50000);
     $netoAntes = app(CajaService::class)->resumenDia(RangoFechas::hoy())['efectivo_neto_dia'];
 
     abonar($cliente, 30000, ['venta_id' => $venta])->assertCreated();
@@ -58,7 +57,6 @@ it('S-105: un abono parcial por banco entra al neto de su cuenta, no al efectivo
     $cliente = Cliente::factory()->create();
     [$venta] = ventaCredito($cliente, [100000]);
     actuarComo(Rol::Mostrador);
-    abrirCaja(RangoFechas::hoy(), 0);
 
     abonar($cliente, 40000, ['venta_id' => $venta, 'cuenta_pago_id' => cuentaBanco()->id])->assertCreated();
     abonar($cliente, 10000, ['venta_id' => $venta])->assertCreated(); // sucesivo, por efectivo
@@ -73,7 +71,6 @@ it('S-105: con la caja de hoy cerrada el abono responde 422 y no queda en el dí
     $cliente = Cliente::factory()->create();
     [$venta] = ventaCredito($cliente, [100000]);
     actuarComo(Rol::Mostrador);
-    abrirCaja(RangoFechas::hoy(), 0);
     $this->postJson('/api/caja/cierres', ['fecha' => RangoFechas::hoy(), 'efectivo_contado' => 0])->assertCreated();
 
     abonar($cliente, 10000, ['venta_id' => $venta])->assertUnprocessable();

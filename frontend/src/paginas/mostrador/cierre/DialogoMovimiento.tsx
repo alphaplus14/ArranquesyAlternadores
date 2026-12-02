@@ -15,13 +15,12 @@ import BotonCancelar from '../../../componentes/BotonCancelar'
  * externo, Otro ingreso); categoría, concepto, valor, cuenta y referencia. S-52: solo "Otro ingreso"
  * admite cuentas distintas de efectivo.
  */
-export function DialogoMovimiento({ fecha, esperado, base, onCerrar, onGuardado }: {
+export function DialogoMovimiento({ fecha, esperado, onCerrar, onGuardado }: {
   fecha: string
-  /** S-98: efectivo esperado del día, para avisar si el gasto usaría la base. */
+  /** S-143: efectivo esperado del día (ya incluye la base), para avisar si el gasto lo deja por debajo de 0. */
   esperado: string | null
-  base: string
   onCerrar: () => void
-  onGuardado: (avisoBase: boolean) => void
+  onGuardado: (avisoNegativo: boolean) => void
 }) {
   const [grupo, setGrupo] = useState<GrupoCaja>('vario')
   const [categoria, setCategoria] = useState<number | ''>('')
@@ -38,7 +37,7 @@ export function DialogoMovimiento({ fecha, esperado, base, onCerrar, onGuardado 
   const n = leerNumero(valor)
   const valorMalo = valor.trim() !== '' && (n === null || Number.isNaN(n) || n <= 0)
   const listo = categoria !== '' && concepto.trim().length >= 2 && n !== null && !Number.isNaN(n) && n > 0 && cuentaElegida !== ''
-  // S-98: un egreso en efectivo que deje el esperado por debajo de 0 usaría la base (solo avisa).
+  // S-143 (ajusta S-98): un egreso en efectivo que deje el esperado por debajo de 0 solo avisa; no bloquea.
   const enEfectivo = (cuentas.data ?? []).find((c) => c.id === cuentaElegida)?.tipo === 'efectivo'
   const esSalida = grupo === 'vario' || grupo === 'fijo' || grupo === 'financiero'
   const usaBase = esperado !== null && enEfectivo && esSalida && n !== null && !Number.isNaN(n) && n > 0 && Number(esperado) - n < 0
@@ -107,7 +106,7 @@ export function DialogoMovimiento({ fecha, esperado, base, onCerrar, onGuardado 
           <span className="etiqueta-campo">Referencia (opcional)</span>
           <input maxLength={60} placeholder="Ej: FVE-1234" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento usaría la base de caja ({pesos(base)}).</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
         {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

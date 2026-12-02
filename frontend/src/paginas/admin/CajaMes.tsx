@@ -19,9 +19,9 @@ const signo = (v: string | null) => (v === null ? '—' : `${Number(v) > 0 ? '+'
 
 /**
  * RF-25: cuadre mensual al estilo de la planilla (solo admin, solo en pantalla). Una fila por día hasta
- * hoy: apertura (S-84: del cierre anterior ↻ o cambiada a mano ✎), ventas por efectivo, banco, datáfono y billetera, crédito, otros ingresos,
+ * hoy: apertura (S-143: siempre la base fija; en un día cerrado, la que guardó), ventas por efectivo, banco, datáfono y billetera, crédito, otros ingresos,
  * total, egresos, neto acumulado del mes (informativo: suma del efectivo neto desde el día 1, desde 0),
- * meta, faltante, diferencia (contado − apertura − neto) y observación. No hay saldo encadenado.
+ * meta, faltante, diferencia (contado − esperado, con esperado = apertura + neto) y observación. No hay saldo encadenado.
  * Los días sin cierre se calculan en vivo y se marcan "sin cerrar".
  */
 export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => void }) {
@@ -72,7 +72,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
                 <th className="col-numero">Efectivo</th><th className="col-numero">Banco</th><th className="col-numero">Datáfono</th><th className="col-numero">Billetera</th>
                 <th className="col-numero">Crédito</th><th className="col-numero">Otros ingresos</th><th className="col-numero">Total</th>
                 <th className="col-numero">Egresos</th><th className="col-numero" title="Informativo: suma del efectivo neto del día desde el primer día del mes">Neto acumulado del mes</th><th className="col-numero">Meta</th>
-                <th className="col-numero">Faltante</th><th className="col-numero" title="Base fija de caja: queda en el cajón y no cuenta en el cuadre">Base</th><th className="col-numero" title="(Efectivo contado − base) − (apertura + efectivo neto del día)">Diferencia</th><th>Observación</th>
+                <th className="col-numero">Faltante</th><th className="col-numero" title="Solo en los cierres anteriores a S-143, que guardaron la base aparte; los demás la traen dentro de la apertura">Base aparte</th><th className="col-numero" title="Efectivo contado − (apertura + efectivo neto del día)">Diferencia</th><th>Observación</th>
               </tr>
             </thead>
             <tbody>
@@ -123,16 +123,6 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
       </td>
       <td className="col-numero">
         {d.apertura !== null ? pesos(d.apertura) : '—'}
-        {/* S-84: origen de la apertura, con símbolo y texto accesible (no solo color). */}
-        {d.apertura_origen && (
-          <span
-            className={`apertura-origen apertura-origen-${d.apertura_origen}`}
-            title={d.apertura_origen === 'manual' ? 'Cambiada a mano por el mostrador' : 'Del cierre anterior (automática)'}
-          >
-            <span aria-hidden>{d.apertura_origen === 'manual' ? ' ✎' : ' ↻'}</span>
-            <span className="solo-lector">{d.apertura_origen === 'manual' ? ' (cambiada a mano)' : ' (del cierre anterior)'}</span>
-          </span>
-        )}
       </td>
       <td className="col-numero">{pesos(d.ventas_efectivo)}</td>
       <td className="col-numero">{pesos(d.ventas_banco)}</td>
@@ -145,7 +135,7 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
       <td className="col-numero">{pesos(d.neto_acumulado_mes)}</td>
       <td className="col-numero">{pesos(d.meta)}</td>
       <td className={Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{pesos(d.faltante_meta)}</td>
-      <td className="col-numero suave">{pesos(d.base)}</td>
+      <td className="col-numero suave">{d.base !== null && Number(d.base) > 0 ? pesos(d.base) : '—'}</td>
       <td className={d.diferencia !== null && Number(d.diferencia) !== 0 ? 'col-numero antes' : 'col-numero'}>{signo(d.diferencia)}</td>
       <td className="col-observacion" title={d.observacion ?? undefined}><span className="recaudo-recorte">{d.observacion ?? ''}</span></td>
     </tr>

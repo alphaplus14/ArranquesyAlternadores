@@ -12,7 +12,6 @@ use Illuminate\Support\Carbon;
 beforeEach(function () {
     sembrarDemo();
     Carbon::setTestNow('2026-11-20 15:00:00'); // 10:00 en Bogotá
-    abrirCaja('2026-11-20', 100000);
 });
 
 /** RF-27: totales de empleados de un día sin préstamos ni abonos. */
