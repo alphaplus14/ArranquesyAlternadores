@@ -291,9 +291,20 @@ export default function IngresoDetalle() {
     <div className={`pila detalle-compra${corrigiendo ? ' corrigiendo' : ''}`}>
       <div className="pagina-encabezado encabezado-volver">
         <BotonRegresar alternativa={urlVolver(RUTA_INGRESOS, RUTA_INGRESOS)} destino="Compras" />
-        <div>
+        <div className="ingreso-titulo">
           <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
-          <p>{i.proveedor?.nombre} · {i.fecha.slice(0, 10)}{i.proveedor?.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</p>
+          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor separados por un punto medio. */}
+          <p className="ingreso-subtitulo">
+            <strong>{i.proveedor?.nombre}</strong>
+            <span className="separador" aria-hidden="true">·</span>
+            <span>{fechaCorta(i.fecha)}</span>
+            {i.proveedor?.asesor && (
+              <>
+                <span className="separador" aria-hidden="true">·</span>
+                <span className="asesor-linea"><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span>
+              </>
+            )}
+          </p>
         </div>
       </div>
       {corregido && !corrigiendo && (

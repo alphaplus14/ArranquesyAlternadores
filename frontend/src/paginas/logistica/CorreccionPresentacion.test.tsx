@@ -104,3 +104,33 @@ describe('RF-28: «Quitar» compacto', () => {
   })
 })
 
+describe('RF-16: encabezado del detalle de ingreso (solo estilo)', () => {
+  it('título «Factura N»; proveedor, fecha dd/mm/aaaa y «Asesor: nombre» en la segunda línea, sin pastillas nuevas', async () => {
+    montarDetalle()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Factura 22512' })).toBeTruthy()
+    const linea = document.querySelector('.ingreso-subtitulo') as HTMLElement
+    expect(linea.querySelector('strong')?.textContent).toBe('Molpartes SAS')
+    expect(linea.textContent).toContain('26/11/2026')
+    expect(linea.textContent).not.toContain('2026-11-26') // la fecha ISO no se muestra
+    expect(linea.querySelector('.asesor-etiqueta')?.textContent).toBe('Asesor:')
+    expect(linea.querySelector('.asesor-nombre')?.textContent).toBe('Mario')
+    expect(linea.querySelectorAll('.separador')).toHaveLength(2)
+    // Sin pastillas de estado ni de forma de pago en el encabezado.
+    expect(document.querySelector('.encabezado-volver .chip')).toBeNull()
+  })
+
+  it('sin asesor no hay segundo separador ni etiqueta', async () => {
+    montarDetalle(documento({ proveedor: { id: 1, nombre: 'Molpartes SAS', asesor: null, plazo_dias: 30 } } as Partial<Ingreso>))
+    await screen.findByRole('heading', { level: 1 })
+    expect(document.querySelector('.asesor-etiqueta')).toBeNull()
+    expect(document.querySelectorAll('.ingreso-subtitulo .separador')).toHaveLength(1)
+  })
+
+  it('el título es de peso 600 y menor que antes; el asesor tiene el mismo tamaño que la línea', () => {
+    expect(regla('.ingreso-titulo h1')).toMatch(/font-weight:\s*600/)
+    expect(regla('.ingreso-titulo h1')).toMatch(/font-size:\s*1\.25rem/)
+    expect(regla('.ingreso-subtitulo')).toMatch(/font-size:\s*0\.95rem/)
+    expect(regla('.ingreso-subtitulo .asesor-nombre')).not.toMatch(/font-size/)
+  })
+})
+
