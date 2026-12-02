@@ -8,6 +8,7 @@ use App\Models\AbonoCliente;
 use App\Models\Cliente;
 use App\Models\PagoProveedor;
 use App\Models\Proveedor;
+use App\Support\Antiguedad;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -239,6 +240,202 @@ class ConsultaContableService
                     'cuenta' => $f->cuenta ?? 'Sin cuenta (anterior)',
                     'tipo' => $f->tipo ?? 'efectivo',
                     'total' => $pesos($f->recuperado),
+                    'cantidad' => (int) $f->cantidad,
+                ])->sort(fn ($a, $b) => bccomp($b['total'], $a['total'], self::ESCALA))->values()->all(),
+        ];
+    }
+
+    /**
+     * S-139 (RF-17, RF-18, RF-29): pagado a proveedores por la fecha del pago, en detalle (una fila por pago), por mes
+     * (con el acumulado corrido desde el primer mes del rango) o por proveedor (con su saldo actual por pagar, de la
+     * misma cuenta de CarteraService). Un pago anulado NUNCA suma al total pagado (regla 8): `estado` solo decide qué
+     * filas se listan; los totales cubren TODO lo filtrado (sin estado) y no dependen de la vista ni de la página.
+     * Todo se agrupa en SQL; solo lectura.
+     *
+     * @param  array<string, mixed>  $filtros  vista, desde, hasta, proveedor_id, cuenta_pago_id, estado, q, orden
+     * @return array<string, mixed>
+     */
+    public function pagosProveedores(array $filtros, int $porPagina): array
+    {
+        $base = fn () => PagoProveedor::query()
+            ->tap(fn (Builder $q) => $this->filtrosComunes($q, 'pagos_proveedores', $filtros))
+            ->when($filtros['proveedor_id'] ?? null, fn (Builder $q, $v) => $q->where('pagos_proveedores.proveedor_id', $v))
+            ->when($this->texto($filtros), fn (Builder $q, string $like) => $this->buscarPago($q, $like, trim((string) $filtros['q'])));
+        $estado = $filtros['estado'] ?? 'vigentes';
+        $vista = $filtros['vista'] ?? 'detalle';
+
+        $pagina = match ($vista) {
+            'por_mes' => $this->pagadoPorMes($base(), $estado, $filtros['orden'] ?? 'mes_desc', $porPagina),
+            'por_proveedor' => $this->pagadoPorProveedor($base(), $estado, $filtros['orden'] ?? 'pagado_desc', $porPagina),
+            default => $this->pagadoDetalle(
+                $base()
+                    ->when($estado === 'vigentes', fn (Builder $w) => $w->whereDoesntHave('anulacion'))
+                    ->when($estado === 'anulados', fn (Builder $w) => $w->whereHas('anulacion')),
+                $filtros['orden'] ?? 'fecha_desc',
+                $porPagina,
+            ),
+        };
+
+        return [...$pagina, 'totales' => $this->totalesPagados($base())];
+    }
+
+    /** q: número del documento pagado, referencia, nota, o nombre/NIT del proveedor (la intercalación ignora tildes y mayúsculas). */
+    private function buscarPago(Builder $q, string $like, string $texto): void
+    {
+        $digitos = preg_replace('/\D/', '', $texto);
+        $q->where(fn (Builder $w) => $w
+            ->where('pagos_proveedores.referencia', 'like', $like)
+            ->orWhere('pagos_proveedores.nota', 'like', $like)
+            ->orWhereHas('ingreso', fn (Builder $i) => $i->where('numero_documento', 'like', $like))
+            ->orWhereHas('proveedor', fn (Builder $p) => $p->where('nombre', 'like', $like)
+                ->orWhere('nit', 'like', $like)
+                ->when($digitos !== '', fn (Builder $d) => $d->orWhereRaw("REPLACE(REPLACE(REPLACE(nit, '.', ''), '-', ''), ' ', '') like ?", ['%'.$digitos.'%']))));
+    }
+
+    /** @return array<string, mixed> */
+    private function pagadoDetalle(Builder $q, string $orden, int $porPagina): array
+    {
+        $asc = $orden === 'fecha_asc';
+        $pagina = $q->with(['proveedor:id,nombre,nit', 'ingreso:id,tipo,numero_documento', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'anulacion.usuario:id,name'])
+            ->when($orden === 'valor_desc', fn (Builder $o) => $o->orderByDesc('pagos_proveedores.valor'), fn (Builder $o) => $o
+                ->orderBy('pagos_proveedores.fecha', $asc ? 'asc' : 'desc'))
+            ->orderBy('pagos_proveedores.id', $asc ? 'asc' : 'desc')
+            ->paginate($porPagina);
+
+        return [
+            ...$pagina->toArray(),
+            'data' => $pagina->getCollection()->map(fn (PagoProveedor $p) => [
+                'id' => $p->id,
+                'fecha' => $p->fecha?->toDateString(),
+                'proveedor' => $p->proveedor ? ['id' => $p->proveedor->id, 'nombre' => $p->proveedor->nombre, 'nit' => $p->proveedor->nit] : null,
+                // Sin documento: pagos anteriores a S-79 (se leen FIFO).
+                'documento' => $p->ingreso ? ['ingreso_id' => $p->ingreso->id, 'tipo' => $p->ingreso->tipo, 'numero' => $p->ingreso->numero_documento] : null,
+                'valor' => bcadd((string) $p->valor, '0', self::ESCALA),
+                'cuenta' => $p->cuenta ? ['id' => $p->cuenta->id, 'nombre' => $p->cuenta->nombre, 'tipo' => $p->cuenta->tipo] : null,
+                'referencia' => $p->referencia,
+                'nota' => $p->nota,
+                'usuario' => $p->usuario ? ['id' => $p->usuario->id, 'name' => $p->usuario->name] : null,
+                'anulado' => $p->anulacion !== null,
+                'anulacion' => $p->anulacion ? [
+                    'motivo' => $p->anulacion->motivo,
+                    'created_at' => $p->anulacion->created_at,
+                    'usuario' => $p->anulacion->usuario ? ['id' => $p->anulacion->usuario->id, 'name' => $p->anulacion->usuario->name] : null,
+                ] : null,
+            ])->values()->all(),
+        ];
+    }
+
+    /** Consulta agrupable: pagos con su anulación (una sola, unique) y el estado pedido como filtro de filas. */
+    private function pagosConAnulacion(Builder $q, string $estado): \Illuminate\Database\Query\Builder
+    {
+        return $q->toBase()
+            ->leftJoin('pago_anulaciones as an', 'an.pago_id', '=', 'pagos_proveedores.id')
+            ->when($estado === 'vigentes', fn ($w) => $w->whereNull('an.id'))
+            ->when($estado === 'anulados', fn ($w) => $w->whereNotNull('an.id'));
+    }
+
+    /**
+     * Una fila por mes (AAAA-MM) agrupada en SQL. `acumulado` = pagado vigente corrido hasta el cierre de ese mes,
+     * contando desde el primer mes del rango filtrado (S-139: desde `desde`), calculado en SQL con una ventana antes
+     * de paginar, así no depende de la página.
+     *
+     * @return array<string, mixed>
+     */
+    private function pagadoPorMes(Builder $q, string $estado, string $orden, int $porPagina): array
+    {
+        $meses = $this->pagosConAnulacion($q, $estado)
+            ->selectRaw("DATE_FORMAT(pagos_proveedores.fecha, '%Y-%m') AS mes")
+            ->selectRaw('SUM(CASE WHEN an.id IS NULL THEN 1 ELSE 0 END) AS pagos')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NULL THEN pagos_proveedores.valor END), 0) AS pagado')
+            ->selectRaw('SUM(CASE WHEN an.id IS NOT NULL THEN 1 ELSE 0 END) AS cantidad_anulados')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NOT NULL THEN pagos_proveedores.valor END), 0) AS anulado')
+            ->groupByRaw("DATE_FORMAT(pagos_proveedores.fecha, '%Y-%m')");
+
+        $pagina = DB::query()->fromSub($meses, 'm')
+            ->select('m.*')
+            ->selectRaw('SUM(m.pagado) OVER (ORDER BY m.mes) AS acumulado')
+            ->orderBy('m.mes', $orden === 'mes_asc' ? 'asc' : 'desc')
+            ->paginate($porPagina);
+
+        return [
+            ...$pagina->toArray(),
+            'data' => $pagina->getCollection()->map(fn ($f) => [
+                'mes' => $f->mes,
+                'pagos' => (int) $f->pagos,
+                'pagado' => bcadd((string) $f->pagado, '0', self::ESCALA),
+                'cantidad_anulados' => (int) $f->cantidad_anulados,
+                'anulado' => bcadd((string) $f->anulado, '0', self::ESCALA),
+                'acumulado' => bcadd((string) $f->acumulado, '0', self::ESCALA),
+            ])->values()->all(),
+        ];
+    }
+
+    /** Una fila por proveedor (agrupada en SQL) y su saldo actual por pagar en dos consultas para la página. */
+    private function pagadoPorProveedor(Builder $q, string $estado, string $orden, int $porPagina): array
+    {
+        $pagina = $this->pagosConAnulacion($q, $estado)
+            ->join('proveedores as pr', 'pr.id', '=', 'pagos_proveedores.proveedor_id')
+            ->groupBy('pagos_proveedores.proveedor_id', 'pr.nombre', 'pr.nit')
+            ->selectRaw('pagos_proveedores.proveedor_id AS id, pr.nombre, pr.nit')
+            ->selectRaw('SUM(CASE WHEN an.id IS NULL THEN 1 ELSE 0 END) AS pagos')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NULL THEN pagos_proveedores.valor END), 0) AS pagado')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NOT NULL THEN pagos_proveedores.valor END), 0) AS anulado')
+            ->selectRaw('MAX(CASE WHEN an.id IS NULL THEN pagos_proveedores.fecha END) AS ultimo_pago')
+            ->when($orden === 'nombre', fn ($o) => $o->orderBy('pr.nombre'), fn ($o) => $o->orderByDesc('pagado'))
+            ->orderBy('pagos_proveedores.proveedor_id')
+            ->paginate($porPagina);
+
+        // Saldo por pagar al día de hoy: el mismo cálculo de cuentas por pagar (CarteraService + Antiguedad), sin duplicarlo.
+        $ids = $pagina->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $corte = Carbon::today(config('app.zona_local', 'America/Bogota'));
+        $documentos = $ids === [] ? collect() : $this->cartera->comprasCredito($ids, $corte);
+        $pagado = $ids === [] ? [] : $this->cartera->pagado($ids, $corte);
+
+        return [
+            ...$pagina->toArray(),
+            'data' => $pagina->getCollection()->map(fn ($f) => [
+                'proveedor' => ['id' => (int) $f->id, 'nombre' => $f->nombre, 'nit' => $f->nit],
+                'pagos' => (int) $f->pagos,
+                'pagado' => bcadd((string) $f->pagado, '0', self::ESCALA),
+                'anulado' => bcadd((string) $f->anulado, '0', self::ESCALA),
+                'ultimo_pago' => $f->ultimo_pago ? substr((string) $f->ultimo_pago, 0, 10) : null,
+                'saldo_actual' => bcadd((string) Antiguedad::calcular($documentos->get((int) $f->id, collect()), $pagado[(int) $f->id] ?? '0', $corte)->saldo, '0', self::ESCALA),
+            ])->values()->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function totalesPagados(Builder $q): array
+    {
+        $filas = $q->toBase()
+            ->leftJoin('pago_anulaciones as an', 'an.pago_id', '=', 'pagos_proveedores.id')
+            ->leftJoin('cuentas_pago as cp', 'cp.id', '=', 'pagos_proveedores.cuenta_pago_id')
+            ->selectRaw('pagos_proveedores.cuenta_pago_id AS cuenta_id, GROUPING(pagos_proveedores.cuenta_pago_id) AS es_total')
+            ->selectRaw('MAX(cp.nombre) AS cuenta, MAX(cp.tipo) AS tipo')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NULL THEN pagos_proveedores.valor END), 0) AS pagado')
+            ->selectRaw('SUM(CASE WHEN an.id IS NULL THEN 1 ELSE 0 END) AS cantidad')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN an.id IS NULL THEN pagos_proveedores.proveedor_id END) AS proveedores')
+            ->selectRaw('COALESCE(SUM(CASE WHEN an.id IS NOT NULL THEN pagos_proveedores.valor END), 0) AS anulado')
+            ->selectRaw('SUM(CASE WHEN an.id IS NOT NULL THEN 1 ELSE 0 END) AS cantidad_anulados')
+            ->groupByRaw('pagos_proveedores.cuenta_pago_id WITH ROLLUP')
+            ->get();
+
+        $total = $filas->firstWhere('es_total', 1);
+        $pesos = fn ($v) => bcadd((string) ($v ?? 0), '0', self::ESCALA);
+
+        return [
+            'total_pagado' => $pesos($total?->pagado),
+            'cantidad_pagos' => (int) ($total?->cantidad ?? 0),
+            'proveedores' => (int) ($total?->proveedores ?? 0),
+            'total_anulado' => $pesos($total?->anulado),
+            'cantidad_anulados' => (int) ($total?->cantidad_anulados ?? 0),
+            // S-48: un pago anterior sin cuenta se muestra como "Sin cuenta (anterior)".
+            'por_cuenta' => $filas->where('es_total', 0)->filter(fn ($f) => (int) $f->cantidad > 0)
+                ->map(fn ($f) => [
+                    'cuenta_id' => $f->cuenta_id === null ? null : (int) $f->cuenta_id,
+                    'cuenta' => $f->cuenta ?? 'Sin cuenta (anterior)',
+                    'tipo' => $f->tipo ?? 'efectivo',
+                    'total' => $pesos($f->pagado),
                     'cantidad' => (int) $f->cantidad,
                 ])->sort(fn ($a, $b) => bccomp($b['total'], $a['total'], self::ESCALA))->values()->all(),
         ];

@@ -190,6 +190,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/clientes/{cliente}/saldo', [ConsultaContableController::class, 'saldoCliente']);
             Route::get('/reportes/cartera-recuperada', [ConsultaContableController::class, 'carteraRecuperada']); // S-97
         });
+            Route::get('/reportes/pagos-proveedores', [ConsultaContableController::class, 'pagosProveedores']); // S-139
     });
 
     // Módulo de logística: ingreso de remisiones y facturas a mano (RF-05, RF-04, RF-09, RF-10) y etiquetas (RF-03).

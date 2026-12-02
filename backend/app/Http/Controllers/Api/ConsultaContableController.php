@@ -39,6 +39,36 @@ class ConsultaContableController extends Controller
         return response()->json($this->consultas->carteraRecuperada($datos, (int) ($datos['por_pagina'] ?? 50)));
     }
 
+    /**
+     * S-139: pagado a proveedores (RF-17, RF-18, RF-29), solo lectura. Por defecto: el año en curso en `por_mes` y el mes
+     * en curso en las demás vistas (días de Bogotá). `desde`/`hasta` enviados vacíos = sin límite («todo»).
+     */
+    public function pagosProveedores(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'vista' => ['sometimes', 'in:detalle,por_mes,por_proveedor'],
+            'desde' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'hasta' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
+            'proveedor_id' => ['sometimes', 'nullable', 'integer', 'exists:proveedores,id'],
+            'cuenta_pago_id' => ['sometimes', 'nullable', 'integer', 'exists:cuentas_pago,id'],
+            'estado' => ['sometimes', 'in:vigentes,anulados,todos'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'orden' => ['sometimes', 'in:fecha_desc,fecha_asc,valor_desc,mes_desc,mes_asc,pagado_desc,nombre'],
+            'por_pagina' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ], ['hasta.after_or_equal' => 'La fecha final no puede ser anterior a la inicial.']);
+
+        $hoy = now(config('app.zona_local', 'America/Bogota'));
+        $inicio = ($datos['vista'] ?? 'detalle') === 'por_mes' ? $hoy->copy()->startOfYear() : $hoy->copy()->startOfMonth();
+        if (! $request->has('desde')) {
+            $datos['desde'] = $inicio->toDateString();
+        }
+        if (! $request->has('hasta')) {
+            $datos['hasta'] = $hoy->toDateString();
+        }
+
+        return response()->json($this->consultas->pagosProveedores($datos, (int) ($datos['por_pagina'] ?? 50)));
+    }
+
     /** Historial de pagos de un proveedor (vigentes por defecto; anulados o todos). */
     public function pagosProveedor(Request $request, Proveedor $proveedor): JsonResponse
     {
