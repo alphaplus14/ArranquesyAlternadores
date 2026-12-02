@@ -492,6 +492,8 @@ export interface ResumenCartera {
   abonado: string
   saldo: string
   saldo_a_favor: boolean
+  /** S-140: saldo a favor por aplicar a facturas (recibos con excedente); aparte del saldo neto. */
+  a_favor_disponible?: string
   vencido: string
   proximo_vencimiento: string | null
   vencida_desde: string | null
@@ -535,10 +537,34 @@ export interface Abono {
   usuario?: { id: number; name: string }
   /** S-105: solo cuando el abono se lista fuera de su cartera (Caja del día). */
   cliente?: { id: number; nombre: string } | null
+  /** S-140: recibo al que pertenece (en la Caja, UNA entrada por recibo con el valor total). */
+  recibo_id?: number | null
+  saldo_a_favor?: boolean
   /** S-104: el usuario actual puede anularlo (admin: cualquiera vigente; mostrador: los de hoy). Informativo. */
   puede_anular?: boolean
   anulado: boolean | null
   anulacion?: { id: number; motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
+}
+
+/** S-140: reparto sugerido de un recibo (GET /clientes/{id}/recibos/propuesta). */
+export interface PropuestaRecibo {
+  modo: 'antiguas' | 'nuevas'
+  valor: string
+  aplicado: string
+  saldo_a_favor: string
+  aplicaciones: { venta_id: number; valor: string; pendiente: string }[]
+}
+
+/** S-140: recibo de abono registrado (POST /clientes/{id}/recibos). */
+export interface Recibo {
+  id: number
+  cliente_id: number
+  fecha: string
+  valor: string
+  referencia: string | null
+  nota: string | null
+  anulado: boolean
+  aplicaciones: { id: number; venta_id: number | null; valor: string; saldo_a_favor: boolean }[]
 }
 
 export interface VentaCartera {
@@ -593,6 +619,10 @@ export interface MovimientoCuenta {
   anulacion?: { motivo: string; usuario: string | null; fecha: string } | null
   /** S-32 (abonos): "General" o "Venta #11 · FE-1042". */
   aplicado_a?: string
+  /** S-140: abono que es un recibo (una fila con el total) y sus aplicaciones. */
+  recibo_id?: number | null
+  aplicaciones?: { venta_id: number | null; documento: string; valor: string; saldo_a_favor: boolean }[] | null
+  con_saldo_a_favor?: boolean
   cargo: string
   abono: string
   saldo: string
@@ -1146,17 +1176,13 @@ export interface ResumenCaja {
   total_ingreso_dia: string
   efectivo_neto_dia: string
   /**
-   * S-84: apertura efectiva del día (del cierre, cambio manual o arrastre del último cierre). null
-   * solo el primer día sin cierres ni apertura: entonces el día no se cierra.
+   * S-143: apertura del día = la base fija de caja (la guardada si el día está cerrado). null solo en un
+   * cierre anterior a la apertura diaria, que no la guardó.
    */
   apertura: AperturaCaja | null
-  /** S-84: el mostrador puede cambiarla (hoy o antes, sin cierre vigente). */
-  apertura_editable: boolean
-  /** Apertura + efectivo neto del día; null sin apertura efectiva (y sin ella no se cierra). */
+  /** Apertura + efectivo neto del día; null solo en ese cierre antiguo sin apertura. */
   efectivo_esperado: string | null
-  /** S-98: base fija de caja (la guardada si el día está cerrado; la vigente si no). No suma al esperado. */
-  base_caja: string
-  /** S-98: lo que debe haber en el cajón = esperado + base (null sin apertura). */
+  /** S-143: lo que debe haber en el cajón = el esperado (la base ya está en la apertura; un cierre de S-98 suma su base aparte). */
   efectivo_en_cajon_esperado: string | null
   meta_venta_diaria: string
   faltante_meta: string
@@ -1179,24 +1205,10 @@ export interface TotalMovimientos {
   total: string
 }
 
-/**
- * S-84: apertura efectiva de un día. `arrastre` = efectivo contado del último cierre vigente anterior
- * (en vivo); `manual` = cambiada a mano (con motivo si difiere); `cierre` = la guardada en el cierre.
- */
+/** S-143: apertura de un día. `base` = la base fija vigente (día sin cerrar); `cierre` = la guardada en el cierre. */
 export interface AperturaCaja {
   valor: string
-  origen: 'arrastre' | 'manual' | 'cierre'
-  /** En un día cerrado, de dónde vino la apertura que se usó. */
-  origen_usado: 'arrastre' | 'manual'
-  /** Fecha del último cierre vigente anterior (de donde arrastra). */
-  desde_cierre: string | null
-  /** Lo que dejó ese cierre (para comparar con un cambio manual). */
-  cierre_anterior_valor: string | null
-  motivo: string | null
-  fijado_por: { id: number; name: string } | null
-  fijado_at: string | null
-  /** Entre el último cierre y este día quedaron días con movimientos sin cerrar (aviso, no bloquea). */
-  hay_dias_sin_cerrar: boolean
+  origen: 'base' | 'cierre'
 }
 
 export interface CierreCaja {
@@ -1204,14 +1216,14 @@ export interface CierreCaja {
   fecha: string
   /** S-49: null en los cierres anteriores a la apertura diaria. */
   apertura: string | null
-  /** S-98: todo el cajón, base incluida. */
+  /** Todo el cajón. */
   efectivo_contado: string
-  /** S-98: base con que se cerró (0 en los cierres anteriores). */
+  /** S-98: base guardada aparte (solo los cierres de S-98; 0 desde S-143, que la trae dentro de la apertura). */
   base: string
-  /** S-98: contado − base. */
+  /** contado − base (= el contado desde S-143). */
   efectivo_para_cuadre: string
   efectivo_esperado: string
-  /** S-98: (contado − base) − esperado. */
+  /** S-143: contado − esperado (en los cierres de S-98, (contado − base) − esperado). */
   diferencia: string
   /** Columnas del modelo anterior (saldo encadenado). En los cierres nuevos repiten apertura y esperado. */
   saldo_anterior: string
@@ -1243,8 +1255,6 @@ export interface DiaCaja {
 export interface FilaMesCaja {
   fecha: string
   apertura: string | null
-  /** S-84: de dónde viene la apertura (null si no hay). */
-  apertura_origen: 'arrastre' | 'manual' | null
   ventas_efectivo: string
   ventas_banco: string
   ventas_datafono: string
@@ -1256,8 +1266,8 @@ export interface FilaMesCaja {
   efectivo_neto_dia: string
   efectivo_esperado: string | null
   efectivo_contado: string | null
-  /** S-98: base aparte (la del cierre; la vigente si el día no está cerrado). */
-  base: string
+  /** S-98: base aparte, solo en los cierres de S-98 (0 en los de S-143; null si el día no está cerrado). */
+  base: string | null
   efectivo_para_cuadre: string | null
   diferencia: string | null
   /** Informativo: suma del efectivo neto desde el primer día del mes (empieza en 0). */
@@ -1560,6 +1570,8 @@ export interface FilaPagoProveedor {
   usuario: { id: number; name: string } | null
   anulado: boolean
   anulacion: { motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
+  /** Lo que falta del documento pagado, a hoy; null = anulado o pago anterior a S-79 (sin documento). */
+  pendiente_documento: string | null
 }
 
 /** S-139: un mes del informe (vista por mes); `acumulado` cuenta desde el primer mes del rango filtrado. */
@@ -1570,6 +1582,8 @@ export interface FilaMesPagado {
   cantidad_anulados: number
   anulado: string
   acumulado: string
+  /** Saldo pendiente al último día del mes (compras a crédito confirmadas − pagos vigentes a esa fecha). */
+  pendiente_cierre: string
 }
 
 /** S-139: un proveedor del informe (vista por proveedor) con su saldo actual por pagar. */
@@ -1591,10 +1605,6 @@ export interface TotalesPagados {
   total_anulado: string
   cantidad_anulados: number
   por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
-  /** Lo que falta del documento pagado, a hoy; null = anulado o pago anterior a S-79 (sin documento). */
-  pendiente_documento: string | null
-}
-  /** Saldo pendiente al último día del mes (compras a crédito confirmadas − pagos vigentes a esa fecha). */
-  pendiente_cierre: string
   /** «Por pagar hoy»: a la fecha de hoy, sin importar el período; del proveedor elegido o de todos. */
   pendiente_actual: string
+}

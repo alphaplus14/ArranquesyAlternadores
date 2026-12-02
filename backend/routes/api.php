@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AbonoController;
+use App\Http\Controllers\Api\ReciboAbonoController;
 use App\Http\Controllers\Api\AjusteController;
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\AuthController;
@@ -189,8 +190,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/clientes/{cliente}/abonos', [ConsultaContableController::class, 'abonosCliente']);
             Route::get('/clientes/{cliente}/saldo', [ConsultaContableController::class, 'saldoCliente']);
             Route::get('/reportes/cartera-recuperada', [ConsultaContableController::class, 'carteraRecuperada']); // S-97
-        });
             Route::get('/reportes/pagos-proveedores', [ConsultaContableController::class, 'pagosProveedores']); // S-139
+        });
     });
 
     // Módulo de logística: ingreso de remisiones y facturas a mano (RF-05, RF-04, RF-09, RF-10) y etiquetas (RF-03).
@@ -252,10 +253,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('rol:admin,mostrador')->group(function () {
         Route::get('/cartera', [CarteraController::class, 'index'])->middleware('medir:500')->name('cartera');
         Route::post('/clientes/{cliente}/abonos', [AbonoController::class, 'store']);
+        // S-140 (ajusta S-79): recibo de abono repartido en varias facturas, con saldo a favor.
+        Route::post('/clientes/{cliente}/recibos', [ReciboAbonoController::class, 'store']);
+        Route::get('/clientes/{cliente}/recibos/propuesta', [ReciboAbonoController::class, 'propuesta'])->middleware('medir:800');
+        Route::post('/clientes/{cliente}/saldo-a-favor/aplicaciones', [ReciboAbonoController::class, 'aplicarSaldoAFavor']);
         Route::get('/clientes/{cliente}/cartera', [CarteraController::class, 'show']); // RF-18
         Route::get('/clientes/{cliente}/estado-cuenta', [CarteraController::class, 'estadoCuenta']); // RF-18
     });
     Route::post('/abonos/{abono}/anulaciones', [AbonoController::class, 'anular'])->middleware('rol:admin,mostrador');
+    Route::post('/recibos/{recibo}/anulaciones', [ReciboAbonoController::class, 'anular'])->middleware('rol:admin,mostrador'); // S-140
 
     // Módulo de mostrador: venta = descargue (RF-06, RF-12) y reversos (RF-07).
     // S-43: consultar y reversar con motivo (regla 8): mostrador y admin.
@@ -304,8 +310,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/dias/{fecha}/recaudos', [RecaudoDocumentoController::class, 'store'])->where('fecha', '\d{4}-\d{2}-\d{2}');
                 Route::post('/recaudos/{recaudo}/anular', [RecaudoDocumentoController::class, 'anular']);
                 Route::post('/cierres', [CajaController::class, 'cerrar']);
-                // S-49: apertura diaria de la caja (crear o corregir mientras el día no esté cerrado).
-                Route::put('/dias/{fecha}/apertura', [CajaController::class, 'fijarApertura'])->where('fecha', '\d{4}-\d{2}-\d{2}');
+                // S-143: ya no hay apertura manual (PUT /dias/{fecha}/apertura retirada; la apertura es la base).
             });
 
             Route::middleware('solo_rol:admin')->group(function () {

@@ -39,6 +39,10 @@
   --grafico-rejilla: #E4EAF4;
   --sombra-barra: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
   --fuente: 'Segoe UI', sans-serif;
+  /* S-142: nombre principal de una fila, tarjeta o celda (no títulos, modales ni encabezados de columna). */
+  --fuente-nombre: var(--fuente);
+  --peso-nombre: 600;
+  --interlineado-nombre: 1.35;
   /* Nombre del producto de una categoría (ALTERNADOR, ARRANQUE…): pastilla azul marino de la marca sobre azul muy claro; sigue el acento elegido (todas las paletas cumplen AA). */
   --chip-producto-texto: var(--acento);
   --chip-producto-fondo: var(--acento-suave);
@@ -3006,3 +3010,75 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 
 /* S-139: «Pagado a proveedores»: la barra proporcional del mes usa la misma barra simple de la franja por cuenta. */
 .recuperado-cuenta-barra.barra-mes { width: 100%; min-width: 80px; }
+
+/* S-141: «Registrar abono» (recibo repartido en facturas) y «Aplicar saldo a favor»: modal ancha, cabecera y pie
+   fijos y UN solo scroll (la lista de facturas). */
+.dialogo-apilado.dialogo-amplio { max-width: 920px; max-height: calc(100dvh - 32px); }
+.dialogo-amplio .dialogo-apilado-cuerpo { display: flex; flex-direction: column; overflow: hidden; }
+.dialogo-amplio .modal-pie { display: block; }
+.recibo-cuerpo { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+.recibo-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.recibo-datos label, .recibo-nota { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.recibo-datos input, .recibo-datos select { min-height: var(--alto-control); height: var(--alto-control); box-sizing: border-box; width: 100%; }
+.recibo-nota textarea { resize: none; min-height: 0; width: 100%; box-sizing: border-box; }
+.recibo-facturas { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.atajos-reparto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.atajos-reparto .etiqueta-campo { flex: 1 1 auto; margin: 0; }
+.atajos-reparto button, .aplicaciones-barra select, .aplicaciones-busca input { min-height: var(--alto-control); }
+.aplicaciones { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.aplicaciones-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.aplicaciones-busca { flex: 1 1 14rem; }
+.aplicaciones-orden { margin-left: auto; }
+.aplicaciones-lista { overflow-y: auto; overflow-x: hidden; min-height: 8rem; border: 1px solid var(--borde); border-radius: 10px; }
+.tabla-aplicaciones { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tabla-aplicaciones thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-suave, #f3f5f9); text-align: left; font-size: 0.8rem; padding: 8px; white-space: nowrap; }
+.tabla-aplicaciones td { padding: 4px 8px; height: 48px; border-top: 1px solid var(--borde); vertical-align: middle; overflow: hidden; }
+.tabla-aplicaciones .col-marca { width: 44px; text-align: center; }
+.tabla-aplicaciones .col-marca input { width: 20px; height: 20px; min-height: 0; margin: 0; cursor: pointer; }
+.tabla-aplicaciones .col-fecha { width: 7.5rem; }
+.tabla-aplicaciones .col-vence { width: 7rem; }
+.tabla-aplicaciones .col-vence.vencida { color: var(--error, #b91c1c); font-weight: 600; }
+.tabla-aplicaciones .col-numero { text-align: right; width: 8.5rem; font-variant-numeric: tabular-nums; }
+.tabla-aplicaciones .col-aplicar { width: 11rem; }
+.tabla-aplicaciones .col-aplicar input { min-height: var(--alto-control); height: var(--alto-control); width: 100%; box-sizing: border-box; text-align: right; }
+.tabla-aplicaciones .col-documento { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-aplicaciones .col-documento strong { font-weight: 600; }
+.tabla-aplicaciones tr.fila-aplicada td { background: color-mix(in srgb, var(--primario, #2563eb) 8%, transparent); }
+.tabla-aplicaciones .solo-estrecho { display: none; }
+.pie-recibo { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.resumen-recibo { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+.resumen-recibo > div { display: flex; flex-direction: column; }
+.resumen-recibo dt { font-size: 0.78rem; color: var(--suave); }
+.resumen-recibo dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumen-recibo .a-favor dd { color: var(--primario, #1d4ed8); }
+.resumen-recibo .por-aplicar.error dd { color: var(--error, #b91c1c); }
+.pie-recibo .a-favor-frase { margin: 0; }
+.pie-recibo-botones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.pie-recibo-botones .motivo-bloqueo { margin-right: auto; }
+.pie-recibo-botones button { min-height: var(--alto-control); }
+.aplicaciones-recibo summary { cursor: pointer; }
+.aplicaciones-recibo ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 719px) {
+  .dialogo-apilado.dialogo-amplio { max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .recibo-datos { grid-template-columns: minmax(0, 1fr); }
+  .tabla-aplicaciones thead { display: none; }
+  .tabla-aplicaciones, .tabla-aplicaciones tbody { display: block; }
+  /* Cada factura en dos líneas: casilla, documento y pendiente; abajo fecha, vence y el campo «Aplicar». */
+  .tabla-aplicaciones tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borde); }
+  .tabla-aplicaciones td { display: block; height: auto; padding: 0; border: 0; width: auto; text-align: left; }
+  .tabla-aplicaciones tr.fila-aplicada td { background: none; }
+  .tabla-aplicaciones tr.fila-aplicada { background: color-mix(in srgb, var(--primario, #2563eb) 8%, transparent); }
+  .tabla-aplicaciones .col-marca { grid-row: 1 / span 3; width: auto; }
+  .tabla-aplicaciones .col-documento { grid-column: 2; grid-row: 1; }
+  .tabla-aplicaciones .col-pendiente { grid-column: 3; grid-row: 1; text-align: right; width: auto; }
+  .tabla-aplicaciones .col-fecha { grid-column: 2; grid-row: 2; width: auto; font-size: 0.85rem; }
+  .tabla-aplicaciones .col-vence { grid-column: 2; grid-row: 3; width: auto; font-size: 0.85rem; }
+  .tabla-aplicaciones .col-aplicar { grid-column: 3; grid-row: 2 / span 2; width: 9.5rem; }
+  .tabla-aplicaciones .solo-estrecho { display: inline; }
+  .pie-recibo-botones button { flex: 1; }
+}
+
+/* S-142: nombre principal de fila (Proveedores, Categorías, Clientes, Empleados, Cartera, Inventario, Costos…):
+   la fuente de cuerpo en semi-negrita (600), sin mayúsculas ni espaciado de letras; no afecta títulos, modales,
+   encabezados de columna ni cifras (totales y saldos conservan su negrita funcional). */
+.nombre-fila { font-family: var(--fuente-nombre); font-weight: var(--peso-nombre); line-height: var(--interlineado-nombre); letter-spacing: normal; text-transform: none; color: var(--texto); overflow-wrap: anywhere; }
