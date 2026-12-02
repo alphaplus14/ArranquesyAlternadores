@@ -14,7 +14,7 @@ vi.mock('../../auth/AuthProvider', () => ({
 
 import IngresoDetalle from './IngresoDetalle'
 
-// S-132 (RF-20, RF-28): el lector del ingreso también sugiere referencias del proveedor; el escaneo no cambia.
+// S-134 (RF-20, RF-28): el lector del ingreso también sugiere referencias del proveedor; el escaneo no cambia.
 const CERO = {
   subtotal_bruto: '0.00', descuento_lineas: '0.00', subtotal_neto: '0.00', descuento_documento: '0.00', descuento_aplicado: '0.00', descuento_pendiente: '0.00',
   base_gravada: '0.00', base_sin_iva: '0.00', iva: '0.00', lineas_sin_iva: 0, total: '0.00', total_visible: '0.00', descuento_excede_subtotal: false,
@@ -55,7 +55,7 @@ function preparar(respuesta: unknown = sugerencias) {
   http.post.mockResolvedValue({ data: { ...vacio, items: [linea()], item_escaneado_id: 11 } })
 }
 
-describe('S-132: el lector sugiere referencias del proveedor', () => {
+describe('S-134: el lector sugiere referencias del proveedor', () => {
   beforeEach(() => { Object.values(http).forEach((f) => f.mockReset()) })
 
   it('al escribir muestra código, calidad, descripción y existencia; flechas + Enter agregan con la referencia elegida', async () => {

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ReferenciaRequest;
 use App\Http\Resources\ReferenciaResource;
 use App\Models\Referencia;
+use App\Services\BusquedaService;
 use App\Services\CostoCompraService;
 use App\Services\InventarioListaService;
 use App\Services\ReferenciaService;
@@ -150,17 +151,20 @@ class ReferenciaController extends Controller
     }
 
     /**
-     * S-132 (RF-20, RF-28): sugerencias del lector de un ingreso, solo del proveedor dado (mínimo 2 caracteres,
+     * S-134 (RF-20, RF-28): sugerencias del lector de un ingreso, solo del proveedor dado (mínimo 2 caracteres,
      * máximo 10). Solo lectura; no reemplaza el escaneo ni `coincidencias`.
      */
-    public function buscarDeProveedor(Request $request, ReferenciaService $servicio): AnonymousResourceCollection
+    public function buscarDeProveedor(Request $request, BusquedaService $busqueda): AnonymousResourceCollection
     {
         $datos = $request->validate([
             'proveedor_id' => ['required', 'integer', 'exists:proveedores,id'],
             'q' => ['required', 'string', 'min:2', 'max:120'],
         ]);
 
-        return ReferenciaResource::collection($servicio->buscarDeProveedor((int) $datos['proveedor_id'], trim($datos['q'])));
+        ['unidad' => $unidad, 'referencias' => $referencias] = $busqueda->buscar(trim($datos['q']), (int) $datos['proveedor_id']);
+        $lista = collect($unidad?->referencia ? [$unidad->referencia] : [])->concat($referencias)->unique('id')->take(10)->values();
+
+        return ReferenciaResource::collection($lista);
     }
 
     public function store(ReferenciaRequest $request): JsonResponse

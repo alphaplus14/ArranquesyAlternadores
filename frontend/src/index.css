@@ -2277,7 +2277,7 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .panel-correccion .ingreso-lector { position: static; }
 .ingreso-lector .escaner { margin-bottom: 4px; height: 3rem; font-size: 1.05rem; }
 .ingreso-lector-fila { display: flex; align-items: center; gap: 8px; }
-/* S-132: el lector sugiere referencias del proveedor debajo del input (combobox). No cambia el input ni el escáner. */
+/* S-134: el lector sugiere referencias del proveedor debajo del input (combobox). No cambia el input ni el escáner. */
 .buscador-ref { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; }
 .buscador-ref .escaner { width: 100%; box-sizing: border-box; }
 .buscador-ref-lista {
@@ -2302,7 +2302,7 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
   .buscador-ref-lista li .chip { justify-self: start; }
   .buscador-ref-desc { grid-column: 1 / -1; }
 }
-/* S-132: el input vive dentro de .buscador-ref (que es el que crece en la fila), así que ocupa todo su ancho; este bloque va después de .buscador-ref y por eso antes lo dejaba con width:auto (~260 px). */
+/* S-134: el input vive dentro de .buscador-ref (que es el que crece en la fila), así que ocupa todo su ancho; este bloque va después de .buscador-ref y por eso antes lo dejaba con width:auto (~260 px). */
 .ingreso-lector-fila .escaner { flex: 1 1 0; width: 100%; min-width: 0; margin-bottom: 0; }
 .ultima-lectura {
   min-height: 1.25rem; margin: 0; font-size: 0.85rem; font-weight: 600;
@@ -2929,7 +2929,7 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
 .tabla-movimientos-referencia td .chip { white-space: nowrap; }
 
-/* S-128: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
+/* S-135: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
 .tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
 /*
  * S-127: una sola altura para todos los controles de una barra de filtros (`.barra-filtros`: Agotados, Compras, Cartera,
