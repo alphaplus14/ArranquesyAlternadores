@@ -115,9 +115,7 @@ describe('S-108 / S-123: Nueva referencia', () => {
     expect(vista.getAttribute('aria-live')).toBe('polite')
     expect(descripcion.value).toBe('mazda 3') // el campo conserva lo escrito: el prefijo lo pone el servidor
     await usuario.type(screen.getByLabelText('Precio de venta'), '50000')
-    expect(guardar.disabled).toBe(true) // S-130: falta el costo neto
-    await usuario.type(screen.getByLabelText('Costo neto'), '30000')
-    expect(guardar.disabled).toBe(false)
+    expect(guardar.disabled).toBe(false) // S-132: el costo es opcional
 
     post.mockResolvedValue({ data: {} })
     await usuario.click(guardar)
@@ -257,52 +255,69 @@ describe('S-123: Editar referencia', () => {
 
 // S-130: «Costo neto» al CREAR una referencia (Inventario): obligatorio y mayor que 0, en la misma fila que el precio de venta;
 // al editar no existe.
-describe('S-130: Costo neto de una referencia nueva', () => {
-  it('al crear hay un campo «Costo neto» obligatorio, en la misma fila que «Precio de venta», con la ayuda de que es sin IVA', async () => {
+describe('S-132: «Costo (opcional)» de una referencia nueva', () => {
+  async function llenar() {
+    const a = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
+    await a.usuario.selectOptions(a.categoria, 'Arranque')
+    await a.usuario.type(a.descripcion, 'renault 9')
+    await a.usuario.type(screen.getByLabelText('Precio de venta'), '50000')
+    return a
+  }
+
+  it('al crear hay un campo «Costo (opcional)» junto al precio, en la misma grilla y con la ayuda de que es sin IVA', async () => {
     await abrir(null)
-    const costo = screen.getByLabelText('Costo neto') as HTMLInputElement
-    expect(costo.required).toBe(true)
-    expect(costo.closest('.campos-par')).toBe((screen.getByLabelText('Precio de venta') as HTMLInputElement).closest('.campos-par'))
-    expect(screen.getByText(/Sin IVA y sin descuento, por unidad/)).toBeTruthy()
-    // Stock mínimo va en la fila siguiente (no dentro del par precio/costo).
-    expect((screen.getByLabelText(/^Stock mínimo/) as HTMLInputElement).closest('.campos-par')).toBeNull()
+    const costo = screen.getByLabelText('Costo (opcional)') as HTMLInputElement
+    expect(costo.required).toBe(false)
+    const grilla = (screen.getByLabelText('Precio de venta') as HTMLInputElement).closest('.referencia-grilla')
+    expect(costo.closest('.referencia-grilla')).toBe(grilla)
+    expect(screen.getByText(/Sin IVA ni descuento, por unidad. Vacío = sin costo./)).toBeTruthy()
   })
 
-  it('sin costo, o con costo 0, no deja guardar y avisa; con costo mayor que 0 sí', async () => {
-    const { usuario, categoria, descripcion, guardar } = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
-    await usuario.selectOptions(categoria, 'Arranque')
-    await usuario.type(descripcion, 'renault 9')
-    await usuario.type(screen.getByLabelText('Precio de venta'), '50000')
-    expect(guardar.disabled).toBe(true) // falta el costo
+  it('sin costo deja guardar y envía costo_inicial vacío (null)', async () => {
+    post.mockResolvedValue({ data: {} })
+    const { usuario, guardar } = await llenar()
+    expect(guardar.disabled).toBe(false)
+    await usuario.click(guardar)
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post.mock.calls[0][1]).toMatchObject({ costo_inicial: null, precio_venta: 50000 })
+  })
 
-    const costo = screen.getByLabelText('Costo neto')
+  it('con costo 0 avisa y no deja guardar; con costo mayor que 0 sí, en formato COP', async () => {
+    const { usuario, guardar } = await llenar()
+    const costo = screen.getByLabelText('Costo (opcional)') as HTMLInputElement
     await usuario.type(costo, '0')
     expect(screen.getByText('El costo neto debe ser mayor que 0.')).toBeTruthy()
     expect(guardar.disabled).toBe(true)
 
     await usuario.clear(costo)
     await usuario.type(costo, '1250000')
-    expect((costo as HTMLInputElement).value).toBe('1.250.000') // formato moneda COP
+    expect(costo.value).toBe('1.250.000')
     expect(guardar.disabled).toBe(false)
   })
 
-  it('envía costo_inicial como número, sin el formato', async () => {
+  it('con costo envía costo_inicial como número, sin el formato', async () => {
     post.mockResolvedValue({ data: {} })
-    const { usuario, categoria, descripcion, guardar } = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
-    await usuario.selectOptions(categoria, 'Arranque')
-    await usuario.type(descripcion, 'renault 9')
-    await usuario.type(screen.getByLabelText('Precio de venta'), '50000')
-    await usuario.type(screen.getByLabelText('Costo neto'), '1250000')
+    const { usuario, guardar } = await llenar()
+    await usuario.type(screen.getByLabelText('Costo (opcional)'), '1250000')
     await usuario.click(guardar)
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
     expect(post.mock.calls[0][1]).toMatchObject({ costo_inicial: 1250000, precio_venta: 50000 })
   })
 
-  it('al editar no hay «Costo neto» y no se envía costo_inicial', async () => {
+  it('el precio de venta sigue siendo obligatorio: sin precio no se envía, aunque haya costo', async () => {
+    const { usuario, categoria, descripcion, guardar } = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
+    await usuario.selectOptions(categoria, 'Arranque')
+    await usuario.type(descripcion, 'renault 9')
+    await usuario.type(screen.getByLabelText('Costo (opcional)'), '30000')
+    expect((screen.getByLabelText('Precio de venta') as HTMLInputElement).required).toBe(true)
+    await usuario.click(guardar)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('al editar no hay campo de costo y no se envía costo_inicial', async () => {
     put.mockResolvedValue({ data: {} })
     const { usuario, guardar } = await abrir(5, { ...VACIO, codigo_referencia: 'RG-1', categoria_id: '1', proveedor_id: '1', precio_venta: '50.000', descripcion: 'ARRANQUE RENAULT 9' })
-    expect(screen.queryByLabelText('Costo neto')).toBeNull()
-    expect(document.querySelector('.campos-par')).toBeNull()
+    expect(screen.queryByLabelText(/^Costo/)).toBeNull()
     await usuario.click(guardar)
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(put.mock.calls[0][1]).not.toHaveProperty('costo_inicial')
