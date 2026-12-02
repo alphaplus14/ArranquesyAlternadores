@@ -135,4 +135,48 @@ describe('S-147: Comparativo', () => {
     await u.click(reintentar)
     expect(await screen.findByText(/Comparando/)).toBeTruthy()
   })
+
+  it('la pastilla de «Nuevo» dice «Nuevo · +$ …» y «—» cuando no aplica; la ayuda no deja un espacio antes del punto', async () => {
+    get.mockResolvedValue({ data: respuesta({
+      compras: { total: v('339175.00', '0.00', 'nuevo', null, '339175.00'), documentos: v('1', '0.00', 'nuevo', null, '1.00'), contado: v('0.00', '0.00', 'sin_base', null, '0.00'), credito: v('0.00', '0.00', 'sin_base', null, '0.00'), proveedores: [] },
+    }) })
+    montar()
+    const ayuda = await screen.findByText(/Comparando/)
+    expect(ayuda.textContent).toMatch(/1–2 nov\.$/)
+    expect(ayuda.textContent).not.toMatch(/ \./)
+    const compras = screen.getByRole('heading', { level: 2, name: 'Compras' }).closest('section')!
+    expect(within(compras).getAllByText(/Nuevo · \+\$ 339\.175/)[0].className).toContain('variacion')
+    expect(within(compras).getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('cuando A y B son 0 el gráfico muestra un estado vacío en lugar de ejes sin datos', async () => {
+    montar()
+    const cartera = (await screen.findByRole('heading', { level: 2, name: 'Cartera' })).closest('section')!
+    expect(within(cartera).getAllByText('Sin movimientos en estos períodos').length).toBeGreaterThan(0)
+    expect(cartera.querySelector('.grafico-svg')).toBeNull()
+  })
+
+  it('con datos hay columnas de A y B, leyenda con los dos períodos y un valor corto sobre cada barra', async () => {
+    montar()
+    const compras = (await screen.findByRole('heading', { level: 2, name: 'Compras' })).closest('section')!
+    const leyenda = within(compras).getByRole('list', { name: 'Leyenda de los períodos' })
+    expect(leyenda.textContent).toContain('dic 2026')
+    expect(leyenda.textContent).toContain('nov 2026')
+    expect(leyenda.querySelector('.comp-b.rayas')).toBeTruthy() // B no depende solo del color
+    const svg = compras.querySelector('svg.grafico-svg') as SVGElement
+    expect(svg.getAttribute('aria-label')).toMatch(/Compras: dic 2026/)
+    expect(svg.textContent).toContain('$ 12 mil')
+    expect(svg.textContent).toContain('$ 10 mil')
+    // ejes sin repetir rótulos
+    const ejes = [...svg.querySelectorAll('.grafico-eje')].map((t) => t.textContent)
+    expect(new Set(ejes).size).toBe(ejes.length)
+  })
+
+  it('la línea acumulada de ventas trae pie con el estilo de cada línea y la tabla de datos', async () => {
+    montar()
+    const ventas = (await screen.findByRole('heading', { level: 2, name: 'Ventas' })).closest('section')!
+    expect(within(ventas).getByText(/Línea sólida: dic 2026\. Línea punteada: nov 2026\./)).toBeTruthy()
+    expect(ventas.querySelector('path[stroke-dasharray]')).toBeTruthy()
+    expect(ventas.querySelector('details.comp-tabla table')).toBeTruthy()
+  })
 })

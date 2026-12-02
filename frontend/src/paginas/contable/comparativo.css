@@ -12,10 +12,12 @@
 .comp-resumen .comp-cifra { background: var(--panel); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 1px -1px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.08); }
 .comp-cifra { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .comp-cifra-titulo { color: var(--suave); font-size: 0.85rem; }
-.comp-cifra-fila { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.comp-cifra-fila strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.comp-cifra-a { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.comp-cifra-a strong { font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
+.comp-cifra-b { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--suave); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.comp-cifra > .variacion { align-self: flex-start; margin-top: 4px; }
 .comp-mes { color: var(--suave); font-size: 0.85rem; text-transform: capitalize; }
-.variacion { font-size: 0.9rem; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.variacion { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 600; color: var(--texto); background: var(--suave-fondo); border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .variacion-dif { font-weight: 400; color: var(--suave); }
 .comp-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 1100px) { .comp-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -23,9 +25,8 @@
 .comp-bloque h2, .comp-bloque h3 { margin: 0; }
 .comp-bloque h3 { font-size: 0.95rem; color: var(--suave); font-weight: 600; }
 .comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comp-bloque { align-content: start; }
 .comp-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-leyenda { list-style: none; display: flex; gap: 16px; margin: 0 0 4px; padding: 0; font-size: 0.85rem; text-transform: capitalize; }
-.comp-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
 .comp-tabla > summary { cursor: pointer; color: var(--primario); min-height: 44px; display: flex; align-items: center; }
 .comp-tabla table { width: 100%; font-size: 0.9rem; }
 .comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

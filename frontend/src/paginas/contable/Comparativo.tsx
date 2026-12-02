@@ -4,10 +4,10 @@ import BotonFila from '../../componentes/BotonFila'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import ErrorCarga from '../../componentes/ErrorCarga'
-import Columnas from '../../componentes/graficos/Columnas'
-import BarrasHorizontales from '../../componentes/graficos/BarrasHorizontales'
-import { useAncho } from '../../hooks/useAncho'
-import { cifraCorta, topeEje } from '../../componentes/graficos/comun'
+import ColumnasComparadas from '../../componentes/graficos/ColumnasComparadas'
+import LineasComparadas from '../../componentes/graficos/LineasComparadas'
+import ProveedoresComparados from '../../componentes/graficos/ProveedoresComparados'
+import LeyendaPeriodos from '../../componentes/graficos/LeyendaPeriodos'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { pesos } from '../../componentes/numeros'
 import './comparativo.css'
@@ -35,19 +35,20 @@ const rango = (p: Periodo) => `${Number(p.desde.slice(8))}–${Number(p.hasta.sl
 const numero = (v: string | null) => (v === null ? 0 : Number(v))
 const SIN_DATOS = 'Sin datos'
 
-/** Flecha, signo y texto: la variación no depende del color (y no juzga si subir es bueno o malo). */
+const conSigno = (n: number) => `${n < 0 ? '−' : '+'}${pesos(Math.abs(n))}`
+
+/** Pastilla de variación: flecha, signo y texto (no solo color); neutra, sin juzgar si subir es bueno o malo. */
 export function TextoVariacion({ v }: { v: Variacion }) {
   if (v.estado === 'sin_datos') return <span className="variacion neutra">{SIN_DATOS}</span>
-  if (v.estado === 'nuevo') return <span className="variacion neutra"><span aria-hidden="true">↑ </span>Nuevo ({pesos(v.absoluta ?? 0)})</span>
+  if (v.estado === 'nuevo') return <span className="variacion neutra"><span aria-hidden="true">↑ </span>Nuevo · {conSigno(Number(v.absoluta ?? 0))}</span>
   if (v.estado === 'sin_base' || v.porcentaje === null) return <span className="variacion neutra">—</span>
   const sube = v.porcentaje > 0
   const igual = v.porcentaje === 0
-  const signo = sube ? '+' : ''
-  const pct = `${signo}${v.porcentaje.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+  const pct = `${sube ? '+' : v.porcentaje < 0 ? '−' : ''}${Math.abs(v.porcentaje).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
   return (
     <span className="variacion neutra">
       <span aria-hidden="true">{igual ? '→ ' : sube ? '↑ ' : '↓ '}</span>
-      {pct} <span className="variacion-dif">({signo}{pesos(v.absoluta ?? 0)})</span>
+      {pct} <span className="variacion-dif">({conSigno(Number(v.absoluta ?? 0))})</span>
       <span className="solo-lector">{igual ? ' sin cambio' : sube ? ' más que el período de comparación' : ' menos que el período de comparación'}</span>
     </span>
   )
@@ -57,15 +58,15 @@ function Cifra({ titulo, valor, a, b, formato = pesos }: { titulo: string; valor
   return (
     <div className="comp-cifra">
       <span className="comp-cifra-titulo">{titulo}</span>
-      <span className="comp-cifra-fila"><span className="comp-mes">{a}</span><strong>{formato(valor.a)}</strong></span>
-      <span className="comp-cifra-fila"><span className="comp-mes">{b}</span><strong>{valor.b === null ? SIN_DATOS : formato(valor.b)}</strong></span>
+      <span className="comp-cifra-a"><span className="comp-mes">{a}</span><strong>{formato(valor.a)}</strong></span>
+      <span className="comp-cifra-b"><span className="comp-mes">{b}</span><span>{valor.b === null ? SIN_DATOS : formato(valor.b)}</span></span>
       <TextoVariacion v={valor.variacion} />
     </div>
   )
 }
 
-function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla }: {
-  titulo: string; informe: string; desde: string; hasta: string; resumen: string; children: ReactNode; tabla: { cabeza: string[]; filas: string[][] }
+function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla, a, b }: {
+  titulo: string; informe: string; desde: string; hasta: string; resumen: string; children: ReactNode; tabla: { cabeza: string[]; filas: string[][] }; a: string; b: string
 }) {
   const id = useId()
   const navegar = useNavigate()
@@ -82,6 +83,7 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla }: {
         />
       </div>
       <p className="solo-lector">{resumen}</p>
+      <LeyendaPeriodos a={a} b={b} />
       {children}
       <details className="comp-tabla">
         <summary>Ver datos en tabla</summary>
@@ -99,54 +101,12 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla }: {
 function ParejaColumnas({ valor, a, b, nombre }: { valor: Valor; a: string; b: string; nombre: string }) {
   const textoB = valor.b === null ? SIN_DATOS : pesos(valor.b)
   return (
-    <Columnas
-      columnas={[
-        { etiqueta: a, valor: numero(valor.a), texto: cifraCorta(numero(valor.a)), detalle: `${nombre}, ${a}: ${pesos(valor.a)}` },
-        { etiqueta: b, valor: numero(valor.b), texto: valor.b === null ? SIN_DATOS : cifraCorta(numero(valor.b)), detalle: `${nombre}, ${b}: ${textoB}` },
-      ]}
+    <ColumnasComparadas
+      a={{ etiqueta: a, valor: numero(valor.a) }}
+      b={{ etiqueta: b, valor: numero(valor.b), sinDatos: valor.b === null }}
+      nombre={nombre}
       resumen={`${nombre}: ${a} ${pesos(valor.a)}; ${b} ${textoB}`}
     />
-  )
-}
-
-/** Líneas acumuladas por día (A sólida, B rayada), con leyenda escrita. */
-function LineasAcumuladas({ puntos, a, b }: { puntos: Comparativo['ventas']['acumulado']; a: string; b: string }) {
-  const { ref, ancho } = useAncho<HTMLDivElement>()
-  const ALTO = 220
-  const M = { arriba: 12, derecha: 12, abajo: 26, izquierda: 56 }
-  const n = puntos.length
-  const maximo = Math.max(0, ...puntos.flatMap((p) => [numero(p.a), numero(p.b)]))
-  const tope = topeEje(maximo)
-  const util = Math.max(0, ancho - M.izquierda - M.derecha)
-  const x = (i: number) => M.izquierda + (n > 1 ? (util * i) / (n - 1) : 0)
-  const y = (v: number) => M.arriba + (ALTO - M.arriba - M.abajo) * (1 - v / tope)
-  const trazo = (clave: 'a' | 'b') => puntos.filter((p) => p[clave] !== null).map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.dia - 1)},${y(numero(p[clave]))}`).join(' ')
-  const ultimo = (clave: 'a' | 'b') => [...puntos].reverse().find((p) => p[clave] !== null)?.[clave] ?? null
-  const resumen = `Ventas acumuladas por día: ${a} ${ultimo('a') === null ? SIN_DATOS : pesos(ultimo('a') as string)}; ${b} ${ultimo('b') === null ? SIN_DATOS : pesos(ultimo('b') as string)}`
-  return (
-    <figure className="grafico">
-      <ul className="comp-leyenda" aria-label="Leyenda">
-        <li><svg width="28" height="8" aria-hidden="true"><line x1="0" x2="28" y1="4" y2="4" stroke="var(--grafico-contado)" strokeWidth="3" /></svg> {a}</li>
-        <li><svg width="28" height="8" aria-hidden="true"><line x1="0" x2="28" y1="4" y2="4" stroke="var(--grafico-credito)" strokeWidth="3" strokeDasharray="6 4" /></svg> {b}</li>
-      </ul>
-      <div className="grafico-lienzo" ref={ref}>
-        {ancho > 0 && (
-          <svg width={ancho} height={ALTO} role="img" aria-label={resumen} className="grafico-svg">
-            {[0, 0.5, 1].map((f) => (
-              <g key={f}>
-                <line x1={M.izquierda} x2={ancho - M.derecha} y1={y(f * tope)} y2={y(f * tope)} className="grafico-rejilla" />
-                <text x={M.izquierda - 6} y={y(f * tope)} className="grafico-eje" textAnchor="end" dominantBaseline="middle">{cifraCorta(f * tope)}</text>
-              </g>
-            ))}
-            {[1, Math.ceil(n / 2), n].filter((d, i, l) => d >= 1 && l.indexOf(d) === i).map((d) => (
-              <text key={d} x={x(d - 1)} y={ALTO - 8} className="grafico-eje" textAnchor="middle">día {d}</text>
-            ))}
-            <path d={trazo('b')} fill="none" stroke="var(--grafico-credito)" strokeWidth="2.5" strokeDasharray="6 4" />
-            <path d={trazo('a')} fill="none" stroke="var(--grafico-contado)" strokeWidth="2.5" />
-          </svg>
-        )}
-      </div>
-    </figure>
   )
 }
 
@@ -177,6 +137,8 @@ export default function ComparativoContable() {
   const d = consulta.data
   const mesA = d ? etiquetaMes(d.periodos.a.mes) : ''
   const mesB = d ? etiquetaMes(d.periodos.b.mes) : ''
+  const anioA = mesA.slice(-4)
+  const anioB = mesB.slice(-4)
 
   return (
     <div className="pila comparativo">
@@ -211,8 +173,10 @@ export default function ComparativoContable() {
       </div>
       {d && (
         <p className="ayuda comp-ayuda" role="status">
-          Comparando {rango(d.periodos.a)} {mesA.slice(-4) !== mesB.slice(-4) ? mesA.slice(-4) : ''} contra {rango(d.periodos.b)} {mesA.slice(-4) !== mesB.slice(-4) ? mesB.slice(-4) : ''}
-          {d.periodos.alcance_solicitado === 'hasta_hoy' && d.periodos.alcance === 'mes_completo' ? ' (un mes cerrado se compara completo)' : ''}.
+          {[
+            `Comparando ${rango(d.periodos.a)}${anioA === anioB ? '' : ` ${anioA}`} contra ${rango(d.periodos.b)}${anioA === anioB ? '' : ` ${anioB}`}`,
+            d.periodos.alcance_solicitado === 'hasta_hoy' && d.periodos.alcance === 'mes_completo' ? ' (un mes cerrado se compara completo)' : '',
+          ].join('')}.
           {!d.periodos.b.con_datos && ` ${mesB}: ${SIN_DATOS.toLowerCase()} (es anterior al primer registro del sistema).`}
         </p>
       )}
@@ -232,7 +196,7 @@ export default function ComparativoContable() {
           </div>
 
           <div className="comp-bloques">
-            <Bloque titulo="Compras" informe="compras" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+            <Bloque a={mesA} b={mesB} titulo="Compras" informe="compras" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
               resumen={`Compras: ${mesA} ${pesos(d.compras.total.a)}, ${mesB} ${d.compras.total.b === null ? SIN_DATOS : pesos(d.compras.total.b)}.`}
               tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
                 ['Total comprado', pesos(d.compras.total.a), d.compras.total.b === null ? SIN_DATOS : pesos(d.compras.total.b)],
@@ -249,17 +213,14 @@ export default function ComparativoContable() {
               </div>
               <ParejaColumnas valor={d.compras.total} a={mesA} b={mesB} nombre="Compras" />
               <h3>Por proveedor</h3>
-              <BarrasHorizontales
+              <ProveedoresComparados
+                a={mesA} b={mesB}
                 resumen="Compras por proveedor, los 5 mayores y otros"
-                filas={d.compras.proveedores.flatMap((p, i) => [
-                  { id: `${i}a`, etiqueta: `${p.nombre} · ${mesA}`, valor: numero(p.a), texto: pesos(p.a) },
-                  { id: `${i}b`, etiqueta: `${p.nombre} · ${mesB}`, valor: numero(p.b), texto: p.b === null ? SIN_DATOS : pesos(p.b) },
-                ])}
-                vacio="Sin compras en estos períodos."
+                filas={d.compras.proveedores.map((p) => ({ nombre: p.nombre, a: numero(p.a), b: p.b === null ? null : numero(p.b) }))}
               />
             </Bloque>
 
-            <Bloque titulo="Ventas" informe="ventas-credito" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+            <Bloque a={mesA} b={mesB} titulo="Ventas" informe="ventas-credito" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
               resumen={`Ventas: ${mesA} ${pesos(d.ventas.total.a)}, ${mesB} ${d.ventas.total.b === null ? SIN_DATOS : pesos(d.ventas.total.b)}.`}
               tabla={{ cabeza: ['Día', mesA, mesB], filas: d.ventas.acumulado.map((p) => [`Día ${p.dia}`, p.a === null ? '—' : pesos(p.a), p.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : pesos(p.b)]) }}>
               <div className="comp-cifras">
@@ -270,10 +231,14 @@ export default function ComparativoContable() {
               </div>
               <ParejaColumnas valor={d.ventas.total} a={mesA} b={mesB} nombre="Ventas" />
               <h3>Acumulado por día</h3>
-              <LineasAcumuladas puntos={d.ventas.acumulado} a={mesA} b={mesB} />
+              <LineasComparadas
+                a={mesA} b={mesB} nombre="Ventas acumuladas"
+                puntos={d.ventas.acumulado.map((p) => ({ dia: p.dia, a: p.a === null ? null : numero(p.a), b: p.b === null ? null : numero(p.b) }))}
+                resumen={`Ventas acumuladas por día: ${mesA} ${pesos(d.ventas.total.a)}; ${mesB} ${d.ventas.total.b === null ? SIN_DATOS : pesos(d.ventas.total.b)}`}
+              />
             </Bloque>
 
-            <Bloque titulo="Cartera" informe="recaudo-cartera" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+            <Bloque a={mesA} b={mesB} titulo="Cartera" informe="recaudo-cartera" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
               resumen={`Recaudo de cartera: ${mesA} ${pesos(d.cartera.recaudo.a)}, ${mesB} ${d.cartera.recaudo.b === null ? SIN_DATOS : pesos(d.cartera.recaudo.b)}.`}
               tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
                 ['Recaudo de cartera (abonos)', pesos(d.cartera.recaudo.a), d.cartera.recaudo.b === null ? SIN_DATOS : pesos(d.cartera.recaudo.b)],
@@ -291,7 +256,7 @@ export default function ComparativoContable() {
               <ParejaColumnas valor={d.cartera.por_cobrar} a={mesA} b={mesB} nombre="Cartera por cobrar al cierre" />
             </Bloque>
 
-            <Bloque titulo="Proveedores" informe="pagos-proveedores" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+            <Bloque a={mesA} b={mesB} titulo="Proveedores" informe="pagos-proveedores" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
               resumen={`Pagado a proveedores: ${mesA} ${pesos(d.proveedores.pagado.a)}, ${mesB} ${d.proveedores.pagado.b === null ? SIN_DATOS : pesos(d.proveedores.pagado.b)}.`}
               tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
                 ['Pagado a proveedores', pesos(d.proveedores.pagado.a), d.proveedores.pagado.b === null ? SIN_DATOS : pesos(d.proveedores.pagado.b)],
