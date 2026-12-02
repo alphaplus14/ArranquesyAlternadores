@@ -155,16 +155,15 @@ it('S-123: el admin edita el nombre del producto, normalizado y auditado; vacío
     $this->patchJson("/api/categorias/{$categoria->id}", ['nombre_producto' => str_repeat('A', 61)])->assertUnprocessable()->assertJsonValidationErrors('nombre_producto');
 });
 
-it('S-123: logística y mostrador no editan la categoría (403) y no cambian su nombre del producto', function () {
+it('S-123, S-138: el mostrador no edita la categoría (403); logística sí (queda auditado)', function () {
     $categoria = s123Categoria('Arranque S123b', 'ARRANQUE');
-
-    actuarComo(Rol::Logistica);
-    $this->patchJson("/api/categorias/{$categoria->id}", ['nombre_producto' => 'X'])->assertForbidden();
 
     actuarComo(Rol::Mostrador);
     $this->patchJson("/api/categorias/{$categoria->id}", ['nombre_producto' => 'X'])->assertForbidden();
-
     expect($categoria->fresh()->nombre_producto)->toBe('ARRANQUE');
+
+    actuarComo(Rol::Logistica);
+    $this->patchJson("/api/categorias/{$categoria->id}", ['nombre_producto' => 'Y'])->assertOk()->assertJsonPath('nombre_producto', 'Y');
 });
 
 it('S-123: el listado de categorías trae el nombre del producto y cambiarlo NO reescribe las referencias ya guardadas', function () {

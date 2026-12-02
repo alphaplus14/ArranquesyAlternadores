@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * RF-01 / RF-11. Catálogo pequeño: se devuelve completo, sin paginar.
- * S-24: crear es de admin y logística (rutas); editar y borrar, solo del admin.
+ * S-24, S-138: crear, ver y editar son de admin y logística (rutas); borrar, solo del admin.
  */
 class CategoriaController extends Controller
 {
@@ -20,7 +20,7 @@ class CategoriaController extends Controller
 
     public function store(CategoriaRequest $request): JsonResponse
     {
-        return response()->json(Categoria::create($request->validated()), 201);
+        return response()->json(Categoria::create($request->validated())->refresh(), 201);
     }
 
     public function show(Categoria $categoria): JsonResponse

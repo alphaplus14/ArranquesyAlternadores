@@ -94,18 +94,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/referencias/{referencia}/desactivar', [ReferenciaController::class, 'desactivar']);
         Route::post('/referencias/{referencia}/reactivar', [ReferenciaController::class, 'reactivar']);
     });
-    // S-24: logística también crea proveedores y categorías; editarlos y borrarlos es del admin.
-    Route::post('/proveedores', [ProveedorController::class, 'store'])->middleware('rol:admin,logistica');
-    Route::post('/categorias', [CategoriaController::class, 'store'])->middleware('rol:admin,logistica');
+    // S-24, S-138: logística crea, ve y edita proveedores y categorías; borrarlos es solo del admin (grupo de abajo).
+    Route::middleware('rol:admin,logistica')->group(function () {
+        Route::post('/proveedores', [ProveedorController::class, 'store']);
+        Route::get('/proveedores/{proveedor}', [ProveedorController::class, 'show']);
+        Route::match(['put', 'patch'], '/proveedores/{proveedor}', [ProveedorController::class, 'update']);
+        Route::post('/categorias', [CategoriaController::class, 'store']);
+        Route::get('/categorias/{categoria}', [CategoriaController::class, 'show']);
+        Route::match(['put', 'patch'], '/categorias/{categoria}', [CategoriaController::class, 'update']);
+    });
 
     // RF-13: el mostrador crea clientes al vender a crédito; editar es solo del admin.
     Route::post('/clientes', [ClienteController::class, 'store'])->middleware('rol:admin,mostrador');
 
     // Módulo administrador: catálogo (RF-01), usuarios y auditoría (RF-11).
     Route::middleware('rol:admin')->group(function () {
-        Route::apiResource('categorias', CategoriaController::class)->except(['index', 'store']);
-        Route::apiResource('proveedores', ProveedorController::class)
-            ->parameters(['proveedores' => 'proveedor'])->except(['index', 'store']);
+        // S-138: ver y editar pasaron a admin y logística (arriba); borrar sigue siendo solo del admin.
+        Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy']);
+        Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy']);
         // S-59: crear y editar universales también es de logística (grupo de abajo); borrar, solo admin.
         Route::delete('/codigos-universales/{codigoUniversal}', [CodigoUniversalController::class, 'destroy']);
 
