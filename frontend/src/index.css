@@ -2787,9 +2787,18 @@ p.vacio.vacio-recuadro {
 .referencia-modal .modal-cabeza { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
 .referencia-modal .modal-cabeza h2 { font-size: 1.1rem; }
 .referencia-modal .modal-pie { padding-top: 8px; padding-bottom: 8px; }
-.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: start; }
+.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
 .referencia-grilla > .referencia-ancho { grid-column: 1 / -1; }
 .referencia-grilla > .referencia-ancho:empty { display: none; }
+/* S-133: con una categoría que admite código universal el bloque ocupaba tres filas (selector, enlace, ayuda) y la modal pasaba de la
+   altura de una pantalla de 1366×768. Aquí el selector queda a la izquierda y, a su derecha, el enlace «Crear código universal» con su
+   ayuda: una sola fila. Solo dentro de la modal de referencia (el selector se usa también en otras pantallas). */
+.referencia-modal .selector-universal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; row-gap: 2px; align-items: end; }
+.referencia-modal .selector-universal > label { grid-column: 1; grid-row: 1 / span 2; }
+.referencia-modal .selector-universal > button.enlace { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; min-height: 0; padding: 0; }
+.referencia-modal .selector-universal > .ayuda { grid-column: 2; grid-row: 2; align-self: start; }
+.referencia-modal .selector-universal > .fila-crear-universal { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.referencia-modal .selector-universal > .ayuda.error { grid-column: 1 / -1; grid-row: 3; }
 .referencia-grilla label { gap: 2px; font-size: 0.82rem; }
 .referencia-grilla input, .referencia-grilla select { min-height: 40px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
 .referencia-grilla .ayuda { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.25; }
