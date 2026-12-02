@@ -909,16 +909,38 @@ button.pestana.activa { color: var(--primario); border-bottom-color: var(--prima
 }
 button.pestana.activa .pestana-cuenta { background: var(--acento-suave); color: var(--primario); }
 .catalogo-barra {
+  --alto-control: 44px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   /* Espacio para el halo de foco: .catalogo tiene overflow hidden y no se quita. */
-  padding: 16px 18px 6px;
+  padding: 16px 18px 10px;
 }
-.catalogo-barra .formulario { margin: 0; flex: 1; min-width: 260px; }
-.catalogo-barra .busca input, .catalogo-barra .boton-alta { min-height: 44px; box-sizing: border-box; font-size: 1rem; }
+/* Buscador a la izquierda (todo el ancho libre, mínimo 320 px) y botón de alta a la derecha, de la misma altura. */
+.catalogo-barra .busca { flex: 1 1 320px; min-width: 320px; }
+.catalogo-barra .busca input { flex: 1; width: 100%; min-width: 0; }
+.catalogo-barra .busca input, .catalogo-barra .boton-alta {
+  min-height: var(--alto-control); height: var(--alto-control); box-sizing: border-box; font-size: 1rem; border-radius: 10px; margin: 0;
+}
+.catalogo-barra .boton-alta { flex: none; margin-left: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+/* Panel de cada pestaña: columna que se encoge; solo la tabla hace scroll (S-91, S-112) y la paginación queda al pie. */
+.pagina-tabla-fija > .tarjeta-tabla > .catalogo-panel { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.catalogo-panel > * { flex: 0 0 auto; }
+.catalogo-panel > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
+.catalogo-panel > .paginacion { margin: 0; padding: 8px 18px 0; }
+.catalogo-tabla .tabla-marcos tbody td { height: 56px; box-sizing: border-box; }
+.catalogo-tabla .tabla-marcos tbody tr.tabla-marcos-vacia td { height: auto; }
+@media (max-width: 699px) {
+  .catalogo-barra { flex-direction: column; }
+  .catalogo-barra .busca { flex: none; width: 100%; min-width: 0; }
+  .catalogo-barra .boton-alta { width: 100%; margin-left: 0; }
+}
+/* Modal de categoría (S-138): un campo por fila, a todo el ancho y de 44 px. */
+.dialogo-apilado .campo-modal { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
+.dialogo-apilado .campo-modal input:not([type='checkbox']) { width: 100%; min-height: 44px; box-sizing: border-box; }
+.dialogo-apilado .campo-casilla { min-height: 44px; }
 .catalogo-aviso { margin: 12px 18px 0; }
 .tabla-marcos-scroll { overflow-x: auto; padding: 0 12px 8px; }
 .tabla-marcos {
@@ -1605,7 +1627,6 @@ small.asesor { display: block; color: var(--suave); font-size: 0.8rem; }
   .tabla-proveedores td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; }
   .tabla-proveedores td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; }
   .tabla-proveedores td.col-accion button { width: 100%; min-height: 44px; }
-  .catalogo-barra .boton-alta { width: 100%; }
 }
 input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visible, select[aria-invalid='true']:focus-visible, textarea[aria-invalid='true']:focus-visible {
   border-color: var(--peligro);

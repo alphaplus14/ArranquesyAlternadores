@@ -1,11 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosProvider } from '../../componentes/Avisos'
 
-// S-123 (RF-01, RF-11; S-85): el «nombre del producto» (singular) de una categoría inicia la descripción de sus referencias.
+// S-123, S-138 (RF-01, RF-11; S-85): el «nombre del producto» (singular) y «Admite código universal» de una categoría se
+// escriben en la modal de alta y de edición (ya no en la fila).
 const get = vi.hoisted(() => vi.fn())
 const patch = vi.hoisted(() => vi.fn())
 const post = vi.hoisted(() => vi.fn())
@@ -25,115 +26,144 @@ beforeEach(() => {
       { id: 1, nombre: 'Arranques', admite_codigo_universal: false, nombre_producto: null },
       { id: 2, nombre: 'Automáticos / solenoides', admite_codigo_universal: true, nombre_producto: 'AUTOMÁTICO' },
     ] }
-    if (url === '/proveedores') return { data: [] }
+    if (url === '/proveedores') return { data: [{ id: 9, nombre: 'Proveedor Uno', nit: '1', asesor: null, plazo_dias: 30 }] }
     return { data: { data: [] } }
   })
-  patch.mockResolvedValue({ data: {} })
-  post.mockResolvedValue({ data: {} })
+  patch.mockResolvedValue({ data: { id: 1, nombre: 'Arranques', admite_codigo_universal: true, nombre_producto: 'ARRANQUE' } })
+  post.mockResolvedValue({ data: { id: 3, nombre: 'Nueva', admite_codigo_universal: false, nombre_producto: 'NUEVA' } })
 })
 
-async function abrirCategorias() {
+function pintar() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(<QueryClientProvider client={qc}><MemoryRouter><AvisosProvider><Catalogos /></AvisosProvider></MemoryRouter></QueryClientProvider>)
-  const usuario = userEvent.setup()
+  return userEvent.setup()
+}
+
+async function abrirCategorias() {
+  const usuario = pintar()
   await usuario.click(await screen.findByRole('tab', { name: /Categorías/ }))
   await screen.findByText('Automáticos / solenoides')
   return usuario
 }
 
-describe('S-123: nombre del producto de la categoría', () => {
-  it('la tabla muestra el nombre del producto o «Sin prefijo»', async () => {
+function modal() {
+  return within(screen.getByRole('dialog'))
+}
+
+describe('barra y tabla de Proveedores y categorías (S-138)', () => {
+  it('el buscador va primero (izquierda) y el botón de alta al final (derecha) en las dos pestañas', async () => {
+    const usuario = pintar()
+    await screen.findByText('Proveedor Uno')
+    const barra = document.querySelector('.catalogo-barra') as HTMLElement
+    expect(barra.firstElementChild?.querySelector('input')?.getAttribute('aria-label')).toBe('Buscar proveedor')
+    expect(barra.lastElementChild?.textContent).toBe('Nuevo proveedor')
+
+    await usuario.click(screen.getByRole('tab', { name: /Categorías/ }))
+    await screen.findByText('Automáticos / solenoides')
+    const barra2 = document.querySelector('.catalogo-barra') as HTMLElement
+    expect(barra2.firstElementChild?.querySelector('input')?.getAttribute('aria-label')).toBe('Buscar categoría')
+    expect(barra2.lastElementChild?.textContent).toBe('Nueva categoría')
+  })
+
+  it('la tabla de categorías tiene su columna «Código universal» (chip «Admite» o «No») y botón «Editar» con texto', async () => {
     await abrirCategorias()
-    expect(screen.getByRole('columnheader', { name: 'Nombre del producto' })).toBeTruthy()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Código universal', 'Nombre del producto', 'Acciones'])
+    expect(screen.getByText('Admite')).toBeTruthy()
     expect(screen.getByText('AUTOMÁTICO')).toBeTruthy()
     expect(screen.getByText('Sin prefijo')).toBeTruthy()
-  })
-
-  it('al agregar una categoría el nombre del producto es independiente (no se autocompleta) y se envía normalizado', async () => {
-    const usuario = await abrirCategorias()
-    const nombre = screen.getByLabelText('Nueva categoría') as HTMLInputElement
-    const producto = screen.getByLabelText('Nombre del producto (singular)') as HTMLInputElement
-    expect(screen.getByText(/^Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3\./)).toBeTruthy()
-
-    await usuario.type(nombre, 'Cebollas de ignición')
-    expect(producto.value).toBe('') // la categoría es una cosa y el nombre del producto, otra
-
-    await usuario.type(producto, '  cebolla   de ignicion ')
-    await usuario.type(nombre, 'x')
-    expect(producto.value).toBe('  cebolla   de ignicion ')
-
-    await usuario.click(screen.getByRole('button', { name: 'Agregar' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Cebollas de igniciónx', nombre_producto: 'CEBOLLA DE IGNICION', admite_codigo_universal: false }))
-  })
-
-  it('editar una categoría trae su nombre del producto y lo guarda normalizado junto con el nombre', async () => {
-    const usuario = await abrirCategorias()
-    await usuario.click(screen.getByRole('button', { name: 'Editar Arranques' }))
-
-    const producto = screen.getByLabelText('Nombre del producto de Arranques') as HTMLInputElement
-    expect(producto.value).toBe('')
-    expect(screen.getByText(/Es el inicio de la descripción: Regulador → REGULADOR MAZDA 3\. Vacío = sin prefijo\. Cambiarlo no modifica las referencias ya guardadas\./)).toBeTruthy()
-
-    await usuario.type(producto, 'arranque  de moto')
-    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
-
-    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
-    expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: 'ARRANQUE DE MOTO', admite_codigo_universal: false })
-  })
-
-  it('dejar el nombre del producto vacío lo quita (se envía vacío y el servidor lo guarda como null)', async () => {
-    const usuario = await abrirCategorias()
-    await usuario.click(screen.getByRole('button', { name: 'Editar Automáticos / solenoides' }))
-    const producto = screen.getByLabelText('Nombre del producto de Automáticos / solenoides') as HTMLInputElement
-    expect(producto.value).toBe('AUTOMÁTICO')
-    await usuario.clear(producto)
-    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
-
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: '', admite_codigo_universal: true }))
-  })
-
-  it('S-138: logística ve las dos pestañas con editar y sin ningún botón de borrar', async () => {
-    await abrirCategorias()
-    expect(screen.getByRole('button', { name: 'Editar Arranques' })).toBeTruthy()
+    const editar = screen.getByRole('button', { name: 'Editar Arranques' })
+    expect(editar.textContent).toBe('Editar')
     expect(screen.queryByRole('button', { name: /borrar|eliminar/i })).toBeNull()
   })
 
-  it('S-138: el control «Admite código universal» se envía al crear una categoría', async () => {
-    const usuario = await abrirCategorias()
-    await usuario.type(screen.getByLabelText('Nueva categoría'), 'Reguladores')
-    await usuario.type(screen.getByLabelText('Nombre del producto (singular)'), 'regulador')
-    expect(screen.getByText(/no se puede quitar si ya tiene universales/)).toBeTruthy()
-    await usuario.click(screen.getByLabelText('Admite código universal'))
-    await usuario.click(screen.getByRole('button', { name: 'Agregar' }))
-
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Reguladores', nombre_producto: 'REGULADOR', admite_codigo_universal: true }))
+  it('la página no hace scroll: la tabla va en su marco con scroll propio dentro de una página fija', async () => {
+    await abrirCategorias()
+    expect(document.querySelector('.pagina-tabla-fija .tabla-viva.llena table')).not.toBeNull()
   })
 
-  it('S-138: al editar se activa y se desactiva el flag, y se muestra el 422 del servidor', async () => {
+  it('el buscador de categorías encuentra por nombre y por nombre del producto', async () => {
+    const usuario = await abrirCategorias()
+    const buscar = screen.getByLabelText('Buscar categoría')
+    await usuario.type(buscar, 'automático')
+    expect(screen.getByText('Automáticos / solenoides')).toBeTruthy()
+    expect(screen.queryByText('Arranques')).toBeNull()
+    await usuario.clear(buscar)
+    await usuario.type(buscar, 'arranq')
+    expect(screen.getByText('Arranques')).toBeTruthy()
+    expect(screen.queryByText('Automáticos / solenoides')).toBeNull()
+  })
+})
+
+describe('modal de categoría: alta y edición (S-123, S-138)', () => {
+  it('«Nueva categoría» abre la modal; el nombre del producto no se autocompleta y se envía normalizado con el flag', async () => {
+    const usuario = await abrirCategorias()
+    expect(screen.queryByLabelText('Nueva categoría')).toBeNull() // ya no hay formulario en línea
+    await usuario.click(screen.getByRole('button', { name: 'Nueva categoría' }))
+
+    const nombre = modal().getByLabelText(/^Nombre\*?$/) as HTMLInputElement
+    const producto = modal().getByLabelText(/Nombre del producto \(singular\)/) as HTMLInputElement
+    expect(modal().getByText('Inicia la descripción de sus referencias: Regulador → REGULADOR MAZDA 3')).toBeTruthy()
+    expect(modal().getByText('Para reguladores, portadiodos y similares. No se puede quitar si ya tiene universales.')).toBeTruthy()
+
+    await usuario.type(nombre, 'Cebollas de ignición')
+    expect(producto.value).toBe('') // la categoría es una cosa y el nombre del producto, otra
+    await usuario.type(producto, '  cebolla   de ignicion ')
+    await usuario.click(modal().getByLabelText('Admite código universal'))
+    await usuario.click(modal().getByRole('button', { name: 'Crear' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/categorias', { nombre: 'Cebollas de ignición', nombre_producto: 'CEBOLLA DE IGNICION', admite_codigo_universal: true }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('Categoría Nueva creada.')).toBeTruthy()
+  })
+
+  it('«Editar» abre la misma modal con los datos y guarda nombre, nombre del producto y flag con PATCH', async () => {
     const usuario = await abrirCategorias()
     await usuario.click(screen.getByRole('button', { name: 'Editar Arranques' }))
-    const casilla = screen.getByLabelText('Admite código universal de Arranques') as HTMLInputElement
-    expect(casilla.checked).toBe(false)
-    await usuario.click(casilla)
-    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: '', admite_codigo_universal: true }))
 
-    patch.mockRejectedValueOnce({ isAxiosError: true, response: { status: 422, data: { message: 'No se puede quitar el código universal: la categoría ya tiene universales.', errors: {} } } })
-    await usuario.click(screen.getByRole('button', { name: 'Editar Automáticos / solenoides' }))
-    const activa = screen.getByLabelText('Admite código universal de Automáticos / solenoides') as HTMLInputElement
-    expect(activa.checked).toBe(true)
-    await usuario.click(activa)
-    await usuario.click(screen.getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: 'AUTOMÁTICO', admite_codigo_universal: false }))
+    expect(modal().getByRole('heading', { name: 'Editar categoría' })).toBeTruthy()
+    expect((modal().getByLabelText(/^Nombre\*?$/) as HTMLInputElement).value).toBe('Arranques')
+    const casilla = modal().getByLabelText('Admite código universal') as HTMLInputElement
+    expect(casilla.checked).toBe(false)
+    await usuario.type(modal().getByLabelText(/Nombre del producto \(singular\)/), 'arranque  de moto')
+    await usuario.click(casilla)
+    await usuario.click(modal().getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/categorias/1', { nombre: 'Arranques', nombre_producto: 'ARRANQUE DE MOTO', admite_codigo_universal: true }))
   })
 
-  it('los proveedores se siguen renombrando solo por nombre', async () => {
-    get.mockImplementation(async (url: string) => (url === '/proveedores'
-      ? { data: [{ id: 9, nombre: 'Proveedor Uno', nit: '1', asesor: null, plazo_dias: 30 }] }
-      : { data: [] }))
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={qc}><MemoryRouter><AvisosProvider><Catalogos /></AvisosProvider></MemoryRouter></QueryClientProvider>)
-    // Los proveedores se editan con su diálogo propio (S-29): aquí no hay campo de nombre del producto.
+  it('el 422 al quitar el flag con universales se muestra bajo la casilla', async () => {
+    patch.mockRejectedValueOnce(Object.assign(new (await import('axios')).AxiosError('422'), {
+      response: { status: 422, data: { message: 'x', errors: { admite_codigo_universal: ['No se puede quitar el código universal: la categoría ya tiene universales.'] } } },
+    }))
+    const usuario = await abrirCategorias()
+    await usuario.click(screen.getByRole('button', { name: 'Editar Automáticos / solenoides' }))
+    const casilla = modal().getByLabelText('Admite código universal') as HTMLInputElement
+    expect(casilla.checked).toBe(true)
+    await usuario.click(casilla)
+    await usuario.click(modal().getByRole('button', { name: 'Guardar' }))
+
+    expect(await modal().findByText(/No se puede quitar el código universal/)).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy() // la modal sigue abierta
+    expect(patch).toHaveBeenCalledWith('/categorias/2', { nombre: 'Automáticos / solenoides', nombre_producto: 'AUTOMÁTICO', admite_codigo_universal: false })
+  })
+
+  it('un nombre repetido ofrece «Editar esa categoría»', async () => {
+    post.mockRejectedValueOnce(Object.assign(new (await import('axios')).AxiosError('422'), {
+      response: { status: 422, data: { message: 'Ya existe la categoría Arranques.', errors: { nombre: ['Ya existe la categoría Arranques.'] }, categoria_existente_id: 1, categoria_existente: 'Arranques' } },
+    }))
+    const usuario = await abrirCategorias()
+    await usuario.click(screen.getByRole('button', { name: 'Nueva categoría' }))
+    await usuario.type(modal().getByLabelText(/^Nombre\*?$/), 'arranques')
+    await usuario.type(modal().getByLabelText(/Nombre del producto \(singular\)/), 'arranque')
+    await usuario.click(modal().getByRole('button', { name: 'Crear' }))
+    await usuario.click(await modal().findByRole('button', { name: 'Editar esa categoría' }))
+
+    expect(modal().getByRole('heading', { name: 'Editar categoría' })).toBeTruthy()
+    expect((modal().getByLabelText(/^Nombre\*?$/) as HTMLInputElement).value).toBe('Arranques')
+  })
+
+  it('los proveedores siguen con su diálogo propio: sin campo de nombre del producto', async () => {
+    pintar()
     await screen.findByText('Proveedor Uno')
     expect(screen.queryByLabelText(/Nombre del producto/)).toBeNull()
   })
