@@ -221,3 +221,19 @@ describe('S-139: Pagado a proveedores', () => {
     expect(de('Anulado')).toContain('—')         // anulado: no aplica
   })
 })
+
+describe('RF-29: informe «Remisiones»', () => {
+  it('el selector dice «Remisiones» (no «sin facturar») y la clave de la URL no cambia', async () => {
+    abrir('/contable/informes?informe=remisiones-pendientes')
+    const radio = await screen.findByRole('radio', { name: 'Remisiones' })
+    expect(radio.getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByText('Remisiones sin facturar')).toBeNull()
+    expect(get).toHaveBeenCalledWith('/reportes/remisiones-pendientes', expect.anything())
+  })
+
+  it('explica qué lista, sin cambiar la consulta', async () => {
+    abrir('/contable/informes?informe=remisiones-pendientes')
+    expect(await screen.findByText(/todavía no tienen una factura confirmada que las cubra/)).toBeTruthy()
+  })
+})
+

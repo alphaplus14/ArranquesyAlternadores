@@ -121,11 +121,14 @@ export default function Informes() {
           opciones={[
             { valor: 'compras', texto: 'Compras' },
             { valor: 'ventas-credito', texto: 'Ventas a crédito' },
-            { valor: 'remisiones-pendientes', texto: 'Remisiones sin facturar' },
+            { valor: 'remisiones-pendientes', texto: 'Remisiones' }, // la clave y la URL no cambian: solo el rótulo visible
             { valor: 'cartera-recuperada', texto: 'Cartera recuperada' },
             { valor: 'pagos-proveedores', texto: 'Pagado a proveedores' },
           ]}
         />
+        {informe === 'remisiones-pendientes' && (
+          <p className="ayuda" id="ayuda-remisiones">Remisiones recibidas que todavía no tienen una factura confirmada que las cubra.</p>
+        )}
         <BarraFiltros
           busqueda={informe !== 'remisiones-pendientes' ? {
             valor: f.q,
