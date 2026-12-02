@@ -63,7 +63,7 @@ export default function Informes() {
   const cuentas = useCuentasPago(true)
   const params: Record<string, string | undefined> = pagos
     ? {
-        vista, desde: f.desde, hasta: f.hasta, proveedor_id: f.proveedor || undefined, cuenta_pago_id: f.cuenta || undefined,
+        vista, desde: f.desde, hasta: f.hasta, proveedor_id: f.proveedor || undefined,
         estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined, orden: f.orden || undefined,
       }
     : recuperada
@@ -90,6 +90,8 @@ export default function Informes() {
     + (informe === 'remisiones-pendientes' ? Number(f.desde !== mes.desde) + Number(f.hasta !== mes.hasta) : 0)
     // S-139: el año en curso es el período normal de la vista por mes.
     + (pagos && vista === 'por_mes' && f.desde === anio.desde && f.hasta === anio.hasta ? 2 : 0)
+    // S-139: este informe ya no tiene filtro «Cuenta»; un enlace antiguo con `cuenta` se ignora y no cuenta como filtro.
+    + (pagos && f.cuenta ? 1 : 0)
   const filtrosActivos = activos - fueraDeFiltro
   // Conserva el informe y la vista elegidos (un solo cambio de la URL).
   const limpiarFiltros = () => fijar(pagos && vista === 'por_mes' ? { ...anio, ...SIN_FILTROS } : { desde: mes.desde, hasta: mes.hasta, ...SIN_FILTROS })
@@ -195,12 +197,6 @@ export default function Informes() {
                   <option value="por_proveedor">Por proveedor</option>
                 </select>
               </CampoFiltro>
-              <CampoFiltro etiqueta="Cuenta">
-                <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
-                  <option value="">Todas las cuentas</option>
-                  {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              </CampoFiltro>
               <CampoFiltro etiqueta="Estado">
                 <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
                   <option value="vigentes">Vigentes</option>
@@ -212,7 +208,7 @@ export default function Informes() {
                 <select value={f.orden} onChange={(e) => fijar({ orden: e.target.value })}>
                   {vista === 'detalle' && <><option value="">Más recientes</option><option value="fecha_asc">Más antiguos</option><option value="valor_desc">Mayor valor</option></>}
                   {vista === 'por_mes' && <><option value="">Mes más reciente</option><option value="mes_asc">Mes más antiguo</option></>}
-                  {vista === 'por_proveedor' && <><option value="">Mayor pagado</option><option value="nombre">Nombre</option></>}
+                  {vista === 'por_proveedor' && <><option value="">Mayor pagado</option><option value="saldo_desc">Mayor saldo pendiente</option><option value="saldo_asc">Menor saldo pendiente</option><option value="nombre">Nombre</option></>}
                 </select>
               </CampoFiltro>
             </>
@@ -511,10 +507,12 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
     <div className="resumen-recuperado">
       <Resumen
         clave="resumen-pagos-proveedores"
-        compacto={t ? `${filtrado ? 'Pagado (lo filtrado)' : 'Pagado'} ${pesos(t.total_pagado)} · ${t.cantidad_pagos.toLocaleString('es-CO')} ${t.cantidad_pagos === 1 ? 'pago' : 'pagos'} · ${t.proveedores.toLocaleString('es-CO')} ${t.proveedores === 1 ? 'proveedor' : 'proveedores'}` : '—'}
+        compacto={t ? `${filtrado ? 'Pagado (lo filtrado)' : 'Pagado'} ${pesos(t.total_pagado)} · ${t.cantidad_pagos.toLocaleString('es-CO')} ${t.cantidad_pagos === 1 ? 'pago' : 'pagos'} · Por pagar hoy ${pesos(t.pendiente_actual)}` : '—'}
       >
         <Medida etiqueta={filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado'} valor={t ? pesos(t.total_pagado) : '—'} tono="verde" icono="billetera" />
         <Medida etiqueta="Pagos" valor={t ? t.cantidad_pagos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
+        {/* A la fecha de hoy y sin importar el período: lo que todavía se debe (ingresos a crédito − pagos vigentes). */}
+        <Medida etiqueta="Por pagar hoy" valor={t ? pesos(t.pendiente_actual) : '—'} pie="A hoy, sin importar el período" tono="rojo" icono="ingreso" />
         <Medida etiqueta="Proveedores" valor={t ? t.proveedores.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
         {t && t.cantidad_anulados > 0 && (
           <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`} tono="amarillo" icono="agotados" />
@@ -536,6 +534,9 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
   )
 }
 
+/** Pendiente de pago: «Al día» si es 0 (no se confunde con «—», que es «no aplica»); null = no aplica. */
+const pendiente = (v: string | null) => (v === null ? '—' : Number(v) === 0 ? 'Al día' : pesos(v))
+
 /** «Ver cuenta» del proveedor: su historial de pagos (ruta existente). */
 const cuentaProveedor = (proveedorId: number) => `/contable/proveedores/${proveedorId}?pestana=historial`
 
@@ -545,9 +546,9 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
     <Tabla
       filtrado={filtrado}
       onLimpiar={onLimpiar}
-      columnas={9}
+      columnas={10}
       vacio="No hay pagos en el período."
-      cabeza={<><th>Fecha</th><th>Proveedor</th><th>Documento pagado</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Fecha</th><th>Proveedor</th><th>Documento pagado</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th className="cifra">Pendiente del documento</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.id} className={p.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(p.fecha)}</td>
@@ -556,6 +557,7 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
           <td>{p.cuenta?.nombre ?? 'Sin cuenta (anterior)'}</td>
           <td>{p.referencia ?? '—'}{p.nota && <small className="bloque">{p.nota}</small>}</td>
           <td className="cifra">{pesos(p.valor)}</td>
+          <td className="cifra">{pendiente(p.pendiente_documento)}</td>
           <td>{p.usuario?.name ?? '—'}</td>
           <td>
             {p.anulado ? (
@@ -574,6 +576,7 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
         <tr className="fila-total">
           <td colSpan={5}>{filtrado ? 'Pagado de lo filtrado' : 'Pagado'} ({t.cantidad_pagos})</td>
           <td className="cifra">{pesos(t.total_pagado)}</td>
+          <td />
           <td colSpan={3}>{t.cantidad_anulados > 0 ? `Anulados aparte: ${t.cantidad_anulados} por ${pesos(t.total_anulado)}` : ''}</td>
         </tr>
       )}
@@ -594,9 +597,9 @@ function TablaPagadoMeses({ datos, filtrado, onLimpiar }: { datos: PaginaInforme
     <Tabla
       filtrado={filtrado}
       onLimpiar={onLimpiar}
-      columnas={6}
+      columnas={7}
       vacio="No hay pagos en el período."
-      cabeza={<><th>Mes</th><th className="cifra">Pagos</th><th className="cifra">Pagado</th><th aria-label="Proporción del mes" /><th className="cifra">Anulado (aparte)</th><th className="cifra">Acumulado</th></>}
+      cabeza={<><th>Mes</th><th className="cifra">Pagos</th><th className="cifra">Pagado</th><th aria-label="Proporción del mes" /><th className="cifra">Anulado (aparte)</th><th className="cifra">Acumulado</th><th className="cifra">Pendiente al cierre</th></>}
       filas={datos.data.map((m) => (
         <tr key={m.mes}>
           <td>{nombreMes(m.mes)}<small className="bloque">{m.mes}</small></td>
@@ -605,6 +608,7 @@ function TablaPagadoMeses({ datos, filtrado, onLimpiar }: { datos: PaginaInforme
           <td><span className="recuperado-cuenta-barra barra-mes" aria-hidden><span style={{ width: `${Math.round((Number(m.pagado) / maximo) * 100)}%` }} /></span></td>
           <td className="cifra">{m.cantidad_anulados > 0 ? `${pesos(m.anulado)} (${m.cantidad_anulados})` : '—'}</td>
           <td className="cifra"><strong>{pesos(m.acumulado)}</strong></td>
+          <td className="cifra">{pendiente(m.pendiente_cierre)}</td>
         </tr>
       ))}
       total={(
@@ -615,6 +619,7 @@ function TablaPagadoMeses({ datos, filtrado, onLimpiar }: { datos: PaginaInforme
           <td />
           <td className="cifra">{t.cantidad_anulados > 0 ? `${pesos(t.total_anulado)} (${t.cantidad_anulados})` : '—'}</td>
           <td className="cifra">{pesos(t.total_pagado)}</td>
+          <td />
         </tr>
       )}
     />
@@ -629,14 +634,14 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
       onLimpiar={onLimpiar}
       columnas={6}
       vacio="No hay pagos en el período."
-      cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo actual por pagar</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo pendiente</th><th className="boton-fila-columna">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.proveedor.id}>
           <td>{p.proveedor.nombre}{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
           <td className="cifra">{p.pagos}</td>
           <td className="cifra"><strong>{pesos(p.pagado)}</strong></td>
           <td>{p.ultimo_pago ? fechaCorta(p.ultimo_pago) : '—'}</td>
-          <td className="cifra">{pesos(p.saldo_actual)}</td>
+          <td className="cifra">{pendiente(p.pendiente_actual)}</td>
           <td className="boton-fila-columna"><BotonFila variante="ver" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
         </tr>
       ))}
@@ -645,7 +650,10 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
           <td>{filtrado ? 'Lo filtrado' : 'Total'} ({t.proveedores} {t.proveedores === 1 ? 'proveedor' : 'proveedores'})</td>
           <td className="cifra">{t.cantidad_pagos}</td>
           <td className="cifra">{pesos(t.total_pagado)}</td>
-          <td colSpan={3} />
+          <td />
+          {/* A hoy, de todos los proveedores (o del elegido): no es la suma de las filas de esta página. */}
+          <td className="cifra">{pendiente(t.pendiente_actual)}<small className="bloque">a hoy</small></td>
+          <td />
         </tr>
       )}
     />

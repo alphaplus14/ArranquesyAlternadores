@@ -93,20 +93,23 @@ describe('S-139: Pagado a proveedores', () => {
   const totales = {
     total_pagado: '300000.00', cantidad_pagos: 3, proveedores: 2, total_anulado: '70000.00', cantidad_anulados: 1,
     por_cuenta: [{ cuenta_id: 1, cuenta: 'Efectivo', tipo: 'efectivo', total: '300000.00', cantidad: 3 }],
+    pendiente_actual: '1250000.00',
   }
   const meta = { current_page: 1, last_page: 1, per_page: 50, total: 1 }
   const pago = {
     id: 5, fecha: '2026-10-02', proveedor: { id: 9, nombre: 'Eléctricos del Sur', nit: '900.123.456' }, documento: { ingreso_id: 3, tipo: 'factura', numero: 'FE-77' },
-    valor: '100000.00', cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, referencia: 'TRF-1', nota: null, usuario: { id: 2, name: 'Contable' }, anulado: false, anulacion: null,
+    valor: '100000.00', cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, referencia: 'TRF-1', nota: null, usuario: { id: 2, name: 'Contable' }, anulado: false, anulacion: null, pendiente_documento: '80000.00',
   }
-  const mes = { mes: '2026-10', pagos: 2, pagado: '300000.00', cantidad_anulados: 1, anulado: '70000.00', acumulado: '300000.00' }
-  const proveedor = { proveedor: { id: 9, nombre: 'Eléctricos del Sur', nit: '900.123.456' }, pagos: 2, pagado: '300000.00', anulado: '0.00', ultimo_pago: '2026-10-10', saldo_actual: '50000.00' }
+  const pagoAnulado = { ...pago, id: 6, anulado: true, anulacion: { motivo: 'Duplicado', created_at: '2026-10-03T10:00:00Z', usuario: null }, pendiente_documento: null }
+  const pagoSaldado = { ...pago, id: 7, documento: { ingreso_id: 4, tipo: 'remision', numero: 'RM-1' }, pendiente_documento: '0.00' }
+  const mes = { mes: '2026-10', pagos: 2, pagado: '300000.00', cantidad_anulados: 1, anulado: '70000.00', acumulado: '300000.00', pendiente_cierre: '1400000.00' }
+  const proveedor = { proveedor: { id: 9, nombre: 'Eléctricos del Sur', nit: '900.123.456' }, pagos: 2, pagado: '300000.00', anulado: '0.00', ultimo_pago: '2026-10-10', pendiente_actual: '50000.00' }
 
   beforeEach(() => {
     get.mockImplementation(async (url: string, config?: { params?: { vista?: string } }) => {
       if (url === '/reportes/pagos-proveedores') {
         const vista = config?.params?.vista
-        return { data: { data: vista === 'por_mes' ? [mes] : vista === 'por_proveedor' ? [proveedor] : [pago], meta, totales } }
+        return { data: { data: vista === 'por_mes' ? [mes] : vista === 'por_proveedor' ? [proveedor] : [pago, pagoAnulado, pagoSaldado], meta, totales } }
       }
       return url.startsWith('/reportes/') ? { data: vacia } : { data: [] }
     })
@@ -117,16 +120,17 @@ describe('S-139: Pagado a proveedores', () => {
   it('aparece en el selector de informes, sin botones de exportar ni imprimir', async () => {
     const { container } = abrir('/contable/informes?informe=pagos-proveedores')
     expect(await screen.findByRole('radio', { name: 'Pagado a proveedores' })).toBeTruthy()
-    await screen.findByText('Eléctricos del Sur')
+    await screen.findByText('Documento pagado')
     expect(screen.queryByRole('button', { name: /exportar|imprimir|excel|descargar/i })).toBeNull()
     expect(container.querySelector('a[download]')).toBeNull()
   })
 
-  it('la barra: buscador, período, vista, proveedor, cuenta, estado y orden', async () => {
+  it('la barra: buscar, período, proveedor, vista, estado y orden; sin filtro «Cuenta»', async () => {
     const { container } = abrir('/contable/informes?informe=pagos-proveedores')
-    await screen.findByText('Eléctricos del Sur')
+    await screen.findByText('Documento pagado')
     const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
-    expect(etiquetas).toEqual(expect.arrayContaining(['Buscar', 'Período', 'Vista', 'Proveedor', 'Cuenta', 'Estado', 'Orden']))
+    expect(etiquetas).toEqual(['Buscar', 'Período', 'Proveedor', 'Vista', 'Estado', 'Orden'])
+    expect(screen.queryByLabelText('Cuenta')).toBeNull()
     expect(screen.getByPlaceholderText('Proveedor, NIT, documento, referencia o nota')).toBeTruthy()
     // Período: este mes, mes anterior, este año y «Todo».
     const periodo = screen.getByLabelText('Período') as HTMLSelectElement
@@ -142,27 +146,32 @@ describe('S-139: Pagado a proveedores', () => {
 
     await usuario.selectOptions(vista, 'por_mes')
     expect(await screen.findByText('Acumulado')).toBeTruthy()
+    expect(screen.getByText('Pendiente al cierre')).toBeTruthy()
+    expect(screen.getByText(/1\.400\.000/)).toBeTruthy()
     expect(screen.getByText('octubre de 2026')).toBeTruthy()
     // Por mes mira el año en curso.
     await waitFor(() => expect(ultima().vista).toBe('por_mes'))
     expect(ultima().desde).toBe(rangoAtajo('este_anio').desde)
 
     await usuario.selectOptions(vista, 'por_proveedor')
-    expect(await screen.findByText('Saldo actual por pagar')).toBeTruthy()
+    expect(await screen.findByText('Saldo pendiente')).toBeTruthy()
+    expect(screen.getAllByText(/50\.000/).length).toBeGreaterThan(0)
+    // Se puede ordenar por saldo pendiente.
+    await usuario.selectOptions(screen.getByLabelText('Orden'), 'saldo_desc')
+    await waitFor(() => expect(ultima().orden).toBe('saldo_desc'))
     await waitFor(() => expect(ultima().vista).toBe('por_proveedor'))
     expect(ultima().desde).toBe(rangoAtajo('este_mes').desde)
     expect(screen.getByRole('link', { name: 'Ver cuenta de Eléctricos del Sur' }).getAttribute('href')).toBe('/contable/proveedores/9?pestana=historial')
   })
 
-  it('los filtros viajan a la consulta (cuenta, estado, búsqueda) y «Limpiar filtros» los quita', async () => {
-    abrir('/contable/informes?informe=pagos-proveedores&cuenta=4&estado=anulados&q=trf')
-    await screen.findByText('Eléctricos del Sur')
-    await waitFor(() => expect(ultima()).toMatchObject({ cuenta_pago_id: '4', estado: 'anulados', q: 'trf' }))
+  it('los filtros viajan a la consulta (estado, búsqueda) y «Limpiar filtros» los quita', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores&estado=anulados&q=trf')
+    await screen.findByText('Documento pagado')
+    await waitFor(() => expect(ultima()).toMatchObject({ estado: 'anulados', q: 'trf' }))
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     await waitFor(() => {
       const p = ultima()
-      expect(p.cuenta_pago_id).toBeUndefined()
       expect(p.estado).toBeUndefined()
       expect(p.q).toBeUndefined()
     })
@@ -171,18 +180,44 @@ describe('S-139: Pagado a proveedores', () => {
 
   it('«Todo» envía Desde y Hasta vacíos (sin límite de fechas)', async () => {
     abrir('/contable/informes?informe=pagos-proveedores')
-    await screen.findByText('Eléctricos del Sur')
+    await screen.findByText('Documento pagado')
     await userEvent.setup().selectOptions(screen.getByLabelText('Período'), 'todos')
     await waitFor(() => expect(ultima()).toMatchObject({ desde: '', hasta: '' }))
   })
 
   it('el resumen muestra total pagado, pagos, proveedores y el anulado aparte, con el total por cuenta', async () => {
     abrir('/contable/informes?informe=pagos-proveedores')
-    await screen.findByText('Eléctricos del Sur')
+    await screen.findByText('Documento pagado')
     expect(screen.getByRole('list', { name: 'Pagado por cuenta' })).toBeTruthy()
     await userEvent.setup().click(screen.getByRole('button', { name: /Resumen/ }))
     expect(screen.getByText('Total pagado')).toBeTruthy()
     expect(screen.getByText('Anulado (aparte)')).toBeTruthy()
     expect(screen.getByText('Proveedores')).toBeTruthy()
+  })
+
+  it('un enlace antiguo con `cuenta` no falla: no se envía y no cuenta como filtro activo', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores&cuenta=4')
+    await screen.findByText('Documento pagado')
+    await waitFor(() => expect(ultima()).toBeTruthy())
+    expect(ultima().cuenta_pago_id).toBeUndefined()
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
+  })
+
+  it('el resumen trae «Por pagar hoy» (a hoy, sin importar el período) y el detalle, el pendiente del documento', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores')
+    await screen.findByText('Documento pagado')
+    // El resumen recuerda si quedó plegado (otro test lo plegó): se abre solo si hace falta.
+    if (!screen.queryByText('Por pagar hoy')) await userEvent.setup().click(screen.getByRole('button', { name: /pagado|Resumen/i }))
+    expect(screen.getByText('Por pagar hoy')).toBeTruthy()
+    expect(screen.getByText('A hoy, sin importar el período')).toBeTruthy()
+    expect(screen.getAllByText(/1\.250\.000/).length).toBeGreaterThan(0)
+    // La franja por cuenta sigue.
+    expect(screen.getByRole('list', { name: 'Pagado por cuenta' })).toBeTruthy()
+    expect(screen.getByText('Pendiente del documento')).toBeTruthy()
+    const filas = screen.getAllByRole('row')
+    const de = (texto: string) => filas.find((f) => f.textContent?.includes(texto))!.textContent ?? ''
+    expect(de('FE-77')).toMatch(/80\.000/)       // con saldo
+    expect(de('RM-1')).toContain('Al día')       // saldado: «Al día», no «—»
+    expect(de('Anulado')).toContain('—')         // anulado: no aplica
   })
 })

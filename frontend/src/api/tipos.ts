@@ -1579,7 +1579,8 @@ export interface FilaProveedorPagado {
   pagado: string
   anulado: string
   ultimo_pago: string | null
-  saldo_actual: string
+  /** Saldo pendiente actual del proveedor (el de cuentas por pagar). */
+  pendiente_actual: string
 }
 
 /** S-139: totales de todo lo filtrado (no dependen de la vista, la página ni el estado). */
@@ -1590,4 +1591,10 @@ export interface TotalesPagados {
   total_anulado: string
   cantidad_anulados: number
   por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
+  /** Lo que falta del documento pagado, a hoy; null = anulado o pago anterior a S-79 (sin documento). */
+  pendiente_documento: string | null
 }
+  /** Saldo pendiente al último día del mes (compras a crédito confirmadas − pagos vigentes a esa fecha). */
+  pendiente_cierre: string
+  /** «Por pagar hoy»: a la fecha de hoy, sin importar el período; del proveedor elegido o de todos. */
+  pendiente_actual: string
