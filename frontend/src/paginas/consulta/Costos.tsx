@@ -302,7 +302,7 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal, children }: { 
           {lista.map((r) => (
             <li key={r.id}>
               <button type="button" className="costos-opcion" onClick={() => abrirReferencia(r.id)}>
-                <strong>{r.codigo_referencia}</strong>
+                <strong className="nombre-fila">{r.codigo_referencia}</strong>
                 <small>{[r.descripcion, r.proveedor?.nombre].filter(Boolean).join(' · ')}</small>
                 {r.calidad && <ChipCalidad calidad={r.calidad} />}
               </button>

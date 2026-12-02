@@ -65,7 +65,7 @@ export default function EmpleadosCaja() {
         <tbody>
           {filas.map((e) => (
             <tr key={e.id} className={e.activo ? '' : 'reversado'}>
-              <td data-etiqueta="Nombre"><strong>{e.nombre}</strong>{e.documento && <small className="bloque">{e.documento}</small>}</td>
+              <td data-etiqueta="Nombre"><strong className="nombre-fila">{e.nombre}</strong>{e.documento && <small className="bloque">{e.documento}</small>}</td>
               <td data-etiqueta="Saldo" className="col-numero">{pesos(e.saldo)}</td>
               <td data-etiqueta="Último movimiento">{e.ultimo_movimiento ? fechaCorta(e.ultimo_movimiento) : '—'}</td>
               <td data-etiqueta="Estado">

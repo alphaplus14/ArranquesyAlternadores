@@ -137,7 +137,7 @@ export default function Clientes() {
               </tr>
             ) : (
               <tr key={c.id} className={c.activo ? '' : 'reversado'}>
-                <td data-etiqueta="Nombre"><strong>{c.nombre}</strong></td>
+                <td data-etiqueta="Nombre"><strong className="nombre-fila">{c.nombre}</strong></td>
                 <td data-etiqueta="Documento">{c.documento ?? '—'}</td>
                 <td data-etiqueta="Teléfono">{c.telefono ?? '—'}</td>
                 <td data-etiqueta="Plazo">{c.plazo_dias} días</td>

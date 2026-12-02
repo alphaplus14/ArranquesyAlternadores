@@ -160,7 +160,7 @@ function ListaProveedores({ filas, cargando, porPagina }: { filas: Proveedor[]; 
         )}
         {visibles.map((p) => (
           <tr key={p.id}>
-            <td data-etiqueta="Nombre"><strong>{p.nombre}</strong></td>
+            <td data-etiqueta="Nombre"><strong className="nombre-fila">{p.nombre}</strong></td>
             <td data-etiqueta="NIT">{p.nit ? <span className="mono">{nitConDv(p.nit, p.dv)}</span> : <span className="chip sin-nit">Sin NIT</span>}</td>
             <td data-etiqueta="Asesor">{p.asesor ?? <span className="suave">—</span>}</td>
             <td className="col-accion">
@@ -225,7 +225,7 @@ function ListaCategorias({ filas, cargando, porPagina }: { filas: Categoria[]; c
         )}
         {enPantalla.map((c) => (
           <tr key={c.id}>
-            <td data-etiqueta="Nombre"><strong>{c.nombre}</strong></td>
+            <td data-etiqueta="Nombre"><strong className="nombre-fila">{c.nombre}</strong></td>
             <td data-etiqueta="Código universal">{c.admite_codigo_universal ? <span className="chip">Admite</span> : <span className="suave">No</span>}</td>
             <td data-etiqueta="Nombre del producto">{c.nombre_producto ? <span className="chip chip-producto">{c.nombre_producto}</span> : <span className="suave" aria-label="Sin nombre de producto">—</span>}</td>
             <td className="col-accion">

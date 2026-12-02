@@ -62,7 +62,7 @@ export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGest
   return (
     <>
       <div role="cell" className="corta celda-referencia" title={r.codigo_fabricante ? `${r.codigo_referencia} · código de barras ${r.codigo_fabricante}` : r.codigo_referencia}>
-        <strong>{r.codigo_referencia}</strong>
+        <strong className="nombre-fila">{r.codigo_referencia}</strong>
         {r.activo === false && <span className="chip inactiva">Inactiva</span>}
         {r.calidad && <> <ChipCalidad calidad={r.calidad} /></>}
         {r.codigo_fabricante && r.codigo_fabricante.toUpperCase() !== r.codigo_referencia.toUpperCase() && (

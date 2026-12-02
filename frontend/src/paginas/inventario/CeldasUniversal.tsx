@@ -48,7 +48,7 @@ export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmi
           </button>
         )}
         <span className="solo-lector">Universal </span>
-        <strong>{u.codigo}</strong>
+        <strong className="nombre-fila">{u.codigo}</strong>
         <span className="chip chip-universal">{refs}</span>
       </div>
       <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
