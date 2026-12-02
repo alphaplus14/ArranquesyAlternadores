@@ -1,3 +1,4 @@
+import BotonFila from '../../componentes/BotonFila'
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
@@ -645,7 +646,13 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabe
       <td data-label="Total sin IVA" className="col-numero">{l.quitada || neto === null ? '—' : pesos(neto)}</td>
       <td data-label="" className="acciones-linea">
         {!soloEncabezado && (
-          <button type="button" className="enlace" onClick={() => onQuitar(l.clave)}>{l.quitada ? 'Deshacer' : 'Quitar'}</button>
+          <BotonFila
+            variante={l.quitada ? 'cancelar' : 'quitar'}
+            compacto
+            etiqueta={l.quitada ? 'Deshacer' : 'Quitar'}
+            descripcion={`${l.quitada ? 'Deshacer' : 'Quitar'} · ${l.codigo}`}
+            onClick={() => onQuitar(l.clave)}
+          />
         )}
       </td>
     </tr>
