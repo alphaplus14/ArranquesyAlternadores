@@ -116,6 +116,7 @@ export default function Layout() {
       ? {
           etiqueta: 'Contable',
           items: [
+            { to: '/contable/comparativo', texto: 'Comparativo', icono: 'panel' }, // S-147
             { to: '/contable/vencimientos', texto: 'Vencimientos', icono: 'agotados', contador: avisos },
             { to: '/contable/cuentas-por-pagar', texto: 'Cuentas por pagar', icono: 'ingreso', tambien: ['/contable/proveedores'] },
             { to: '/contable/cartera', texto: 'Cartera de clientes', icono: 'persona', tambien: ['/contable/clientes'] },

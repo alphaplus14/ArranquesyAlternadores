@@ -1,0 +1,133 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Comparativo, Valor } from './Comparativo'
+
+// S-147 (RF-29, RF-30): pantalla «Comparativo». Solo muestra lo que calcula el servidor.
+const get = vi.hoisted(() => vi.fn())
+vi.mock('../../api/cliente', async (original) => ({ ...(await original<typeof import('../../api/cliente')>()), api: { get } }))
+vi.mock('../../hooks/useAncho', () => ({ useAncho: () => ({ ref: { current: null }, ancho: 600 }) }))
+
+import ComparativoContable from './Comparativo'
+
+const v = (a: string, b: string | null, estado: Valor['variacion']['estado'] = 'normal', porcentaje: number | null = 20, absoluta: string | null = '2000.00'): Valor =>
+  ({ a, b, variacion: { absoluta, porcentaje, estado } })
+
+function respuesta(extra: Partial<Comparativo> = {}): Comparativo {
+  const cero = v('0.00', '0.00', 'sin_base', null, '0.00')
+  return {
+    periodos: {
+      a: { mes: '2026-12', desde: '2026-12-01', hasta: '2026-12-02', dias: 2, con_datos: true },
+      b: { mes: '2026-11', desde: '2026-11-01', hasta: '2026-11-02', dias: 2, con_datos: true },
+      comparar: 'mes_anterior', alcance: 'hasta_hoy', alcance_solicitado: 'hasta_hoy',
+    },
+    compras: { total: v('12000.00', '10000.00'), documentos: v('3', '2', 'normal', 50, '1.00'), contado: cero, credito: cero, proveedores: [{ nombre: 'Molpartes SAS', a: '12000.00', b: '10000.00' }] },
+    ventas: { total: v('50000.00', '80000.00', 'normal', -37.5, '-30000.00'), contado: cero, credito: cero, ventas: cero, acumulado: [{ dia: 1, a: '20000.00', b: '30000.00' }, { dia: 2, a: '50000.00', b: '80000.00' }] },
+    cartera: { recaudo: cero, recaudo_sas: cero, por_cobrar: cero, vencida: cero },
+    proveedores: { pagado: cero, por_pagar: cero, vencido: cero },
+    ...extra,
+  }
+}
+
+function Ruta() { const l = useLocation(); return <output data-testid="ruta">{l.search}</output> }
+function montar(inicial = '/contable/comparativo') {
+  render(
+    <MemoryRouter initialEntries={[inicial]}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ComparativoContable /><Ruta /></QueryClientProvider>
+    </MemoryRouter>,
+  )
+  return userEvent.setup()
+}
+
+beforeEach(() => { get.mockReset(); get.mockResolvedValue({ data: respuesta() }) })
+
+describe('S-147: Comparativo', () => {
+  it('muestra el resumen de 4 cifras y los 4 bloques, con la ayuda del rango', async () => {
+    montar()
+    expect(await screen.findByText(/Comparando 1–2 dic contra 1–2 nov/)).toBeTruthy()
+    for (const t of ['Compras', 'Ventas', 'Cartera', 'Proveedores']) expect(screen.getByRole('heading', { level: 2, name: t })).toBeTruthy()
+    expect(document.querySelectorAll('.comp-resumen .comp-cifra')).toHaveLength(4)
+    expect(get).toHaveBeenCalledWith('/contable/comparativo', { params: { periodo: undefined, comparar: 'mes_anterior', alcance: undefined } })
+  })
+
+  it('la variación lleva flecha, signo y texto (no solo color) y el color es neutro', async () => {
+    montar()
+    const compras = (await screen.findByRole('heading', { level: 2, name: 'Compras' })).closest('section')!
+    const sube = within(compras).getAllByText(/\+20,0 %/)[0]
+    expect(sube.textContent).toContain('↑')
+    expect(sube.className).toContain('neutra')
+    const ventas = screen.getByRole('heading', { level: 2, name: 'Ventas' }).closest('section')!
+    expect(within(ventas).getAllByText(/−?-?37,5 %/)[0].textContent).toContain('↓')
+  })
+
+  it('«Sin datos» no se muestra como cero ni como variación', async () => {
+    const cero = v('9000.00', null, 'sin_datos', null, null)
+    get.mockResolvedValue({ data: respuesta({
+      periodos: { a: { mes: '2026-12', desde: '2026-12-01', hasta: '2026-12-02', dias: 2, con_datos: true }, b: { mes: '2025-12', desde: '2025-12-01', hasta: '2025-12-02', dias: 2, con_datos: false }, comparar: 'anio_anterior', alcance: 'hasta_hoy', alcance_solicitado: 'hasta_hoy' },
+      compras: { total: cero, documentos: cero, contado: cero, credito: cero, proveedores: [] },
+    }) })
+    montar('/contable/comparativo?comparar=anio_anterior')
+    expect(await screen.findByText(/dic 2025: sin datos/)).toBeTruthy()
+    const compras = screen.getByRole('heading', { level: 2, name: 'Compras' }).closest('section')!
+    expect(within(compras).getAllByText('Sin datos').length).toBeGreaterThan(0)
+  })
+
+  it('cambiar «Comparar con» y el alcance los guarda en la URL y vuelve a pedir', async () => {
+    const u = montar()
+    await screen.findByText(/Comparando/)
+    await u.selectOptions(screen.getByLabelText('Comparar con'), 'anio_anterior')
+    await u.selectOptions(screen.getByLabelText('Alcance'), 'mes_completo')
+    expect(screen.getByTestId('ruta').textContent).toContain('comparar=anio_anterior')
+    expect(screen.getByTestId('ruta').textContent).toContain('alcance=mes_completo')
+    expect(get).toHaveBeenLastCalledWith('/contable/comparativo', { params: { periodo: undefined, comparar: 'anio_anterior', alcance: 'mes_completo' } })
+  })
+
+  it('«Elegir mes» pide el mes de comparación y lo manda como comparar', async () => {
+    const u = montar('/contable/comparativo?comparar=mes&mes_b=2026-09')
+    await screen.findByText(/Comparando/)
+    expect(get).toHaveBeenLastCalledWith('/contable/comparativo', { params: { periodo: undefined, comparar: '2026-09', alcance: undefined } })
+    expect((screen.getByLabelText('Mes de comparación') as HTMLInputElement).value).toBe('2026-09')
+    expect(u).toBeTruthy()
+  })
+
+  it('cada bloque enlaza a su informe con el período aplicado', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const hrefs = screen.getAllByRole('link', { name: 'Ver informe' }).map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual([
+      '/contable/informes?informe=compras&desde=2026-12-01&hasta=2026-12-02',
+      '/contable/informes?informe=ventas-credito&desde=2026-12-01&hasta=2026-12-02',
+      '/contable/informes?informe=recaudo-cartera&desde=2026-12-01&hasta=2026-12-02',
+      '/contable/informes?informe=pagos-proveedores&desde=2026-12-01&hasta=2026-12-02',
+    ])
+  })
+
+  it('los gráficos tienen alternativa accesible: aria-label y tabla de datos plegable', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    expect(screen.getAllByRole('img').every((g) => (g.getAttribute('aria-label') ?? '').length > 10)).toBe(true)
+    const tablas = document.querySelectorAll('details.comp-tabla')
+    expect(tablas).toHaveLength(4)
+    expect(tablas[0].querySelector('summary')?.textContent).toBe('Ver datos en tabla')
+    expect(tablas[1].querySelectorAll('tbody tr')).toHaveLength(2) // un renglón por día
+  })
+
+  it('sin datos en ningún período muestra «Sin datos para este período»', async () => {
+    const sin = { a: { mes: '2026-12', desde: '2026-12-01', hasta: '2026-12-02', dias: 2, con_datos: false }, b: { mes: '2026-11', desde: '2026-11-01', hasta: '2026-11-02', dias: 2, con_datos: false } }
+    get.mockResolvedValue({ data: respuesta({ periodos: { ...respuesta().periodos, ...sin } }) })
+    montar()
+    expect(await screen.findByText('Sin datos para este período.')).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Compras' })).toBeNull()
+  })
+
+  it('un error muestra el aviso con «Reintentar»', async () => {
+    get.mockRejectedValue(new Error('x'))
+    const u = montar()
+    const reintentar = await screen.findByRole('button', { name: 'Reintentar' })
+    get.mockResolvedValue({ data: respuesta() })
+    await u.click(reintentar)
+    expect(await screen.findByText(/Comparando/)).toBeTruthy()
+  })
+})

@@ -1,0 +1,33 @@
+/* S-147: «Comparativo» del contable. Cuadrículas con minmax(0, 1fr): nada desborda; las tarjetas van de a 2 en pantallas anchas. */
+.pila.comparativo { gap: 12px; min-width: 0; }
+.comparativo > * { min-width: 0; }
+.comparativo .pagina-encabezado { margin-bottom: 0; }
+.comp-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.comp-controles > label { min-width: 0; flex: 0 1 auto; }
+.comp-controles input, .comp-controles select { min-height: 44px; }
+.comp-ayuda { margin: 0; }
+.comp-resumen { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 640px) { .comp-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .comp-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.comp-resumen .comp-cifra { background: var(--panel); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 1px -1px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.08); }
+.comp-cifra { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.comp-cifra-titulo { color: var(--suave); font-size: 0.85rem; }
+.comp-cifra-fila { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.comp-cifra-fila strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.comp-mes { color: var(--suave); font-size: 0.85rem; text-transform: capitalize; }
+.variacion { font-size: 0.9rem; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.variacion-dif { font-weight: 400; color: var(--suave); }
+.comp-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1100px) { .comp-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.comp-bloque { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.comp-bloque h2, .comp-bloque h3 { margin: 0; }
+.comp-bloque h3 { font-size: 0.95rem; color: var(--suave); font-weight: 600; }
+.comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comp-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.comp-leyenda { list-style: none; display: flex; gap: 16px; margin: 0 0 4px; padding: 0; font-size: 0.85rem; text-transform: capitalize; }
+.comp-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.comp-tabla > summary { cursor: pointer; color: var(--primario); min-height: 44px; display: flex; align-items: center; }
+.comp-tabla table { width: 100%; font-size: 0.9rem; }
+.comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, #EEF2F8, #F7F9FC, #EEF2F8); }
+@media (max-width: 900px) { .comp-cifras { grid-template-columns: minmax(0, 1fr); } .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
