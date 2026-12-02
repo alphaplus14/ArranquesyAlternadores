@@ -22,6 +22,7 @@ function datosS85(int $proveedorId, array $cambios = []): array
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'automático peugeot xsara',
         'precio_venta' => 50000,
+        'costo_inicial' => 10000,
         ...$cambios,
     ];
 }

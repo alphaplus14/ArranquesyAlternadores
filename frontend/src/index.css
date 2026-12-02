@@ -504,6 +504,9 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+/* S-128: salida suave de la alerta que se retira sola. */
+.aviso.aviso-saliendo { opacity: 0; transition: opacity 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .aviso.aviso-saliendo { transition: none; } }
 .aviso-flotante {
   z-index: 80; right: 24px; bottom: 24px;
   width: min(420px, calc(100% - 32px));
@@ -1435,6 +1438,11 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* Campo con una acción al lado (p. ej. «+ Crear categoría», S-24). */
 .campo-con-accion { display: flex; flex-direction: column; gap: 4px; }
+/* S-130: Precio de venta y Costo neto en la misma fila (cada uno con su ayuda debajo); en pantallas angostas, uno bajo el otro. */
+.campos-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.campo-con-ayuda { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo-con-ayuda > .ayuda { margin: 0; }
+@media (max-width: 560px) { .campos-par { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 /* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
 .campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
 .campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
@@ -2793,6 +2801,42 @@ p.vacio.vacio-recuadro {
   .barra-uniforme > .barra-filtros-campo, .barra-uniforme > .barra-filtros-campo.barra-campo-grande, .barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 1 1 calc(50% - 7px); width: auto; min-width: 0; }
 }
 
+/*
+ * S-128: «Nueva referencia» / «Editar referencia» en una grilla de 2 columnas que cabe en 1920×1080 sin scroll
+ * (con espacio para un campo más, p. ej. el costo neto). Cabecera y pie fijos (ficha-modal), 90vh de respaldo con
+ * scroll interno. Por debajo de 720 px vuelve a una columna.
+ */
+.ficha-modal.referencia-modal { max-width: 760px; max-height: 92vh; padding: 12px 20px; gap: 6px; }
+.referencia-modal .modal-seccion { gap: 0; }
+/* Cabecera y pie compactos (S-132): ganan alto para que la modal quepa sin scroll también con el código universal. */
+.referencia-modal .modal-cabeza { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.referencia-modal .modal-cabeza h2 { font-size: 1.1rem; }
+.referencia-modal .modal-pie { padding-top: 8px; padding-bottom: 8px; }
+.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
+.referencia-grilla > .referencia-ancho { grid-column: 1 / -1; }
+.referencia-grilla > .referencia-ancho:empty { display: none; }
+/* S-133: con una categoría que admite código universal el bloque ocupaba tres filas (selector, enlace, ayuda) y la modal pasaba de la
+   altura de una pantalla de 1366×768. Aquí el selector queda a la izquierda y, a su derecha, el enlace «Crear código universal» con su
+   ayuda: una sola fila. Solo dentro de la modal de referencia (el selector se usa también en otras pantallas). */
+.referencia-modal .selector-universal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; row-gap: 2px; align-items: end; }
+.referencia-modal .selector-universal > label { grid-column: 1; grid-row: 1 / span 2; }
+.referencia-modal .selector-universal > button.enlace { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; min-height: 0; padding: 0; }
+.referencia-modal .selector-universal > .ayuda { grid-column: 2; grid-row: 2; align-self: start; }
+.referencia-modal .selector-universal > .fila-crear-universal { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.referencia-modal .selector-universal > .ayuda.error { grid-column: 1 / -1; grid-row: 3; }
+.referencia-grilla label { gap: 2px; font-size: 0.82rem; }
+.referencia-grilla input, .referencia-grilla select { min-height: 40px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
+.referencia-grilla .ayuda { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.25; }
+.referencia-grilla .campo-descripcion { min-width: 0; }
+.referencia-grilla .campo-descripcion > label { margin-bottom: 2px; }
+/* «+ Crear categoría» en la misma línea que la etiqueta. */
+.referencia-grilla .campo-con-accion { position: relative; min-width: 0; }
+.referencia-grilla .campo-con-accion .accion-campo { position: absolute; right: 0; top: -2px; min-height: 0; line-height: 1.2; font-size: 0.8rem; }
+@media (max-width: 719px) {
+  .ficha-modal.referencia-modal { padding: 12px 14px; }
+  .referencia-grilla { grid-template-columns: 1fr; }
+}
+
 /* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */
 .franja-caja {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-bottom: 12px; padding: 4px 8px 4px 14px;
@@ -2883,3 +2927,23 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 .modal-pie .pie-izquierda { margin-right: auto; align-self: center; }
 .tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
 .tabla-movimientos-referencia td .chip { white-space: nowrap; }
+
+/* S-128: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
+.tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
+/*
+ * S-127: una sola altura para todos los controles de una barra de filtros (`.barra-filtros`: Agotados, Compras, Cartera,
+ * Informes), la de --alto-control (44 px): selector segmentado, select, campo de texto, selector de proveedor y buscador, con
+ * el mismo radio (8 px), tamaño de letra (1 rem) y sin relleno vertical que los infle. El segmentado medía 48 px (40 de segmento
+ * + 3 de relleno + 1 de borde por lado) y la lupa y el botón de limpiar del buscador quedaban 4 px más arriba (compensaban un
+ * margen inferior que en la barra no existe). Inventario (`.barra-busqueda`) conserva sus 48 px a propósito (S-91).
+ */
+.barra-filtros { --alto-filtro: var(--alto-control); }
+.barra-filtros .segmentado { box-sizing: border-box; height: var(--alto-filtro); align-items: stretch; padding: 2px; border: 1px solid var(--borde); border-radius: 8px; }
+.barra-filtros button.segmento { box-sizing: border-box; height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 1rem; line-height: 1.2; border-radius: 6px; }
+.barra-filtros .barra-filtros-campo > input, .barra-filtros .barra-filtros-campo > select,
+.barra-filtros .barra-filtros-campo .selector input, .barra-filtros .barra-filtros-busqueda .campo-unico input {
+  box-sizing: border-box; height: var(--alto-filtro); min-height: var(--alto-filtro); margin-bottom: 0;
+  padding-top: 0; padding-bottom: 0; border-radius: 8px; font-size: 1rem; line-height: 1.2;
+}
+.barra-filtros .campo-unico > svg, .barra-filtros .campo-unico .busca-limpiar { transform: translateY(-50%); }
+.barra-filtros .campo-unico .busca-limpiar { height: calc(var(--alto-filtro) - 10px); }

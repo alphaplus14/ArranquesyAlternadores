@@ -21,7 +21,7 @@ function datosReferencia(array $extra = []): array
         'proveedor_id' => Proveedor::value('id'),
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id'),
         'descripcion' => 'Pieza de prueba',
-        'precio_venta' => 1000,
+        'precio_venta' => 1000, 'costo_inicial' => 10000,
         ...$extra,
     ];
 }

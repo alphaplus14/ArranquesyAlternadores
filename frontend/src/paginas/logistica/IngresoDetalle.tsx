@@ -186,7 +186,7 @@ export default function IngresoDetalle() {
     // S-107: `costoUnitario` solo lo manda el diálogo «Crear referencia»: la línea nace con ese costo.
     mutationFn: async ({ codigo, referenciaId, costoUnitario }: { codigo: string; referenciaId?: number; costoUnitario?: number }) => {
       const orden = ++ordenEscaneo.current
-      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId, costo_unitario: costoUnitario })).data
+      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId, costo_unitario: costoUnitario || undefined })).data
       const { item_escaneado_id: itemId, ...documento } = data
       return { documento, orden, itemId }
     },

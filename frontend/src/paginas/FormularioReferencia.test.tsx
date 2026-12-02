@@ -36,7 +36,7 @@ beforeEach(() => {
 
 const VACIO = {
   codigo_referencia: '', codigo_fabricante: '', calidad: '' as const, proveedor_id: '', categoria_id: '',
-  codigo_universal_id: '', descripcion: '', precio_venta: '', stock_minimo: '',
+  codigo_universal_id: '', descripcion: '', precio_venta: '', costo_inicial: '', stock_minimo: '',
 }
 
 async function abrir(id: number | null, inicial = VACIO) {
@@ -68,10 +68,17 @@ function ordenDe(etiquetas: string[]) {
 const AYUDA_INICIAL = 'Elija la categoría y escriba el vehículo o el detalle'
 
 describe('S-108 / S-123: Nueva referencia', () => {
-  it('al crear, el orden es Referencia → Código de barras → Categoría → Descripción → Calidad → Proveedor → Precio → Stock mínimo', async () => {
+  it('al crear, la grilla se lee por filas: Referencia | Código de barras · Categoría | Calidad · Descripción | Proveedor · Precio | Stock mínimo (S-128)', async () => {
     await abrir(null)
-    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Descripción', 'Calidad', 'Proveedor', 'Precio de venta', 'Stock mínimo']
+    const esperado = ['Referencia del proveedor', 'Código de barras o QR', 'Categoría', 'Calidad', 'Descripción', 'Proveedor', 'Precio de venta', 'Stock mínimo']
     expect(ordenDe([...esperado].reverse())).toEqual(esperado)
+  })
+
+  it('S-128: usa la variante compacta en grilla de 2 columnas y el foco empieza en Referencia del proveedor', async () => {
+    await abrir(null)
+    expect(document.querySelector('.referencia-modal')).not.toBeNull()
+    expect(document.querySelectorAll('.referencia-grilla > label, .referencia-grilla > div, .referencia-grilla > p').length).toBeGreaterThanOrEqual(8)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Referencia del proveedor/)))
   })
 
   it('al editar se conserva el orden de siempre (códigos, descripción, calidad, proveedor, categoría)', async () => {
@@ -108,7 +115,7 @@ describe('S-108 / S-123: Nueva referencia', () => {
     expect(vista.getAttribute('aria-live')).toBe('polite')
     expect(descripcion.value).toBe('mazda 3') // el campo conserva lo escrito: el prefijo lo pone el servidor
     await usuario.type(screen.getByLabelText('Precio de venta'), '50000')
-    expect(guardar.disabled).toBe(false)
+    expect(guardar.disabled).toBe(false) // S-132: el costo es opcional
 
     post.mockResolvedValue({ data: {} })
     await usuario.click(guardar)
@@ -243,5 +250,76 @@ describe('S-123: Editar referencia', () => {
     await usuario.selectOptions(categoria, 'Alternadores')
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(descripcion.value).toBe('ALTERNADOR MAZDA 3')
+  })
+})
+
+// S-130: «Costo neto» al CREAR una referencia (Inventario): obligatorio y mayor que 0, en la misma fila que el precio de venta;
+// al editar no existe.
+describe('S-132: «Costo (opcional)» de una referencia nueva', () => {
+  async function llenar() {
+    const a = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
+    await a.usuario.selectOptions(a.categoria, 'Arranque')
+    await a.usuario.type(a.descripcion, 'renault 9')
+    await a.usuario.type(screen.getByLabelText('Precio de venta'), '50000')
+    return a
+  }
+
+  it('al crear hay un campo «Costo (opcional)» junto al precio, en la misma grilla y con la ayuda de que es sin IVA', async () => {
+    await abrir(null)
+    const costo = screen.getByLabelText('Costo (opcional)') as HTMLInputElement
+    expect(costo.required).toBe(false)
+    const grilla = (screen.getByLabelText('Precio de venta') as HTMLInputElement).closest('.referencia-grilla')
+    expect(costo.closest('.referencia-grilla')).toBe(grilla)
+    expect(screen.getByText(/Sin IVA ni descuento, por unidad. Vacío = sin costo./)).toBeTruthy()
+  })
+
+  it('sin costo deja guardar y envía costo_inicial vacío (null)', async () => {
+    post.mockResolvedValue({ data: {} })
+    const { usuario, guardar } = await llenar()
+    expect(guardar.disabled).toBe(false)
+    await usuario.click(guardar)
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post.mock.calls[0][1]).toMatchObject({ costo_inicial: null, precio_venta: 50000 })
+  })
+
+  it('con costo 0 avisa y no deja guardar; con costo mayor que 0 sí, en formato COP', async () => {
+    const { usuario, guardar } = await llenar()
+    const costo = screen.getByLabelText('Costo (opcional)') as HTMLInputElement
+    await usuario.type(costo, '0')
+    expect(screen.getByText('El costo neto debe ser mayor que 0.')).toBeTruthy()
+    expect(guardar.disabled).toBe(true)
+
+    await usuario.clear(costo)
+    await usuario.type(costo, '1250000')
+    expect(costo.value).toBe('1.250.000')
+    expect(guardar.disabled).toBe(false)
+  })
+
+  it('con costo envía costo_inicial como número, sin el formato', async () => {
+    post.mockResolvedValue({ data: {} })
+    const { usuario, guardar } = await llenar()
+    await usuario.type(screen.getByLabelText('Costo (opcional)'), '1250000')
+    await usuario.click(guardar)
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(post.mock.calls[0][1]).toMatchObject({ costo_inicial: 1250000, precio_venta: 50000 })
+  })
+
+  it('el precio de venta sigue siendo obligatorio: sin precio no se envía, aunque haya costo', async () => {
+    const { usuario, categoria, descripcion, guardar } = await abrir(null, { ...VACIO, codigo_referencia: 'RG-9', proveedor_id: '1' })
+    await usuario.selectOptions(categoria, 'Arranque')
+    await usuario.type(descripcion, 'renault 9')
+    await usuario.type(screen.getByLabelText('Costo (opcional)'), '30000')
+    expect((screen.getByLabelText('Precio de venta') as HTMLInputElement).required).toBe(true)
+    await usuario.click(guardar)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('al editar no hay campo de costo y no se envía costo_inicial', async () => {
+    put.mockResolvedValue({ data: {} })
+    const { usuario, guardar } = await abrir(5, { ...VACIO, codigo_referencia: 'RG-1', categoria_id: '1', proveedor_id: '1', precio_venta: '50.000', descripcion: 'ARRANQUE RENAULT 9' })
+    expect(screen.queryByLabelText(/^Costo/)).toBeNull()
+    await usuario.click(guardar)
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put.mock.calls[0][1]).not.toHaveProperty('costo_inicial')
   })
 })

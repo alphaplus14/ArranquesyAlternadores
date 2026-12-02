@@ -29,7 +29,7 @@ function s107Escanear(int $ingresoId, string $codigo, array $extra = [])
 function s107Nueva(int $proveedorId, string $codigo): void
 {
     test()->postJson('/api/referencias', [
-        'codigo_referencia' => $codigo, 'proveedor_id' => $proveedorId, 'descripcion' => 'ARRANQUE RENAULT 9', 'precio_venta' => 50000,
+        'codigo_referencia' => $codigo, 'proveedor_id' => $proveedorId, 'descripcion' => 'ARRANQUE RENAULT 9', 'precio_venta' => 50000, 'costo_inicial' => 10000,
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id') ?? Categoria::value('id'),
     ])->assertCreated();
 }
