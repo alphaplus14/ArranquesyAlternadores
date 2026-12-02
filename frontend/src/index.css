@@ -2948,3 +2948,9 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 }
 .barra-filtros .campo-unico > svg, .barra-filtros .campo-unico .busca-limpiar { transform: translateY(-50%); }
 .barra-filtros .campo-unico .busca-limpiar { height: calc(var(--alto-filtro) - 10px); }
+
+/* S-137: «Crear referencia» desde un ingreso en la grilla de 2 columnas: los dos códigos van en una fila y los datos fijos en dos columnas. */
+.referencia-modal .datos-fijos { grid-template-columns: 1fr 1fr; padding: 6px 12px; }
+.referencia-modal .codigos-referencia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
+.referencia-modal .codigos-referencia > .ayuda { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 719px) { .referencia-modal .datos-fijos, .referencia-modal .codigos-referencia { grid-template-columns: 1fr; } }
