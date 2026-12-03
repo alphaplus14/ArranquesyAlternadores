@@ -37,3 +37,19 @@ Reglas:
 - **Toda llamada HTTP pasa por `api/cliente.ts`**, y los tipos de respuesta viven en `api/tipos.ts`.
 - **El frontend no decide reglas de negocio** (existencias, permisos, reversos): las muestra. Quien manda es el backend.
 - **La configuración del dominio no se duplica**: se pide a la API (por ejemplo, `GET /api/etiquetas/tamanos`).
+
+## Tema claro / oscuro (S-151)
+
+El tema es global y vive en `src/tema/tema.ts` (interruptor en el menú del usuario; `localStorage`, por dispositivo; roles en `ROLES_CON_TEMA`, hoy contable, mostrador y logística; el admin sigue en claro).
+
+**No se escriben colores a mano** (`#fff`, `rgb(…)`, `white`) en CSS ni en estilos en línea: se usan las variables semánticas de `index.css`:
+
+- Superficies: `--fondo-app`, `--fondo-tarjeta`, `--fondo-elevado` (modales, listas, tooltips), `--fondo-hover`, `--campo-fondo` (inputs), `--boton-fondo`.
+- Texto: `--texto`, `--texto-suave`, `--texto-tenue`; sobre un relleno de marca o de peligro, `--sobre-relleno`.
+- Bordes: `--borde`, `--borde-fuerte`, `--borde-campo`.
+- Marca: `--marca-texto` (= `--primario`) para texto, enlaces y bordes; `--marca` (= `--primario-relleno`) solo para rellenos con texto blanco.
+- Estado: `--exito`, `--alerta`, `--peligro` (texto) y `--peligro-relleno` (relleno), con sus fondos suaves; no depender solo del color.
+- Gráficos: `--grafico-*` (las series se distinguen también por rayas o trazo).
+
+Una variable nueva se define en el bloque `:root` (claro) y en `html[data-tema='oscuro']`. Los pares texto/fondo deben cumplir AA (4.5:1 texto, 3:1 bordes e iconos). Las etiquetas en PDF no cambian de tema.
+
