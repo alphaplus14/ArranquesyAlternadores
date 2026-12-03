@@ -22,12 +22,16 @@ export interface VentaReciente {
  * Ventas cerradas recientes, al lado. Memoizada: un escaneo vuelve a pintar la venta 2 o 3 veces y
  * esta lista no cambia (sus props son los datos en caché y setVentaId, ambos estables).
  */
+/** Texto plano del detalle (para el title cuando se trunca). */
+const textoDetalle = (r: VentaReciente) =>
+  `${r.tipo_documento && r.valor_total ? pesos(r.valor_total) : `${r.items_count} ${r.items_count === 1 ? 'ítem' : 'ítems'} · ${pesos(r.total)}`} · ${formatearFechaHora(r.created_at)}`
+
 export const VentasRecientes = memo(function VentasRecientes({ ventas, onElegir }: {
   ventas: VentaReciente[] | undefined
   onElegir: (id: number) => void
 }) {
   return (
-    <aside className="panel lateral">
+    <aside className="panel lateral" id="ventas-recientes">
       <h3>Ventas cerradas recientes</h3>
       <ul className="lista lista-recientes">
         {ventas?.map((r) => (
@@ -36,9 +40,9 @@ export const VentasRecientes = memo(function VentasRecientes({ ventas, onElegir 
               <BotonFila variante="ver" compacto etiqueta={`#${r.id}`} descripcion={`Abrir la venta #${r.id}`} onClick={() => onElegir(r.id)} />
               {r.forma_pago === 'credito' ? <span className="chip credito">Crédito</span> : <span className="chip">Contado</span>}
               {r.tipo_documento && <span className="credito-documento">{NOMBRE_TIPO_DOCUMENTO[r.tipo_documento]}</span>}
-              {r.forma_pago === 'credito' && <span className="reciente-cliente">{r.cliente?.nombre}</span>}
+              {r.forma_pago === 'credito' && <span className="reciente-cliente" title={r.cliente?.nombre}>{r.cliente?.nombre}</span>}
             </span>
-            <small className={r.anulada ? 'reciente-detalle credito-anulada' : 'reciente-detalle'}>
+            <small className={r.anulada ? 'reciente-detalle credito-anulada' : 'reciente-detalle'} title={textoDetalle(r)}>
               {r.tipo_documento && r.valor_total
                 ? <span title="Valor total con IVA incluido">{pesos(r.valor_total)}</span>
                 : <>{r.items_count} {r.items_count === 1 ? 'ítem' : 'ítems'} · <span title="Total con IVA incluido">{pesos(r.total)}</span></>}

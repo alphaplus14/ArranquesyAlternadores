@@ -3529,3 +3529,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .pagina-venta .venta-lector { margin-bottom: 8px; }
 .pagina-venta .venta-lector .escaner { height: 48px; margin: 0; }
 .pagina-venta .venta-lector .stepper button, .pagina-venta .venta-lector .stepper input { height: 48px; }
+
+/* S-154 (RF-06): «Ventas cerradas recientes» más angosto (260–300 px), con textos truncados; con < 1280 px se colapsa a «Recientes». */
+.venta { grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 300px); }
+.venta.venta-consulta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); }
+.lista-recientes li > .reciente-detalle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-recientes .reciente-cliente { max-width: 100%; }
+@media (max-width: 899px) { .venta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); } }

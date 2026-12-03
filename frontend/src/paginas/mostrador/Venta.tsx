@@ -39,6 +39,15 @@ const fechaCorta = formatearFecha
 /** S-40: máximo de unidades por lectura con el código del proveedor (igual que el backend). */
 const MAX_CANTIDAD = 50
 
+/** S-154: recuerda si «Recientes» está abierto cuando la pantalla es angosta (por dispositivo; sin almacenamiento, cerrado). */
+const CLAVE_RECIENTES = 'ventas_recientes_visible'
+function leerRecientesVisible(): boolean {
+  try { return localStorage.getItem(CLAVE_RECIENTES) === '1' } catch { return false }
+}
+function guardarRecientesVisible(visible: boolean) {
+  try { localStorage.setItem(CLAVE_RECIENTES, visible ? '1' : '0') } catch { /* solo vale para esta carga */ }
+}
+
 
 /**
  * RF-06 / S-33: agrega a la venta en caché los ítems de una lectura, con los totales del backend.
@@ -81,6 +90,14 @@ export default function Venta() {
   const navegar = useNavigate()
   const [respaldo, setRespaldo] = useState(false)
   const [reverso, setReverso] = useState<ReversoPendiente | null>(null)
+  // S-154: con menos de 1280 px «Ventas cerradas recientes» se colapsa a un botón «Recientes» (la elección se recuerda
+  // en el dispositivo); por debajo de 900 px fluye debajo, sin colapsar.
+  const menosDe1280 = useAngosta(1279)
+  const menosDe900 = useAngosta(899)
+  const colapsable = menosDe1280 && !menosDe900
+  const [recientesVisible, setRecientesVisible] = useState(leerRecientesVisible)
+  const alternarRecientes = () => setRecientesVisible((a) => { guardarRecientesVisible(!a); return !a })
+  const verRecientes = !colapsable || recientesVisible
   // S-152 / S-153: clave de lo que pide confirmación para quitarse en una venta abierta (una sola a la vez).
   const [confirmandoQuitar, setConfirmandoQuitar] = useState<string | null>(null)
   const [eligiendoCliente, setEligiendoCliente] = useState(false)
@@ -396,7 +413,7 @@ export default function Venta() {
           )
           : <p>Cada lectura descuenta la unidad al momento. Puede escanear durante el día y cerrar al final. La venta no se borra: se reversa.</p>}
       </div>
-      <div className={consulta ? 'venta venta-consulta' : 'venta'}>
+      <div className={consulta ? 'venta venta-consulta' : verRecientes ? 'venta' : 'venta venta-sin-recientes'}>
       <section className="panel">
         <div className="fila-titulo">
           <div className="venta-titulo">
@@ -411,6 +428,7 @@ export default function Venta() {
                 <button type="button" className="primario boton-44 boton-con-icono boton-nueva-venta" onClick={nuevaContado}><Icono nombre="mas" /><span>Nueva venta de contado</span></button>
                 <button type="button" className="secundario boton-44 boton-con-icono boton-nueva-venta" onClick={() => setEligiendoCliente(true)}><Icono nombre="billetera" /><span>Nueva venta a crédito</span></button>
                 {abierta && <button type="button" className="secundario boton-44 boton-con-icono boton-nueva-venta boton-discreto" onClick={() => setRespaldo(true)}><Icono nombre="buscar" /><span>Buscar sin escáner</span></button>}
+                {colapsable && <button type="button" className="secundario boton-44 boton-nueva-venta boton-discreto" aria-expanded={recientesVisible} aria-controls="ventas-recientes" onClick={alternarRecientes}>Recientes</button>}
               </>
             )}
             {v && !abierta && vigentes.length > 0 && (
@@ -573,7 +591,7 @@ export default function Venta() {
         )}
       </section>
 
-      {!consulta && <VentasRecientes ventas={recientes.data?.data} onElegir={setVentaId} />}
+      {!consulta && verRecientes && <VentasRecientes ventas={recientes.data?.data} onElegir={setVentaId} />}
       </div>
 
       {respaldo && (
