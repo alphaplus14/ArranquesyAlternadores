@@ -53,3 +53,14 @@ El tema es global y vive en `src/tema/tema.ts` (interruptor en el menú del usua
 
 Una variable nueva se define en el bloque `:root` (claro) y en `html[data-tema='oscuro']`. Los pares texto/fondo deben cumplir AA (4.5:1 texto, 3:1 bordes e iconos). Las etiquetas en PDF no cambian de tema.
 
+### Logo según el tema
+
+Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): muestra `assets/logo-la8va.png` en claro y `assets/logo-oscuro.png` en oscuro (texto en blanco suave). Ambos se generan a partir del original `assets/logo-la8va.jpg` (no se toca) con un script reproducible, que **no corre en el build**; solo hay que ejecutarlo si cambia el logo original:
+
+```
+pip install pillow
+python scripts/generar-logo-oscuro.py --comparacion   # desde frontend/; deja logo-comparacion.png para revisar
+```
+
+El tamaño visible lo fija el CSS de quien lo usa (`.logo-empresa`: 3,25 rem de alto en la cabecera; `.login-logo`); no se pone placa ni padding al enlace.
+
