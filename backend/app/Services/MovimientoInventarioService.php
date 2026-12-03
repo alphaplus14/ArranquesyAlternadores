@@ -75,15 +75,17 @@ class MovimientoInventarioService
             : Ingreso::query()->whereIn('id', $idsIngreso)->get(['id', 'tipo', 'numero_documento'])->keyBy('id');
 
         // Un reverso se muestra con la venta que deshace.
-        $ventaDeReverso = Reverso::query()
+        $reversos = Reverso::query()
             ->whereIn('id', $movimientos->where('origen_type', 'reverso')->pluck('origen_id')->unique()->values())
-            ->pluck('venta_id', 'id');
+            ->get(['id', 'venta_id', 'es_correccion_captura'])->keyBy('id');
+        $ventaDeReverso = $reversos->pluck('venta_id', 'id');
         $bajasDeUnidad = $this->bajasPrevias($movimientos);
 
         foreach ($movimientos as $m) {
             $id = $m->origen_id;
             if ($m->origen_type === 'reverso' && $ventaDeReverso->has($id)) {
-                $m->setAttribute('etiqueta_origen', 'Reverso de Venta #'.$ventaDeReverso[$id]);
+                // S-152: quitar un ítem de una venta abierta se etiqueta aparte, para auditar diferencias.
+                $m->setAttribute('etiqueta_origen', ($reversos[$id]->es_correccion_captura ? 'Corrección de captura de Venta #' : 'Reverso de Venta #').$ventaDeReverso[$id]);
 
                 continue;
             }

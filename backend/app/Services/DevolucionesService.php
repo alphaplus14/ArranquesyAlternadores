@@ -96,6 +96,7 @@ class DevolucionesService
             ->join('referencias as ref', 'ref.id', '=', 'u.referencia_id')
             ->where('v.estado', EstadoVenta::Cerrada->value)
             ->whereColumn('r.created_at', '>=', 'v.cerrada_at')
+            ->where('r.es_correccion_captura', false) // S-152
             ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
             ->tap(fn ($q) => $this->filtrosComunes($q, $f, true))
             ->when($f['motivo'], fn ($q, $m) => $q->whereRaw("SUBSTRING_INDEX(r.motivo, ' — ', 1) = ?", [$m]))
@@ -111,6 +112,7 @@ class DevolucionesService
         return DB::table('reversos as r')
             ->join('ventas as v', 'v.id', '=', 'r.venta_id')
             ->whereNotNull('r.valor')
+            ->where('r.es_correccion_captura', false) // S-152
             ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
             ->tap(fn ($q) => $this->filtrosComunes($q, $f, false))
             ->when($f['motivo'], fn ($q, $m) => $q->whereRaw("SUBSTRING_INDEX(r.motivo, ' — ', 1) = ?", [$m]))

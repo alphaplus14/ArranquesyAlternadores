@@ -163,6 +163,7 @@ class CajaService
         $sumar(DB::table('reversos as r')->join('ventas as v', 'v.id', '=', 'r.venta_id')
             ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
             ->where('v.forma_pago', 'contado')->where('v.estado', 'cerrada')->whereColumn('r.created_at', '>=', 'v.cerrada_at')
+            ->where('r.es_correccion_captura', false) // S-152
             ->selectRaw($this->dia('r.created_at').' as dia, COUNT(*) as n')->groupBy('dia')->get());
         // Abonos y pagos a proveedores, con sus anulaciones (el día en que se anulan).
         foreach (['abonos_clientes', 'abono_anulaciones', 'pagos_proveedores', 'pago_anulaciones'] as $tabla) {
@@ -508,6 +509,7 @@ class CajaService
             ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
             ->where('v.forma_pago', 'contado')->where('v.estado', 'cerrada')
             ->whereColumn('r.created_at', '>=', 'v.cerrada_at')
+            ->where('r.es_correccion_captura', false) // S-152: no mueve efectivo
             ->selectRaw($this->dia('r.created_at').' as dia, COALESCE(SUM(vi.precio_unitario), 0) as valor')
             ->groupBy('dia');
         foreach ($q->get() as $f) {

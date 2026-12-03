@@ -210,14 +210,15 @@ class VentaController extends Controller
     {
         $datos = $request->validate([
             'tipo' => ['required', Rule::enum(TipoReverso::class)],
-            'motivo' => ['required', 'string', 'min:3', 'max:500'],
+            // S-152: el motivo solo es opcional al quitar un ítem de una venta abierta (corrección de captura).
+            'motivo' => [Rule::requiredIf(! $venta->estaAbierta()), 'nullable', 'string', 'min:3', 'max:500'],
             'venta_item_id' => ['nullable', 'integer'],
         ]);
 
         $this->reversos->reversar(
             $venta,
             TipoReverso::from($datos['tipo']),
-            $datos['motivo'],
+            $datos['motivo'] ?? null,
             $datos['venta_item_id'] ?? null,
             $request->user(),
         );

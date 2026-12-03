@@ -420,6 +420,7 @@ class PanelService
             ->join('reverso_items as ri', 'ri.venta_item_id', '=', 'vi.id')
             ->join('reversos as rv', 'rv.id', '=', 'ri.reverso_id')
             ->where('rv.created_at', '>=', $ini)->where('rv.created_at', '<', $fin)
+            ->where('rv.es_correccion_captura', false) // S-152: quitar un ítem de una venta abierta no es devolución
             ->selectRaw('rv.tipo, COUNT(DISTINCT rv.id) as reversos, COUNT(*) as items, COALESCE(SUM(vi.precio_unitario), 0) as valor')
             ->groupBy('rv.tipo')
             ->get()->keyBy('tipo');
@@ -428,6 +429,7 @@ class PanelService
         // Sin atribución a categoría ni proveedor, con esos filtros no entra (igual que sus ventas).
         $soloValor = ($f['categoria_id'] || $f['proveedor_id']) ? null : DB::table('reversos as rv')
             ->whereNotNull('rv.valor')
+            ->where('rv.es_correccion_captura', false)
             ->where('rv.created_at', '>=', $ini)->where('rv.created_at', '<', $fin)
             ->selectRaw('COUNT(*) as reversos, COALESCE(SUM(rv.valor), 0) as valor')
             ->first();
