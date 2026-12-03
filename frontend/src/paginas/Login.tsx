@@ -7,7 +7,6 @@ import { useAuth } from '../auth/AuthProvider'
 import { errorUsuario, normalizarUsuario } from '../auth/nombreUsuario'
 import Icono from '../componentes/Icono'
 import Logo from '../componentes/Logo'
-import BotonTema from '../componentes/BotonTema'
 import { rutaInicio } from '../rutas'
 
 type Campo = 'usuario' | 'password'
@@ -95,7 +94,6 @@ export default function Login() {
 
   return (
     <div className="login">
-      <BotonTema className="login-boton-tema" />
       <div className="login-marco">
         <form className="panel" noValidate onSubmit={(e) => { e.preventDefault(); void enviar() }}>
         <header className="login-cabeza">

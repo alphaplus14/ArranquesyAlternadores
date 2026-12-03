@@ -898,8 +898,6 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
     radial-gradient(700px 380px at 100% 100%, rgba(0, 24, 112, 0.07), transparent 55%),
     var(--fondo);
 }
-.login { position: relative; }
-.login-boton-tema { position: absolute; top: 14px; right: 14px; border: 1px solid var(--borde); background: var(--boton-fondo); }
 .login-marco {
   width: min(100%, 440px);
   padding: 2px;

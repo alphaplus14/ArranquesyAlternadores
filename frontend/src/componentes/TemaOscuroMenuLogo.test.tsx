@@ -42,6 +42,12 @@ describe('S-151: logo según el tema (sin placa)', () => {
     expect(de(`${OSCURO} img.logo-oscuro`)).toMatch(/display:\s*block/)
     expect(css).not.toContain('--fondo-logo')
   })
+
+  it('la cabecera no tiene botón suelto de tema: se elige solo desde el menú del usuario', () => {
+    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /cambiar a tema/i })).toBeNull()
+    expect(css).not.toContain('boton-tema')
+  })
 })
 
 describe('S-151: ítem activo del menú en oscuro', () => {
