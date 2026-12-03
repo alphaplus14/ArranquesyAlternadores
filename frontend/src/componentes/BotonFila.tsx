@@ -2,10 +2,10 @@ import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icono, { type IconoNombre } from './Icono'
 
-export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar' | 'tabla'
+export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar' | 'tabla' | 'lista'
 
-const ICONO: Record<VarianteBotonFila, IconoNombre | null> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar', activar: 'activar', desactivar: 'desactivar', quitar: 'quitar', guardar: null, cancelar: null, tabla: 'tabla' }
-const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar', activar: 'Activar', desactivar: 'Desactivar', quitar: 'Quitar', guardar: 'Guardar', cancelar: 'Cancelar', tabla: 'Ver datos en tabla' }
+const ICONO: Record<VarianteBotonFila, IconoNombre | null> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar', activar: 'activar', desactivar: 'desactivar', quitar: 'quitar', guardar: null, cancelar: null, tabla: 'tabla', lista: 'menu' }
+const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar', activar: 'Activar', desactivar: 'Desactivar', quitar: 'Quitar', guardar: 'Guardar', cancelar: 'Cancelar', tabla: 'Ver datos en tabla', lista: 'Ver todas' }
 /** Acciones destructivas o que sacan algo de uso: borde y texto en el color de peligro (S-79). */
 const PELIGRO: VarianteBotonFila[] = ['anular', 'desactivar', 'quitar']
 

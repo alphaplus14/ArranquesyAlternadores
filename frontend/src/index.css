@@ -3204,3 +3204,16 @@ td.col-numero, td.cifra { text-align: right; }
 .boton-nueva-venta { white-space: nowrap; }
 .boton-nueva-venta.boton-discreto { color: var(--suave); border-color: var(--borde); }
 .boton-nueva-venta.boton-discreto:hover:not(:disabled) { color: var(--primario); border-color: var(--primario); }
+/* RF-06: franja de ventas abiertas: encabezado con conteo y «Ver todas», y fichas con scroll horizontal. */
+.ventas-abiertas { gap: 12px; margin: 12px 0 14px; }
+.ventas-abiertas-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ventas-abiertas-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--texto); font-weight: 600; }
+.ventas-abiertas-conteo { font-weight: 700; }
+.ficha-venta { border: 1px solid var(--borde); background: var(--panel); transition: border-color 0.15s, background 0.15s; }
+.ficha-venta:hover { border-color: var(--primario); background: var(--suave-fondo); }
+.ficha-venta:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.ficha-venta.activa { border: 2px solid var(--primario); }
+.ficha-check { color: var(--primario); margin-right: 4px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .ficha-venta { transition: none; } }
+/* Sin imán de desplazamiento: al cargar la venta activa (primera ficha) la franja se re-imantaba a la segunda y la ocultaba. */
+.ventas-abiertas-fichas { scroll-snap-type: none; }

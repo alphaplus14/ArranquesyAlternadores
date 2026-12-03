@@ -7,6 +7,7 @@ import { esDeDiaAnterior } from '../../../hooks/useVentasAbiertas'
 import { formatearFecha, formatearFechaHora } from '../../../utilidades/fechas'
 import { pesos } from '../../../componentes/numeros'
 import BotonCancelar from '../../../componentes/BotonCancelar'
+import BotonFila from '../../../componentes/BotonFila'
 import type { Borrador } from './tipos'
 const textoBorrador = (b: Borrador) => (b.forma_pago === 'credito' ? `Nueva · Crédito · ${b.credito.cliente.nombre}` : 'Nueva · Contado')
 
@@ -57,7 +58,8 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
     )
   }
 
-  const total = conBorrador + visibles.length + (vacias.length > 0 ? 1 : 0) + 1
+  // «Ver todas» ya no va entre las fichas (vive en el encabezado, con su propio Tab): el recorrido con flechas es solo de las fichas.
+  const total = conBorrador + visibles.length + (vacias.length > 0 ? 1 : 0)
   const mover = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const destino = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: total - 1 }[e.key]
     if (destino === undefined) return
@@ -73,12 +75,21 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
 
   return (
     <div className="ventas-abiertas" role="group" aria-label={`Ventas abiertas (${ventas.length})`}>
-      <span className="ventas-abiertas-titulo">Ventas abiertas</span>
+      <div className="ventas-abiertas-cabeza">
+        <span className="ventas-abiertas-titulo">Ventas abiertas <span className="chip ventas-abiertas-conteo" aria-hidden>{ventas.length}</span></span>
+        <BotonFila
+          variante="lista"
+          etiqueta={`Ver todas (${ventas.length})`}
+          descripcion={`Ver todas (${ventas.length})`}
+          title="Buscar por número o cliente"
+          onClick={() => setListado('todas')}
+        />
+      </div>
       <div className="ventas-abiertas-fichas">
         {borrador && (
-          <button type="button" className="ficha-venta activa ficha-borrador" aria-pressed {...propsBoton(0)}>
+          <button type="button" className="ficha-venta activa ficha-borrador" aria-current="true" {...propsBoton(0)}>
             <span className="ficha-venta-linea">
-              <strong>Nueva</strong>
+              <strong><span className="ficha-check" aria-hidden>✓</span>Nueva</strong>
               <span className={borrador.forma_pago === 'credito' ? 'chip credito' : 'chip'}>{borrador.forma_pago === 'credito' ? 'Crédito' : 'Contado'}</span>
             </span>
             <span className="ficha-venta-linea ficha-venta-detalle">
@@ -92,12 +103,13 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
             key={v.id}
             type="button"
             className={v.id === activa ? 'ficha-venta activa' : 'ficha-venta'}
-            aria-pressed={v.id === activa}
+            aria-current={v.id === activa ? 'true' : undefined}
             onClick={() => onElegir(v.id)}
             {...propsBoton(i + conBorrador)}
           >
             <span className="ficha-venta-linea">
               <strong>
+                {v.id === activa && <span className="ficha-check" aria-hidden>✓</span>}
                 #{v.id}
                 {esDeDiaAnterior(v) && v.items_count > 0 && <span className="punto-alerta" title={`Abierta el ${formatearFecha(v.created_at)}`}><span className="solo-lector">, abierta el {formatearFecha(v.created_at)}</span></span>}
               </strong>
@@ -115,9 +127,6 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
             <small>Sin ítems todavía</small>
           </button>
         )}
-        <button type="button" className="enlace boton-44 ver-todas" onClick={() => setListado('todas')} title="Buscar por número o cliente" {...propsBoton(total - 1)}>
-          Ver todas ({ventas.length})
-        </button>
       </div>
 
       {listado && (
