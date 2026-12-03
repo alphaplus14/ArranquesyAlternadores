@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * RF-25 / RF-26 (S-76): recaudo de documentos (facturas o remisiones a crédito de Contapyme que no
+ * RF-25 / RF-26 (S-76, S-148): recaudo de documentos (facturas a crédito de Contapyme —las remisiones solo quedan de historial— que no
  * se registran como ventas a crédito del sistema). Registro para el cuadre y la contadora:
  *
  * - Suma al neto de su cuenta de pago en el día y, si la cuenta es de efectivo, al efectivo esperado

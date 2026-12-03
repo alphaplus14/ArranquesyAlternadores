@@ -1125,8 +1125,8 @@ export interface MovimientoCaja {
 }
 
 /**
- * S-76: recaudo de una factura o remisión a crédito de Contapyme que no está en las ventas a crédito
- * del sistema. Entra a la caja (con el recaudo de cartera); no toca la cartera de clientes.
+ * S-76, S-148: recaudo de una factura a crédito de Contapyme (los anteriores pueden ser remisión) que no está en las
+ * ventas a crédito del sistema. Entra a la caja (con el recaudo de cartera); no toca la cartera de clientes.
  */
 export interface RecaudoDocumento {
   id: number
