@@ -495,7 +495,8 @@ export default function Venta() {
           <div className="venta-cuerpo">
             {/* La tabla se desplaza por dentro: la página nunca se desborda. */}
             <div className="tabla-venta-scroll">
-            <table className="tabla-apilable tabla-venta">
+            <table className={abierta ? 'tabla-apilable tabla-venta tabla-venta-grupos' : 'tabla-apilable tabla-venta'}>
+              {abierta && <colgroup><col className="col-codigo" /><col className="col-ref" /><col className="col-cant" /><col className="col-precio" /><col className="col-sub" /><col className="col-acc" /></colgroup>}
               <thead>
                 {abierta
                   ? <tr><th>Código</th><th>Referencia</th><th className="col-numero">Cantidad</th><th className="col-numero" title="Precio con IVA incluido">Precio unit. (IVA incl.)</th><th className="col-numero">Subtotal</th><th><span className="solo-lector">Acciones</span></th></tr>

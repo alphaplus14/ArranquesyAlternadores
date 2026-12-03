@@ -1,5 +1,4 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react'
-import BotonFila from '../../../componentes/BotonFila'
 import ChipCalidad from '../../../componentes/ChipCalidad'
 import Icono from '../../../componentes/Icono'
 import { formatoNumero, pesos } from '../../../componentes/numeros'
@@ -55,6 +54,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
     return () => clearTimeout(t)
   }, [resaltar, tick])
 
+  const capturas = [...new Set(items.map((i) => i.metodo_captura))].join('/')
   const primera = formatearHora(items[0].created_at)
   const ultima = formatearHora(ultimo.created_at)
   const horas = primera === ultima ? primera : `${primera} – ${ultima}`
@@ -76,18 +76,19 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
             aria-label={`${abierto ? 'Ocultar' : 'Ver'} las unidades de ${codigo}`}
             onClick={() => setAbierto((a) => !a)}
           ><Icono nombre="chevron" /></button>
-          <span className="mono codigo-unidad">{n > 1 ? `${n} unidades` : ultimo.unidad.codigo_barras}</span>
+          <span className="mono codigo-unidad codigo-gris">{ultimo.unidad.codigo_barras}</span>
+          {n === 1 && ultimo.origen_codigo === 'referencia' && <> <span className="chip por-referencia" title="Se vendió con el código del proveedor; el sistema eligió esta unidad">por referencia</span></>}
         </td>
         <td data-etiqueta="Referencia">
           <span className="celda-referencia-venta">
-            <span><strong>{ref?.codigo_referencia}</strong> <small>{ref?.descripcion}</small></span>
-            <small className="fila-detalle-venta">{ref?.proveedor?.nombre} <ChipCalidad calidad={ref?.calidad} />{' · '}{horas}</small>
+            <span className="ref-linea1" title={nombre}><strong>{ref?.codigo_referencia}</strong> {ref?.descripcion}</span>
+            <small className="fila-detalle-venta ref-linea2">{[ref?.proveedor?.nombre].filter(Boolean).join('')}<ChipCalidad calidad={ref?.calidad} />{' · '}{capturas}{' · '}{horas}</small>
           </span>
         </td>
-        <td data-etiqueta="Cantidad" className="col-numero"><strong>{n}</strong></td>
+        <td data-etiqueta="Cantidad" className="col-centro"><strong>{n}</strong></td>
         <td data-etiqueta="Precio unit. (IVA incl.)" className="col-numero">
           {precio === null ? '—' : formatoNumero(precio)}
-          {ultimo.iva_porcentaje !== null && <> <small>{Number(ultimo.iva_porcentaje) === 0 ? 'sin IVA' : `IVA ${Number(ultimo.iva_porcentaje)} %`}</small></>}
+          {ultimo.iva_porcentaje !== null && Number(ultimo.iva_porcentaje) !== 19 && <> <small>{Number(ultimo.iva_porcentaje) === 0 ? 'sin IVA' : `IVA ${Number(ultimo.iva_porcentaje)} %`}</small></>}
         </td>
         <td data-etiqueta="Subtotal" className="col-numero">{sub === null ? '—' : pesos(sub)}</td>
         <td className="celda-accion">
@@ -101,10 +102,16 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
             onCancelar={cancela(sufijoActual ?? 'uno')}
             onConfirmar={() => onQuitar(sufijoActual === 'todas' ? items.map((i) => i.id) : [ultimo.id])}
             boton={(
-              <>
-                <BotonFila variante="quitar" compacto etiqueta={n > 1 ? '−' : 'Quitar'} descripcion={n > 1 ? `Quitar una unidad · ${codigo}` : `Quitar · ${codigo}`} onClick={() => pide('uno')} />
-                {n > 1 && <> <BotonFila variante="quitar" compacto etiqueta="Quitar todas" descripcion={`Quitar todas · ${codigo}`} onClick={() => pide('todas')} /></>}
-              </>
+              <span className="acciones-grupo">
+                <button type="button" className="boton secundario boton-fila boton-fila-compacto boton-neutro" aria-label={n > 1 ? `Quitar una unidad · ${codigo}` : `Quitar · ${codigo}`} onClick={() => pide('uno')}>
+                  <Icono nombre="menos" /><span>{n > 1 ? 'Quitar 1' : 'Quitar'}</span>
+                </button>
+                {n > 1 && (
+                  <button type="button" className="icono-accion boton-neutro" aria-label="Quitar todas las unidades" title="Quitar todas las unidades" onClick={() => pide('todas')}>
+                    <Icono nombre="papelera" />
+                  </button>
+                )}
+              </span>
             )}
           />
         </td>
@@ -138,7 +145,11 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
                 pregunta={<>¿Quitar <strong>{i.unidad.codigo_barras}</strong>?</>}
                 onCancelar={cancela(`u${i.id}`)}
                 onConfirmar={() => onQuitar([i.id])}
-                boton={<BotonFila variante="quitar" compacto etiqueta="Quitar" descripcion={`Quitar la unidad ${i.unidad.codigo_barras}`} onClick={() => pide(`u${i.id}`)} />}
+                boton={(
+                  <button type="button" className="boton secundario boton-fila boton-fila-compacto boton-neutro" aria-label={`Quitar la unidad ${i.unidad.codigo_barras}`} onClick={() => pide(`u${i.id}`)}>
+                    <Icono nombre="menos" /><span>Quitar</span>
+                  </button>
+                )}
               />
             </td>
           </tr>

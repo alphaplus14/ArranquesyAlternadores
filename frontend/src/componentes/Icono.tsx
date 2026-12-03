@@ -36,6 +36,8 @@ export type IconoNombre =
   | 'caja-diaria'
   | 'abrir'
   | 'quitar'
+  | 'menos'
+  | 'papelera'
   | 'salida'
   | 'entrada'
   | 'devolucion'
@@ -90,6 +92,8 @@ const trazos: Record<IconoNombre, ReactNode> = {
   achicar: <path d="M14 10l7-7M20 10h-6V4M4 20l7-7M10 14H4v6" />,
   abrir: <path d="M9 6l6 6-6 6" />, // S-78: abrir el registro
   quitar: <path d="M6 6l12 12M18 6L6 18" />,
+  menos: <path d="M5 12h14" />, // S-154
+  papelera: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
   mas: <path d="M12 5v14M5 12h14" />, // S-101: agregar
   edificio: <g><path d="M5 20V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v14M15 10h3a1 1 0 0 1 1 1v9M3.5 20h17" /><path d="M8.5 9h3M8.5 12.5h3M8.5 16h3" /></g>, // RF-16: proveedor
   calendario: <g><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></g>, // RF-16: fecha

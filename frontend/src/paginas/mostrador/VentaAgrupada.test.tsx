@@ -65,7 +65,8 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     await screen.findByRole('button', { name: 'Ver las unidades de RN-4410' }, TIMEOUT)
     expect(filas()).toHaveLength(2)
     const a = celdas(filas()[0])
-    expect(a[0]).toContain('2 unidades') // varias: «N unidades»
+    expect(a[0]).not.toContain('unidades') // la cantidad ya está en su columna
+    expect(a[0]).toContain('A800003') // el código de la última unidad escaneada
     expect(a[1]).toContain('RN-4410')
     expect(a[1]).toMatch(/9:09\sa\.\sm\.\s–\s3:40\sp\.\sm\./) // hora del primer y del último escaneo
     expect(a[2]).toBe('2')
@@ -73,6 +74,25 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     expect(celdas(filas()[1])[0]).toContain('A800002') // una sola: su propio código
     expect(screen.getByText(/3 unidades · 2 referencias/)).toBeTruthy()
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Código', 'Referencia', 'Cantidad', 'Precio unit. (IVA incl.)', 'Subtotal', 'Acciones'])
+  })
+
+  it('S-154: Referencia en una línea con title, sin «IVA 19 %» (solo si es otro), «Quitar 1» neutro y «Quitar todas» como icono con aria-label', async () => {
+    montar([item(1, 'A', '09:09'), item(3, 'A', '15:40'), item(2, 'B', '10:00', { iva_porcentaje: '5.00' })])
+    await screen.findAllByRole('button', { name: 'Quitar todas las unidades' }, TIMEOUT)
+    const [a, b] = filas()
+    expect(a.querySelector('.ref-linea1')?.getAttribute('title')).toBe('RN-4410 REGULADOR MAZDA 3')
+    expect(a.querySelector('.ref-linea2')?.textContent).toContain('Prov')
+    expect(a.querySelector('.ref-linea2')?.textContent).toContain('escaneado')
+    expect(a.textContent).not.toMatch(/IVA 19/)
+    expect(b.textContent).toMatch(/IVA 5 %/) // solo si es distinto de 19 %
+    const quitarUno = within(a).getByRole('button', { name: 'Quitar una unidad · RN-4410' })
+    expect(quitarUno.textContent).toBe('Quitar 1')
+    expect(quitarUno.className).toContain('boton-neutro')
+    expect(quitarUno.className).not.toContain('anular') // el rojo es solo de la confirmación
+    const todas = within(a).getByRole('button', { name: 'Quitar todas las unidades' })
+    expect(todas.getAttribute('title')).toBe('Quitar todas las unidades')
+    expect(todas.textContent).toBe('') // solo icono
+    expect(within(b).queryByRole('button', { name: 'Quitar todas las unidades' })).toBeNull() // una sola unidad
   })
 
   it('precios distintos de la misma referencia no se mezclan', async () => {
@@ -115,7 +135,7 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
 
   it('«Quitar todas» quita las N unidades en una sola llamada (todas o ninguna)', async () => {
     const user = montar([item(1, 'A', '09:09'), item(3, 'A', '15:40'), item(4, 'A', '16:00')])
-    await user.click(await screen.findByRole('button', { name: 'Quitar todas · RN-4410' }, TIMEOUT))
+    await user.click(within((await screen.findAllByRole('button', { name: 'Quitar todas las unidades' }, TIMEOUT))[0].closest('tr') as HTMLElement).getByRole('button', { name: 'Quitar todas las unidades' }))
     const grupo = screen.getByRole('group', { name: '¿Quitar las 3 unidades de RN-4410 REGULADOR MAZDA 3?' })
     post.mockResolvedValue({ data: venta([]) })
     await user.click(within(grupo).getByRole('button', { name: 'Sí' }))

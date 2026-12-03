@@ -3471,3 +3471,38 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .fila-unidad td:first-child { padding-left: 2.4rem; }
 .tabla-venta td.celda-accion .boton + .boton { margin-left: 4px; }
 @media (max-width: 899px) { .fila-unidad td:first-child { padding-left: 12px; } }
+
+/*
+ * S-154 (RF-06): tabla compacta de la venta abierta (solo presentación). Anchos fijos de escritorio (los números
+ * se encogen con la ventana para que Referencia conserve el espacio), una línea por texto con puntos suspensivos
+ * y su `title`, filas de ≈ 48 px y confirmación de «Quitar» sobre la misma fila (rojo solo ahí).
+ */
+@media (min-width: 900px) {
+  .tabla-venta-grupos { table-layout: fixed; width: 100%; }
+  .tabla-venta-grupos col.col-codigo, .tabla-venta-grupos col.col-precio, .tabla-venta-grupos col.col-sub { width: clamp(100px, 8.5vw, 130px); }
+  .tabla-venta-grupos col.col-cant { width: clamp(70px, 6.5vw, 90px); }
+  .tabla-venta-grupos col.col-acc { width: clamp(120px, 10vw, 140px); }
+  .tabla-venta-grupos td[data-etiqueta='Referencia'], .tabla-venta-grupos td[data-etiqueta='Código'] { overflow: hidden; }
+  .tabla-venta-grupos td.celda-accion { position: relative; }
+  .tabla-venta-grupos .quitar-confirmar {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 2; flex-wrap: nowrap; white-space: nowrap;
+    background: var(--fondo-tarjeta); border: 1px solid var(--peligro-borde); border-radius: 10px; padding: 3px 6px; box-shadow: var(--sombra-barra-fija);
+  }
+  .tabla-venta-grupos .quitar-pregunta { max-width: 30ch; color: var(--peligro-texto); font-weight: 600; }
+}
+.tabla-venta-grupos th, .tabla-venta-grupos td { padding: 8px 10px; vertical-align: middle; }
+.tabla-venta-grupos td.col-numero, .tabla-venta-grupos th.col-numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-venta-grupos td.col-centro, .tabla-venta-grupos th.col-centro { text-align: center; font-variant-numeric: tabular-nums; }
+.tabla-venta-grupos .celda-referencia-venta { gap: 1px; min-width: 0; }
+.tabla-venta-grupos .ref-linea1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-venta-grupos .ref-linea2 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.codigo-gris { color: var(--texto-suave); }
+.tabla-venta-grupos .codigo-unidad { white-space: nowrap; }
+.boton.boton-fila.boton-neutro { color: var(--texto); border-color: var(--borde-fuerte); background: var(--boton-fondo); }
+.boton.boton-fila.boton-neutro:hover:not(:disabled) { background: var(--fondo-hover); }
+.tabla-venta .icono-accion { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--boton-fondo); color: var(--texto-suave); cursor: pointer; }
+.tabla-venta .icono-accion:hover { color: var(--texto); background: var(--fondo-hover); }
+.tabla-venta .icono-accion:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.tabla-venta .icono-accion svg { width: 15px; height: 15px; }
+.acciones-grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.tabla-venta-grupos .quitar-confirmar button { min-height: 26px; }
