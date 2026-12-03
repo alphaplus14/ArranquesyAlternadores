@@ -3506,3 +3506,26 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-venta .icono-accion svg { width: 15px; height: 15px; }
 .acciones-grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .tabla-venta-grupos .quitar-confirmar button { min-height: 26px; }
+
+/*
+ * S-154 (RF-06): la tarjeta de la venta CRECE con su contenido hasta el alto disponible (max-height, no height): con pocos
+ * ítems queda compacta y el pie «Total / Cerrar venta» queda justo bajo la tabla; con muchos, solo la tabla hace scroll
+ * y el pie sigue visible. La ventana no hace scroll. Además, encabezado y escáner más compactos (mismos textos y botones).
+ */
+@media (min-width: 900px) and (min-height: 601px) {
+  .pagina-venta, .contenido:has(> .franja-caja) .pagina-venta { height: auto; }
+  .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); }
+  .contenido:has(> .franja-caja) .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+  .pagina-venta > .venta { flex: 0 1 auto; align-items: start; }
+  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { max-height: 100%; }
+}
+.pagina-venta > .pagina-encabezado { margin-bottom: 8px; }
+.pagina-venta > .pagina-encabezado p { margin: 2px 0 0; }
+.pagina-venta .fila-titulo { margin-bottom: 6px; }
+.pagina-venta .ventas-abiertas { gap: 4px; margin: 4px 0 8px; }
+.pagina-venta .ventas-abiertas-fichas { padding-bottom: 2px; }
+.pagina-venta .ficha-venta { min-height: 38px; padding: 4px 10px; gap: 0; }
+.pagina-venta .ventas-abiertas-cabeza { flex-wrap: nowrap; }
+.pagina-venta .venta-lector { margin-bottom: 8px; }
+.pagina-venta .venta-lector .escaner { height: 48px; margin: 0; }
+.pagina-venta .venta-lector .stepper button, .pagina-venta .venta-lector .stepper input { height: 48px; }

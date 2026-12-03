@@ -213,6 +213,9 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     expect(regla('.pagina-venta .venta-cuerpo > .tabla-venta-scroll')).toMatch(/overflow:\s*auto/) // la tabla sí
     expect(regla('.tabla-venta thead th')).toMatch(/position:\s*sticky/)
     expect(regla('.pagina-venta .lista-recientes')).toMatch(/overflow-y:\s*auto/)
+    // S-154: la tarjeta crece con su contenido hasta el alto disponible (max-height), no con un alto fijo.
+    expect(css).toMatch(/@media \(min-width: 900px\) and \(min-height: 601px\) \{\s*\.pagina-venta, \.contenido:has\(> \.franja-caja\) \.pagina-venta \{ height: auto; \}\s*\.pagina-venta \{ max-height: calc\(100dvh/)
+    expect(css).toMatch(/\.pagina-venta > \.venta \{ flex: 0 1 auto; align-items: start; \}/)
     expect(css).toMatch(/@media \(max-width: 899px\), \(max-height: 600px\) \{\s*\.pagina-venta \{ height: auto; overflow: visible; \}/)
   })
 })
