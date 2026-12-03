@@ -25,6 +25,8 @@ export interface Comparativo {
   periodos: { a: Periodo; b: Periodo; comparar: string; alcance: 'hasta_hoy' | 'mes_completo'; alcance_solicitado: string }
   compras: { total: Valor; documentos: Valor; contado: Valor; credito: Valor; proveedores: { nombre: string; a: string; b: string | null }[] }
   ventas: { total: Valor; contado: Valor; credito: Valor; ventas: Valor; acumulado: { dia: number; a: string | null; b: string | null }[] }
+  /** S-149: del informe «Devoluciones» (mismo servicio); `tasa` en % con 1 decimal, null = sin ventas. */
+  devoluciones: { valor: Valor; unidades: Valor; devoluciones: Valor; tasa: { a: number | null; b: number | null; puntos: number | null } }
   cartera: { recaudo: Valor; recaudo_sas: Valor; por_cobrar: Valor; vencida: Valor }
   proveedores: { pagado: Valor; por_pagar: Valor; vencido: Valor }
 }
@@ -34,6 +36,7 @@ const etiquetaMes = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1]} ${me
 const rango = (p: Periodo) => `${Number(p.desde.slice(8))}–${Number(p.hasta.slice(8))} ${MESES[Number(p.desde.slice(5, 7)) - 1]}`
 const numero = (v: string | null) => (v === null ? 0 : Number(v))
 const SIN_DATOS = 'Sin datos'
+const porcentaje = (t: number | null) => (t === null ? '—' : `${t.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`)
 
 const conSigno = (n: number) => `${n < 0 ? '−' : '+'}${pesos(Math.abs(n))}`
 
@@ -254,6 +257,7 @@ export default function ComparativoContable() {
                 <Cifra titulo="A crédito" valor={d.ventas.credito} a={mesA} b={mesB} />
                 <Cifra titulo="Ventas cerradas" valor={d.ventas.ventas} a={mesA} b={mesB} formato={(n) => n} />
               </div>
+              <p className="ayuda">Ventas netas: ya restan las devoluciones de ventas cerradas (con IVA).</p>
               <ParejaColumnas valor={d.ventas.total} a={mesA} b={mesB} nombre="Ventas" />
               <div className="comp-seccion">
               <h3>Acumulado por día</h3>
@@ -297,6 +301,28 @@ export default function ComparativoContable() {
               </div>
               <ParejaColumnas valor={d.proveedores.pagado} a={mesA} b={mesB} nombre="Pagado a proveedores" />
               <ParejaColumnas valor={d.proveedores.por_pagar} a={mesA} b={mesB} nombre="Cuentas por pagar al cierre" />
+            </Bloque>
+
+            <Bloque a={mesA} b={mesB} titulo="Devoluciones" informe="devoluciones" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+              resumen={`Devoluciones: ${mesA} ${pesos(d.devoluciones.valor.a)}, tasa ${porcentaje(d.devoluciones.tasa.a)}; ${mesB} ${d.devoluciones.valor.b === null ? SIN_DATOS : pesos(d.devoluciones.valor.b)}, tasa ${d.devoluciones.tasa.b === null ? '—' : porcentaje(d.devoluciones.tasa.b)}.`}
+              tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
+                ['Valor devuelto (con IVA)', pesos(d.devoluciones.valor.a), d.devoluciones.valor.b === null ? SIN_DATOS : pesos(d.devoluciones.valor.b)],
+                ['Unidades devueltas', d.devoluciones.unidades.a, d.devoluciones.unidades.b ?? SIN_DATOS],
+                ['Devoluciones', d.devoluciones.devoluciones.a, d.devoluciones.devoluciones.b ?? SIN_DATOS],
+                ['Tasa de devolución', porcentaje(d.devoluciones.tasa.a), d.periodos.b.con_datos ? porcentaje(d.devoluciones.tasa.b) : SIN_DATOS],
+              ] }}>
+              <div className="comp-cifras">
+                <Cifra titulo="Valor devuelto" valor={d.devoluciones.valor} a={mesA} b={mesB} />
+                <Cifra titulo="Unidades" valor={d.devoluciones.unidades} a={mesA} b={mesB} formato={(n) => n} />
+                <div className="comp-cifra">
+                  <span className="comp-cifra-titulo">Tasa de devolución</span>
+                  <span className="comp-cifra-a"><span className="comp-mes">{mesA}</span><strong>{porcentaje(d.devoluciones.tasa.a)}</strong></span>
+                  <span className="comp-cifra-b"><span className="comp-mes">{mesB}</span><span>{d.devoluciones.tasa.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : porcentaje(d.devoluciones.tasa.b)}</span></span>
+                  {d.devoluciones.tasa.puntos !== null && <span className="variacion neutra">{d.devoluciones.tasa.puntos > 0 ? '↑ +' : d.devoluciones.tasa.puntos < 0 ? '↓ −' : '→ '}{Math.abs(d.devoluciones.tasa.puntos).toLocaleString('es-CO', { minimumFractionDigits: 1 })} puntos</span>}
+                </div>
+              </div>
+              <ParejaColumnas valor={d.devoluciones.valor} a={mesA} b={mesB} nombre="Valor devuelto" />
+              <p className="ayuda">Tasa = valor devuelto ÷ valor vendido (bruto) del mismo período.</p>
             </Bloque>
           </div>
         </>

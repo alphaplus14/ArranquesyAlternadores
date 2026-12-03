@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * VariacionComparativa. El frontend no calcula variaciones ni totales.
  *
  * Reglas: compras por fecha del documento (remisión cubierta no cuenta, RF-19); ventas por fecha de cierre, netas de
- * reversos y sin descartadas, con IVA incluido; abonos y pagos por fecha de registro, sin anulados; cartera por cobrar y
+ * reversos (devoluciones, S-149) y sin descartadas, con IVA incluido; abonos y pagos por fecha de registro, sin anulados; cartera por cobrar y
  * cuentas por pagar al último día de cada período. «Hasta la misma fecha» solo aplica si A es el mes vigente. Un período
  * anterior al primer registro del sistema es «sin datos» (no cero).
  */
@@ -29,6 +29,7 @@ class ComparativoService
         private readonly PanelService $panel,
         private readonly RecaudoCarteraService $recaudos,
         private readonly ConsultaContableService $consultas,
+        private readonly DevolucionesService $informeDevoluciones,
     ) {}
 
     /**
@@ -60,6 +61,7 @@ class ComparativoService
         $porPeriodo = fn (array $p) => [
             'compras' => $this->compras($p),
             'ventas' => $this->ventas($p),
+            'devoluciones' => $this->devoluciones($p),
             'recaudo' => $this->recaudo($p),
             'pagos' => $this->pagos($p),
             'cartera' => $this->carteraAlCorte($p),
@@ -92,6 +94,18 @@ class ComparativoService
                 'credito' => $m($da['ventas']['credito'], $db['ventas']['credito']),
                 'ventas' => $m($da['ventas']['cantidad'], $db['ventas']['cantidad']),
                 'acumulado' => $this->acumulado($da['ventas']['serie'], $bd ? $db['ventas']['serie'] : null),
+            ],
+            // S-149: devoluciones del informe «Devoluciones» (mismo servicio). Las ventas de arriba ya son NETAS de devoluciones.
+            'devoluciones' => [
+                'valor' => $m($da['devoluciones']['valor'], $db['devoluciones']['valor']),
+                'unidades' => $m($da['devoluciones']['unidades'], $db['devoluciones']['unidades']),
+                'devoluciones' => $m($da['devoluciones']['cantidad'], $db['devoluciones']['cantidad']),
+                'tasa' => [
+                    'a' => $da['devoluciones']['tasa'],
+                    'b' => $bd ? $db['devoluciones']['tasa'] : null,
+                    'puntos' => $bd && $da['devoluciones']['tasa'] !== null && $db['devoluciones']['tasa'] !== null
+                        ? round($da['devoluciones']['tasa'] - $db['devoluciones']['tasa'], 1) : null,
+                ],
             ],
             'cartera' => [
                 'recaudo' => $m($da['recaudo']['abonos'], $db['recaudo']['abonos']),
@@ -173,6 +187,14 @@ class ComparativoService
             'cantidad' => $r['totales']['ventas'],
             'serie' => array_map(fn ($d) => $d['total'], $r['serie']),
         ];
+    }
+
+    /** S-149: devoluciones del período (valor con IVA, unidades, cantidad y tasa sobre lo vendido bruto del mismo período). */
+    private function devoluciones(array $p): array
+    {
+        $r = $this->informeDevoluciones->resumenDelPeriodo($p['inicio']->toDateString(), $p['fin']->toDateString());
+
+        return ['valor' => $r['valor'], 'unidades' => $r['unidades'], 'cantidad' => $r['devoluciones'], 'tasa' => $r['tasa']];
     }
 
     /** Recaudo del informe «Recaudo de cartera»: abonos reales y anotaciones SAS por separado. */

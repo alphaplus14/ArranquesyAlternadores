@@ -30,6 +30,7 @@ function respuesta(extra: Partial<Comparativo> = {}): Comparativo {
     },
     compras: { total: v('12000.00', '10000.00'), documentos: v('3', '2', 'normal', 50, '1.00'), contado: cero, credito: cero, proveedores: [{ nombre: 'Molpartes SAS', a: '12000.00', b: '10000.00' }] },
     ventas: { total: v('50000.00', '80000.00', 'normal', -37.5, '-30000.00'), contado: cero, credito: cero, ventas: cero, acumulado: [{ dia: 1, a: '20000.00', b: '30000.00' }, { dia: 2, a: '50000.00', b: '80000.00' }] },
+    devoluciones: { valor: v('100000.00', '50000.00', 'normal', 100, '50000.00'), unidades: v('2', '1', 'normal', 100, '1.00'), devoluciones: v('1', '1', 'normal', 0, '0.00'), tasa: { a: 10, b: 5, puntos: 5 } },
     cartera: { recaudo: cero, recaudo_sas: cero, por_cobrar: cero, vencida: cero },
     proveedores: { pagado: cero, por_pagar: cero, vencido: cero },
     ...extra,
@@ -119,7 +120,7 @@ describe('S-147: Comparativo', () => {
     await screen.findByText(/Comparando/)
     expect(screen.getAllByRole('img').every((g) => (g.getAttribute('aria-label') ?? '').length > 10)).toBe(true)
     const tablas = document.querySelectorAll('.comp-tabla')
-    expect(tablas).toHaveLength(4)
+    expect(tablas).toHaveLength(5)
     expect(tablas[1].querySelectorAll('tbody tr')).toHaveLength(2) // un renglón por día
   })
 
@@ -128,7 +129,7 @@ describe('S-147: Comparativo', () => {
     await screen.findByText(/Comparando/)
     const u = userEvent.setup()
     const botones = screen.getAllByRole('button', { name: /la tabla de datos de/ })
-    expect(botones).toHaveLength(4)
+    expect(botones).toHaveLength(5)
     const boton = botones[0]
     const tabla = document.getElementById(boton.getAttribute('aria-controls')!)!
     expect(boton.tagName).toBe('BUTTON')
@@ -236,15 +237,41 @@ describe('S-147: Comparativo', () => {
     expect(css('.comp-seccion')).toMatch(/min-height:\s*240px/)
   })
 
-  it('en los cuatro bloques el botón «Ver datos en tabla» es el último hijo de la tarjeta, tras el contenido que crece', async () => {
+  it('en los cinco bloques (S-149 suma Devoluciones) el botón «Ver datos en tabla» es el último hijo de la tarjeta, tras el contenido que crece', async () => {
     montar()
     await screen.findByText(/Comparando/)
     const bloques = document.querySelectorAll('section.comp-bloque')
-    expect(bloques).toHaveLength(4)
+    expect(bloques).toHaveLength(5)
     bloques.forEach((b) => {
       const hijos = [...b.children].map((h) => h.className)
       expect(hijos.indexOf('comp-contenido')).toBeLessThan(hijos.indexOf('comp-tabla-accion'))
       expect(b.querySelector(':scope > .comp-tabla-accion button')).toBeTruthy()
     })
+  })
+})
+
+// S-149 (RF-29): bloque «Devoluciones» del Comparativo.
+describe('S-149: bloque Devoluciones', () => {
+  it('muestra valor, unidades y tasa de A contra B con la barra A/B, y «Ver informe» abre el informe con el período', async () => {
+    const u = montar()
+    const bloque = (await screen.findByRole('heading', { level: 2, name: 'Devoluciones' })).closest('section')!
+    expect(bloque.textContent).toMatch(/100\.000/)
+    expect(bloque.textContent).toMatch(/10,0 %/)
+    expect(bloque.textContent).toMatch(/5,0 %/)
+    expect(bloque.textContent).toMatch(/\+5,0 puntos/)
+    expect(within(bloque).getByRole('button', { name: /Ver informe de Devoluciones/ })).toBeTruthy()
+    expect(bloque.querySelector('svg')).not.toBeNull() // barra A/B
+    await u.click(within(bloque).getByRole('button', { name: /Ver informe de Devoluciones/ }))
+    expect(screen.getByTestId('ruta').textContent).toBeDefined()
+  })
+
+  it('la tabla de datos plegable trae las cuatro filas y la ayuda de Ventas dice que son netas', async () => {
+    const u = montar()
+    const bloque = (await screen.findByRole('heading', { level: 2, name: 'Devoluciones' })).closest('section')!
+    await u.click(within(bloque).getByRole('button', { name: /la tabla de datos de Devoluciones/ }))
+    const tabla = within(bloque).getByRole('region', { name: 'Datos de Devoluciones' })
+    for (const fila of ['Valor devuelto (con IVA)', 'Unidades devueltas', 'Devoluciones', 'Tasa de devolución']) expect(tabla.textContent).toContain(fila)
+    const ventas = screen.getByRole('heading', { level: 2, name: 'Ventas' }).closest('section')!
+    expect(ventas.textContent).toMatch(/Ventas netas: ya restan las devoluciones/)
   })
 })
