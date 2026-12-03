@@ -73,7 +73,8 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     expect(a[4]).toMatch(/200\.000/)
     expect(celdas(filas()[1])[0]).toContain('A800002') // una sola: su propio código
     expect(screen.getByText(/3 unidades · 2 referencias/)).toBeTruthy()
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Código', 'Referencia', 'Cantidad', 'Precio unit. (IVA incl.)', 'Subtotal', 'Acciones'])
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Código', 'Referencia', 'Cant.', 'Precio unit.IVA incl.', 'Subtotal', 'Acciones'])
+    expect(screen.getByRole('columnheader', { name: /Precio unit\./ }).querySelector('small')?.textContent).toBe('IVA incl.') // segunda línea, sin cortes
   })
 
   it('S-154: Referencia en una línea con title, sin «IVA 19 %» (solo si es otro), «Quitar 1» neutro y «Quitar todas» como icono con aria-label', async () => {
@@ -124,8 +125,9 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByLabelText(/motivo/i)).toBeNull()
     const grupo = screen.getByRole('group', { name: '¿Quitar 1 unidad de RN-4410 REGULADOR MAZDA 3?' })
-    expect(grupo.textContent).toContain('RN-4410')
-    expect(grupo.textContent).toContain('REGULADOR MAZDA 3')
+    // S-155: texto corto; el producto ya está en la misma fila (el nombre completo va en el aria-label).
+    expect(grupo.textContent).toContain('¿Quitar 1?')
+    expect(grupo.textContent).not.toContain('REGULADOR MAZDA 3')
     expect(post).not.toHaveBeenCalled()
     post.mockResolvedValue({ data: venta([item(1, 'A', '09:09'), item(3, 'A', '15:40', { reverso_id: 9 })]) })
     await user.click(within(grupo).getByRole('button', { name: 'Sí' }))
@@ -141,6 +143,28 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     await user.click(within(grupo).getByRole('button', { name: 'Sí' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/ventas/7/quitar-items', { venta_item_ids: [1, 3, 4] }))
     await waitFor(() => expect(mostrar).toHaveBeenCalledWith('ok', '3 ítems quitados'))
+  })
+
+  it('S-155: la confirmación vive DENTRO de la celda de Acciones, dice «¿Quitar N?», resalta la fila y no cambia sus celdas', async () => {
+    const user = montar([item(1, 'A', '09:09'), item(3, 'A', '15:40'), item(4, 'A', '16:00')])
+    await screen.findAllByRole('button', { name: 'Quitar todas las unidades' }, TIMEOUT)
+    const fila = filas()[0]
+    const antes = fila.querySelectorAll('td').length
+    await user.click(within(fila).getByRole('button', { name: 'Quitar todas las unidades' }))
+    const grupo = within(fila).getByRole('group', { name: /¿Quitar las 3 unidades/ })
+    expect(grupo.closest('td')?.className).toContain('celda-accion') // dentro de la celda de acciones
+    expect(grupo.textContent).toContain('¿Quitar 3?')
+    expect(within(grupo).getByRole('button', { name: 'Sí' })).toBeTruthy()
+    expect(fila.className).toContain('fila-quitando') // fondo rojo suave y borde izquierdo
+    expect(fila.querySelectorAll('td').length).toBe(antes) // ninguna columna se corre
+    expect([...fila.querySelectorAll('td')].filter((c) => c.contains(grupo))).toHaveLength(1)
+    await user.click(within(grupo).getByRole('button', { name: 'No' }))
+    expect(fila.className).not.toContain('fila-quitando')
+    const css = readFileSync('src/index.css', 'utf8')
+    const regla = (sel: string) => { const i = css.indexOf(`${sel} {`); return i < 0 ? 'NO ENCONTRADA' : css.slice(i, css.indexOf('}', i)) }
+    expect(regla('.tabla-venta-grupos .quitar-confirmar')).not.toMatch(/position:\s*(absolute|fixed)/) // en el flujo de la tabla
+    expect(regla('.tabla-venta-grupos .quitar-confirmar')).not.toMatch(/transform|box-shadow/)
+    expect(css).toMatch(/col\.col-acc \{ width: 180px; \}/)
   })
 
   it('quitar una unidad desde la fila expandida manda solo ese ítem', async () => {

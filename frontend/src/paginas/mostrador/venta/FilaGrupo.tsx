@@ -66,7 +66,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
 
   return (
     <>
-      <tr ref={fila} className={`fila-grupo${resaltada ? ' fila-resaltada' : ''}`}>
+      <tr ref={fila} className={`fila-grupo${resaltada ? ' fila-resaltada' : ''}${enGrupo ? ' fila-quitando' : ''}`}>
         <td data-etiqueta="Código">
           <button
             type="button"
@@ -96,9 +96,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
             confirmando={enGrupo}
             pendiente={quitando}
             nombre={sufijoActual === 'todas' ? `¿Quitar las ${n} unidades de ${nombre}?` : n > 1 ? `¿Quitar 1 unidad de ${nombre}?` : `¿Quitar ${nombre}?`}
-            pregunta={sufijoActual === 'todas'
-              ? <>¿Quitar las {n} de <strong>{codigo}</strong>{ref?.descripcion ? <small> {ref.descripcion}</small> : null}?</>
-              : <>¿Quitar {n > 1 ? '1 de ' : ''}<strong>{codigo}</strong>{ref?.descripcion ? <small> {ref.descripcion}</small> : null}?</>}
+            pregunta={<>¿Quitar {sufijoActual === 'todas' ? n : 1}?</>}
             onCancelar={cancela(sufijoActual ?? 'uno')}
             onConfirmar={() => onQuitar(sufijoActual === 'todas' ? items.map((i) => i.id) : [ultimo.id])}
             boton={(
@@ -118,7 +116,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
       </tr>
       {abierto && items.map((i) => (
         <Fragment key={i.id}>
-          <tr id={items[0].id === i.id ? idDetalle : undefined} className="fila-unidad">
+          <tr id={items[0].id === i.id ? idDetalle : undefined} className={`fila-unidad${sufijoActual === `u${i.id}` ? ' fila-quitando' : ''}`}>
             <td data-etiqueta="Código">
               <span className="mono codigo-unidad">{i.unidad.codigo_barras}</span>
               {i.origen_codigo === 'referencia' && <> <span className="chip por-referencia" title="Se vendió con el código del proveedor; el sistema eligió esta unidad">por referencia</span></>}
@@ -142,7 +140,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
                 confirmando={sufijoActual === `u${i.id}`}
                 pendiente={quitando}
                 nombre={`¿Quitar la unidad ${i.unidad.codigo_barras} de ${nombre}?`}
-                pregunta={<>¿Quitar <strong>{i.unidad.codigo_barras}</strong>?</>}
+                pregunta={<>¿Quitar 1?</>}
                 onCancelar={cancela(`u${i.id}`)}
                 onConfirmar={() => onQuitar([i.id])}
                 boton={(

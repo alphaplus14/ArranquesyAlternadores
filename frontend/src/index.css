@@ -3479,17 +3479,22 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
  */
 @media (min-width: 900px) {
   .tabla-venta-grupos { table-layout: fixed; width: 100%; }
-  .tabla-venta-grupos col.col-codigo, .tabla-venta-grupos col.col-precio, .tabla-venta-grupos col.col-sub { width: clamp(100px, 8.5vw, 130px); }
-  .tabla-venta-grupos col.col-cant { width: clamp(70px, 6.5vw, 90px); }
-  .tabla-venta-grupos col.col-acc { width: clamp(120px, 10vw, 140px); }
+  .tabla-venta-grupos col.col-codigo, .tabla-venta-grupos col.col-precio, .tabla-venta-grupos col.col-sub { width: clamp(96px, 7.5vw, 120px); }
+  .tabla-venta-grupos col.col-cant { width: clamp(56px, 5vw, 80px); }
+  /* Acciones: ancho fijo para sus dos estados (botones y confirmación «¿Quitar N? Sí No»), sin tapar otra columna. */
+  .tabla-venta-grupos col.col-acc { width: 180px; }
   .tabla-venta-grupos td[data-etiqueta='Referencia'], .tabla-venta-grupos td[data-etiqueta='Código'] { overflow: hidden; }
-  .tabla-venta-grupos td.celda-accion { position: relative; }
-  .tabla-venta-grupos .quitar-confirmar {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 2; flex-wrap: nowrap; white-space: nowrap;
-    background: var(--fondo-tarjeta); border: 1px solid var(--peligro-borde); border-radius: 10px; padding: 3px 6px; box-shadow: var(--sombra-barra-fija);
-  }
-  .tabla-venta-grupos .quitar-pregunta { max-width: 30ch; color: var(--peligro-texto); font-weight: 600; }
 }
+/* Confirmación de «Quitar» DENTRO de la celda de Acciones, en el flujo de la tabla: no cubre ninguna otra celda. */
+.tabla-venta-grupos .quitar-confirmar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.tabla-venta-grupos .quitar-pregunta { max-width: none; overflow: visible; color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; }
+.tabla-venta-grupos .quitar-confirmar button { min-height: 28px; padding: 2px 10px; font-size: 0.8rem; }
+/* La fila que se quitaría: fondo rojo suave y borde izquierdo rojo (sombra interior: no mueve ninguna columna). */
+.tabla-venta-grupos tr.fila-quitando td { background: color-mix(in srgb, var(--peligro-texto) 10%, var(--fondo-tarjeta)); }
+.tabla-venta-grupos tr.fila-quitando td:first-child { box-shadow: inset 3px 0 0 var(--peligro-texto); }
+/* Encabezados completos: «Precio unit.» con «IVA incl.» debajo, sin cortes. */
+.tabla-venta-grupos thead th { white-space: nowrap; overflow: visible; }
+.tabla-venta-grupos thead th small { display: block; font-weight: 400; font-size: 0.7rem; color: var(--texto-suave); text-transform: none; letter-spacing: 0; }
 .tabla-venta-grupos th, .tabla-venta-grupos td { padding: 8px 10px; vertical-align: middle; }
 .tabla-venta-grupos td.col-numero, .tabla-venta-grupos th.col-numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabla-venta-grupos td.col-centro, .tabla-venta-grupos th.col-centro { text-align: center; font-variant-numeric: tabular-nums; }
@@ -3505,7 +3510,6 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-venta .icono-accion:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 .tabla-venta .icono-accion svg { width: 15px; height: 15px; }
 .acciones-grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
-.tabla-venta-grupos .quitar-confirmar button { min-height: 26px; }
 
 /*
  * S-154 (RF-06): la tarjeta de la venta CRECE con su contenido hasta el alto disponible (max-height, no height): con pocos
@@ -3536,3 +3540,5 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .lista-recientes li > .reciente-detalle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista-recientes .reciente-cliente { max-width: 100%; }
 @media (max-width: 899px) { .venta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); } }
+.recientes-limite { margin: -4px 0 6px; font-size: 0.78rem; color: var(--texto-suave); }
+.recientes-vacio { margin: 8px 0 0; font-size: 0.85rem; }

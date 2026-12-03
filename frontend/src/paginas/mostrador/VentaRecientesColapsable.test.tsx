@@ -87,6 +87,33 @@ describe('S-154: ventas cerradas recientes', () => {
     expect(screen.queryByRole('button', { name: 'Recientes' })).toBeNull()
   })
 
+  it('S-155: con más ventas que las que llegan avisa «Últimas N» y con 30 ventas la lista está dentro del panel con scroll propio', async () => {
+    ancho(1440)
+    const treinta = Array.from({ length: 30 }, (_, k) => ({ ...recientes[0], id: 100 + k }))
+    get.mockImplementation(async (url: string, cfg?: { params?: { estado?: string } }) => {
+      if (url === '/ventas') return { data: { data: cfg?.params?.estado === 'cerrada' ? treinta : [], current_page: 1, last_page: 3, per_page: 25, total: cfg?.params?.estado === 'cerrada' ? 60 : 0 } }
+      return { data: [] }
+    })
+    montar()
+    expect(await screen.findByText('Últimas 30', {}, { timeout: 5000 })).toBeTruthy()
+    const lista = document.querySelector('.lateral .lista-recientes') as HTMLElement
+    expect(lista.querySelectorAll('li')).toHaveLength(30)
+    expect(document.querySelector('.lateral > h3')?.textContent).toBe('Ventas cerradas recientes') // encabezado fuera de la lista que se desplaza
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.pagina-venta \.lista-recientes \{[^}]*overflow-y: auto/)
+    expect(css).toMatch(/\.pagina-venta \.venta > \.panel, \.pagina-venta \.venta > \.lateral \{ max-height: 100%; \}/)
+  })
+
+  it('S-155: con 0 ventas muestra un estado vacío corto y sin «Últimas»', async () => {
+    ancho(1440)
+    get.mockImplementation(async (url: string) => (url === '/ventas'
+      ? { data: { data: [], current_page: 1, last_page: 1, per_page: 25, total: 0 } }
+      : { data: [] }))
+    montar()
+    expect(await screen.findByText('Aún no hay ventas cerradas.', {}, { timeout: 5000 })).toBeTruthy()
+    expect(screen.queryByText(/Últimas/)).toBeNull()
+  })
+
   it('el CSS le da ancho clamp(260px, 22vw, 300px) y trunca los textos con puntos suspensivos', () => {
     const css = readFileSync('src/index.css', 'utf8')
     expect(css).toMatch(/\.venta \{ grid-template-columns: minmax\(0, 1fr\) clamp\(260px, 22vw, 300px\); \}/)

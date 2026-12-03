@@ -517,7 +517,7 @@ export default function Venta() {
               {abierta && <colgroup><col className="col-codigo" /><col className="col-ref" /><col className="col-cant" /><col className="col-precio" /><col className="col-sub" /><col className="col-acc" /></colgroup>}
               <thead>
                 {abierta
-                  ? <tr><th>Código</th><th>Referencia</th><th className="col-numero">Cantidad</th><th className="col-numero" title="Precio con IVA incluido">Precio unit. (IVA incl.)</th><th className="col-numero">Subtotal</th><th><span className="solo-lector">Acciones</span></th></tr>
+                  ? <tr><th>Código</th><th>Referencia</th><th className="col-centro" title="Cantidad">Cant.</th><th className="col-numero" title="Precio unitario con IVA incluido">Precio unit.<small>IVA incl.</small></th><th className="col-numero">Subtotal</th><th><span className="solo-lector">Acciones</span></th></tr>
                   : <tr><th>Código</th><th>Referencia</th><th className="col-numero" title="Precio con IVA incluido">Precio (IVA incl.)</th><th><span className="solo-lector">Acciones</span></th></tr>}
               </thead>
               <tbody>
@@ -591,7 +591,7 @@ export default function Venta() {
         )}
       </section>
 
-      {!consulta && verRecientes && <VentasRecientes ventas={recientes.data?.data} onElegir={setVentaId} />}
+      {!consulta && verRecientes && <VentasRecientes ventas={recientes.data?.data} total={recientes.data?.total} onElegir={setVentaId} />}
       </div>
 
       {respaldo && (

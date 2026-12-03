@@ -26,13 +26,17 @@ export interface VentaReciente {
 const textoDetalle = (r: VentaReciente) =>
   `${r.tipo_documento && r.valor_total ? pesos(r.valor_total) : `${r.items_count} ${r.items_count === 1 ? 'ítem' : 'ítems'} · ${pesos(r.total)}`} · ${formatearFechaHora(r.created_at)}`
 
-export const VentasRecientes = memo(function VentasRecientes({ ventas, onElegir }: {
+export const VentasRecientes = memo(function VentasRecientes({ ventas, total, onElegir }: {
   ventas: VentaReciente[] | undefined
+  /** Total de ventas cerradas del usuario según el servidor; si supera las que llegan, el panel avisa «Últimas N». */
+  total?: number
   onElegir: (id: number) => void
 }) {
   return (
     <aside className="panel lateral" id="ventas-recientes">
       <h3>Ventas cerradas recientes</h3>
+      {ventas && total !== undefined && total > ventas.length && <p className="recientes-limite">Últimas {ventas.length}</p>}
+      {ventas && ventas.length === 0 && <p className="vacio recientes-vacio">Aún no hay ventas cerradas.</p>}
       <ul className="lista lista-recientes">
         {ventas?.map((r) => (
           <li key={r.id}>
