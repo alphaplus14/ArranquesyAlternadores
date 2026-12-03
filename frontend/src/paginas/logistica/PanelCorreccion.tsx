@@ -268,7 +268,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       codigo: r.codigo_referencia,
       descripcion: r.descripcion,
       // S-107: una referencia creada en el diálogo ya trae su costo: no se pide otra vez.
-      valores: { cantidad: '1', costo_unitario: costo ? formatoNumero(costo) : '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 0)) },
+      valores: { cantidad: '1', costo_unitario: costo ? formatoNumero(costo) : '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 19)) /* S-150: sin definir = 19 */ },
       quitada: false,
     }])
     if (costo) lector.current?.focus()

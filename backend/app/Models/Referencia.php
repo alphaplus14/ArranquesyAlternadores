@@ -63,7 +63,11 @@ class Referencia extends Model
         ];
     }
 
-    protected $attributes = ['activo' => true];
+    /**
+     * S-15, S-150: el IVA de venta nace en 19 también en el objeto recién creado (la columna ya trae `default 19`, pero
+     * Eloquent no relee los defectos y la respuesta del alta llevaba null, que el frontend leía como 0 % = sin IVA).
+     */
+    protected $attributes = ['activo' => true, 'iva_venta_porcentaje' => 19];
 
     /**
      * Orden «más recientemente editados» (Inventario): `editada_en` se fija al crear y al guardar
