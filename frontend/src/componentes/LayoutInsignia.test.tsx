@@ -35,9 +35,9 @@ describe('RF-30: insignia de Vencimientos en el menú', () => {
 
   it('la pastilla (roja, redonda, número blanco) está en index.css, que carga siempre, y no solo en una hoja de pantalla', () => {
     const r = regla('.menu-contador')
-    expect(r).toMatch(/background:\s*var\(--peligro\)/)
+    expect(r).toMatch(/background:\s*var\(--peligro-relleno\)/)
     expect(r).toMatch(/border-radius:\s*999px/)
-    expect(r).toMatch(/color:\s*#fff/)
+    expect(r).toMatch(/color:\s*var\(--sobre-relleno\)/)
     expect(readFileSync(resolve(process.cwd(), 'src/componentes/cartera.css'), 'utf8')).not.toContain('.menu-contador')
   })
 })

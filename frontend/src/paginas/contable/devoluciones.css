@@ -4,5 +4,5 @@
 .devoluciones-bloques > .vacio, .devoluciones-bloques > .ayuda { grid-column: 1 / -1; }
 .tabla-devoluciones .suave { color: var(--suave); }
 .tabla-devoluciones .chip.pago-contado { background: var(--suave-fondo); color: var(--texto); }
-.tabla-devoluciones .chip.pago-credito { background: #FEF3C7; color: #92400E; }
+.tabla-devoluciones .chip.pago-credito { background: var(--chip-credito-fondo); color: var(--chip-credito-texto); }
 .analisis-devoluciones { min-width: 0; }

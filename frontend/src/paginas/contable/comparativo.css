@@ -31,7 +31,7 @@
 .comp-tabla[hidden] { display: none; }
 .comp-tabla table { width: 100%; font-size: 0.9rem; }
 .comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, #EEF2F8, #F7F9FC, #EEF2F8); }
+.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a)); }
 @media (max-width: 900px) { .comp-cifras { grid-template-columns: minmax(0, 1fr); } .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
 
 /* Tarjetas parejas: el contenido crece y el botón «Ver datos en tabla» queda siempre al pie, a la misma altura que el de la tarjeta vecina. */
