@@ -30,6 +30,8 @@
   --amarillo-suave: #FFF4C2;
   --sobre-relleno: #FFFFFF; /* texto sobre un relleno de marca o de peligro */
   --foco: #F8C800;
+  --fondo-logo: #F4F6FB; /* placa clara del logo en el tema oscuro (el logo tiene letras azul marino) */
+  --fondo-activo: var(--primario-suave); /* ítem activo del menú lateral */
   --sombra-suave: 0 1px 2px rgb(15 23 42 / 6%);
   --sombra-pop: 0 10px 28px rgba(14, 26, 51, 0.18);
   --sombra-barra-fija: 0 -4px 12px rgba(15, 23, 42, 0.08);
@@ -133,7 +135,7 @@ html[data-tema='oscuro'] {
   --boton-fondo: #1F2A46;
   --texto: #E8ECF4;
   --texto-suave: #AAB5CB;
-  --texto-tenue: #98A4BD;
+  --texto-tenue: #A2AEC6;
   --borde: #2C3957;
   --borde-fuerte: #64759F;
   --borde-fila: #26324F;
@@ -142,7 +144,7 @@ html[data-tema='oscuro'] {
   --placeholder-login: #98A4BD;
   --encabezado-tabla: #1F2A46;
   --fila-par: #19223A;
-  --fila-hover: #243252;
+  --fila-hover: #2A3A5E;
   --fila-total: #263458;
   --fila-edicion: #1A2540;
   --resaltada-fondo: #3A3314;
@@ -158,8 +160,11 @@ html[data-tema='oscuro'] {
   --hover-sutil: rgba(255, 255, 255, 0.08);
   --sombra-barra: 0 0 0 1px var(--borde);
   --marca-texto: color-mix(in srgb, var(--acento) 38%, #FFFFFF);
-  --marca: color-mix(in srgb, var(--acento) 82%, #FFFFFF);
-  --marca-hover: color-mix(in srgb, var(--acento) 92%, #FFFFFF);
+  --marca-fondo-oscuro: color-mix(in srgb, var(--acento-hover) 86%, #FFFFFF); /* relleno del botón primario: más vivo que el acento, con texto blanco ≥ 4,5:1 */
+  --marca: var(--marca-fondo-oscuro);
+  --marca-hover: color-mix(in srgb, var(--acento-hover) 94%, #FFFFFF);
+  --fondo-activo: color-mix(in srgb, var(--acento) 42%, var(--fondo-app));
+  --campo-deshabilitado-fondo: #121A2B;
   --marca-borde: var(--marca-texto); /* el relleno es oscuro para el texto blanco: el borde, claro, es el que se distingue del fondo */
   --marca-suave: color-mix(in srgb, var(--acento) 38%, var(--fondo-tarjeta));
   --marca-suave-hover: color-mix(in srgb, var(--acento) 48%, var(--fondo-tarjeta));
@@ -3380,9 +3385,8 @@ td.col-numero, td.cifra { text-align: right; }
 .menu-tema-opcion[aria-checked='true'] { background: var(--fondo-elevado); border-color: var(--primario); color: var(--primario); font-weight: 700; box-shadow: var(--sombra-barra); }
 
 /* S-151: ajustes del tema oscuro que no salen de las variables. */
-.logo-oscuro { display: none; }
-html[data-tema='oscuro'] .logo-claro { display: none; }
-html[data-tema='oscuro'] .logo-oscuro { display: block; } /* PNG sin fondo; el oscuro lleva contorno blanco */
+/* Tema oscuro: el logo (letras azul marino) va sobre una placa clara; en claro no hay placa. */
+html[data-tema='oscuro'] .logo-enlace { background: var(--fondo-logo); border: 1px solid var(--borde); border-radius: 11px; padding: 3px 8px; }
 html[data-tema='oscuro'] select.empleado-select,
 html[data-tema='oscuro'] select.costos-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%23AAB5CB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
@@ -3398,4 +3402,16 @@ html[data-tema='oscuro'] input:-webkit-autofill:focus {
   caret-color: var(--texto);
 }
 html[data-tema='oscuro'] option, html[data-tema='oscuro'] optgroup { background: var(--fondo-elevado); color: var(--texto); }
+
+/* Tema oscuro: ítem activo del menú lateral (fondo, texto de marca y barra de 3 px; no solo la negrilla). */
+html[data-tema='oscuro'] .menu a.active, html[data-tema='oscuro'] .menu a[aria-current='page'] {
+  background: var(--fondo-activo); color: var(--marca-texto); box-shadow: inset 3px 0 0 var(--marca-texto);
+}
+html[data-tema='oscuro'] .menu a.active:hover { background: color-mix(in srgb, var(--fondo-activo) 80%, var(--marca-texto)); }
+/* Tema oscuro: campos deshabilitados legibles pero claramente inactivos (fondo más hundido, borde punteado, texto suave sin bajar la opacidad). */
+html[data-tema='oscuro'] input:disabled, html[data-tema='oscuro'] select:disabled, html[data-tema='oscuro'] textarea:disabled,
+html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='oscuro'] .campo-bloqueable:disabled {
+  background-color: var(--campo-deshabilitado-fondo); color: var(--texto-suave); -webkit-text-fill-color: var(--texto-suave);
+  border: 1px dashed var(--borde-fuerte); opacity: 1;
+}
 
