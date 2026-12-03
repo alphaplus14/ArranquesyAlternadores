@@ -22,6 +22,7 @@ import { formatearFecha } from '../../utilidades/fechas'
 import { PERIODOS_PANEL, PERIODO_PANEL, errorRango, esPeriodo, hoyEnBogota, rangoDe } from '../../utilidades/periodos'
 import './panel.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import TarjetaDevoluciones from './TarjetaDevoluciones'
 
 /**
  * RF-23 / S-45: panel de gestión del administrador. Solo en pantalla: sin exportar ni imprimir
@@ -247,6 +248,9 @@ export default function Panel() {
           </div>
         )}
       </Bloque>
+
+      {/* S-149: devoluciones del mes vigente (mismo servicio que el informe del contable). */}
+      <TarjetaDevoluciones />
 
       {/* (2) Ventas por día */}
       <div className="panel-duo">

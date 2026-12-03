@@ -213,3 +213,11 @@
 @media (max-width: 1099px) {
   .panel-franja > label { white-space: normal; }
 }
+
+/* S-149: tarjeta «Devoluciones del mes»: cifras en fila y el botón «Ver informe» al pie, alineado a la derecha. */
+.panel-devoluciones { min-width: 0; }
+.panel-kpi-devoluciones { gap: 10px; }
+.panel-kpi-devoluciones h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+.panel-devoluciones-cifras { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.panel-devoluciones-cifras > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.panel-kpi-devoluciones .panel-kpi-pie { align-items: center; flex-wrap: wrap; }
