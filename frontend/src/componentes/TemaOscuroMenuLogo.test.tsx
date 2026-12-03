@@ -27,15 +27,18 @@ const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector
 const de = (selector: string) => reglas.filter((r) => r.selectores.includes(selector)).map((r) => r.cuerpo).join(' ')
 const OSCURO = "html[data-tema='oscuro']"
 
-describe('S-151: logo sobre placa en el tema oscuro', () => {
-  it('el enlace del logo existe y la placa clara solo la tiene el tema oscuro', () => {
+describe('S-151: logo según el tema (sin placa)', () => {
+  it('la cabecera usa el componente Logo con el tamaño de siempre y el CSS alterna las variantes', () => {
     render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
-    expect(screen.getByRole('link', { name: 'Ir al inicio' }).classList.contains('logo-enlace')).toBe(true)
-    expect(de('.logo-enlace')).not.toMatch(/background/) // claro: sin placa
-    const oscuro = de(`${OSCURO} .logo-enlace`)
-    expect(oscuro).toMatch(/background:\s*var\(--fondo-logo\)/)
-    expect(oscuro).toMatch(/border:\s*1px solid var\(--borde\)/)
-    expect(oscuro).toMatch(/border-radius:\s*11px/)
+    const enlace = screen.getByRole('link', { name: 'Ir al inicio' })
+    const imgs = [...enlace.querySelectorAll('img')]
+    expect(imgs.map((i) => i.className)).toEqual(['logo-claro logo-empresa', 'logo-oscuro logo-empresa'])
+    expect(de('.logo-empresa')).toMatch(/height:\s*3\.25rem/)
+    expect(de('.logo-enlace')).not.toMatch(/background|padding|border:/) // sin placa en ningún tema
+    expect(de('img.logo-oscuro')).toMatch(/display:\s*none/)
+    expect(de(`${OSCURO} img.logo-claro`)).toMatch(/display:\s*none/)
+    expect(de(`${OSCURO} img.logo-oscuro`)).toMatch(/display:\s*block/)
+    expect(css).not.toContain('--fondo-logo')
   })
 })
 

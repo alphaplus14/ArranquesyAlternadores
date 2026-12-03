@@ -30,7 +30,6 @@
   --amarillo-suave: #FFF4C2;
   --sobre-relleno: #FFFFFF; /* texto sobre un relleno de marca o de peligro */
   --foco: #F8C800;
-  --fondo-logo: #F4F6FB; /* placa clara del logo en el tema oscuro (el logo tiene letras azul marino) */
   --fondo-activo: var(--primario-suave); /* ítem activo del menú lateral */
   --sombra-suave: 0 1px 2px rgb(15 23 42 / 6%);
   --sombra-pop: 0 10px 28px rgba(14, 26, 51, 0.18);
@@ -3385,8 +3384,10 @@ td.col-numero, td.cifra { text-align: right; }
 .menu-tema-opcion[aria-checked='true'] { background: var(--fondo-elevado); border-color: var(--primario); color: var(--primario); font-weight: 700; box-shadow: var(--sombra-barra); }
 
 /* S-151: ajustes del tema oscuro que no salen de las variables. */
-/* Tema oscuro: el logo (letras azul marino) va sobre una placa clara; en claro no hay placa. */
-html[data-tema='oscuro'] .logo-enlace { background: var(--fondo-logo); border: 1px solid var(--borde); border-radius: 11px; padding: 3px 8px; }
+/* Logo: se alternan las dos variantes según el tema (componente Logo); en oscuro, la de texto claro, sin placa. */
+img.logo-oscuro { display: none; }
+html[data-tema='oscuro'] img.logo-claro { display: none; }
+html[data-tema='oscuro'] img.logo-oscuro { display: block; }
 html[data-tema='oscuro'] select.empleado-select,
 html[data-tema='oscuro'] select.costos-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%23AAB5CB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
