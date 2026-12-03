@@ -113,10 +113,36 @@ describe('S-147: Comparativo', () => {
     montar()
     await screen.findByText(/Comparando/)
     expect(screen.getAllByRole('img').every((g) => (g.getAttribute('aria-label') ?? '').length > 10)).toBe(true)
-    const tablas = document.querySelectorAll('details.comp-tabla')
+    const tablas = document.querySelectorAll('.comp-tabla')
     expect(tablas).toHaveLength(4)
-    expect(tablas[0].querySelector('summary')?.textContent).toBe('Ver datos en tabla')
     expect(tablas[1].querySelectorAll('tbody tr')).toHaveLength(2) // un renglón por día
+  })
+
+  it('«Ver datos en tabla» es un botón con aria-expanded que alterna su texto y muestra la tabla equivalente', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const u = userEvent.setup()
+    const botones = screen.getAllByRole('button', { name: /la tabla de datos de/ })
+    expect(botones).toHaveLength(4)
+    const boton = botones[0]
+    const tabla = document.getElementById(boton.getAttribute('aria-controls')!)!
+    expect(boton.tagName).toBe('BUTTON')
+    expect(boton.className).toContain('secundario')
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(boton.textContent).toBe('Ver datos en tabla')
+    expect(tabla.hidden).toBe(true)
+    await u.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(boton.textContent).toBe('Ocultar tabla')
+    expect(tabla.hidden).toBe(false)
+    expect(tabla.querySelector('table')).not.toBeNull()
+    // Con teclado: Enter lo vuelve a plegar.
+    boton.focus()
+    await u.keyboard('{Enter}')
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(tabla.hidden).toBe(true)
+    await u.keyboard(' ')
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
   })
 
   it('sin datos en ningún período muestra «Sin datos para este período»', async () => {
@@ -177,6 +203,6 @@ describe('S-147: Comparativo', () => {
     const ventas = (await screen.findByRole('heading', { level: 2, name: 'Ventas' })).closest('section')!
     expect(within(ventas).getByText(/Línea sólida: dic 2026\. Línea punteada: nov 2026\./)).toBeTruthy()
     expect(ventas.querySelector('path[stroke-dasharray]')).toBeTruthy()
-    expect(ventas.querySelector('details.comp-tabla table')).toBeTruthy()
+    expect(ventas.querySelector('.comp-tabla table')).toBeTruthy()
   })
 })

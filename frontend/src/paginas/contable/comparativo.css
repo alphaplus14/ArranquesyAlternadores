@@ -27,7 +27,9 @@
 .comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .comp-bloque { align-content: start; }
 .comp-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-tabla > summary { cursor: pointer; color: var(--primario); min-height: 44px; display: flex; align-items: center; }
+.comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en los cuatro bloques */
+.comp-tabla-accion .boton-fila { white-space: nowrap; }
+.comp-tabla[hidden] { display: none; }
 .comp-tabla table { width: 100%; font-size: 0.9rem; }
 .comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, #EEF2F8, #F7F9FC, #EEF2F8); }

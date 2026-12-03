@@ -2,10 +2,10 @@ import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icono, { type IconoNombre } from './Icono'
 
-export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar'
+export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar' | 'tabla'
 
-const ICONO: Record<VarianteBotonFila, IconoNombre | null> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar', activar: 'activar', desactivar: 'desactivar', quitar: 'quitar', guardar: null, cancelar: null }
-const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar', activar: 'Activar', desactivar: 'Desactivar', quitar: 'Quitar', guardar: 'Guardar', cancelar: 'Cancelar' }
+const ICONO: Record<VarianteBotonFila, IconoNombre | null> = { ver: 'ojo', abrir: 'abrir', pagar: 'billetera', anular: 'prohibido', editar: 'editar', activar: 'activar', desactivar: 'desactivar', quitar: 'quitar', guardar: null, cancelar: null, tabla: 'tabla' }
+const TEXTO: Record<VarianteBotonFila, string> = { ver: 'Ver', abrir: 'Abrir', pagar: 'Pagar', anular: 'Anular', editar: 'Editar', activar: 'Activar', desactivar: 'Desactivar', quitar: 'Quitar', guardar: 'Guardar', cancelar: 'Cancelar', tabla: 'Ver datos en tabla' }
 /** Acciones destructivas o que sacan algo de uso: borde y texto en el color de peligro (S-79). */
 const PELIGRO: VarianteBotonFila[] = ['anular', 'desactivar', 'quitar']
 
@@ -47,6 +47,8 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
       <>
         {icono && <Icono nombre={icono} />}
         <span>{etiqueta ?? TEXTO[variante]}</span>
+        {/* Botón que despliega algo: el chevron gira según `expandido` (Comparativo, S-147). */}
+        {variante === 'tabla' && <span className="boton-fila-chevron" aria-hidden><Icono nombre="chevron" /></span>}
       </>
     )
   const titulo = title ?? (soloIcono ? (etiqueta ?? TEXTO[variante]) : undefined)

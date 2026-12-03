@@ -3193,5 +3193,10 @@ td.col-numero, td.cifra { text-align: right; }
 .barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-campo-grande { flex: 2 1 11rem; }
 .chip[class*='origen-'] { white-space: nowrap; }
 .tabla-recaudo-cartera td:nth-child(4) { white-space: nowrap; }
+/* Botón que despliega algo (BotonFila con `expandido`): el chevron gira al abrir. */
+.boton-fila-chevron { display: inline-flex; margin-left: 2px; transition: transform 0.15s; }
+.boton-fila-chevron svg { width: 16px; height: 16px; }
+.boton[aria-expanded='true'] .boton-fila-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .boton-fila-chevron { transition: none; } }
 /* Insignia del menú (Vencimientos y otros con contador). Vivía en cartera.css, que solo carga con esas pantallas: el menú la perdía. */
 .menu-contador { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--peligro); color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }

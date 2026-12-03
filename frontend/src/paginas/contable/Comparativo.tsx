@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BotonFila from '../../componentes/BotonFila'
 import { useQuery } from '@tanstack/react-query'
@@ -70,6 +70,8 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla, a, b 
 }) {
   const id = useId()
   const navegar = useNavigate()
+  const [tablaVisible, setTablaVisible] = useState(false)
+  const idTabla = `${id}-tabla`
   return (
     <section className="panel comp-bloque" aria-labelledby={id}>
       <div className="comp-bloque-cabeza">
@@ -85,14 +87,24 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla, a, b 
       <p className="solo-lector">{resumen}</p>
       <LeyendaPeriodos a={a} b={b} />
       {children}
-      <details className="comp-tabla">
-        <summary>Ver datos en tabla</summary>
+      {/* Botón estándar (BotonFila): plegar y desplegar la tabla equivalente del gráfico. */}
+      <div className="comp-tabla-accion">
+        <BotonFila
+          variante="tabla"
+          etiqueta={tablaVisible ? 'Ocultar tabla' : 'Ver datos en tabla'}
+          descripcion={`${tablaVisible ? 'Ocultar' : 'Ver'} la tabla de datos de ${titulo}`}
+          expandido={tablaVisible}
+          controla={idTabla}
+          onClick={() => setTablaVisible((v) => !v)}
+        />
+      </div>
+      <div className="comp-tabla" id={idTabla} hidden={!tablaVisible}>
         <table>
           <caption className="solo-lector">{titulo}: datos del gráfico</caption>
           <thead><tr>{tabla.cabeza.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>{tabla.filas.map((f, i) => <tr key={i}>{f.map((c, j) => (j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j} className="col-numero">{c}</td>))}</tr>)}</tbody>
         </table>
-      </details>
+      </div>
     </section>
   )
 }
