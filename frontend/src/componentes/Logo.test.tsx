@@ -50,9 +50,16 @@ describe('S-151: componente Logo', () => {
     act(() => elegirTema('oscuro'))
     expect(imagenes(container)[1].getAttribute('alt')).toBe(NOMBRE)
     for (const img of imagenes(container)) {
-      expect(img.getAttribute('width')).toBe('1000')
-      expect(img.getAttribute('height')).toBe('490')
+      expect(img.getAttribute('width')).toBe('776')
+      expect(img.getAttribute('height')).toBe('506')
     }
+  })
+
+  it('la variante visible carga con prioridad y la otra de forma diferida', () => {
+    const { container } = render(<Logo />)
+    expect(imagenes(container).map((i) => i.getAttribute('loading'))).toEqual(['eager', 'lazy'])
+    act(() => { iniciarTema('logistica'); elegirTema('oscuro') })
+    expect(imagenes(container).map((i) => i.getAttribute('loading'))).toEqual(['lazy', 'eager'])
   })
 
   it('«Sistema» sigue el SO; sin sesión (login) siempre es el claro aunque el SO esté en oscuro', () => {
