@@ -3542,3 +3542,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 @media (max-width: 899px) { .venta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); } }
 .recientes-limite { margin: -4px 0 6px; font-size: 0.78rem; color: var(--texto-suave); }
 .recientes-vacio { margin: 8px 0 0; font-size: 0.85rem; }
+
+/* S-156: «Descartar» las ventas vacías, junto a la ficha «Vacías (N)»; la confirmación ocupa su mismo sitio (sin superponerse). */
+.ficha-vacias { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.ficha-vacias-descartar { display: inline-flex; align-items: center; white-space: nowrap; }
+.ficha-vacias-descartar .quitar-confirmar { flex-wrap: nowrap; }
+.ficha-vacias-descartar .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; overflow: visible; }
+.ficha-vacias-descartar button { min-height: 32px; }

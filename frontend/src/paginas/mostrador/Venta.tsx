@@ -100,6 +100,8 @@ export default function Venta() {
   const verRecientes = !colapsable || recientesVisible
   // S-152 / S-153: clave de lo que pide confirmación para quitarse en una venta abierta (una sola a la vez).
   const [confirmandoQuitar, setConfirmandoQuitar] = useState<string | null>(null)
+  // S-156: la confirmación de «Descartar» vacías (en la tira de ventas abiertas) cuenta como diálogo para el foco.
+  const [confirmandoDescartar, setConfirmandoDescartar] = useState(false)
   const [eligiendoCliente, setEligiendoCliente] = useState(false)
   /** RF-14 / S-18: ítem cuyo precio se está editando (solo en una venta a crédito abierta). */
   const [editandoPrecio, setEditandoPrecio] = useState<number | null>(null)
@@ -323,7 +325,7 @@ export default function Venta() {
 
   // El input del lector recupera el foco siempre que no haya un diálogo abierto.
   // Editar un precio cuenta como diálogo: el lector no le roba el foco al campo.
-  const hayDialogo = respaldo || reverso !== null || eligiendoCliente || precioEnEdicion || eligiendoRef !== null || duplicada !== null || confirmandoCierre || confirmandoQuitar !== null
+  const hayDialogo = respaldo || reverso !== null || eligiendoCliente || precioEnEdicion || eligiendoRef !== null || duplicada !== null || confirmandoCierre || confirmandoQuitar !== null || confirmandoDescartar
   useEffect(() => {
     if (hayDialogo) return
     // S-41: si un diálogo pidió devolver el foco a su botón (p. ej. "Volver" del cierre), va ahí.
@@ -447,6 +449,7 @@ export default function Venta() {
             borrador={enBorrador ? borrador : null}
             conUsuario={usuario?.rol === 'admin'}
             onElegir={cambiarA}
+            onConfirmandoDescartar={setConfirmandoDescartar}
           />
         )}
 

@@ -1,5 +1,10 @@
 import { memo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api, mensajeError } from '../../../api/cliente'
 import { type VentaAbierta } from '../../../api/tipos'
+import { useAviso } from '../../../componentes/Avisos'
+import { CLAVE_ABIERTAS } from '../../../hooks/useVentasAbiertas'
+import ConfirmarEnFila from './ConfirmarEnFila'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import ListaEleccion, { type FilaEleccion } from '../../../componentes/ListaEleccion'
 import { useAngosta } from '../../../hooks/useAngosta'
@@ -29,13 +34,30 @@ const textoOpcion = (v: VentaAbierta) =>
  * Memoizada: solo se vuelve a pintar cuando cambian las ventas abiertas o la activa, no en cada
  * render del escaneo (onElegir es estable).
  */
-export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, conUsuario, onElegir }: {
+export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, conUsuario, onElegir, onConfirmandoDescartar }: {
   ventas: VentaAbierta[]
   activa: number | null
   borrador: Borrador | null
   conUsuario: boolean
   onElegir: (id: number) => void
+  /** S-156: avisa si la confirmación de «Descartar» está abierta (la pantalla no le roba el foco al escáner). */
+  onConfirmandoDescartar?: (abierta: boolean) => void
 }) {
+  const qc = useQueryClient()
+  const avisos = useAviso()
+  const [confirmando, setConfirmando] = useState(false)
+  const confirmar = (abierta: boolean) => { setConfirmando(abierta); onConfirmandoDescartar?.(abierta) }
+  // S-156 (ajusta S-46, provisional): descarta a mano las vacías propias; no borra nada (cambio de estado auditado).
+  const descartar = useMutation({
+    mutationFn: async () => (await api.post<{ descartadas: number }>('/ventas/descartar-vacias')).data,
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: CLAVE_ABIERTAS })
+      qc.invalidateQueries({ queryKey: ['ventas'] })
+      confirmar(false)
+      avisos.mostrar('ok', r.descartadas === 1 ? '1 venta vacía descartada' : `${r.descartadas} ventas vacías descartadas`)
+    },
+    onError: (e) => { confirmar(false); avisos.mostrar('error', mensajeError(e)) },
+  })
   const muyAngosta = useAngosta(480)
   const botones = useRef<Array<HTMLButtonElement | null>>([])
   const [listado, setListado] = useState<'todas' | 'vacias' | null>(null)
@@ -122,10 +144,23 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
           </button>
         ))}
         {vacias.length > 0 && (
-          <button type="button" className="ficha-venta ficha-resumen" onClick={() => setListado('vacias')} {...propsBoton(conBorrador + visibles.length)}>
-            <strong>Vacías ({vacias.length})</strong>
-            <small>Sin ítems todavía</small>
-          </button>
+          <div className="ficha-vacias">
+            <button type="button" className="ficha-venta ficha-resumen" onClick={() => setListado('vacias')} {...propsBoton(conBorrador + visibles.length)}>
+              <strong>Vacías ({vacias.length})</strong>
+              <small>Sin ítems todavía</small>
+            </button>
+            <span className="ficha-vacias-descartar">
+              <ConfirmarEnFila
+                confirmando={confirmando}
+                pendiente={descartar.isPending}
+                nombre={`¿Descartar ${vacias.length} ${vacias.length === 1 ? 'venta vacía' : 'ventas vacías'}?`}
+                pregunta={<>¿Descartar {vacias.length}?</>}
+                onCancelar={() => confirmar(false)}
+                onConfirmar={() => descartar.mutate()}
+                boton={<button type="button" className="secundario compacto" aria-label={vacias.length === 1 ? 'Descartar la venta vacía' : `Descartar las ${vacias.length} ventas vacías`} onClick={() => confirmar(true)}>Descartar</button>}
+              />
+            </span>
+          </div>
         )}
       </div>
 
