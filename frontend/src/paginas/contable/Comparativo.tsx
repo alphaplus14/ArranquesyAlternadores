@@ -86,7 +86,7 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla, a, b 
       </div>
       <p className="solo-lector">{resumen}</p>
       <LeyendaPeriodos a={a} b={b} />
-      {children}
+      <div className="comp-contenido">{children}</div>
       {/* Botón estándar (BotonFila): plegar y desplegar la tabla equivalente del gráfico. */}
       <div className="comp-tabla-accion">
         <BotonFila
@@ -98,7 +98,7 @@ function Bloque({ titulo, informe, desde, hasta, resumen, children, tabla, a, b 
           onClick={() => setTablaVisible((v) => !v)}
         />
       </div>
-      <div className="comp-tabla" id={idTabla} hidden={!tablaVisible}>
+      <div className="comp-tabla" id={idTabla} hidden={!tablaVisible} role="region" aria-label={`Datos de ${titulo}`} tabIndex={0}>
         <table>
           <caption className="solo-lector">{titulo}: datos del gráfico</caption>
           <thead><tr>{tabla.cabeza.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
@@ -120,6 +120,17 @@ function ParejaColumnas({ valor, a, b, nombre }: { valor: Valor; a: string; b: s
       resumen={`${nombre}: ${a} ${pesos(valor.a)}; ${b} ${textoB}`}
     />
   )
+}
+
+/** El servidor ya entrega los 5 mayores y «Otros»; si llegara la lista completa, se limita igual: 5 y el resto sumado en «Otros». */
+function limitarProveedores(lista: Comparativo['compras']['proveedores']) {
+  const normal = lista.filter((p) => p.nombre !== 'Otros')
+  const otros = [...normal.slice(5), ...lista.filter((p) => p.nombre === 'Otros')]
+  const filas = normal.slice(0, 5).map((p) => ({ nombre: p.nombre, a: numero(p.a), b: p.b === null ? null : numero(p.b) }))
+  if (otros.length > 0) {
+    filas.push({ nombre: 'Otros', a: otros.reduce((s, p) => s + numero(p.a), 0), b: otros.some((p) => p.b === null) ? null : otros.reduce((s, p) => s + numero(p.b), 0) })
+  }
+  return filas
 }
 
 function Esqueleto() {
@@ -224,12 +235,14 @@ export default function ComparativoContable() {
                 <Cifra titulo="A crédito" valor={d.compras.credito} a={mesA} b={mesB} />
               </div>
               <ParejaColumnas valor={d.compras.total} a={mesA} b={mesB} nombre="Compras" />
-              <h3>Por proveedor</h3>
-              <ProveedoresComparados
-                a={mesA} b={mesB}
-                resumen="Compras por proveedor, los 5 mayores y otros"
-                filas={d.compras.proveedores.map((p) => ({ nombre: p.nombre, a: numero(p.a), b: p.b === null ? null : numero(p.b) }))}
-              />
+              <div className="comp-seccion">
+                <h3>Por proveedor</h3>
+                <ProveedoresComparados
+                  a={mesA} b={mesB}
+                  resumen="Compras por proveedor, los 5 mayores y otros"
+                  filas={limitarProveedores(d.compras.proveedores)}
+                />
+              </div>
             </Bloque>
 
             <Bloque a={mesA} b={mesB} titulo="Ventas" informe="ventas-credito" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
@@ -242,12 +255,14 @@ export default function ComparativoContable() {
                 <Cifra titulo="Ventas cerradas" valor={d.ventas.ventas} a={mesA} b={mesB} formato={(n) => n} />
               </div>
               <ParejaColumnas valor={d.ventas.total} a={mesA} b={mesB} nombre="Ventas" />
+              <div className="comp-seccion">
               <h3>Acumulado por día</h3>
               <LineasComparadas
                 a={mesA} b={mesB} nombre="Ventas acumuladas"
                 puntos={d.ventas.acumulado.map((p) => ({ dia: p.dia, a: p.a === null ? null : numero(p.a), b: p.b === null ? null : numero(p.b) }))}
                 resumen={`Ventas acumuladas por día: ${mesA} ${pesos(d.ventas.total.a)}; ${mesB} ${d.ventas.total.b === null ? SIN_DATOS : pesos(d.ventas.total.b)}`}
               />
+              </div>
             </Bloque>
 
             <Bloque a={mesA} b={mesB} titulo="Cartera" informe="recaudo-cartera" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}

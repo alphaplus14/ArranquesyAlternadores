@@ -25,7 +25,6 @@
 .comp-bloque h2, .comp-bloque h3 { margin: 0; }
 .comp-bloque h3 { font-size: 0.95rem; color: var(--suave); font-weight: 600; }
 .comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.comp-bloque { align-content: start; }
 .comp-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en los cuatro bloques */
 .comp-tabla-accion .boton-fila { white-space: nowrap; }
@@ -34,3 +33,16 @@
 .comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, #EEF2F8, #F7F9FC, #EEF2F8); }
 @media (max-width: 900px) { .comp-cifras { grid-template-columns: minmax(0, 1fr); } .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tarjetas parejas: el contenido crece y el botón «Ver datos en tabla» queda siempre al pie, a la misma altura que el de la tarjeta vecina. */
+.comp-bloques { align-items: stretch; }
+.comp-bloque { align-content: normal; }
+.comp-contenido { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.comp-bloque > .comp-tabla-accion { margin-top: auto; margin-bottom: 0; }
+.comp-seccion { display: flex; flex-direction: column; gap: 6px; min-height: 240px; min-width: 0; }
+/* Muchos proveedores: la lista se desplaza dentro de la tarjeta (≈ 6 filas) y la tarjeta no crece. */
+.prov-comp-region { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.prov-comp-region:focus-visible, .comp-tabla:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; border-radius: 6px; }
+/* La tabla de datos trae TODAS las filas, con scroll interno y encabezado fijo. */
+.comp-tabla { max-height: 20rem; overflow: auto; }
+.comp-tabla thead th { position: sticky; top: 0; background: var(--panel); box-shadow: inset 0 -1px 0 var(--borde); z-index: 1; }

@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import type { Comparativo, Valor } from './Comparativo'
+
+const hoja = readFileSync(resolve(process.cwd(), 'src/paginas/contable/comparativo.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = (sel: string) => [...hoja.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(' ')
 
 // S-147 (RF-29, RF-30): pantalla «Comparativo». Solo muestra lo que calcula el servidor.
 const get = vi.hoisted(() => vi.fn())
@@ -204,5 +209,42 @@ describe('S-147: Comparativo', () => {
     expect(within(ventas).getByText(/Línea sólida: dic 2026\. Línea punteada: nov 2026\./)).toBeTruthy()
     expect(ventas.querySelector('path[stroke-dasharray]')).toBeTruthy()
     expect(ventas.querySelector('.comp-tabla table')).toBeTruthy()
+  })
+
+  it('con 30 proveedores: 5 filas + «Otros» en el gráfico (región con scroll) y los 30 en la tabla de datos', async () => {
+    const proveedores = Array.from({ length: 30 }, (_, i) => ({ nombre: `Proveedor ${i + 1}`, a: String((30 - i) * 1000), b: String((30 - i) * 500) }))
+    get.mockResolvedValue({ data: respuesta({ compras: { ...respuesta().compras, proveedores } }) })
+    const u = montar()
+    const compras = (await screen.findByRole('heading', { level: 2, name: 'Compras' })).closest('section')!
+    const region = within(compras).getByRole('region', { name: 'Compras por proveedor' })
+    expect(region.getAttribute('tabindex')).toBe('0')
+    const filas = region.querySelectorAll('li')
+    expect(filas).toHaveLength(6)
+    expect(filas[5].textContent).toContain('Otros')
+    expect(region.textContent).not.toContain('Proveedor 6')
+    await u.click(within(compras).getByRole('button', { name: /tabla de datos de Compras/ }))
+    const tabla = within(compras).getByRole('region', { name: 'Datos de Compras' })
+    expect(tabla.getAttribute('tabindex')).toBe('0')
+    expect(within(tabla).getAllByText(/^Proveedor \d+$/)).toHaveLength(30)
+  })
+
+  it('el contenedor de proveedores y la tabla de datos tienen tope de alto con scroll, y el botón de la tabla va al pie', () => {
+    expect(css('.prov-comp-region')).toMatch(/max-height:\s*22rem/)
+    expect(css('.prov-comp-region')).toMatch(/overflow-y:\s*auto/)
+    expect(css('.comp-tabla')).toMatch(/max-height/)
+    expect(css('.comp-bloque > .comp-tabla-accion')).toMatch(/margin-top:\s*auto/)
+    expect(css('.comp-seccion')).toMatch(/min-height:\s*240px/)
+  })
+
+  it('en los cuatro bloques el botón «Ver datos en tabla» es el último hijo de la tarjeta, tras el contenido que crece', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const bloques = document.querySelectorAll('section.comp-bloque')
+    expect(bloques).toHaveLength(4)
+    bloques.forEach((b) => {
+      const hijos = [...b.children].map((h) => h.className)
+      expect(hijos.indexOf('comp-contenido')).toBeLessThan(hijos.indexOf('comp-tabla-accion'))
+      expect(b.querySelector(':scope > .comp-tabla-accion button')).toBeTruthy()
+    })
   })
 })

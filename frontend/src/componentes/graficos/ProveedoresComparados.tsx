@@ -11,6 +11,7 @@ export default function ProveedoresComparados({ filas, a, b, resumen }: { filas:
   if (maximo === 0) return <VacioGrafico texto="Sin compras en estos períodos" alto={120} />
 
   return (
+    <div className="prov-comp-region" role="region" aria-label="Compras por proveedor" tabIndex={0}>
     <ol className="prov-comp" aria-label={resumen}>
       {filas.map((f) => (
         <li key={f.nombre} className="prov-comp-fila">
@@ -29,5 +30,6 @@ export default function ProveedoresComparados({ filas, a, b, resumen }: { filas:
         </li>
       ))}
     </ol>
+    </div>
   )
 }
