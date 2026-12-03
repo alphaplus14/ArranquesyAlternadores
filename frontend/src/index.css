@@ -3200,3 +3200,7 @@ td.col-numero, td.cifra { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .boton-fila-chevron { transition: none; } }
 /* Insignia del menú (Vencimientos y otros con contador). Vivía en cartera.css, que solo carga con esas pantallas: el menú la perdía. */
 .menu-contador { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--peligro); color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
+/* RF-06: botones de nueva venta de la cabecera: contado (primario), crédito (secundario) y «Buscar sin escáner» (discreto). Mismo alto y espacio; el texto no se parte. */
+.boton-nueva-venta { white-space: nowrap; }
+.boton-nueva-venta.boton-discreto { color: var(--suave); border-color: var(--borde); }
+.boton-nueva-venta.boton-discreto:hover:not(:disabled) { color: var(--primario); border-color: var(--primario); }

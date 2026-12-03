@@ -1,3 +1,4 @@
+import Icono from '../../componentes/Icono'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -61,7 +62,7 @@ function agregarItems(venta: TVenta, nuevos: VentaItem[], totales: RespuestaEsca
  * RF-07: reversos con motivo obligatorio; nada se borra.
  * S-40: el mostrador escanea a lo largo del día y cierra al final; puede tener varias ventas
  * abiertas (la de contado del día y las de crédito) y cambia entre ellas desde la barra de fichas.
- * S-46: "Nueva venta" no llama al servidor: deja un borrador local y la venta nace con el primer
+ * S-46: "Nueva venta de contado" no llama al servidor: deja un borrador local y la venta nace con el primer
  * escaneo. Sin ventas abiertas, la pantalla entra en un borrador de contado: se escanea de una vez.
  */
 export default function Venta() {
@@ -374,9 +375,10 @@ export default function Venta() {
           <div className="acciones">
             {!consulta && (
               <>
-                <button type="button" className="secundario boton-44" onClick={nuevaContado}>Nueva venta</button>
-                <button type="button" className="secundario boton-44" onClick={() => setEligiendoCliente(true)}>Nueva venta a crédito</button>
-                {abierta && <button type="button" className="secundario boton-44" onClick={() => setRespaldo(true)}>Buscar sin escáner</button>}
+                {/* Jerarquía: contado (primario), crédito (secundario) y búsqueda sin escáner (discreto). Misma acción de siempre. */}
+                <button type="button" className="primario boton-44 boton-con-icono boton-nueva-venta" onClick={nuevaContado}><Icono nombre="mas" /><span>Nueva venta de contado</span></button>
+                <button type="button" className="secundario boton-44 boton-con-icono boton-nueva-venta" onClick={() => setEligiendoCliente(true)}><Icono nombre="billetera" /><span>Nueva venta a crédito</span></button>
+                {abierta && <button type="button" className="secundario boton-44 boton-con-icono boton-nueva-venta boton-discreto" onClick={() => setRespaldo(true)}><Icono nombre="buscar" /><span>Buscar sin escáner</span></button>}
               </>
             )}
             {v && !abierta && vigentes.length > 0 && (
