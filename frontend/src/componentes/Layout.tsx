@@ -10,6 +10,8 @@ import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
+import BotonTema from './BotonTema'
+import { admiteTema } from '../tema/tema'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
@@ -155,6 +157,7 @@ export default function Layout() {
           <Logo className="logo-empresa" />
         </Link>
         <span className="barra-espacio" />
+        {usuario && admiteTema(usuario.rol) && <BotonTema />}
         {usuario && (
           <MenuUsuario
             usuario={usuario}

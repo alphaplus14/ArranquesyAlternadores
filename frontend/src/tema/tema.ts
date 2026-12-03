@@ -84,7 +84,8 @@ export function iniciarTema(rol: Rol | null) {
 }
 
 export function elegirTema(p: PreferenciaTema) {
-  if (!admiteTema(rolActual) || !PREFERENCIAS_TEMA.includes(p)) return
+  // Sin sesión (login) también se puede elegir; el admin, no.
+  if ((rolActual !== null && !admiteTema(rolActual)) || !PREFERENCIAS_TEMA.includes(p)) return
   preferencia = p
   escribir(CLAVE_TEMA, p)
   resolver()

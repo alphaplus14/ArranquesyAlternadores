@@ -80,3 +80,19 @@ describe('S-151: componente Logo', () => {
     expect(imagenes(container)[0].getAttribute('alt')).toBe(NOMBRE)
   })
 })
+
+describe('S-151: botón de tema', () => {
+  it('alterna claro/oscuro con un clic, también sin sesión (login), y no hace nada para el admin', async () => {
+    const { default: BotonTema } = await import('./BotonTema')
+    const { fireEvent, screen } = await import('@testing-library/react')
+    act(() => iniciarTema(null))
+    render(<BotonTema />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a tema oscuro' }))
+    expect(document.documentElement.getAttribute('data-tema')).toBe('oscuro')
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a tema claro' }))
+    expect(document.documentElement.getAttribute('data-tema')).toBeNull()
+    act(() => iniciarTema('admin'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a tema oscuro' }))
+    expect(document.documentElement.getAttribute('data-tema')).toBeNull()
+  })
+})
