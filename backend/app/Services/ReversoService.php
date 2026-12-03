@@ -35,6 +35,31 @@ class ReversoService
         private readonly CajaService $caja,
     ) {}
 
+    /**
+     * RF-06 / RF-07 / RF-11 (S-153): quita VARIAS unidades de una venta ABIERTA (la fila agrupada «Quitar todas»).
+     * Cada unidad queda con su propio reverso de corrección de captura (S-152), su movimiento de inventario y su
+     * auditoría, todo en una sola transacción: o se quitan todas o ninguna. Reutiliza `reversar` (mismo bloqueo).
+     *
+     * @param  list<int>  $ventaItemIds
+     * @return list<Reverso>
+     */
+    public function quitarItems(Venta $venta, array $ventaItemIds, User $usuario): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ventaItemIds)));
+        sort($ids); // mismo orden de bloqueo siempre
+
+        return DB::transaction(function () use ($venta, $ids, $usuario) {
+            if (! Venta::query()->lockForUpdate()->findOrFail($venta->id)->estaAbierta()) {
+                throw new ReglaInventarioException('Solo se quitan ítems de una venta abierta.', 422);
+            }
+
+            return array_map(
+                fn (int $id) => $this->reversar($venta, TipoReverso::Anulacion, null, $id, $usuario),
+                $ids,
+            );
+        });
+    }
+
     public function reversar(
         Venta $venta,
         TipoReverso $tipo,

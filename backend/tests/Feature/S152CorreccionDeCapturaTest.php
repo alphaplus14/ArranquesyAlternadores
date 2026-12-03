@@ -96,3 +96,59 @@ it('RF-21 / S-152: el movimiento de inventario existe y se etiqueta «Correcció
         expect($etiquetas->all())->toContain("Corrección de captura de Venta #{$ventaId}");
     }
 });
+
+/* ───── S-153 (RF-06, RF-07, RF-11): «Quitar todas» de una fila agrupada: todas o ninguna ───── */
+
+/** Escanea dos unidades de la misma referencia en una venta nueva. Devuelve [ventaId, [itemId, itemId]]. */
+function s153DosUnidades(): array
+{
+    $ventaId = abrirVenta();
+    $items = [];
+    foreach (\App\Models\Unidad::where('referencia_id', referencia('RN-4410')->id)->where('estado', 'disponible')->orderBy('id')->limit(2)->get() as $u) {
+        $items[] = test()->postJson("/api/ventas/{$ventaId}/escanear", ['codigo_barras' => $u->codigo_barras, 'metodo_captura' => 'escaneado'])->json('venta_item_id');
+    }
+
+    return [$ventaId, $items];
+}
+
+it('RF-06 / RF-07 / RF-11 / S-153: quitar varias unidades crea un reverso por unidad, devuelve todas y el inventario cuadra', function () {
+    actuarComo(Rol::Mostrador);
+    [$ventaId, $items] = s153DosUnidades();
+    expect($items)->toHaveCount(2)->and(referencia('RN-4410')->existencia)->toBe(0);
+
+    $r = $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => $items])->assertOk();
+
+    expect(Reverso::where('venta_id', $ventaId)->count())->toBe(2)
+        ->and(Reverso::where('venta_id', $ventaId)->where('es_correccion_captura', true)->count())->toBe(2)
+        ->and(referencia('RN-4410')->existencia)->toBe(2)
+        ->and(collect($r->json('items'))->pluck('reverso_id')->filter()->count())->toBe(2)
+        ->and(\Illuminate\Support\Facades\DB::table('movimientos_inventario')->where('tipo', 'reverso')->count())->toBe(2);
+    $this->artisan('inventario:recalcular')->assertSuccessful();
+});
+
+it('RF-06 / RF-07 / RF-11 / S-153: si una unidad no es de la venta o ya se quitó, no se quita ninguna', function () {
+    actuarComo(Rol::Mostrador);
+    [$ventaId, $items] = s153DosUnidades();
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => [$items[0]]])->assertOk();
+    $antes = [Reverso::count(), referencia('RN-4410')->existencia];
+
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => [$items[1], $items[0]]])->assertUnprocessable(); // la primera ya se quitó
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => [$items[1], 999999]])->assertUnprocessable();
+
+    expect([Reverso::count(), referencia('RN-4410')->existencia])->toBe($antes);
+    $this->artisan('inventario:recalcular')->assertSuccessful();
+});
+
+it('RF-06 / RF-07 / S-153: solo en una venta abierta, solo el mostrador y sin ruta DELETE', function () {
+    actuarComo(Rol::Mostrador);
+    [$ventaId, $items] = s153DosUnidades();
+    cerrarVenta($ventaId);
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => $items])->assertUnprocessable();
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => []])->assertUnprocessable();
+    expect(Reverso::count())->toBe(0);
+
+    actuarComo(Rol::Logistica);
+    $this->postJson("/api/ventas/{$ventaId}/quitar-items", ['venta_item_ids' => $items])->assertForbidden();
+    $borrables = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => in_array('DELETE', $r->methods(), true))->map(fn ($r) => $r->uri());
+    expect($borrables->filter(fn ($u) => str_contains($u, 'quitar-items') || str_contains($u, 'ventas'))->all())->toBe([]);
+});

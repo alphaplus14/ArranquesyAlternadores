@@ -226,6 +226,19 @@ class VentaController extends Controller
         return new VentaResource($this->cargar($venta->refresh()));
     }
 
+    /** RF-06 / RF-07 / RF-11 (S-153): quita varias unidades de una venta abierta, todas o ninguna. */
+    public function quitarItems(Request $request, Venta $venta): VentaResource
+    {
+        $datos = $request->validate([
+            'venta_item_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'venta_item_ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $this->reversos->quitarItems($venta, $datos['venta_item_ids'], $request->user());
+
+        return new VentaResource($this->cargar($venta->refresh()));
+    }
+
     private function cargar(Venta $venta): Venta
     {
         return $venta->load([

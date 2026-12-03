@@ -275,6 +275,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/ventas', [VentaController::class, 'index']);
         Route::get('/ventas/{venta}', [VentaController::class, 'show']);
         Route::post('/ventas/{venta}/reversos', [VentaController::class, 'reversar']);
+        Route::post('/ventas/{venta}/quitar-items', [VentaController::class, 'quitarItems']); // S-153
 
         // S-43: solo el mostrador vende (abrir, escanear, cerrar, precios); el admin recibe 403.
         Route::middleware('solo_rol:mostrador')->group(function () {
