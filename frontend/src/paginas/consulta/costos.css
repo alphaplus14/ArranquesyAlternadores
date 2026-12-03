@@ -89,6 +89,7 @@ button.costos-detalle-boton.abierto svg { transform: rotate(180deg); }
 /* Filtros de la lista: proveedor, categoría y fechas con la misma altura, borde y etiqueta. */
 /* Barra única: buscador (ocupa el sobrante) + Proveedor, Categoría, Desde y Hasta, todos de --alto-costos y alineados por abajo; en pantallas angostas pasa a dos líneas. */
 .costos-barra { --alto-costos: 44px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; }
+.costos-barra > .boton-volver { margin-bottom: 2px; }
 .costos-campo-buscar { flex: 1 1 18rem; min-width: min(18rem, 100%); }
 .costos-barra .campo-unico { flex: none; width: 100%; }
 .costos-barra .campo-unico .escaner { margin-bottom: 0; height: var(--alto-costos); min-height: var(--alto-costos); box-sizing: border-box; padding-top: 0; padding-bottom: 0; font-size: 0.95rem; }

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // S-71, S-80, S-91: con o sin producto elegido la ventana no hace scroll; solo la tabla de compras.
@@ -56,5 +57,53 @@ describe('S-91: Costos por producto con página de alto fijo', () => {
     await screen.findByRole('heading', { name: 'ARR-12V-9D' })
     expect(container.querySelector('.costos-pantalla')?.classList.contains('pagina-tabla-fija')).toBe(true)
     expect(container.querySelector('.tabla-viva')?.classList.contains('llena')).toBe(true)
+  })
+})
+
+// RF-32, S-71, S-124: «Regresar» en Costos por producto.
+function Ubicacion() {
+  const l = useLocation()
+  return <p data-testid="ubicacion">{l.pathname + l.search}</p>
+}
+function abrirEn(entradas: string[], indice: number) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={entradas} initialIndex={indice}>
+        <Routes>
+          <Route path="/consulta/costos" element={<><Costos /><Ubicacion /></>} />
+          <Route path="/productos" element={<p>Inventario</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('RF-32, S-124: Regresar en Costos por producto', () => {
+  it('lista: sin historial interno no muestra el botón', async () => {
+    abrirEn(['/consulta/costos'], 0)
+    await screen.findByText('22512', { exact: false })
+    expect(screen.queryByRole('button', { name: /Regresar/ })).toBeNull()
+  })
+
+  it('lista: con historial interno se muestra en la misma fila del buscador y vuelve atrás', async () => {
+    const { container } = abrirEn(['/productos', '/consulta/costos'], 1)
+    const boton = await screen.findByRole('button', { name: /Regresar/ })
+    expect(boton.parentElement?.classList.contains('costos-barra')).toBe(true)
+    expect(container.querySelector('.costos-barra input.escaner')).not.toBeNull()
+    await userEvent.click(boton)
+    expect(await screen.findByText('Inventario')).toBeTruthy()
+  })
+
+  it('historial de un producto: siempre se muestra y, con historial, vuelve a la lista con sus filtros', async () => {
+    abrirEn(['/consulta/costos?proveedor=1&desde=2026-11-01', '/consulta/costos?referencia=7'], 1)
+    await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
+    expect((await screen.findByTestId('ubicacion')).textContent).toBe('/consulta/costos?proveedor=1&desde=2026-11-01')
+  })
+
+  it('historial de un producto: sin historial interno va a la lista de costos', async () => {
+    abrirEn(['/consulta/costos?referencia=7'], 0)
+    await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
+    expect((await screen.findByTestId('ubicacion')).textContent).toBe('/consulta/costos')
   })
 })

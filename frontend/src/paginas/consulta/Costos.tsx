@@ -17,6 +17,7 @@ import { useListaPaginada } from '../../hooks/useListaPaginada'
 import { usePaginaUrl } from '../../hooks/usePaginaUrl'
 import { useScanner } from '../../hooks/useScanner'
 import { formatearFecha } from '../../utilidades/fechas'
+import { RUTA_COSTOS } from '../../rutas'
 import './costos.css'
 
 /** Resultado de /buscar (RF-12): la unidad escaneada o referencias por código o descripción. */
@@ -159,6 +160,8 @@ export default function Costos() {
       onTermino={setTermino}
       onReferencia={(id) => elegir({ referencia: String(id), universal: null, page: null })}
       onUniversal={(id) => elegir({ universal: String(id), referencia: null, page: null })}
+      // S-124: en la lista general (primer nivel) solo aparece si se llegó desde otra pantalla de la app.
+      inicio={hay ? undefined : <BotonRegresar soloConHistorial alternativa={RUTA_COSTOS} destino="la pantalla anterior" />}
     >
       {(verProveedor || verFechas || verCategoria) && filtros}
     </BuscadorProducto>
@@ -174,7 +177,7 @@ export default function Costos() {
         <>
           <Cabecera
             producto={vigente.producto}
-            inicio={<BotonRegresar alternativa="/consulta/costos" destino="Costos por producto" />}
+            inicio={<BotonRegresar alternativa={RUTA_COSTOS} destino="Costos por producto" />}
             onReferencia={(id) => elegir({ referencia: String(id), universal: null, proveedor: null })}
             onUniversal={(id) => elegir({ universal: String(id), referencia: null, proveedor: null })}
           />
@@ -221,7 +224,7 @@ export default function Costos() {
  * referencias (RF-12) y, si el término es el comienzo de un código universal, ofrece verlo completo.
  * Un escaneo o Enter con una sola coincidencia exacta la abre directo.
  */
-function BuscadorProducto({ onTermino, onReferencia, onUniversal, children }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void; children?: ReactNode }) {
+function BuscadorProducto({ onTermino, onReferencia, onUniversal, inicio, children }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void; inicio?: ReactNode; children?: ReactNode }) {
   const campo = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
   const termino = useDebounce(q.trim())
@@ -266,6 +269,7 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal, children }: { 
   return (
     <div className="costos-buscador">
       <div className="costos-barra">
+        {inicio}
         <div className="costos-campo costos-campo-buscar">
           <span className="costos-campo-etiqueta" aria-hidden>Buscar</span>
         <div className="campo-unico">
