@@ -3380,7 +3380,9 @@ td.col-numero, td.cifra { text-align: right; }
 .menu-tema-opcion[aria-checked='true'] { background: var(--fondo-elevado); border-color: var(--primario); color: var(--primario); font-weight: 700; box-shadow: var(--sombra-barra); }
 
 /* S-151: ajustes del tema oscuro que no salen de las variables. */
-html[data-tema='oscuro'] .logo-enlace { background: #F4F6FB; padding: 3px 8px; border-radius: 10px; } /* el logo es un JPG con fondo claro y letras azul marino: va sobre una pastilla clara */
+.logo-oscuro { display: none; }
+html[data-tema='oscuro'] .logo-claro { display: none; }
+html[data-tema='oscuro'] .logo-oscuro { display: block; } /* PNG sin fondo; el oscuro lleva contorno blanco */
 html[data-tema='oscuro'] select.empleado-select,
 html[data-tema='oscuro'] select.costos-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%23AAB5CB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");

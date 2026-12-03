@@ -6,7 +6,7 @@ import { useAviso } from '../componentes/Avisos'
 import { useAuth } from '../auth/AuthProvider'
 import { errorUsuario, normalizarUsuario } from '../auth/nombreUsuario'
 import Icono from '../componentes/Icono'
-import logo from '../assets/logo-la8va.jpg'
+import logo from '../assets/logo-la8va.png'
 import { rutaInicio } from '../rutas'
 
 type Campo = 'usuario' | 'password'
