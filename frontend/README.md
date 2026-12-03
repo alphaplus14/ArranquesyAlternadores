@@ -55,12 +55,15 @@ Una variable nueva se define en el bloque `:root` (claro) y en `html[data-tema='
 
 ### Logo según el tema
 
-Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): muestra `assets/logo-la8va.png` en claro y `assets/logo-oscuro.png` en oscuro (texto en blanco suave). Ambos se generan a partir del original `assets/logo-la8va.jpg` (no se toca) con un script reproducible, que **no corre en el build**; solo hay que ejecutarlo si cambia el logo original:
+Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): muestra `assets/logo-claro.png` en claro y `assets/logo-oscuro.png` en oscuro (los colores originales con un contorno claro #F4F6FB y fondo transparente, estilo «sticker»). Las dos tienen el mismo lienzo (776×506), así que se alternan sin tocar el CSS de tamaño. El original, sin modificar, es `assets/logoArranquesyAlternadores.png` (1552×1013); no se importa en la app (solo es la fuente).
+
+Las variantes se generan a partir del original con scripts que **no corren en el build**; solo hay que ejecutarlos si cambia el logo:
 
 ```
-pip install pillow
-python scripts/generar-logo-oscuro.py --comparacion   # desde frontend/; deja logo-comparacion.png para revisar
+pip install pillow numpy scipy
+# desde frontend/
+python scripts/generar_logo_oscuro.py src/assets/logoArranquesyAlternadores.png src/assets/logo-oscuro.png --ancho 776 --contorno 10
+python -c "from PIL import Image; Image.open('src/assets/logoArranquesyAlternadores.png').convert('RGB').resize((776, 506), Image.LANCZOS).save('src/assets/logo-claro.png', optimize=True)"
 ```
 
 El tamaño visible lo fija el CSS de quien lo usa (`.logo-empresa`: 3,25 rem de alto en la cabecera; `.login-logo`); no se pone placa ni padding al enlace.
-
