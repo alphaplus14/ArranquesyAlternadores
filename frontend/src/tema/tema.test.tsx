@@ -44,7 +44,7 @@ describe('S-151: interruptor de tema', () => {
     expect(html()).toBeNull()
     elegirTema('oscuro') // por si se llamara a mano: se ignora
     expect(html()).toBeNull()
-    expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBeNull()
+    expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBe('0')
   })
 
   it('elegir Oscuro pone data-tema="oscuro", persiste y se restaura al recargar', async () => {
@@ -72,16 +72,17 @@ describe('S-151: interruptor de tema', () => {
     expect(temaAplicado('claro', true)).toBe('claro')
   })
 
-  it('al cerrar sesión o cambiar a un admin, el tema se vuelve a resolver según el rol', () => {
+  it('al cerrar sesión o cambiar a un admin, el tema se vuelve a resolver según el rol (sin sesión, la preferencia)', () => {
     localStorage.setItem(CLAVE_TEMA, 'oscuro')
     iniciarTema('mostrador')
     expect(html()).toBe('oscuro')
-    expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBe('1')
-    iniciarTema(null) // salir
-    expect(html()).toBeNull()
+    expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBeNull()
+    iniciarTema(null) // salir: el login respeta la preferencia guardada
+    expect(html()).toBe('oscuro')
     expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBeNull()
     iniciarTema('admin')
     expect(html()).toBeNull()
+    expect(localStorage.getItem(CLAVE_TEMA_HABILITADO)).toBe('0')
     iniciarTema('contable')
     expect(html()).toBe('oscuro')
   })

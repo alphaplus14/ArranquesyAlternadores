@@ -69,15 +69,14 @@ describe('S-151: componente Logo', () => {
     expect(imagenes(container).map((i) => i.getAttribute('loading'))).toEqual(['lazy', 'eager'])
   })
 
-  it('«Sistema» sigue el SO; sin sesión (login) siempre es el claro aunque el SO esté en oscuro', () => {
+  it('sin sesión (login) sigue la preferencia: «sistema» con SO oscuro muestra el logo oscuro; el admin, siempre el claro', () => {
     oscuroDelSistema = true
-    iniciarTema('mostrador') // preferencia por defecto: sistema
-    const { container, unmount } = render(<Logo />)
+    act(() => iniciarTema(null))
+    const { container } = render(<Logo />)
+    expect(document.documentElement.getAttribute('data-tema')).toBe('oscuro')
     expect(imagenes(container)[1].getAttribute('alt')).toBe(NOMBRE)
-    unmount()
-    act(() => iniciarTema(null)) // cerrar sesión
-    const otro = render(<Logo />)
-    expect(imagenes(otro.container)[0].getAttribute('alt')).toBe(NOMBRE)
+    act(() => iniciarTema('admin'))
     expect(document.documentElement.getAttribute('data-tema')).toBeNull()
+    expect(imagenes(container)[0].getAttribute('alt')).toBe(NOMBRE)
   })
 })

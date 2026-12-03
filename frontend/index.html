@@ -6,12 +6,12 @@
     <link rel="icon" type="image/png" href="/favicon.png" sizes="128x128" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Inventario la 8va</title>
-    <!-- S-151: aplica el tema oscuro antes de pintar (sin parpadeo). Solo si la última sesión era de un rol con tema;
+    <!-- S-151: aplica el tema oscuro antes de pintar (sin parpadeo). Salvo si la última sesión era del admin (siempre claro);
          src/tema/tema.ts lo vuelve a resolver según el rol al cargar la sesión. -->
     <script>
       try {
         var d = document.documentElement, p = localStorage.getItem('tema_ui') || 'sistema';
-        if (localStorage.getItem('tema_habilitado') === '1' && (p === 'oscuro' || (p === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches))) d.setAttribute('data-tema', 'oscuro');
+        if (localStorage.getItem('tema_habilitado') !== '0' && (p === 'oscuro' || (p === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches))) d.setAttribute('data-tema', 'oscuro');
       } catch (e) {}
     </script>
   </head>
