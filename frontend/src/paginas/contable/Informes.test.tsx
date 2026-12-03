@@ -256,13 +256,14 @@ const filaSas = {
 }
 
 describe('S-146: Recaudo de cartera', () => {
-  it('el selector tiene «Recaudo de cartera» después de «Cartera recuperada» y antes de «Pagado a proveedores»', async () => {
+  it('el selector tiene «Recaudo de cartera» después de «Cartera recuperada» y antes de «Devoluciones» (S-149)', async () => {
     abrir('/contable/informes')
     const nombres = (await screen.findAllByRole('radio')).map((r) => r.getAttribute('aria-label') ?? r.textContent)
     const i = nombres.findIndex((n) => /Recaudo de cartera/.test(n ?? ''))
     expect(nombres.map((n) => n?.trim())).toEqual(expect.arrayContaining(['Cartera recuperada', 'Recaudo de cartera', 'Pagado a proveedores']))
     expect(nombres[i - 1]).toMatch(/Cartera recuperada/)
-    expect(nombres[i + 1]).toMatch(/Pagado a proveedores/)
+    expect(nombres[i + 1]).toMatch(/Devoluciones/)
+    expect(nombres[i + 2]).toMatch(/Pagado a proveedores/)
   })
 
   it('abre con el mes vigente y sin más filtros, y pide /reportes/recaudo-cartera', async () => {
@@ -307,3 +308,90 @@ describe('S-146: Recaudo de cartera', () => {
   })
 })
 
+
+// S-149 (RF-07, RF-29, RF-30): pestaña «Devoluciones».
+const resumenDev = {
+  desde: '2026-12-01', hasta: '2026-12-10', unidades: 3, valor: '300000.00', devoluciones: 2, vendido: '3000000.00', tasa: 10,
+  valor_contado: '100000.00', valor_credito: '200000.00',
+  anterior: { desde: '2026-11-01', hasta: '2026-11-10', unidades: 1, valor: '150000.00', devoluciones: 1, vendido: '1500000.00', tasa: 10 },
+  variacion_valor: { absoluta: '150000', porcentaje: 100, estado: 'normal' }, variacion_tasa_puntos: 0,
+}
+const bloquesDev = {
+  por_motivo: [{ motivo: 'Producto defectuoso', unidades: 2, devoluciones: 1, valor: '200000.00' }],
+  referencias: [{ id: 1, codigo: 'IM204', descripcion: 'REGULADOR', unidades: 2, valor: '200000.00' }],
+  por_proveedor: [{ clave: 1, nombre: 'Delco Remy', unidades: 3, valor: '300000.00', vendido: '1000000.00', tasa: 30 }],
+  por_calidad: [{ clave: 'fino', nombre: 'fino', unidades: 3, valor: '300000.00', vendido: '1000000.00', tasa: 30 }],
+  por_categoria: [{ clave: 1, nombre: 'Reguladores', unidades: 3, valor: '300000.00', vendido: '1000000.00', tasa: 30 }],
+  por_usuario: [{ usuario: 'Ana', devoluciones: 2, valor: '300000.00' }],
+  sin_atribuir: { devoluciones: 0, valor: '0.00' },
+  evolucion: [{ mes: '2026-07', valor: '0.00', unidades: 0, vendido: '0.00', tasa: null, dias_promedio: null }, { mes: '2026-12', valor: '300000.00', unidades: 3, vendido: '3000000.00', tasa: 10, dias_promedio: 4 }],
+  dias_promedio: 4,
+}
+const filaDev = {
+  reverso_id: 7, fecha: '2026-12-05', venta_id: 55, fecha_venta: '2026-12-01', dias: 4, cliente: null, forma_pago: 'contado', tipo: 'devolucion',
+  referencia: { id: 1, codigo: 'IM204', descripcion: 'REGULADOR', calidad: 'fino', categoria: 'Reguladores' }, proveedor: 'Delco Remy', cantidad: 2, valor: '200000.00',
+  motivo: 'Producto defectuoso', usuario: 'Ana',
+}
+const respuestaDev = (data: unknown[] = [filaDev]) => ({
+  data, meta: { current_page: 1, last_page: 1, per_page: 50, total: data.length }, totales: { unidades: 3, valor: '300000.00', devoluciones: 2 },
+  resumen: resumenDev, bloques: bloquesDev, opciones: { motivos: ['Producto defectuoso'], usuarios: [{ id: 2, nombre: 'Ana' }] },
+})
+
+describe('S-149: Devoluciones', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  })
+
+  it('abre con el mes vigente y pide /contable/informes/devoluciones; los filtros viven en la URL', async () => {
+    const mes = rangoAtajo('este_mes')
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/contable/informes/devoluciones', expect.anything()))
+    expect(get.mock.calls.find((c) => c[0] === '/contable/informes/devoluciones')![1].params).toMatchObject({ desde: mes.desde, hasta: mes.hasta })
+
+    get.mockClear()
+    abrir('/contable/informes?informe=devoluciones&desde=2026-11-01&hasta=2026-11-30&tipo_venta=credito&motivo=Ya%20no%20lo%20necesita&calidad=fino')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/contable/informes/devoluciones', expect.anything()))
+    expect(get.mock.calls.find((c) => c[0] === '/contable/informes/devoluciones')![1].params)
+      .toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30', tipo_venta: 'credito', motivo: 'Ya no lo necesita', calidad: 'fino' })
+    expect((await screen.findAllByLabelText('Tipo de venta') as HTMLSelectElement[]).at(-1)!.value).toBe('credito')
+  })
+
+  it('muestra el resumen con la tasa y su denominador, la variación y la tabla con su fila de totales', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    const tasa = (await screen.findByText('Tasa de devolución', { selector: '.medida-etiqueta' })).closest('article')!
+    await waitFor(() => expect(tasa.textContent).toMatch(/10,0 %/))
+    expect(tasa.textContent).toMatch(/3\.000\.000 vendido/) // denominador visible
+    expect(screen.getByText('A crédito (bajó cartera)').closest('article')?.textContent).toMatch(/200\.000/)
+    expect(screen.getByText('De contado (salió de caja)').closest('article')?.textContent).toMatch(/100\.000/)
+    expect(screen.getByRole('status').textContent).toMatch(/\+100,0 %/)
+    expect(screen.getByText('#55')).toBeTruthy()
+    expect(screen.getByText('Producto defectuoso', { selector: 'td' })).toBeTruthy()
+    expect(screen.getByText(/Total del período/).closest('tr')?.textContent).toMatch(/300\.000/)
+  })
+
+  it('sin devoluciones muestra «No hay devoluciones en este período» y la tasa «—» si no hubo ventas', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones'
+      ? { data: { ...respuestaDev([]), resumen: { ...resumenDev, valor: '0.00', unidades: 0, devoluciones: 0, vendido: '0.00', tasa: null, valor_contado: '0.00', valor_credito: '0.00' } } }
+      : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    expect(await screen.findByText('No hay devoluciones en este período')).toBeTruthy()
+    expect(screen.getByText('Tasa de devolución', { selector: '.medida-etiqueta' }).closest('article')?.textContent).toMatch(/—/)
+    expect(screen.getByText('Sin ventas en el período')).toBeTruthy()
+  })
+
+  it('la vista Análisis trae los bloques, cada uno con su botón «Ver datos en tabla» plegable', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones&vista=analisis')
+    for (const t of ['Devoluciones por motivo', 'Referencias más devueltas', 'Por proveedor', 'Por calidad', 'Por categoría', 'Evolución de la tasa de devolución', 'Devoluciones por mostrador']) {
+      expect(await screen.findByRole('heading', { name: t })).toBeTruthy()
+    }
+    const boton = screen.getByRole('button', { name: /Ver la tabla de datos de Por proveedor/ })
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    await userEvent.setup().click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(boton.textContent).toMatch(/Ocultar tabla/)
+    expect(screen.getByRole('region', { name: 'Datos de Por proveedor' }).textContent).toMatch(/Delco Remy.*30,0 %/)
+  })
+})

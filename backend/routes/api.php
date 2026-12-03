@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CodigoUniversalController;
 use App\Http\Controllers\Api\ConfiguracionController;
 use App\Http\Controllers\Api\ComparativoController;
+use App\Http\Controllers\Api\DevolucionesInformeController;
 use App\Http\Controllers\Api\ConsultaContableController;
 use App\Http\Controllers\Api\CostoController;
 use App\Http\Controllers\Api\CuentaController;
@@ -156,6 +157,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/antiguedad-stock', [PanelController::class, 'antiguedadStock'])->name('panel.antiguedad-stock');
             Route::get('/rotacion', [PanelController::class, 'rotacion'])->name('panel.rotacion');
             Route::get('/control', [PanelController::class, 'control'])->name('panel.control');
+            Route::get('/devoluciones', [DevolucionesInformeController::class, 'panel'])->name('panel.devoluciones'); // S-149
         });
 
         Route::match(['put', 'patch'], '/clientes/{cliente}', [ClienteController::class, 'update']); // RF-13
@@ -195,6 +197,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/reportes/recaudo-cartera', [ConsultaContableController::class, 'recaudoCartera']); // S-146
             Route::get('/contable/comparativo', ComparativoController::class); // S-147
         });
+        Route::get('/contable/informes/devoluciones', [DevolucionesInformeController::class, 'informe'])->middleware('medir:800'); // S-149
     });
 
     // Módulo de logística: ingreso de remisiones y facturas a mano (RF-05, RF-04, RF-09, RF-10) y etiquetas (RF-03).

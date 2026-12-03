@@ -25,8 +25,8 @@ use Illuminate\Support\Facades\DB;
  * empleados (RF-27).
  *
  * Fórmulas (S-49, S-51):
- * - total_ingreso_dia = ventas de contado + ventas a crédito + otros ingresos. El recaudo de cartera
- *   y los ingresos externos no cuentan para la meta.
+ * - total_ingreso_dia = ventas de contado + ventas a crédito + otros ingresos − devoluciones de contado
+ *   (S-149). El recaudo de cartera y los ingresos externos no cuentan para la meta.
  * - efectivo_neto_dia = ventas en efectivo + recaudo en efectivo + otros ingresos en efectivo +
  *   ingresos externos + abonos de empleados en efectivo − devoluciones de contado − pagos a
  *   proveedores en efectivo − egresos − préstamos a empleados (RF-27, S-55: ni la apertura ni el
@@ -899,7 +899,8 @@ class CajaService
         }
         usort($filas, fn ($x, $y) => [$x['cuenta_pago_id'] === null, $x['cuenta_pago_id']] <=> [$y['cuenta_pago_id'] === null, $y['cuenta_pago_id']]);
 
-        $total = bcadd(bcadd($ventasContado, $a['ventas_credito'], 2), $otrosIngresos, 2);
+        // S-149: la devolución de una venta de contado ya cerrada resta del total del día y de la meta (no del arqueo, S-49).
+        $total = bcsub(bcadd(bcadd($ventasContado, $a['ventas_credito'], 2), $otrosIngresos, 2), $a['devoluciones'], 2);
 
         return [
             'fecha' => $fecha,

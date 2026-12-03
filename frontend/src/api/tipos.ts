@@ -857,6 +857,61 @@ export interface TotalesRecaudoCartera {
 }
 
 /** RF-18: informe paginado en el servidor; los totales cubren todas las filas, no solo la página. */
+/* ───────────── S-149 (RF-07, RF-29, RF-30, RF-23): informe «Devoluciones» ───────────── */
+
+export interface VariacionDevoluciones { absoluta: string | null; porcentaje: number | null; estado: 'normal' | 'nuevo' | 'sin_base' | 'sin_datos' }
+export interface PeriodoDevoluciones { desde: string; hasta: string; unidades: number; valor: string; devoluciones: number; vendido: string; tasa: number | null }
+export interface ResumenDevoluciones {
+  desde: string
+  hasta: string
+  unidades: number
+  valor: string
+  devoluciones: number
+  /** Denominador de la tasa: vendido bruto cerrado en el mismo período, con IVA. */
+  vendido: string
+  /** % con 1 decimal; null = sin ventas en el período («—»). */
+  tasa: number | null
+  valor_contado: string
+  valor_credito: string
+  anterior: PeriodoDevoluciones
+  variacion_valor: VariacionDevoluciones
+  variacion_tasa_puntos: number | null
+}
+export interface FilaDevolucion {
+  reverso_id: number
+  fecha: string
+  venta_id: number
+  fecha_venta: string
+  dias: number
+  cliente: string | null
+  forma_pago: 'contado' | 'credito'
+  tipo: 'devolucion' | 'anulacion'
+  /** null = anulación de un registro de solo valor (no tiene referencia). */
+  referencia: { id: number; codigo: string; descripcion: string; calidad: 'fino' | 'generico' | null; categoria: string } | null
+  proveedor: string | null
+  cantidad: number
+  valor: string
+  motivo: string
+  usuario: string | null
+}
+export interface GrupoDevolucion { clave: string | number; nombre: string; unidades: number; valor: string; vendido: string; tasa: number | null }
+export interface BloquesDevoluciones {
+  por_motivo: { motivo: string; unidades: number; devoluciones: number; valor: string }[]
+  referencias: { id: number | null; codigo: string; descripcion: string; unidades: number; valor: string }[]
+  por_proveedor: GrupoDevolucion[]
+  por_calidad: GrupoDevolucion[]
+  por_categoria: GrupoDevolucion[]
+  por_usuario: { usuario: string; devoluciones: number; valor: string }[]
+  sin_atribuir: { devoluciones: number; valor: string }
+  evolucion: { mes: string; valor: string; unidades: number; vendido: string; tasa: number | null; dias_promedio: number | null }[]
+  dias_promedio: number | null
+}
+export interface InformeDevoluciones extends PaginaInforme<FilaDevolucion, { unidades: number; valor: string; devoluciones: number }> {
+  resumen: ResumenDevoluciones
+  bloques: BloquesDevoluciones
+  opciones: { motivos: string[]; usuarios: { id: number; nombre: string }[] }
+}
+
 export interface PaginaInforme<T, Totales = Record<string, string>> extends Pagina<T> {
   totales: Totales
   desde?: string

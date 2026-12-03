@@ -1,0 +1,8 @@
+/* S-149: informe «Devoluciones». Reutiliza las clases del Comparativo (bloques y tabla plegable) y las tarjetas de resumen de Cartera. */
+.devoluciones-variacion { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; }
+.devoluciones-bloques { padding: 4px 0; }
+.devoluciones-bloques > .vacio, .devoluciones-bloques > .ayuda { grid-column: 1 / -1; }
+.tabla-devoluciones .suave { color: var(--suave); }
+.tabla-devoluciones .chip.pago-contado { background: var(--suave-fondo); color: var(--texto); }
+.tabla-devoluciones .chip.pago-credito { background: #FEF3C7; color: #92400E; }
+.analisis-devoluciones { min-width: 0; }

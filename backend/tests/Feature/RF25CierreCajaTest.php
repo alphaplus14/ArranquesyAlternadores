@@ -124,14 +124,14 @@ it('RF-25 / S-49 a S-51: el resumen suma ventas, crédito, devolución, recaudo,
         'pagos_proveedores' => '25000.00',
         'otros_ingresos' => '23000.00',
         'ingresos_externos' => '5000.00',
-        // 150.000 + 70.000 + 23.000; el recaudo y el ingreso externo no cuentan para la meta.
-        'total_ingreso_dia' => '243000.00',
+        // S-149: 150.000 + 70.000 + 23.000 − 50.000 de devolución de contado; el recaudo y el ingreso externo no cuentan para la meta.
+        'total_ingreso_dia' => '193000.00',
         // 130.000 + 40.000 + 15.000 + 5.000 − 50.000 − 25.000 − 10.000
         'efectivo_neto_dia' => '105000.00',
         // apertura 100.000 + neto 105.000
         'efectivo_esperado' => '205000.00',
         'meta_venta_diaria' => '10900000.00',
-        'faltante_meta' => '10657000.00',
+        'faltante_meta' => '10707000.00',
     ])->and($r->json('resumen.apertura.valor'))->toBe('100000.00')
         ->and($r->json('resumen'))->not->toHaveKeys(['saldo_anterior', 'saldo_acumulado', 'saldo_inicial'])
         ->and($r->json('resumen.egresos'))->toBe(['vario' => '10000.00', 'fijo' => '0.00', 'financiero' => '0.00', 'total' => '10000.00'])
@@ -314,14 +314,14 @@ it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por d
             'ventas_billetera' => '20000.00',
             'ventas_credito' => '70000.00',
             'otros_ingresos' => '23000.00',
-            'total_ingreso_dia' => '243000.00',
+            'total_ingreso_dia' => '193000.00',
             'egresos' => '10000.00',
             'efectivo_neto_dia' => '105000.00',
             'efectivo_esperado' => '205000.00',
             'efectivo_contado' => '204000.00',
             'diferencia' => '-1000.00',
             'neto_acumulado_mes' => '105000.00',
-            'faltante_meta' => '10657000.00',
+            'faltante_meta' => '10707000.00',
             'observacion' => 'Faltaron mil',
         ])
         ->and($dias['2026-11-20'])->not->toHaveKeys(['saldo_acumulado', 'arqueo'])
@@ -329,7 +329,7 @@ it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por d
             'cerrado' => false, 'apertura' => '100000.00', 'egresos' => '20000.00', 'efectivo_neto_dia' => '-20000.00',
             'efectivo_esperado' => '80000.00', 'efectivo_contado' => null, 'diferencia' => null, 'neto_acumulado_mes' => '85000.00',
         ])
-        ->and($r->json('totales.total_ingreso_dia'))->toBe('243000.00')
+        ->and($r->json('totales.total_ingreso_dia'))->toBe('193000.00')
         ->and($r->json('totales.egresos'))->toBe('30000.00')
         ->and($r->json('totales.efectivo_neto_dia'))->toBe('85000.00')
         ->and($r->json('totales.neto_acumulado_mes'))->toBe('85000.00')
