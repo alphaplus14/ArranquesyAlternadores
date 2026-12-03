@@ -226,6 +226,15 @@ class VentaController extends Controller
         return new VentaResource($this->cargar($venta->refresh()));
     }
 
+    /**
+     * RF-06 / RF-07 / RF-11 (S-156, ajusta S-46; provisional): el mostrador descarta a mano SUS ventas abiertas sin ítems
+     * vigentes (también las de hoy). Mismo servicio y mismo estado que `ventas:descartar-vacias`; nada se borra.
+     */
+    public function descartarVacias(Request $request): JsonResponse
+    {
+        return response()->json(['descartadas' => $this->ventas->descartarVacias($request->user(), true, $request->user())]);
+    }
+
     /** RF-06 / RF-07 / RF-11 (S-153): quita varias unidades de una venta abierta, todas o ninguna. */
     public function quitarItems(Request $request, Venta $venta): VentaResource
     {

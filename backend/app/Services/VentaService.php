@@ -109,15 +109,17 @@ class VentaService
      * igual que escanear y cerrar: primero la venta) y se vuelve a comprobar que siga vacía: si un
      * escaneo entró antes, la venta tiene un ítem y no se toca; si entra después, ve la venta
      * descartada y se rechaza. Nunca queda una descartada con ítems vigentes. Devuelve cuántas.
+     * S-156 (ajusta S-46, provisional): `$actor` es quien la descarta A MANO desde el mostrador; entonces `descartada_por` y la
+     * auditoría llevan su usuario (con `$actor` null sigue siendo el descarte automático, usuario NULL).
      */
-    public function descartarVacias(?User $usuario = null, bool $incluirHoy = false): int
+    public function descartarVacias(?User $usuario = null, bool $incluirHoy = false, ?User $actor = null): int
     {
         $ids = $this->consultaVacias($usuario, $incluirHoy)->orderBy('id')->pluck('id');
         if ($ids->isEmpty()) {
             return 0;
         }
 
-        return DB::transaction(function () use ($ids) {
+        return DB::transaction(function () use ($ids, $actor) {
             $descartadas = 0;
             $ahora = now();
 
@@ -130,7 +132,7 @@ class VentaService
 
                 $venta->estado = EstadoVenta::Descartada;
                 $venta->descartada_at = $ahora;
-                $venta->descartada_por = null;
+                $venta->descartada_por = $actor?->id;
                 $venta->save();
 
                 Auditoria::create([
@@ -139,7 +141,7 @@ class VentaService
                     'campo' => 'estado',
                     'valor_anterior' => EstadoVenta::Abierta->value,
                     'valor_nuevo' => EstadoVenta::Descartada->value,
-                    'usuario_id' => null,
+                    'usuario_id' => $actor?->id,
                     'created_at' => $ahora,
                 ]);
                 $descartadas++;
