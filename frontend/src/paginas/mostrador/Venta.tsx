@@ -25,6 +25,8 @@ import DialogoCerrarVenta from './venta/DialogoCerrarVenta'
 import { textoUnidades } from './venta/textoUnidades'
 import { BusquedaRespaldo } from './venta/BusquedaRespaldo'
 import { DialogoReverso } from './venta/DialogoReverso'
+import FilaGrupo from './venta/FilaGrupo'
+import { agruparVigentes } from './venta/agrupar'
 import { DialogoCredito } from './venta/DialogoCredito'
 import { DetalleCreditoSoloValor } from './venta/DetalleCreditoSoloValor'
 
@@ -79,8 +81,8 @@ export default function Venta() {
   const navegar = useNavigate()
   const [respaldo, setRespaldo] = useState(false)
   const [reverso, setReverso] = useState<ReversoPendiente | null>(null)
-  // S-152: ítem de una venta abierta que está pidiendo confirmación para quitarse (uno a la vez).
-  const [confirmandoQuitar, setConfirmandoQuitar] = useState<number | null>(null)
+  // S-152 / S-153: clave de lo que pide confirmación para quitarse en una venta abierta (una sola a la vez).
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState<string | null>(null)
   const [eligiendoCliente, setEligiendoCliente] = useState(false)
   /** RF-14 / S-18: ítem cuyo precio se está editando (solo en una venta a crédito abierta). */
   const [editandoPrecio, setEditandoPrecio] = useState<number | null>(null)
@@ -328,22 +330,34 @@ export default function Venta() {
   // Solo cierra la edición de ese ítem: si ya se abrió la de otro, la deja abierta.
   const dejarDeEditar = useCallback((id: number) => setEditandoPrecio((actual) => (actual === id ? null : actual)), [])
   // S-40: callbacks estables para que, con 200 ítems, un escaneo solo pinte la fila nueva (React.memo).
-  const cancelarQuitar = useCallback((id: number) => setConfirmandoQuitar((a) => (a === id ? null : a)), [])
+  const cancelarQuitar = useCallback((clave: string) => setConfirmandoQuitar((a) => (a === clave ? null : a)), [])
+  // S-153: una o varias unidades de la misma venta abierta, todas o ninguna (un reverso de corrección por unidad, S-152).
   const quitar = useMutation({
-    mutationFn: async (item: VentaItem) =>
-      (await api.post<TVenta>(`/ventas/${v?.id}/reversos`, { tipo: 'anulacion', venta_item_id: item.id })).data,
-    onSuccess: (nueva) => {
+    mutationFn: async (ids: number[]) =>
+      (await api.post<TVenta>(`/ventas/${v?.id}/quitar-items`, { venta_item_ids: ids })).data,
+    onSuccess: (nueva, ids) => {
       qc.setQueryData(['venta', nueva.id], nueva)
       qc.invalidateQueries({ queryKey: ['venta', nueva.id] })
       qc.invalidateQueries({ queryKey: CLAVE_ABIERTAS })
       qc.invalidateQueries({ queryKey: ['inventario'] })
       qc.invalidateQueries({ queryKey: ['referencias'] })
       setConfirmandoQuitar(null)
-      avisos.mostrar('ok', 'Ítem quitado')
+      avisos.mostrar('ok', ids.length === 1 ? 'Ítem quitado' : `${ids.length} ítems quitados`)
     },
     onError: (e) => { setConfirmandoQuitar(null); avisos.mostrar('error', mensajeError(e)) },
   })
-  const quitarItem = quitar.mutate
+  const quitarItems = quitar.mutate
+  // S-153: filas agrupadas (referencia + precio) y resalte de la que acaba de recibir un escaneo.
+  const grupos = useMemo(() => agruparVigentes(v?.items ?? []), [v?.items])
+  const maxVigente = vigentes.reduce((m, i) => Math.max(m, i.id), 0)
+  const previo = useRef<{ venta: number | null; max: number }>({ venta: null, max: 0 })
+  const [resalte, setResalte] = useState({ id: 0, tick: 0 })
+  useEffect(() => {
+    if (!v) return
+    if (previo.current.venta !== v.id) { previo.current = { venta: v.id, max: maxVigente }; setResalte({ id: 0, tick: 0 }); return }
+    if (maxVigente > previo.current.max) setResalte((r) => ({ id: maxVigente, tick: r.tick + 1 }))
+    previo.current.max = maxVigente
+  }, [v, maxVigente])
   const pedirReverso = useCallback((item: VentaItem, tipo: ReversoPendiente['tipo']) => setReverso({ item, tipo }), [])
   const precioGuardado = useCallback((nueva: TVenta, item: VentaItem, precio: number) => {
     qc.setQueryData(['venta', nueva.id], nueva)
@@ -370,7 +384,7 @@ export default function Venta() {
   const volver = () => { if (window.history.state?.idx > 0) navegar(-1); else navegar(RUTA_CARTERA) }
 
   return (
-    <div>
+    <div className="pagina-venta">
       <div className="pagina-encabezado">
         <h1>{consulta ? 'Consulta de venta' : 'Venta de mostrador'}</h1>
         {consulta
@@ -483,29 +497,43 @@ export default function Venta() {
             <div className="tabla-venta-scroll">
             <table className="tabla-apilable tabla-venta">
               <thead>
-                <tr><th>Código</th><th>Referencia</th><th className="col-numero" title="Precio con IVA incluido">Precio (IVA incl.)</th><th><span className="solo-lector">Acciones</span></th></tr>
+                {abierta
+                  ? <tr><th>Código</th><th>Referencia</th><th className="col-numero">Cantidad</th><th className="col-numero" title="Precio con IVA incluido">Precio unit. (IVA incl.)</th><th className="col-numero">Subtotal</th><th><span className="solo-lector">Acciones</span></th></tr>
+                  : <tr><th>Código</th><th>Referencia</th><th className="col-numero" title="Precio con IVA incluido">Precio (IVA incl.)</th><th><span className="solo-lector">Acciones</span></th></tr>}
               </thead>
               <tbody>
-                {v.items.map((i) => (
+                {abierta ? grupos.map((g) => (
+                  <FilaGrupo
+                    key={g.clave}
+                    grupo={g}
+                    ventaId={v.id}
+                    editable={precioEditable}
+                    editandoPrecio={editandoPrecio}
+                    onEditar={setEditandoPrecio}
+                    onTerminar={dejarDeEditar}
+                    onGuardado={precioGuardado}
+                    confirmando={confirmandoQuitar?.startsWith(`${g.clave}#`) ? confirmandoQuitar : null}
+                    quitando={quitar.isPending}
+                    onPedir={setConfirmandoQuitar}
+                    onCancelar={cancelarQuitar}
+                    onQuitar={quitarItems}
+                    resaltar={g.items.some((i) => i.id === resalte.id)}
+                    tick={resalte.tick}
+                  />
+                )) : v.items.map((i) => (
                   <FilaItem
                     key={i.id}
                     item={i}
                     ventaId={v.id}
-                    abierta={abierta}
                     editable={precioEditable(i)}
                     editando={editandoPrecio === i.id}
                     onEditar={setEditandoPrecio}
                     onTerminar={dejarDeEditar}
                     onGuardado={precioGuardado}
                     onReverso={pedirReverso}
-                    confirmandoQuitar={confirmandoQuitar === i.id}
-                    quitando={quitar.isPending}
-                    onPedirQuitar={setConfirmandoQuitar}
-                    onCancelarQuitar={cancelarQuitar}
-                    onQuitar={quitarItem}
                   />
                 ))}
-                {v.items.length === 0 && <tr><td colSpan={4} className="vacio">Sin ítems todavía.</td></tr>}
+                {(abierta ? grupos.length === 0 : v.items.length === 0) && <tr><td colSpan={abierta ? 6 : 4} className="vacio">Sin ítems todavía.</td></tr>}
               </tbody>
             </table>
             </div>
@@ -528,7 +556,7 @@ export default function Venta() {
         )}
 
         {v && v.reversos.length > 0 && (
-          <>
+          <div className="venta-reversos">
             <h3>Reversos</h3>
             <ul className="reversos">
               {v.reversos.map((r) => (
@@ -540,7 +568,7 @@ export default function Venta() {
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         )}
       </section>
 

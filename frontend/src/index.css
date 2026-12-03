@@ -3426,3 +3426,17 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .quitar-pregunta small { color: var(--texto-suave); }
 .quitar-confirmar button { min-height: 28px; padding: 2px 12px; font-size: 0.8rem; }
 @media (max-width: 720px) { .quitar-confirmar button { min-height: 44px; min-width: 44px; } .quitar-pregunta { max-width: none; white-space: normal; } }
+
+/* S-153: fila agrupada (chevron, Cantidad, resalte al subir) y unidades expandidas. */
+.chevron-fila { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; margin-right: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer; vertical-align: middle; }
+.chevron-fila:hover { background: var(--fondo-hover); color: var(--texto); }
+.chevron-fila:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+.chevron-fila svg { width: 16px; height: 16px; transition: transform 0.15s; transform: rotate(-90deg); }
+.chevron-fila.abierto svg { transform: rotate(0); }
+@media (prefers-reduced-motion: reduce) { .chevron-fila svg { transition: none; } }
+.fila-grupo { transition: background-color 0.4s; }
+.fila-grupo.fila-resaltada td { background: color-mix(in srgb, var(--acento, #F8C800) 28%, transparent); }
+.fila-unidad td { background: var(--suave-fondo); font-size: 0.85rem; }
+.fila-unidad td:first-child { padding-left: 2.4rem; }
+.tabla-venta td.celda-accion .boton + .boton { margin-left: 4px; }
+@media (max-width: 899px) { .fila-unidad td:first-child { padding-left: 12px; } }
