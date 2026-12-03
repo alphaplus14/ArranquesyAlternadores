@@ -1,7 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { Rol, Usuario } from '../api/tipos'
-import Icono from './Icono'
+import { useTema, type PreferenciaTema } from '../tema/tema'
+import Icono, { type IconoNombre } from './Icono'
+
+const OPCIONES_TEMA: { valor: PreferenciaTema; texto: string; icono: IconoNombre }[] = [
+  { valor: 'claro', texto: 'Claro', icono: 'sol' },
+  { valor: 'oscuro', texto: 'Oscuro', icono: 'luna' },
+  { valor: 'sistema', texto: 'Sistema', icono: 'sistema' },
+]
 
 const ROL_LEGIBLE: Record<Rol, string> = { admin: 'Administrador', logistica: 'Logística', mostrador: 'Mostrador', contable: 'Contable' }
 
@@ -39,8 +46,9 @@ export default function MenuUsuario({ usuario, onEditarCuenta, onPreferencias, o
   const panel = useRef<HTMLDivElement>(null)
   const idPanel = useId()
   const ubicacion = useLocation()
+  const tema = useTema()
 
-  const items = () => [...(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+  const items = () => [...(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])]
 
   const cerrar = (devolverFoco: boolean) => {
     setAbierto(false)
@@ -49,7 +57,7 @@ export default function MenuUsuario({ usuario, onEditarCuenta, onPreferencias, o
 
   // Al abrir, el foco va al primer ítem.
   useEffect(() => {
-    if (abierto) panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    if (abierto) panel.current?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')?.focus()
   }, [abierto])
 
   // Cambiar de ruta cierra el menú.
@@ -179,6 +187,31 @@ export default function MenuUsuario({ usuario, onEditarCuenta, onPreferencias, o
                 <Icono nombre="configuracion" />
                 <span>Preferencias</span>
               </button>
+            </>
+          )}
+          {/* S-151: solo contable, mostrador y logística; aplica al instante y no cierra el menú. */}
+          {tema.disponible && (
+            <>
+              <div className="menu-usuario-separador" role="separator" />
+              <div className="menu-tema" role="group" aria-label="Tema">
+                <span className="menu-tema-titulo" aria-hidden>Tema: {OPCIONES_TEMA.find((o) => o.valor === tema.preferencia)?.texto}{tema.preferencia === 'sistema' ? ` (${tema.efectivo})` : ''}</span>
+                <div className="menu-tema-opciones">
+                  {OPCIONES_TEMA.map((o) => (
+                    <button
+                      key={o.valor}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={tema.preferencia === o.valor}
+                      tabIndex={-1}
+                      className="menu-tema-opcion"
+                      onClick={() => tema.elegir(o.valor)}
+                    >
+                      <Icono nombre={o.icono} />
+                      <span>{o.texto}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
           <div className="menu-usuario-separador" role="separator" />

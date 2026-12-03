@@ -3,6 +3,7 @@ import { api, pedirCsrf } from '../api/cliente'
 import { limpiarCache } from '../api/queryClient'
 import type { Rol, Usuario } from '../api/tipos'
 import { iniciarPreferencias } from '../preferencias/preferencias'
+import { iniciarTema } from '../tema/tema'
 
 interface AuthContexto {
   usuario: Usuario | null
@@ -27,8 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // S-70: las preferencias de pantalla vienen en la misma respuesta (sin peticiones nuevas).
     api.get<Usuario>('/me')
-      .then((r) => { iniciarPreferencias(r.data.rol, r.data.preferencias); setUsuario(r.data) })
-      .catch(() => { iniciarPreferencias(null); setUsuario(null) })
+      .then((r) => { iniciarPreferencias(r.data.rol, r.data.preferencias); iniciarTema(r.data.rol); setUsuario(r.data) })
+      .catch(() => { iniciarPreferencias(null); iniciarTema(null); setUsuario(null) })
       .finally(() => setCargando(false))
   }, [])
 
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const r = await api.post<Usuario>('/login', { usuario, password })
     limpiarCache() // C1: nada de lo que dejó la sesión anterior
     iniciarPreferencias(r.data.rol, r.data.preferencias)
+    iniciarTema(r.data.rol)
     setUsuario(r.data)
     setInicioDeSesion(true)
   }, [])
@@ -48,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Aunque el servidor responda 401/419 (sesión ya vencida), el cliente no conserva nada de la sesión.
       limpiarCache()
       iniciarPreferencias(null)
+      iniciarTema(null)
       setUsuario(null)
       setInicioDeSesion(false)
     }
