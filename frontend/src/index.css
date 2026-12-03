@@ -3419,3 +3419,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   border: 1px dashed var(--borde-fuerte); opacity: 1;
 }
 
+
+/* S-152: «¿Quitar CÓDIGO nombre? Sí · No» en la misma fila de una venta abierta (sin modal ni motivo). */
+.quitar-confirmar { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.quitar-pregunta { font-size: 0.8rem; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quitar-pregunta small { color: var(--texto-suave); }
+.quitar-confirmar button { min-height: 28px; padding: 2px 12px; font-size: 0.8rem; }
+@media (max-width: 720px) { .quitar-confirmar button { min-height: 44px; min-width: 44px; } .quitar-pregunta { max-width: none; white-space: normal; } }

@@ -79,6 +79,8 @@ export default function Venta() {
   const navegar = useNavigate()
   const [respaldo, setRespaldo] = useState(false)
   const [reverso, setReverso] = useState<ReversoPendiente | null>(null)
+  // S-152: ítem de una venta abierta que está pidiendo confirmación para quitarse (uno a la vez).
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState<number | null>(null)
   const [eligiendoCliente, setEligiendoCliente] = useState(false)
   /** RF-14 / S-18: ítem cuyo precio se está editando (solo en una venta a crédito abierta). */
   const [editandoPrecio, setEditandoPrecio] = useState<number | null>(null)
@@ -302,7 +304,7 @@ export default function Venta() {
 
   // El input del lector recupera el foco siempre que no haya un diálogo abierto.
   // Editar un precio cuenta como diálogo: el lector no le roba el foco al campo.
-  const hayDialogo = respaldo || reverso !== null || eligiendoCliente || precioEnEdicion || eligiendoRef !== null || duplicada !== null || confirmandoCierre
+  const hayDialogo = respaldo || reverso !== null || eligiendoCliente || precioEnEdicion || eligiendoRef !== null || duplicada !== null || confirmandoCierre || confirmandoQuitar !== null
   useEffect(() => {
     if (hayDialogo) return
     // S-41: si un diálogo pidió devolver el foco a su botón (p. ej. "Volver" del cierre), va ahí.
@@ -326,6 +328,22 @@ export default function Venta() {
   // Solo cierra la edición de ese ítem: si ya se abrió la de otro, la deja abierta.
   const dejarDeEditar = useCallback((id: number) => setEditandoPrecio((actual) => (actual === id ? null : actual)), [])
   // S-40: callbacks estables para que, con 200 ítems, un escaneo solo pinte la fila nueva (React.memo).
+  const cancelarQuitar = useCallback((id: number) => setConfirmandoQuitar((a) => (a === id ? null : a)), [])
+  const quitar = useMutation({
+    mutationFn: async (item: VentaItem) =>
+      (await api.post<TVenta>(`/ventas/${v?.id}/reversos`, { tipo: 'anulacion', venta_item_id: item.id })).data,
+    onSuccess: (nueva) => {
+      qc.setQueryData(['venta', nueva.id], nueva)
+      qc.invalidateQueries({ queryKey: ['venta', nueva.id] })
+      qc.invalidateQueries({ queryKey: CLAVE_ABIERTAS })
+      qc.invalidateQueries({ queryKey: ['inventario'] })
+      qc.invalidateQueries({ queryKey: ['referencias'] })
+      setConfirmandoQuitar(null)
+      avisos.mostrar('ok', 'Ítem quitado')
+    },
+    onError: (e) => { setConfirmandoQuitar(null); avisos.mostrar('error', mensajeError(e)) },
+  })
+  const quitarItem = quitar.mutate
   const pedirReverso = useCallback((item: VentaItem, tipo: ReversoPendiente['tipo']) => setReverso({ item, tipo }), [])
   const precioGuardado = useCallback((nueva: TVenta, item: VentaItem, precio: number) => {
     qc.setQueryData(['venta', nueva.id], nueva)
@@ -480,6 +498,11 @@ export default function Venta() {
                     onTerminar={dejarDeEditar}
                     onGuardado={precioGuardado}
                     onReverso={pedirReverso}
+                    confirmandoQuitar={confirmandoQuitar === i.id}
+                    quitando={quitar.isPending}
+                    onPedirQuitar={setConfirmandoQuitar}
+                    onCancelarQuitar={cancelarQuitar}
+                    onQuitar={quitarItem}
                   />
                 ))}
                 {v.items.length === 0 && <tr><td colSpan={4} className="vacio">Sin ítems todavía.</td></tr>}
