@@ -34,6 +34,8 @@ describe('S-151: logo según el tema (sin placa)', () => {
     const imgs = [...enlace.querySelectorAll('img')]
     expect(imgs.map((i) => i.className)).toEqual(['logo-claro logo-empresa', 'logo-oscuro logo-empresa'])
     expect(de('.logo-empresa')).toMatch(/height:\s*3\.25rem/)
+    expect(de('.logo-empresa')).toMatch(/max-width:\s*100%/)
+    expect(de('img.logo-oscuro.logo-empresa')).toMatch(/height:\s*2\.9rem/) // el horizontal: solo se fija la altura (≈ 44 px)
     expect(de('.logo-enlace')).not.toMatch(/background|padding|border:/) // sin placa en ningún tema
     expect(de('img.logo-oscuro')).toMatch(/display:\s*none/)
     expect(de(`${OSCURO} img.logo-claro`)).toMatch(/display:\s*none/)

@@ -243,8 +243,10 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   top: 0;
   z-index: 30;
 }
-.logo-empresa { height: 3.25rem; width: auto; display: block; object-fit: contain; }
-.logo-enlace { display: block; border-radius: 8px; }
+.logo-empresa { height: 3.25rem; width: auto; max-width: 100%; display: block; object-fit: contain; }
+/* Logo oscuro: horizontal (1280×280, 4,57:1) con su propia placa; solo se fija la altura (2,9 rem ≈ 44 px en una cabecera de 4 rem). */
+img.logo-oscuro.logo-empresa { height: 2.9rem; }
+.logo-enlace { display: block; border-radius: 8px; min-width: 0; max-width: 100%; }
 .barra-espacio { flex: 1; }
 .icono-boton {
   width: 2.4rem; height: 2.4rem; padding: 0; display: grid; place-items: center;
@@ -923,6 +925,7 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .login-logo {
   width: min(100%, 300px);
+  max-width: 100%;
   max-height: 132px;
   height: auto;
   object-fit: contain;

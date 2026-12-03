@@ -49,10 +49,17 @@ describe('S-151: componente Logo', () => {
     expect(imagenes(container)[0].getAttribute('alt')).toBe(NOMBRE)
     act(() => elegirTema('oscuro'))
     expect(imagenes(container)[1].getAttribute('alt')).toBe(NOMBRE)
-    for (const img of imagenes(container)) {
-      expect(img.getAttribute('width')).toBe('776')
-      expect(img.getAttribute('height')).toBe('506')
-    }
+    const [claro, oscuro] = imagenes(container)
+    expect([claro.getAttribute('width'), claro.getAttribute('height')]).toEqual(['776', '506'])
+    expect([oscuro.getAttribute('width'), oscuro.getAttribute('height')]).toEqual(['1280', '280']) // horizontal 64:14
+  })
+
+  it('el src de cada tema es su archivo: claro = logo-claro, oscuro = logo-oscuro', () => {
+    const { container } = render(<Logo />)
+    const [claro, oscuro] = imagenes(container)
+    expect(claro.getAttribute('src')).toMatch(/logo-claro/)
+    expect(oscuro.getAttribute('src')).toMatch(/logo-oscuro/)
+    expect(claro.getAttribute('alt')).toBe(NOMBRE) // con el tema claro, la clara es la visible y lleva alt
   })
 
   it('la variante visible carga con prioridad y la otra de forma diferida', () => {

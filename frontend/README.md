@@ -55,15 +55,6 @@ Una variable nueva se define en el bloque `:root` (claro) y en `html[data-tema='
 
 ### Logo según el tema
 
-Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): muestra `assets/logo-claro.png` en claro y `assets/logo-oscuro.png` en oscuro (los colores originales con un contorno claro #F4F6FB y fondo transparente, estilo «sticker»). Las dos tienen el mismo lienzo (776×506), así que se alternan sin tocar el CSS de tamaño. El original, sin modificar, es `assets/logoArranquesyAlternadores.png` (1552×1013); no se importa en la app (solo es la fuente).
+Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): muestra `assets/logo-claro.png` en claro (el logo original, 776×506) y `assets/logo-oscuro.png` en oscuro: un logo horizontal (1280×280, 64:14) con su propia placa azul y fondo transparente alrededor, entregado por el dueño (no se genera en el build ni con script; no se le pone placa, padding ni borde en el CSS). Las proporciones son distintas: el CSS fija solo la altura de cada variante (`.logo-empresa`: 3,25 rem el claro; 2,9 rem ≈ 44 px el oscuro) y el ancho sale solo; ambas imágenes declaran su `width`/`height`.
 
-Las variantes se generan a partir del original con scripts que **no corren en el build**; solo hay que ejecutarlos si cambia el logo:
-
-```
-pip install pillow numpy scipy
-# desde frontend/
-python scripts/generar_logo_oscuro.py src/assets/logoArranquesyAlternadores.png src/assets/logo-oscuro.png --ancho 776 --contorno 10
-python -c "from PIL import Image; Image.open('src/assets/logoArranquesyAlternadores.png').convert('RGB').resize((776, 506), Image.LANCZOS).save('src/assets/logo-claro.png', optimize=True)"
-```
-
-El tamaño visible lo fija el CSS de quien lo usa (`.logo-empresa`: 3,25 rem de alto en la cabecera; `.login-logo`); no se pone placa ni padding al enlace.
+El original del logo claro, sin modificar, es `assets/logoArranquesyAlternadores.png` (1552×1013; no se importa en la app). `scripts/generar_logo_oscuro.py` generaba la variante «sticker» anterior (ya no se usa; queda de referencia). Para regenerar el claro: `python -c "from PIL import Image; Image.open('src/assets/logoArranquesyAlternadores.png').convert('RGB').resize((776, 506), Image.LANCZOS).save('src/assets/logo-claro.png', optimize=True)"`.
