@@ -6,6 +6,7 @@ import { etiquetaCuenta, type DetalleCartera, type Recibo, type ResumenCartera }
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import DialogoApilado from '../DialogoApilado'
 import BotonCancelar from '../BotonCancelar'
+import { Alerta } from '../CentroAlertas'
 import CampoMoneda from '../CampoMoneda'
 import { formatoNumero, pesos } from '../numeros'
 import TablaAplicaciones, { type OrdenFacturas } from './TablaAplicaciones'
@@ -130,7 +131,7 @@ export default function DialogoRegistrarAbono({ cliente, saldo, onGuardado, onCe
           {sobraC > 0 && !excede && <p className="ayuda a-favor-frase">El resto queda como saldo a favor del cliente.</p>}
           <div className="pie-recibo-botones">
             {motivo && <small className="ayuda motivo-bloqueo" id="recibo-motivo">{motivo}</small>}
-            {general && <small className="ayuda error" role="alert">{general}</small>}
+            {general && <Alerta tono="error">{general}</Alerta>}
             {onAtras && <button type="button" className="secundario" disabled={guardar.isPending} onClick={onAtras}>Atrás</button>}
             <BotonCancelar />
             <button type="submit" className="primario" disabled={!listo || guardar.isPending} aria-describedby={motivo ? 'recibo-motivo' : undefined}>{guardar.isPending ? 'Guardando…' : 'Registrar abono'}</button>

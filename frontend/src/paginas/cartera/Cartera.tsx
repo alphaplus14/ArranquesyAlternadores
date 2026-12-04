@@ -6,6 +6,7 @@ import { api } from '../../api/cliente'
 import type { ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
 import ErrorCarga from '../../componentes/ErrorCarga'
+import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import BarraFiltros from '../../componentes/BarraFiltros'
 import Medida from '../../componentes/Medida'
@@ -100,7 +101,7 @@ export default function Cartera() {
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
-        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
+        {aviso && <AvisoPagina tono="ok">{aviso}</AvisoPagina>}
 
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />

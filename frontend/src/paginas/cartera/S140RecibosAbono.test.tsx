@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { AvisosProvider } from '../../componentes/Avisos'
 
 // S-140 (RF-15; ajusta S-79, S-104, S-105): recibo de abono repartido en facturas y saldo a favor.
 const get = vi.hoisted(() => vi.fn())
@@ -438,5 +439,54 @@ describe('S-144: modal sin scroll de ventana y tabla con scroll propio', () => {
     abrir()
     await screen.findByLabelText('Aplicar a Factura D-0')
     expect(screen.getByRole('region', { name: 'Facturas y remisiones con saldo' }).classList.contains('varias')).toBe(false)
+  })
+})
+
+/* ───────────── S-158: resultados y errores de cartera en el centro de alertas ───────────── */
+
+describe('S-158: cartera manda sus resultados y errores de envío al centro de alertas', () => {
+  beforeEach(() => { sessionStorage.clear() })
+  const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+  const conCentro = (hijo: React.ReactNode) => conConsultas(<MemoryRouter><AvisosProvider>{hijo}</AvisosProvider></MemoryRouter>)
+
+  it('S-158: el abono registrado desde Cartera llega al centro como «ok» y no queda como div.aviso en la página', async () => {
+    const porDefecto = get.getMockImplementation()!
+    get.mockImplementation(async (url: string, opciones?: unknown) => url === '/cartera'
+      ? { data: { data: [resumen()], current_page: 1, last_page: 1, total: 1, per_page: 25, totales: null, corte: '2026-12-02' } }
+      : porDefecto(url, opciones as never))
+    post.mockResolvedValue({ data: { recibo: { id: 5, cliente_id: 7, valor: '350000.00', aplicaciones: [] }, resumen: resumen({ saldo: '850000.00' }) } })
+    render(conCentro(<Cartera />))
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Abonar a Taller Norte' }))
+    await screen.findByLabelText('Aplicar a Factura F-1')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '350000')
+    await usuario.click(registrar())
+
+    await waitFor(() => expect(centro().textContent).toMatch(/Abono de \$\s?350\.000 registrado a Taller Norte\. Saldo:/))
+    expect(centro().querySelector('.alerta.ok.temporal')).not.toBeNull()
+    expect(document.querySelector('.tarjeta-pagina .aviso')).toBeNull()
+  })
+
+  it('S-158: un error del envío de «Registrar abono» (sin campo) va al centro, no al pie del diálogo', async () => {
+    post.mockRejectedValue(new Error('La caja de hoy ya está cerrada.'))
+    render(conCentro(<DialogoRegistrarAbono cliente={{ id: 7, nombre: 'Taller Norte' }} saldo="1200000" onGuardado={vi.fn()} onCerrar={vi.fn()} />))
+    const usuario = userEvent.setup()
+    await screen.findByLabelText('Aplicar a Factura F-1')
+    await usuario.type(screen.getByLabelText(/Valor recibido/), '350000')
+    await usuario.click(registrar())
+
+    await waitFor(() => expect(centro().querySelector('.alerta.error')?.textContent).toContain('La caja de hoy ya está cerrada.'))
+    expect(screen.getByRole('dialog').textContent).not.toContain('La caja de hoy ya está cerrada.')
+  })
+
+  it('S-158: un error al «Aplicar saldo a favor» va al centro, no al cuerpo del diálogo', async () => {
+    post.mockRejectedValue(new Error('El saldo a favor cambió; vuelva a abrir.'))
+    render(conCentro(<DialogoAplicarSaldoFavor cliente={{ id: 7, nombre: 'Taller Norte' }} disponible="100000.00" onGuardado={vi.fn()} onCerrar={vi.fn()} />))
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByLabelText('Aplicar a Factura F-2'))
+    await usuario.click(screen.getByRole('button', { name: 'Aplicar saldo a favor' }))
+
+    await waitFor(() => expect(centro().querySelector('.alerta.error')?.textContent).toContain('El saldo a favor cambió; vuelva a abrir.'))
+    expect(screen.getByRole('dialog').textContent).not.toContain('El saldo a favor cambió')
   })
 })

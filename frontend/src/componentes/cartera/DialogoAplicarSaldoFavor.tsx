@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import type { DetalleCartera, ResumenCartera } from '../../api/tipos'
 import DialogoApilado from '../DialogoApilado'
+import { Alerta } from '../CentroAlertas'
 import { formatoNumero, pesos } from '../numeros'
 import TablaAplicaciones, { type OrdenFacturas } from './TablaAplicaciones'
 import { centavos, marcarFacturas, numeroDe, resumirAplicaciones } from '../../utilidades/aplicaciones'
@@ -92,7 +93,7 @@ export default function DialogoAplicarSaldoFavor({ cliente, disponible, onGuarda
         <div><dt>Queda a favor</dt><dd>{pesos(Math.max(0, disponibleC - aplicadoC) / 100)}</dd></div>
         {excede && <div className="por-aplicar error" role="alert"><dt>Por aplicar</dt><dd>Supera el saldo a favor en {pesos((aplicadoC - disponibleC) / 100)}</dd></div>}
       </dl>
-      {guardar.isError && <div className="aviso error" role="alert">{mensajeError(guardar.error)}</div>}
+      {guardar.isError && <Alerta tono="error">{mensajeError(guardar.error)}</Alerta>}
     </DialogoApilado>
   )
 }
