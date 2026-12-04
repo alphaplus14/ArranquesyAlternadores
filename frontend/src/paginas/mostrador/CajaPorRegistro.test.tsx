@@ -113,7 +113,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(screen.queryByRole('dialog')).toBeNull()
     await u.click(screen.getByRole('button', { name: '+ Registrar ingreso' }))
     const modal = await screen.findByRole('dialog', { name: 'Registrar ingreso' })
-    expect(within(modal).getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
+    expect(within(modal).getByText('Cuenta')).toBeTruthy()
   })
 
   it('reparto: título sin botones, tres tarjetas, y en la zona la barra de acciones por encima de Movimientos con «Cuadre y cierre» al lado', async () => {

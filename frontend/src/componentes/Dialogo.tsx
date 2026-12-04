@@ -24,7 +24,7 @@ function atraparTab(e: KeyboardEvent<HTMLElement>) {
   }
 }
 
-export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'referencia' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
+export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'referencia' | 'ingreso' | 'ingresorapido' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
 
 const FONDO: Record<VarianteDialogo, string> = {
   // S-144: sin scroll de ventana; cabecera y pie fijos y el cuerpo desplaza dentro de la caja.
@@ -33,6 +33,7 @@ const FONDO: Record<VarianteDialogo, string> = {
   ficha: 'modal modal-ficha',
   referencia: 'modal modal-ficha',
   ingreso: 'modal modal-ingreso',
+  ingresorapido: 'modal modal-cuenta',
   proveedor: 'modal modal-proveedor',
   confirmar: 'modal confirmar',
   // S-41: centrado, cabecera y pie fijos, cuerpo con scroll.
@@ -48,6 +49,8 @@ const CAJA: Record<VarianteDialogo, string> = {
   ficha: 'modal-caja cuenta-modal ficha-modal',
   referencia: 'modal-caja cuenta-modal ficha-modal referencia-modal',
   ingreso: 'modal-caja cuenta-modal ingreso-modal',
+  // RF-26: «Registrar ingreso» de la Caja, vertical y angosta (520–560 px).
+  ingresorapido: 'modal-caja cuenta-modal ingreso-rapido-modal',
   proveedor: 'modal-caja cuenta-modal proveedor-modal',
   confirmar: 'modal-caja cuenta-modal',
   cierre: 'modal-caja cuenta-modal cierre-modal',

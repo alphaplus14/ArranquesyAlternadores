@@ -21,7 +21,6 @@ import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
-import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { CuadreVentas } from './cierre/ResultadoDia'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
@@ -218,13 +217,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         </>
       )}
 
-      {registrandoIngreso && d && (
-        <Dialogo titulo="Registrar ingreso" variante="ancha" onCerrar={() => setRegistrandoIngreso(false)} confirmarSalida={false}>
-          <DialogoSeccion>
-            <IngresoRapido movimientos={d.movimientos} onCambio={refrescar} />
-          </DialogoSeccion>
-        </Dialogo>
-      )}
+      {registrandoIngreso && d && <IngresoRapido onCerrar={() => setRegistrandoIngreso(false)} onCambio={refrescar} />}
       {agregando && (
         <DialogoMovimiento
           fecha={fecha}
