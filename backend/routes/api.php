@@ -317,10 +317,14 @@ Route::middleware('auth:sanctum')->group(function () {
             // S-157 (cambia S-54): el cierre/arqueo lo registran el mostrador y el admin (reabrir sigue siendo solo del admin).
             Route::post('/cierres', [CajaController::class, 'cerrar']);
 
+            // S-157 (cambia S-54): desde la vigencia del cuadre por registro el admin también captura y anula los movimientos del
+            // cuadre (el servicio le da 403 en los días anteriores); logística 403.
+            Route::post('/movimientos', [MovimientoCajaController::class, 'store']);
+            Route::post('/ingresos-mostrador', [MovimientoCajaController::class, 'ingresoMostrador'])->name('caja.ingresos-mostrador');
+            Route::post('/total-diario', [MovimientoCajaController::class, 'totalDiario'])->name('caja.total-diario');
+            Route::post('/movimientos/{movimiento}/anulaciones', [MovimientoCajaController::class, 'anular']);
+
             Route::middleware('solo_rol:mostrador')->group(function () {
-                Route::post('/movimientos', [MovimientoCajaController::class, 'store']);
-                Route::post('/ingresos-mostrador', [MovimientoCajaController::class, 'ingresoMostrador'])->name('caja.ingresos-mostrador'); // S-157
-                Route::post('/movimientos/{movimiento}/anulaciones', [MovimientoCajaController::class, 'anular']);
                 // S-76: recaudo de documentos de Contapyme (no son ventas a crédito del sistema).
                 Route::post('/dias/{fecha}/recaudos', [RecaudoDocumentoController::class, 'store'])->where('fecha', '\d{4}-\d{2}-\d{2}');
                 Route::post('/recaudos/{recaudo}/anular', [RecaudoDocumentoController::class, 'anular']);

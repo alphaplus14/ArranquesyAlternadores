@@ -373,11 +373,9 @@ class CajaService
 
     /**
      * S-157 (provisional): solo en los días por registro. Todo calculado aquí:
-     * - `resultado_dia` (réplica del Excel): (efectivo contado − base) + recibido por cuentas que NO son efectivo
-     *   (ingresos de mostrador y otros ingresos) − gastos registrados del día (egresos; solo en efectivo, S-52). El contado
-     *   es el del cierre vigente: sin cierre, `efectivo_contado`, `efectivo_menos_base` y `resultado` son null.
-     * - `comparativo_ventas`: SOLO informativo y nunca bloquea: ventas del día en el sistema (contado + crédito escaneados)
-     *   frente a los ingresos de mostrador registrados; diferencia = ventas − ingresos registrados.
+     * - `cuadre_dia` (réplica del Excel): saldo en caja (papelito + efectivo externo − gastos), esperado (base + saldo), arqueo
+     *   (contado − esperado; null sin cierre) y ventas reales (papelito + otras cuentas + crédito).
+     * - `comparativo_ventas`: SOLO informativo y nunca bloquea: ventas escaneadas (contado + crédito) frente a las ventas reales.
      * - `ventas_abiertas_con_items`: aviso (S-122), sin bloquear, de ventas abiertas con ítems vigentes; 0 con el día cerrado.
      * En un día anterior a la vigencia no agrega nada: la respuesta es la de siempre.
      *
@@ -391,28 +389,45 @@ class CajaService
             return [];
         }
 
+        $e = $r['efectivo'];
         $base = $apertura['valor'] ?? $this->baseCaja();
         $contado = $cierre ? self::dinero($cierre->efectivo_contado) : null;
-        $efectivoMenosBase = $contado === null ? null : bcsub($contado, $base, 2);
-        $mostradorOtras = bcsub($r['ingresos_mostrador'], $r['efectivo']['ingresos_mostrador'], 2);
-        $otrosOtras = bcsub($r['otros_ingresos'], $r['efectivo']['otros_ingresos'], 2);
-        $recibido = bcadd($mostradorOtras, $otrosOtras, 2);
-        $gastos = $r['egresos']['total'];
-        $ventasSistema = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
+        $mostradorOtras = bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2);
+        $otrosOtras = bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2);
+        $porOtrasCuentas = bcadd($mostradorOtras, $otrosOtras, 2);
+        $empleados = bcsub($e['abonos_empleados'], $e['prestamos_empleados'], 2);
+        // Saldo en caja = papelito + ingresos de mostrador en efectivo + efectivo externo − gastos (+/− empleados, por validar).
+        // Es el efectivo neto del día: esperado = base + saldo.
+        $saldo = $e['neto'];
+        $esperado = bcadd($base, $saldo, 2);
+        // Ventas reales = papelito + ingresos de mostrador (efectivo y otras cuentas) + otros ingresos por otras cuentas + crédito.
+        $ventasReales = bcadd(bcadd(bcadd($e['ventas_papelito'], $e['ingresos_mostrador'], 2), $porOtrasCuentas, 2), $r['ventas_credito'], 2);
+        $escaneadas = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
 
         return [
-            'resultado_dia' => [
-                'efectivo_contado' => $contado,
+            'cuadre_dia' => [
                 'base' => $base,
-                'efectivo_menos_base' => $efectivoMenosBase,
-                'recibido_otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'total' => $recibido],
-                'gastos' => $gastos,
-                'resultado' => $efectivoMenosBase === null ? null : bcsub(bcadd($efectivoMenosBase, $recibido, 2), $gastos, 2),
+                'papelito' => $e['ventas_papelito'],
+                'ingresos_mostrador_efectivo' => $e['ingresos_mostrador'],
+                'ingresos_externos' => $e['ingresos_externos'],
+                'gastos' => $r['egresos']['total'],
+                'empleados_neto' => $empleados,
+                'saldo_en_caja' => $saldo,
+                'efectivo_esperado' => $esperado,
+                'efectivo_contado' => $contado,
+                'arqueo' => $contado === null ? null : bcsub($contado, $esperado, 2),
+                'ventas_reales' => [
+                    'papelito' => $e['ventas_papelito'],
+                    'ingresos_mostrador_efectivo' => $e['ingresos_mostrador'],
+                    'otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'total' => $porOtrasCuentas],
+                    'credito' => $r['ventas_credito'],
+                    'total' => $ventasReales,
+                ],
             ],
             'comparativo_ventas' => [
-                'ventas_sistema' => $ventasSistema,
-                'ingresos_mostrador' => $r['ingresos_mostrador'],
-                'diferencia' => bcsub($ventasSistema, $r['ingresos_mostrador'], 2),
+                'ventas_escaneadas' => $escaneadas,
+                'ventas_reales' => $ventasReales,
+                'diferencia' => bcsub($escaneadas, $ventasReales, 2),
             ],
             'ventas_abiertas_con_items' => $cierre ? 0 : $this->ventasAbiertasConItems($fecha),
         ];
@@ -955,20 +970,30 @@ class CajaService
         $prestamosEmpleados = $sumarSi($a['prestamos_empleados'], $todo);
         $abonosEmpleados = $sumarSi($a['abonos_empleados'], $todo);
 
+        // S-157: por registro, el recaudo de cartera y los pagos a proveedores en efectivo NO entran al efectivo esperado ni al
+        // arqueo (el efectivo de un pago a proveedor se registra como gasto «Proveedor» + ingreso externo), y un otro ingreso en
+        // efectivo se considera incluido en el papelito (suma a la meta, no al efectivo). Sus cifras reales van en `aparte`.
+        $recaudoEfectivo = $sumarSi($a['recaudo'], $esEfectivo);
+        $pagosEfectivo = $sumarSi($a['pagos_proveedores'], $esEfectivo);
+        $otrosEfectivo = $sumarSi($mov['otro_ingreso'], $esEfectivo);
+        $papelito = $sumarSi($mov['ventas_efectivo_dia'], $todo);
+
         $efectivo = [
             'ventas' => bcadd($sumarSi($a['ventas'], $esEfectivo), $sinDetalleEnCaja, 2),
-            'recaudo' => $sumarSi($a['recaudo'], $esEfectivo),
-            'otros_ingresos' => $sumarSi($mov['otro_ingreso'], $esEfectivo),
+            'ventas_papelito' => $papelito,
+            'recaudo' => $porRegistro ? '0.00' : $recaudoEfectivo,
+            'otros_ingresos' => $porRegistro ? '0.00' : $otrosEfectivo,
+            'otros_ingresos_en_papelito' => $porRegistro ? $otrosEfectivo : '0.00',
             'ingresos_mostrador' => $sumarSi($mov['ingreso_mostrador'], $esEfectivo),
             'ingresos_externos' => $ingresosExternos,
             'devoluciones' => $devolucionesEnCaja,
-            'pagos_proveedores' => $sumarSi($a['pagos_proveedores'], $esEfectivo),
+            'pagos_proveedores' => $porRegistro ? '0.00' : $pagosEfectivo,
             'egresos' => $egresos['total'],
             'abonos_empleados' => $sumarSi($a['abonos_empleados'], $esEfectivo),
             'prestamos_empleados' => $sumarSi($a['prestamos_empleados'], $esEfectivo),
         ];
         $neto = '0.00';
-        foreach (['ventas', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'abonos_empleados'] as $k) {
+        foreach (['ventas', 'ventas_papelito', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'abonos_empleados'] as $k) {
             $neto = bcadd($neto, $efectivo[$k], 2);
         }
         foreach (['devoluciones', 'pagos_proveedores', 'egresos', 'prestamos_empleados'] as $k) {
@@ -980,7 +1005,7 @@ class CajaService
         $ids = array_unique(array_merge(
             $cuentas->filter(fn ($c) => $c->activa)->keys()->all(),
             array_keys($a['ventas']), array_keys($a['recaudo']), array_keys($a['pagos_proveedores']),
-            array_keys($mov['otro_ingreso']), array_keys($mov['ingreso_mostrador']), array_keys($mov['ingreso_externo']), array_keys($egresosPorCuenta),
+            array_keys($mov['otro_ingreso']), array_keys($mov['ingreso_mostrador']), array_keys($mov['ventas_efectivo_dia']), array_keys($mov['ingreso_externo']), array_keys($egresosPorCuenta),
             array_keys($a['prestamos_empleados']), array_keys($a['abonos_empleados']),
         ), SORT_REGULAR);
         $filas = [];
@@ -998,6 +1023,7 @@ class CajaService
                 'pagos_proveedores' => self::dinero($a['pagos_proveedores'][$id] ?? '0'),
                 'otros_ingresos' => self::dinero($mov['otro_ingreso'][$id] ?? '0'),
                 'ingresos_mostrador' => self::dinero($mov['ingreso_mostrador'][$id] ?? '0'),
+                'ventas_papelito' => self::dinero($mov['ventas_efectivo_dia'][$id] ?? '0'),
                 'ingresos_externos' => self::dinero($mov['ingreso_externo'][$id] ?? '0'),
                 'egresos' => self::dinero($egresosPorCuenta[$id] ?? '0'),
                 'devoluciones' => '0.00',
@@ -1008,9 +1034,12 @@ class CajaService
                 $fila['ventas'] = bcadd($fila['ventas'], $sinDetalleEnCaja, 2);
                 $fila['ventas_sin_detalle'] = $sinDetalleEnCaja;
                 $fila['devoluciones'] = $devolucionesEnCaja;
+                if ($porRegistro) { // S-157: lo que no entra al cajón se ve en `aparte`, no en el neto de Efectivo
+                    $fila['recaudo'] = $fila['pagos_proveedores'] = $fila['otros_ingresos'] = '0.00';
+                }
             }
             $fila['neto'] = bcsub(bcsub(bcsub(
-                bcadd(bcadd(bcadd(bcadd($fila['ventas'], $fila['recaudo'], 2), $fila['otros_ingresos'], 2), $fila['ingresos_mostrador'], 2), $fila['ingresos_externos'], 2),
+                bcadd(bcadd(bcadd(bcadd(bcadd($fila['ventas'], $fila['recaudo'], 2), $fila['otros_ingresos'], 2), $fila['ingresos_mostrador'], 2), $fila['ventas_papelito'], 2), $fila['ingresos_externos'], 2),
                 $fila['pagos_proveedores'], 2), $fila['egresos'], 2), $fila['devoluciones'], 2);
             $fila['neto'] = bcsub(bcadd($fila['neto'], $fila['abonos_empleados'], 2), $fila['prestamos_empleados'], 2);
             $filas[] = $fila;
@@ -1032,6 +1061,7 @@ class CajaService
             'pagos_proveedores' => $pagos,
             'otros_ingresos' => $otrosIngresos,
             'ingresos_mostrador' => $ingresosMostrador,
+            'ventas_papelito' => $papelito,
             'ingresos_externos' => $ingresosExternos,
             'prestamos_empleados' => $prestamosEmpleados,
             'abonos_empleados' => $abonosEmpleados,
@@ -1041,7 +1071,13 @@ class CajaService
             'efectivo_neto_dia' => $neto,
             'meta_venta_diaria' => $meta,
             'faltante_meta' => bcsub($meta, $total, 2),
-        ];
+        ] + ($porRegistro ? [
+            // S-157: informativo, fuera del cuadre del cajón: lo cobrado de cartera y lo pagado a proveedores en el día.
+            'aparte' => [
+                'recaudos_cartera' => ['efectivo' => $recaudoEfectivo, 'otras_cuentas' => bcsub($recaudo, $recaudoEfectivo, 2), 'total' => $recaudo],
+                'pagos_proveedores' => ['efectivo' => $pagosEfectivo, 'otras_cuentas' => bcsub($pagos, $pagosEfectivo, 2), 'total' => $pagos],
+            ],
+        ] : []);
     }
 
     /** Día local de una columna timestamp (UTC en la base) con desfase fijo, sin tablas de zonas. */

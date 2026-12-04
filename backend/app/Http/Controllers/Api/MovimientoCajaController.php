@@ -84,6 +84,23 @@ class MovimientoCajaController extends Controller
             ->response()->setStatusCode(201);
     }
 
+    /** S-157 (provisional): «Ventas en efectivo del día (papelito)»: un solo movimiento activo por día; cambiarlo anula el anterior. */
+    public function totalDiario(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
+        ], [
+            'valor.required' => 'Escriba el total de ventas en efectivo del día.',
+            'valor.numeric' => 'El valor debe ser un número.',
+            'valor.gt' => 'El valor debe ser mayor que 0.',
+        ]);
+
+        $movimiento = $this->movimientos->registrarTotalDiario($datos, $request->user());
+
+        return (new MovimientoCajaResource($movimiento->load('categoria:id,nombre', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'anulacion')))
+            ->response()->setStatusCode(201);
+    }
+
     public function anular(Request $request, MovimientoCaja $movimiento): JsonResponse
     {
         $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']], [
@@ -105,7 +122,7 @@ class MovimientoCajaController extends Controller
         return response()->json([
             'data' => CategoriaCaja::query()
                 ->when(! $todas, fn ($q) => $q->where('activa', true))
-                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador')")
+                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador', 'ventas_efectivo_dia')")
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'grupo', 'activa']),
         ]);

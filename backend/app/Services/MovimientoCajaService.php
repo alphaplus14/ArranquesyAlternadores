@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\GrupoCaja;
+use App\Enums\Rol;
 use App\Exceptions\ReglaInventarioException;
 use App\Models\CategoriaCaja;
 use App\Models\CuentaPago;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  *   en cualquier cuenta activa.
  * - S-157 (provisional): `ingreso_mostrador` en cualquier cuenta activa, solo con la fecha de hoy y solo desde la vigencia del
  *   cuadre por registro (CajaService::cuadrePorRegistro).
+ * - S-157: desde la vigencia, el admin también captura y anula estos movimientos (cambia S-54); antes de ella sigue siendo
+ *   solo del mostrador. El «papelito» (`ventas_efectivo_dia`) es un solo movimiento activo por día: cambiarlo anula el anterior.
  * - La fecha es hoy o anterior, y solo si ese día no tiene cierre vigente ni hay un cierre vigente
  *   posterior (S-53).
  */
@@ -28,13 +31,17 @@ class MovimientoCajaService
     public function __construct(private readonly CajaService $caja) {}
 
     /** @param  array{fecha?: ?string, categoria_caja_id: int, concepto: string, valor: string|int|float, cuenta_pago_id: int, referencia?: ?string}  $datos */
-    public function registrar(array $datos, User $usuario): MovimientoCaja
+    public function registrar(array $datos, User $usuario, bool $esTotalDiario = false): MovimientoCaja
     {
         $fecha = $datos['fecha'] ?? RangoFechas::hoy();
+        $this->exigirQuienCaptura($usuario, $fecha);
 
         $categoria = CategoriaCaja::find($datos['categoria_caja_id']);
         if (! $categoria || ! $categoria->activa) {
             throw new ReglaInventarioException('Elija una categoría activa.', 422, ['campo' => 'categoria_caja_id']);
+        }
+        if ($categoria->grupo === GrupoCaja::VentasEfectivoDia && ! $esTotalDiario) {
+            throw new ReglaInventarioException('El total de ventas en efectivo del día se registra en su propio campo.', 422, ['campo' => 'categoria_caja_id']);
         }
 
         $cuenta = CuentaPago::find($datos['cuenta_pago_id']);
@@ -53,23 +60,23 @@ class MovimientoCajaService
             throw new ReglaInventarioException('El valor debe ser mayor que 0.', 422, ['campo' => 'valor']);
         }
 
-        if ($categoria->grupo === GrupoCaja::IngresoMostrador) {
+        if (in_array($categoria->grupo, [GrupoCaja::IngresoMostrador, GrupoCaja::VentasEfectivoDia], true)) {
             if ($fecha !== RangoFechas::hoy()) {
-                throw new ReglaInventarioException('El ingreso de mostrador se registra siempre con la fecha de hoy.', 422, ['campo' => 'fecha']);
+                throw new ReglaInventarioException('Este registro se hace siempre con la fecha de hoy.', 422, ['campo' => 'fecha']);
             }
             if (! $this->caja->cuadrePorRegistro($fecha)) {
                 $desde = $this->caja->cuadrePorRegistroDesde();
                 throw new ReglaInventarioException(
                     $desde === null
-                        ? 'El ingreso de mostrador solo existe con el cuadre por registro, que todavía no está activado.'
-                        : "El ingreso de mostrador existe desde el {$desde} (vigencia del cuadre por registro).",
+                        ? 'Este registro solo existe con el cuadre por registro, que todavía no está activado.'
+                        : "Este registro existe desde el {$desde} (vigencia del cuadre por registro).",
                     422,
                     ['campo' => 'categoria_caja_id'],
                 );
             }
         }
 
-        return DB::transaction(function () use ($datos, $fecha, $categoria, $cuenta, $usuario) {
+        return DB::transaction(function () use ($datos, $fecha, $categoria, $cuenta, $usuario, $esTotalDiario) {
             $this->caja->bloquearCaja();
             $this->exigirFechaEditable($fecha, 'registrar movimientos');
 
@@ -81,9 +88,71 @@ class MovimientoCajaService
                 'valor' => $datos['valor'],
                 'cuenta_pago_id' => $cuenta->id,
                 'referencia' => self::textoOpcional($datos['referencia'] ?? null),
+                'es_total_diario' => $esTotalDiario,
                 'usuario_id' => $usuario->id,
             ]);
         });
+    }
+
+    /**
+     * S-157: «Ventas en efectivo del día (papelito)». UN solo movimiento activo por día, siempre en Efectivo y con fecha de hoy. Si
+     * ya hay uno con otro valor, se anula solo (motivo automático) y se crea el nuevo; con el mismo valor no hace nada. Nunca se borra.
+     *
+     * @param  array{valor: string|int|float}  $datos
+     */
+    public function registrarTotalDiario(array $datos, User $usuario): MovimientoCaja
+    {
+        $fecha = RangoFechas::hoy();
+        $this->exigirQuienCaptura($usuario, $fecha);
+        $categoria = CategoriaCaja::query()->where('grupo', GrupoCaja::VentasEfectivoDia->value)->where('activa', true)->orderBy('id')->first();
+        $efectivo = CuentaPago::query()->where('tipo', 'efectivo')->where('activa', true)->orderBy('id')->first();
+        if (! $categoria || ! $efectivo) {
+            throw new ReglaInventarioException('Falta la categoría «Ventas en efectivo del día» o la cuenta Efectivo: pídale al administrador que las active.', 422, ['campo' => 'categoria_caja_id']);
+        }
+        if (! is_numeric($datos['valor']) || bccomp((string) $datos['valor'], '0', 2) <= 0) {
+            throw new ReglaInventarioException('El valor debe ser mayor que 0.', 422, ['campo' => 'valor']);
+        }
+
+        return DB::transaction(function () use ($datos, $fecha, $categoria, $efectivo, $usuario) {
+            $this->caja->bloquearCaja();
+            $this->exigirFechaEditable($fecha, 'registrar movimientos');
+            if (! $this->caja->cuadrePorRegistro($fecha)) {
+                throw new ReglaInventarioException('Este registro solo existe con el cuadre por registro.', 422, ['campo' => 'categoria_caja_id']);
+            }
+
+            $vigente = MovimientoCaja::query()->where('fecha', $fecha)->where('es_total_diario', true)
+                ->whereDoesntHave('anulacion')->lockForUpdate()->first();
+            if ($vigente && bccomp((string) $vigente->valor, self::dinero($datos['valor']), 2) === 0) {
+                return $vigente;
+            }
+            if ($vigente) {
+                MovimientoCajaAnulacion::create(['movimiento_id' => $vigente->id, 'motivo' => 'Corrección del total del papelito', 'usuario_id' => $usuario->id]);
+            }
+
+            return MovimientoCaja::create([
+                'fecha' => $fecha,
+                'categoria_caja_id' => $categoria->id,
+                'grupo' => GrupoCaja::VentasEfectivoDia,
+                'concepto' => $categoria->nombre,
+                'valor' => $datos['valor'],
+                'cuenta_pago_id' => $efectivo->id,
+                'es_total_diario' => true,
+                'usuario_id' => $usuario->id,
+            ]);
+        });
+    }
+
+    /** S-157 (cambia S-54): el admin captura y anula solo en los días del cuadre por registro; el mostrador, siempre. */
+    private function exigirQuienCaptura(User $usuario, string $fecha): void
+    {
+        if ($usuario->rol === Rol::Admin && ! $this->caja->cuadrePorRegistro($fecha)) {
+            abort(403, 'El administrador captura movimientos de caja solo desde la vigencia del cuadre por registro.');
+        }
+    }
+
+    private static function dinero(string|int|float $v): string
+    {
+        return CajaService::dinero($v);
     }
 
     /**
@@ -114,6 +183,7 @@ class MovimientoCajaService
         return DB::transaction(function () use ($movimiento, $motivo, $usuario) {
             $this->caja->bloquearCaja();
             $movimiento = MovimientoCaja::query()->lockForUpdate()->findOrFail($movimiento->id);
+            $this->exigirQuienCaptura($usuario, $movimiento->fecha->toDateString());
 
             if (MovimientoCajaAnulacion::where('movimiento_id', $movimiento->id)->exists()) {
                 throw new ReglaInventarioException('Este movimiento ya fue anulado.', 422);

@@ -112,7 +112,7 @@ it('RF-26 / S-54 / S-157: el admin consulta y cierra pero no registra ni anula; 
     $this->getJson('/api/caja/movimientos?fecha=2026-11-20')->assertOk()->assertJsonCount(1, 'data');
     $this->getJson('/api/caja/dias/2026-11-20')->assertOk();
     movimientoCaja('EMPRESA', 1000)->assertForbidden();
-    $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'No'])->assertForbidden();
+    $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'No debería poder'])->assertForbidden();
     // S-157 (cambia S-54): el admin SÍ registra el cierre; la reapertura sigue siendo solo suya.
     $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-20', 'efectivo_contado' => 0])->assertCreated();
 

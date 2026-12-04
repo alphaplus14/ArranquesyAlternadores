@@ -40,6 +40,8 @@ class CajaSeeder extends Seeder
         'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS', 'Arreglo de arranque', 'Revisión de arranque', 'Cablería'],
         // S-157: dinero registrado por el mostrador desde la vigencia del cuadre por registro (cualquier cuenta; no suma a la meta).
         'ingreso_mostrador' => ['Ingreso de mostrador'],
+        // S-157: el total de lo cobrado en efectivo por el mostrador (papelito); un solo movimiento activo por día.
+        'ventas_efectivo_dia' => ['Ventas en efectivo del día (papelito)'],
     ];
 
     public function run(): void

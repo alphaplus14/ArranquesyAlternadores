@@ -122,7 +122,7 @@ it('RF-26 / RF-25 / S-157 (d): un «otro ingreso» (arreglo, revisión, cablerí
     expect($dia)->toMatchArray([
         'otros_ingresos' => '110000.00',
         'total_ingreso_dia' => '110000.00',   // los otros ingresos suman; el ingreso de mostrador (50.000) no
-        'efectivo_neto_dia' => '80000.00',    // cablería + revisión + ingreso de mostrador en efectivo
+        'efectivo_neto_dia' => '50000.00',    // solo el ingreso de mostrador en efectivo: cablería y revisión (efectivo) van dentro del papelito
         'faltante_meta' => '1890000.00',
     ]);
 });
@@ -170,13 +170,17 @@ it('RF-26 / S-53 / S-157 (g): anular un ingreso exige motivo y el día abierto; 
     expect($borrables->all())->toBe([]);
 });
 
-it('RF-26 / S-157: solo el mostrador registra; admin, logística y contable reciben 403 (el admin sí consulta)', function () {
-    s157Activar();
-    foreach ([Rol::Admin, Rol::Logistica, Rol::Contable] as $rol) {
+it('RF-26 / S-157: mostrador y admin registran (el admin, solo desde la vigencia); logística y contable reciben 403', function () {
+    foreach ([Rol::Logistica, Rol::Contable] as $rol) {
         actuarComo($rol);
         s157Ingreso(1000)->assertForbidden();
     }
+    // Antes de la vigencia el admin no captura (y el ingreso de mostrador no existe todavía).
     actuarComo(Rol::Admin);
+    s157Ingreso(1000)->assertForbidden();
+    s157Activar();
+    actuarComo(Rol::Admin);
+    s157Ingreso(1000)->assertCreated();
     $this->getJson('/api/caja/dias/2026-12-10')->assertOk();
 });
 

@@ -22,7 +22,7 @@ class MovimientoCaja extends Model
 
     protected $table = 'movimientos_caja';
 
-    protected $fillable = ['fecha', 'categoria_caja_id', 'grupo', 'concepto', 'valor', 'cuenta_pago_id', 'referencia', 'usuario_id'];
+    protected $fillable = ['fecha', 'categoria_caja_id', 'grupo', 'concepto', 'valor', 'cuenta_pago_id', 'referencia', 'es_total_diario', 'usuario_id'];
 
     protected function casts(): array
     {
@@ -30,12 +30,13 @@ class MovimientoCaja extends Model
             'fecha' => 'date:Y-m-d',
             'grupo' => GrupoCaja::class,
             'valor' => 'decimal:2',
+            'es_total_diario' => 'boolean',
         ];
     }
 
     protected function auditaCreacion(): bool
     {
-        return $this->grupo === GrupoCaja::IngresoMostrador;
+        return in_array($this->grupo, [GrupoCaja::IngresoMostrador, GrupoCaja::VentasEfectivoDia], true);
     }
 
     public function categoria(): BelongsTo
