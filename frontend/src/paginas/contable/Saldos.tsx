@@ -197,8 +197,8 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 const titular = fila.proveedor ?? fila.cliente
                 return (
                   <tr key={titular?.id}>
-                    <td>
-                      {titular?.nombre}
+                    <td className="col-titular">
+                      <span className="nombre-titular" title={titular?.nombre}>{titular?.nombre}</span>
                       {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
                     </td>
                     <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>
