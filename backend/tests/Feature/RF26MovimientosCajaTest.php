@@ -24,7 +24,8 @@ it('RF-26: el seeder crea las categorías de caja por grupo, sin DCTO NEVERA', f
     expect($grupos['fijo'])->toBe(20)
         ->and($grupos['financiero'])->toBe(4)
         ->and($grupos['ingreso_externo'])->toBe(2)
-        ->and($grupos['otro_ingreso'])->toBe(3)
+        ->and($grupos['otro_ingreso'])->toBe(6) // S-157: + Arreglo de arranque, Revisión de arranque y Cablería
+        ->and($grupos['ingreso_mostrador'])->toBe(1)
         ->and(CategoriaCaja::where('nombre', 'like', '%NEVERA%')->exists())->toBeFalse();
 });
 

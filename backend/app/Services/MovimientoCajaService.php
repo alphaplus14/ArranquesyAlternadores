@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\GrupoCaja;
 use App\Exceptions\ReglaInventarioException;
 use App\Models\CategoriaCaja;
 use App\Models\CuentaPago;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - S-52: vario, fijo, financiero e ingreso_externo solo en una cuenta de tipo efectivo; otro_ingreso
  *   en cualquier cuenta activa.
+ * - S-157 (provisional): `ingreso_mostrador` en cualquier cuenta activa, solo con la fecha de hoy y solo desde la vigencia del
+ *   cuadre por registro (CajaService::cuadrePorRegistro).
  * - La fecha es hoy o anterior, y solo si ese día no tiene cierre vigente ni hay un cierre vigente
  *   posterior (S-53).
  */
@@ -50,6 +53,22 @@ class MovimientoCajaService
             throw new ReglaInventarioException('El valor debe ser mayor que 0.', 422, ['campo' => 'valor']);
         }
 
+        if ($categoria->grupo === GrupoCaja::IngresoMostrador) {
+            if ($fecha !== RangoFechas::hoy()) {
+                throw new ReglaInventarioException('El ingreso de mostrador se registra siempre con la fecha de hoy.', 422, ['campo' => 'fecha']);
+            }
+            if (! $this->caja->cuadrePorRegistro($fecha)) {
+                $desde = $this->caja->cuadrePorRegistroDesde();
+                throw new ReglaInventarioException(
+                    $desde === null
+                        ? 'El ingreso de mostrador solo existe con el cuadre por registro, que todavía no está activado.'
+                        : "El ingreso de mostrador existe desde el {$desde} (vigencia del cuadre por registro).",
+                    422,
+                    ['campo' => 'categoria_caja_id'],
+                );
+            }
+        }
+
         return DB::transaction(function () use ($datos, $fecha, $categoria, $cuenta, $usuario) {
             $this->caja->bloquearCaja();
             $this->exigirFechaEditable($fecha, 'registrar movimientos');
@@ -65,6 +84,28 @@ class MovimientoCajaService
                 'usuario_id' => $usuario->id,
             ]);
         });
+    }
+
+    /**
+     * S-157: «Ingreso rápido» del mostrador: valor, cuenta (cualquier activa) y nota opcional; fecha de hoy. Usa la categoría
+     * activa del grupo `ingreso_mostrador` y deja la nota como concepto (o el nombre de la categoría si no hay).
+     *
+     * @param  array{valor: string|int|float, cuenta_pago_id: int, nota?: ?string}  $datos
+     */
+    public function registrarIngresoMostrador(array $datos, User $usuario): MovimientoCaja
+    {
+        $categoria = CategoriaCaja::query()->where('grupo', GrupoCaja::IngresoMostrador->value)->where('activa', true)->orderBy('id')->first();
+        if (! $categoria) {
+            throw new ReglaInventarioException('No hay una categoría activa de «Ingreso de mostrador»: pídale al administrador que la active.', 422, ['campo' => 'categoria_caja_id']);
+        }
+        $nota = self::textoOpcional($datos['nota'] ?? null);
+
+        return $this->registrar([
+            'categoria_caja_id' => $categoria->id,
+            'concepto' => $nota ?? $categoria->nombre,
+            'valor' => $datos['valor'],
+            'cuenta_pago_id' => $datos['cuenta_pago_id'],
+        ], $usuario);
     }
 
     /** S-53: solo mientras el día del movimiento no esté cerrado; una sola vez. */

@@ -36,7 +36,10 @@ class CajaSeeder extends Seeder
         ],
         'financiero' => ['Banco Bogotá', 'Banco Caja Social', 'Banco Agrario', 'Bancoomeva'],
         'ingreso_externo' => ['CAJA GRAL', 'OTRO'],
-        'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS'],
+        // S-157: los «otros ingresos» más frecuentes (siguen sumando a la meta; el admin puede editarlos).
+        'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS', 'Arreglo de arranque', 'Revisión de arranque', 'Cablería'],
+        // S-157: dinero registrado por el mostrador desde la vigencia del cuadre por registro (cualquier cuenta; no suma a la meta).
+        'ingreso_mostrador' => ['Ingreso de mostrador'],
     ];
 
     public function run(): void

@@ -316,6 +316,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
             Route::middleware('solo_rol:mostrador')->group(function () {
                 Route::post('/movimientos', [MovimientoCajaController::class, 'store']);
+                Route::post('/ingresos-mostrador', [MovimientoCajaController::class, 'ingresoMostrador'])->name('caja.ingresos-mostrador'); // S-157
                 Route::post('/movimientos/{movimiento}/anulaciones', [MovimientoCajaController::class, 'anular']);
                 // S-76: recaudo de documentos de Contapyme (no son ventas a crédito del sistema).
                 Route::post('/dias/{fecha}/recaudos', [RecaudoDocumentoController::class, 'store'])->where('fecha', '\d{4}-\d{2}-\d{2}');

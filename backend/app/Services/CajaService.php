@@ -341,8 +341,8 @@ class CajaService
                     'total' => $r['egresos']['total'],
                 ],
                 'ingresos' => [
-                    'cantidad' => $cantidad([GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno]),
-                    'total' => bcadd($r['otros_ingresos'], $r['ingresos_externos'], 2),
+                    'cantidad' => $cantidad([GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno, GrupoCaja::IngresoMostrador]),
+                    'total' => bcadd(bcadd($r['otros_ingresos'], $r['ingresos_externos'], 2), $r['ingresos_mostrador'], 2),
                 ],
                 // S-76: recaudos de documentos (también dentro de recaudo_cartera); ni gasto ni ingreso.
                 'recaudos' => [
@@ -442,6 +442,7 @@ class CajaService
                     'ventas_billetera' => $porTipo['billetera'],
                     'ventas_credito' => $r['ventas_credito'],
                     'otros_ingresos' => $r['otros_ingresos'],
+                    'ingresos_mostrador' => $r['ingresos_mostrador'], // S-157: no suma al total del día
                     'total_ingreso_dia' => $r['total_ingreso_dia'],
                     'egresos' => $r['egresos']['total'],
                     'efectivo_neto_dia' => $r['efectivo_neto_dia'],
@@ -467,7 +468,7 @@ class CajaService
         }
 
         $sumar = fn (string $col) => array_reduce($filas, fn ($t, $f) => $f[$col] === null ? $t : bcadd($t, $f[$col], 2), '0.00');
-        $columnas = ['ventas_efectivo', 'ventas_banco', 'ventas_datafono', 'ventas_billetera', 'ventas_credito', 'otros_ingresos',
+        $columnas = ['ventas_efectivo', 'ventas_banco', 'ventas_datafono', 'ventas_billetera', 'ventas_credito', 'otros_ingresos', 'ingresos_mostrador',
             'total_ingreso_dia', 'egresos', 'efectivo_neto_dia', 'meta', 'faltante_meta', 'diferencia'];
 
         return [
@@ -648,7 +649,7 @@ class CajaService
      * sin tocar las ventas con ítems, que no mueven una billetera). Es el mismo neto de `componer` para
      * una cuenta que no es efectivo, con las mismas ventanas de fecha que `agregados`:
      *   entra:  ventas pagadas + recaudo (abonos y recaudos de documento, menos anulados) + otro ingreso
-     *           + ingreso externo + abonos de empleados por caja;
+     *           + ingreso de mostrador (S-157) + ingreso externo + abonos de empleados por caja;
      *   sale:   vario + fijo + financiero + pagos a proveedores + préstamos a empleados.
      * Las devoluciones, las ventas sin detalle de pago y el abono por nómina solo tocan el efectivo.
      * La equivalencia con `agregados` + suma por día la prueba S88SaldosBilleterasEquivalenciaTest.
@@ -703,7 +704,7 @@ class CajaService
             ->selectRaw('r.cuenta_pago_id as cuenta, SUM(r.valor) as valor')->groupBy('r.cuenta_pago_id')->get(), 1);
 
         // 5. Movimientos de caja no anulados (RF-26): otro ingreso e ingreso externo entran; los gastos salen.
-        foreach ([[[GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno], 1], [[GrupoCaja::Vario, GrupoCaja::Fijo, GrupoCaja::Financiero], -1]] as [$grupos, $signo]) {
+        foreach ([[[GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno, GrupoCaja::IngresoMostrador], 1], [[GrupoCaja::Vario, GrupoCaja::Fijo, GrupoCaja::Financiero], -1]] as [$grupos, $signo]) {
             $sumar(DB::table('movimientos_caja as m')
                 ->leftJoin('movimiento_caja_anulaciones as x', 'x.movimiento_id', '=', 'm.id')
                 ->whereBetween('m.fecha', [$desde, $hasta])->whereNull('x.id')->whereIn('m.cuenta_pago_id', $ids)
@@ -888,6 +889,7 @@ class CajaService
 
         $ventasContado = bcadd($sumarSi($a['ventas'], $todo), $a['ventas_sin_detalle'], 2);
         $otrosIngresos = $sumarSi($mov['otro_ingreso'], $todo);
+        $ingresosMostrador = $sumarSi($mov['ingreso_mostrador'], $todo); // S-157: no entra a total_ingreso_dia ni a la meta
         $ingresosExternos = $sumarSi($mov['ingreso_externo'], $todo);
         $recaudo = $sumarSi($a['recaudo'], $todo);
         $pagos = $sumarSi($a['pagos_proveedores'], $todo);
@@ -898,6 +900,7 @@ class CajaService
             'ventas' => bcadd($sumarSi($a['ventas'], $esEfectivo), $sinDetalleEnCaja, 2),
             'recaudo' => $sumarSi($a['recaudo'], $esEfectivo),
             'otros_ingresos' => $sumarSi($mov['otro_ingreso'], $esEfectivo),
+            'ingresos_mostrador' => $sumarSi($mov['ingreso_mostrador'], $esEfectivo),
             'ingresos_externos' => $ingresosExternos,
             'devoluciones' => $devolucionesEnCaja,
             'pagos_proveedores' => $sumarSi($a['pagos_proveedores'], $esEfectivo),
@@ -906,7 +909,7 @@ class CajaService
             'prestamos_empleados' => $sumarSi($a['prestamos_empleados'], $esEfectivo),
         ];
         $neto = '0.00';
-        foreach (['ventas', 'recaudo', 'otros_ingresos', 'ingresos_externos', 'abonos_empleados'] as $k) {
+        foreach (['ventas', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'abonos_empleados'] as $k) {
             $neto = bcadd($neto, $efectivo[$k], 2);
         }
         foreach (['devoluciones', 'pagos_proveedores', 'egresos', 'prestamos_empleados'] as $k) {
@@ -918,7 +921,7 @@ class CajaService
         $ids = array_unique(array_merge(
             $cuentas->filter(fn ($c) => $c->activa)->keys()->all(),
             array_keys($a['ventas']), array_keys($a['recaudo']), array_keys($a['pagos_proveedores']),
-            array_keys($mov['otro_ingreso']), array_keys($mov['ingreso_externo']), array_keys($egresosPorCuenta),
+            array_keys($mov['otro_ingreso']), array_keys($mov['ingreso_mostrador']), array_keys($mov['ingreso_externo']), array_keys($egresosPorCuenta),
             array_keys($a['prestamos_empleados']), array_keys($a['abonos_empleados']),
         ), SORT_REGULAR);
         $filas = [];
@@ -935,6 +938,7 @@ class CajaService
                 'recaudo' => self::dinero($a['recaudo'][$id] ?? '0'),
                 'pagos_proveedores' => self::dinero($a['pagos_proveedores'][$id] ?? '0'),
                 'otros_ingresos' => self::dinero($mov['otro_ingreso'][$id] ?? '0'),
+                'ingresos_mostrador' => self::dinero($mov['ingreso_mostrador'][$id] ?? '0'),
                 'ingresos_externos' => self::dinero($mov['ingreso_externo'][$id] ?? '0'),
                 'egresos' => self::dinero($egresosPorCuenta[$id] ?? '0'),
                 'devoluciones' => '0.00',
@@ -947,7 +951,7 @@ class CajaService
                 $fila['devoluciones'] = $devolucionesEnCaja;
             }
             $fila['neto'] = bcsub(bcsub(bcsub(
-                bcadd(bcadd(bcadd($fila['ventas'], $fila['recaudo'], 2), $fila['otros_ingresos'], 2), $fila['ingresos_externos'], 2),
+                bcadd(bcadd(bcadd(bcadd($fila['ventas'], $fila['recaudo'], 2), $fila['otros_ingresos'], 2), $fila['ingresos_mostrador'], 2), $fila['ingresos_externos'], 2),
                 $fila['pagos_proveedores'], 2), $fila['egresos'], 2), $fila['devoluciones'], 2);
             $fila['neto'] = bcsub(bcadd($fila['neto'], $fila['abonos_empleados'], 2), $fila['prestamos_empleados'], 2);
             $filas[] = $fila;
@@ -968,6 +972,7 @@ class CajaService
             'recaudo_cartera' => $recaudo,
             'pagos_proveedores' => $pagos,
             'otros_ingresos' => $otrosIngresos,
+            'ingresos_mostrador' => $ingresosMostrador,
             'ingresos_externos' => $ingresosExternos,
             'prestamos_empleados' => $prestamosEmpleados,
             'abonos_empleados' => $abonosEmpleados,
