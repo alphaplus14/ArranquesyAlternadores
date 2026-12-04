@@ -3755,6 +3755,8 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ingreso-rapido-modal { width: min(680px, calc(100vw - 32px)); max-width: 680px; }
 .chip-nombre { overflow: visible; white-space: nowrap; }
 
-/* S-158: cuenta fija (solo efectivo) del «Ingreso externo» dentro de Registrar ingreso. */
-.ingreso-cuenta-fija { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.ingreso-cuenta-fija .chip-cuenta { cursor: default; }
+/* S-159: línea informativa del «Ingreso externo» y alto común del contenido para que la modal no salte entre tipos. */
+.ingreso-fija { margin: 0; padding: 10px 12px; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--suave-fondo); font-weight: 600; }
+.ingreso-rapido-pila { min-height: 330px; }
+
+

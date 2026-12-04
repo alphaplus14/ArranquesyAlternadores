@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// RF-26 / S-158: «Registrar ingreso» con los tres tipos (Por cuenta | Ingreso externo | Otro ingreso) y «Agregar movimiento» solo de egresos.
+// RF-26 / S-158: «Registrar ingreso» con dos tipos (Por cuenta | Ingreso externo; S-160 retiró «Otro ingreso») y «Registrar gasto» solo de egresos.
 const get = vi.hoisted(() => vi.fn())
 const post = vi.hoisted(() => vi.fn())
 vi.mock('../../api/cliente', async (original) => {
@@ -53,56 +53,54 @@ describe('S-158: tipos de ingreso dentro de «Registrar ingreso»', () => {
     return userEvent.setup()
   }
 
-  it('abre con «Por cuenta»; las flechas cambian entre segmentos y cada uno muestra sus campos', async () => {
+  it('abre con «Por cuenta»; las flechas cambian de segmento y cada uno muestra sus campos (S-159)', async () => {
     const user = await abrir()
     expect(segmento('Por cuenta').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Por cuenta', 'Ingreso externo', 'Otro ingreso'])
+    expect(screen.getAllByRole('radio').map((r) => r.textContent?.trim())).toEqual(['Por cuenta', 'Ingreso externo'])
+    expect(screen.queryByText('Otro ingreso')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Efectivo' })).toBeNull()
 
     segmento('Por cuenta').focus()
     await user.keyboard('{ArrowRight}')
     expect(segmento('Ingreso externo').getAttribute('aria-checked')).toBe('true')
-    // Ingreso externo: Efectivo fijo y de solo lectura, Concepto/nota y Referencia.
-    expect(screen.getByText('Este tipo solo se registra en efectivo')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Datáfono' })).toBeNull()
-    expect(screen.getByText('Concepto / nota (opcional)')).toBeTruthy()
-    expect(screen.getByText('Referencia (opcional)')).toBeTruthy()
+    // Ingreso externo: una línea informativa; sin cuenta, sin chip de Efectivo y sin referencia.
+    expect(screen.getByText('Caja General · en efectivo')).toBeTruthy()
+    expect(screen.queryByText('Este tipo solo se registra en efectivo')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Cuenta' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Efectivo' })).toBeNull()
+    expect(screen.queryByText(/Referencia/)).toBeNull()
+    expect(screen.getByText('Nota (opcional)')).toBeTruthy()
 
-    await user.keyboard('{ArrowRight}')
-    expect(segmento('Otro ingreso').getAttribute('aria-checked')).toBe('true')
-    for (const c of ['Arreglo de arranque', 'Revisión', 'Cablería', 'Otro']) expect(screen.getByRole('button', { name: c })).toBeTruthy()
-    // Aquí SÍ se ofrece Efectivo (S-52).
-    expect(screen.getByRole('button', { name: 'Efectivo' })).toBeTruthy()
-    expect(screen.queryByText('Referencia (opcional)')).toBeNull()
   })
 
-  it('ingreso externo: resumen «como ingreso externo en efectivo» y POST a /caja/movimientos con Efectivo', async () => {
+  it('en ningún tipo aparece «Escriba el monto.» y el botón está deshabilitado sin monto; el resumen solo sale con monto', async () => {
+    const user = await abrir()
+    for (const t of ['Por cuenta', 'Ingreso externo']) {
+      await user.click(segmento(t))
+      expect(document.body.textContent).not.toMatch(/Escriba el monto/)
+      expect((screen.getByRole('button', { name: 'Registrar ingreso' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(document.body.textContent).not.toMatch(/Se registrará/)
+      await user.type(monto(), '1000')
+      expect((screen.getByRole('button', { name: 'Registrar ingreso' }) as HTMLButtonElement).disabled).toBe(false)
+      expect(document.body.textContent).toMatch(/Se registrará \$\s1\.000/)
+      await user.clear(monto())
+    }
+  })
+
+  it('ingreso externo: resumen y POST a /caja/ingresos-externos solo con monto y nota (sin cuenta ni referencia)', async () => {
     const user = await abrir()
     await user.click(segmento('Ingreso externo'))
     await user.type(monto(), '2000000')
     expect(monto().value).toBe('2.000.000')
     expect(screen.getByText('Se registrará $ 2.000.000 como ingreso externo en efectivo')).toBeTruthy()
-    await user.type(screen.getByRole('textbox', { name: /Referencia/ }), 'REC-9')
+    await user.type(screen.getByRole('textbox', { name: /Nota/ }), 'Para vueltos')
     await user.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
     await waitFor(() => expect(post).toHaveBeenCalled())
-    expect(post).toHaveBeenCalledWith('/caja/movimientos', { categoria_caja_id: 4, concepto: 'CAJA GRAL', valor: 2000000, cuenta_pago_id: 1, referencia: 'REC-9' })
+    expect(post).toHaveBeenCalledWith('/caja/ingresos-externos', { valor: 2000000, nota: 'Para vueltos' })
   })
 
-  it('otro ingreso: categoría + cuenta (puede ser Efectivo) + monto; resumen y POST', async () => {
+  it('«Registrar otro» conserva el tipo y la cuenta; limpia monto y nota', async () => {
     const user = await abrir()
-    await user.click(segmento('Otro ingreso'))
-    await user.click(screen.getByRole('button', { name: 'Cablería' }))
-    await user.type(monto(), '85000')
-    expect(screen.getByText('Se registrará $ 85.000 como Cablería en Efectivo')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
-    await waitFor(() => expect(post).toHaveBeenCalled())
-    expect(post).toHaveBeenCalledWith('/caja/movimientos', { categoria_caja_id: 7, concepto: 'Cablería', valor: 85000, cuenta_pago_id: 1, referencia: null })
-  })
-
-  it('«Registrar otro» conserva el segmento, la cuenta y la categoría; limpia monto y nota', async () => {
-    const user = await abrir()
-    await user.click(segmento('Otro ingreso'))
-    await user.click(screen.getByRole('button', { name: 'Revisión' }))
     await user.click(screen.getByRole('button', { name: 'Bancolombia' }))
     await user.click(screen.getByRole('checkbox', { name: 'Registrar otro' }))
     await user.type(monto(), '40000')
@@ -110,8 +108,8 @@ describe('S-158: tipos de ingreso dentro de «Registrar ingreso»', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(monto().value).toBe(''))
     expect(screen.getByRole('dialog', { name: 'Registrar ingreso' })).toBeTruthy()
-    expect(segmento('Otro ingreso').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Revisión' }).getAttribute('aria-pressed')).toBe('true')
+    expect(segmento('Por cuenta').getAttribute('aria-checked')).toBe('true')
+    expect(post).toHaveBeenCalledWith('/caja/ingresos-mostrador', { valor: 40000, cuenta_pago_id: 2, nota: null })
     expect(screen.getByRole('button', { name: 'Bancolombia' }).getAttribute('aria-pressed')).toBe('true')
   })
 })
@@ -121,6 +119,8 @@ describe('S-158: «Registrar gasto»', () => {
     proveedor(<DialogoMovimiento fecha="2026-12-04" esperado={null} onCerrar={vi.fn()} onGuardado={vi.fn()} />)
     await screen.findByRole('option', { name: 'EMPRESA' })
     return userEvent.setup()
+  }
+
   it('la modal se titula «Registrar gasto», su botón de guardar también (en rojo de gasto) y no queda «Agregar movimiento»', async () => {
     await abrir()
     expect(screen.getByRole('dialog', { name: 'Registrar gasto' })).toBeTruthy()
@@ -129,8 +129,6 @@ describe('S-158: «Registrar gasto»', () => {
     expect(screen.queryByText('Agregar movimiento')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull()
   })
-
-  }
 
   it('solo ofrece Gasto, Gasto fijo y Cuota bancaria (sin ingreso externo ni otro ingreso)', async () => {
     await abrir()
