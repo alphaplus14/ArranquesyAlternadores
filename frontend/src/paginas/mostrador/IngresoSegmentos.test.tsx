@@ -125,7 +125,7 @@ describe('S-158: «Registrar gasto»', () => {
     await abrir()
     expect(screen.getByRole('dialog', { name: 'Registrar gasto' })).toBeTruthy()
     const guardar = screen.getByRole('button', { name: 'Registrar gasto' })
-    expect(guardar.className).toContain('peligro')
+    expect(guardar.className).toContain('boton-gasto')
     expect(screen.queryByText('Agregar movimiento')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull()
   })

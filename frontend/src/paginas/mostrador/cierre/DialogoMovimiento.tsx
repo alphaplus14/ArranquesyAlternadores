@@ -65,7 +65,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
       pie={(
         <>
           <BotonCancelar />
-          <button type="submit" className="peligro" disabled={!listo || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Registrar gasto'}</button>
+          <button type="submit" className="boton-gasto" disabled={!listo || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Registrar gasto'}</button>
         </>
       )}
     >
@@ -94,7 +94,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
           <label>
             <span className="etiqueta-campo">Valor<span className="obligatorio" aria-hidden="true">*</span></span>
             <CampoMoneda entero autoComplete="off" placeholder="Ej: 50.000" value={valor} aria-invalid={valorMalo || !!errores.valor} onChange={(e) => setValor(e.target.value)} />
-            <small className={valorMalo || errores.valor ? 'ayuda error' : 'ayuda'}>{errores.valor ?? (valorMalo ? 'Debe ser mayor que 0.' : 'Mayor que 0.')}</small>
+            {(valorMalo || errores.valor) && <small className="ayuda error" role="alert">{errores.valor ?? 'Debe ser mayor que 0.'}</small>}
           </label>
           <label>
             <span className="etiqueta-campo">Cuenta<span className="obligatorio" aria-hidden="true">*</span></span>

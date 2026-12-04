@@ -206,15 +206,15 @@ describe('S-105: botones de la Caja', () => {
     expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar gasto'])
   })
 
-  it('«+ Registrar gasto» usa la clase de gasto (variable --peligro-relleno), no «Agregar movimiento»', () => {
+  it('«+ Registrar gasto» usa la clase de gasto (rojo ladrillo, --fill-gasto), no «Agregar movimiento»', () => {
     panel()
     const gasto = screen.getByRole('button', { name: '+ Registrar gasto' })
-    expect(gasto.className).toContain('peligro')
+    expect(gasto.className).toContain('boton-gasto')
     expect(gasto.className).toContain('boton-44')
     expect(screen.queryByText('Agregar movimiento')).toBeNull()
     const hoja = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
-    expect(hoja).toMatch(/\.peligro \{[^}]*var\(--peligro-relleno\)[^}]*var\(--sobre-relleno\)/)
-    expect(hoja).toMatch(/\.peligro:hover:not\(:disabled\) \{[^}]*var\(--peligro-relleno-hover\)/)
+    expect(hoja).toMatch(/\.boton-gasto \{[^}]*var\(--fill-gasto\)[^}]*var\(--on-gasto\)/)
+    expect(hoja).toMatch(/\.boton-gasto:hover:not\(:disabled\) \{[^}]*var\(--fill-gasto-hover\)/)
   })
 
   it('con el día cerrado o en otra fecha, los recaudos se ven deshabilitados con su motivo', () => {

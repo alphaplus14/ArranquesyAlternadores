@@ -103,7 +103,7 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     const botones = within(barra).getAllByRole('button')
     expect(botones).toHaveLength(5)
     expect(new Set(botones.map((x) => x.className.includes('primario')))).toEqual(new Set([true, false]))
-    expect(botones.filter((x) => x.className.includes('primario') || x.className.includes('peligro')).map((x) => x.textContent)).toEqual(['+ Registrar ingreso', '+ Registrar gasto'])
+    expect(botones.filter((x) => x.className.includes('primario') || x.className.includes('boton-gasto')).map((x) => x.textContent)).toEqual(['+ Registrar ingreso', '+ Registrar gasto'])
     expect(new Set(botones.map((x) => x.offsetWidth)).size).toBe(1) // jsdom: todos 0; en el navegador flex 1 1 0 los iguala
     expect(botones.reduce((a, x) => a + x.offsetWidth, 0)).toBeLessThanOrEqual(barra.clientWidth + botones.length * 0)
     expect(botones.every((x) => x.querySelector('.caja-accion-texto') && x.getAttribute('title'))).toBe(true)

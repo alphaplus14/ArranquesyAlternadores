@@ -52,6 +52,11 @@
   --peligro-relleno: #D80808;
   --peligro-relleno-borde: #D80808;
   --peligro-relleno-hover: #B00607;
+  /* RF-25: rojo ladrillo SOLO de los botones «Registrar gasto» (no de los montos de gasto). Blanco sobre el relleno: 6,57:1. */
+  --fill-gasto: #B42318;
+  --fill-gasto-hover: #912018;
+  --fill-gasto-activo: #7A1A12;
+  --on-gasto: #FFFFFF;
   --ok-borde: #A9D9BE;
   --vencida-fondo: #FFF6F6;
   --chip-digitado-fondo: #F3E8FF; --chip-digitado-texto: #5B2EA6;
@@ -178,6 +183,11 @@ html[data-tema='oscuro'] {
   --peligro-relleno: #CB2D2D;
   --peligro-relleno-borde: #FF8F8F;
   --peligro-relleno-hover: #AD2222;
+  /* Blanco sobre #D92D20: 4,83:1. */
+  --fill-gasto: #D92D20;
+  --fill-gasto-hover: #B42318;
+  --fill-gasto-activo: #912018;
+  --on-gasto: #FFFFFF;
   --ok-borde: #2F6B4C;
   --ok-fondo: #12301F;
   --error-fondo: #3B1A1E;
@@ -512,7 +522,14 @@ button.peligro:disabled, .peligro[aria-disabled='true'] {
 a.boton.primario, a.boton.primario:visited, a.boton.primario:hover { color: var(--acento-texto-sobre-acento); text-decoration: none; }
 a.boton.primario:hover { background: var(--primario-relleno-hover); border-color: var(--marca-borde); }
 a.boton { min-height: 44px; white-space: nowrap; box-sizing: border-box; }
-.primario:active:not(:disabled), .peligro:active:not(:disabled) { transform: translateY(1px); }
+.primario:active:not(:disabled), .peligro:active:not(:disabled), .boton-gasto:active:not(:disabled) { transform: translateY(1px); }
+/* RF-25: «+ Registrar gasto» (barra de acciones) y «Registrar gasto» (pie de la modal): rojo ladrillo sólido; borde 1px del relleno; foco con el anillo global de los botones. */
+.boton-gasto { background: var(--fill-gasto); border-color: var(--fill-gasto); color: var(--on-gasto); }
+.boton-gasto:hover:not(:disabled) { background: var(--fill-gasto-hover); border-color: var(--fill-gasto-hover); }
+.boton-gasto:active:not(:disabled) { background: var(--fill-gasto-activo); border-color: var(--fill-gasto-activo); }
+button.boton-gasto:disabled, .boton-gasto[aria-disabled='true'] {
+  opacity: 1; background: var(--error-fondo); border-color: color-mix(in srgb, var(--peligro) 45%, var(--campo-fondo)); color: var(--peligro-deshabilitado);
+}
 .enlace { border: none; background: none; padding: 0; color: var(--primario); text-decoration: underline; cursor: pointer; font: inherit; }
 .enlace:hover { color: var(--primario-hover); }
 

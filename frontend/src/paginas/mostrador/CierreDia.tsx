@@ -307,7 +307,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
 
 /**
  * RF-26: barra de acciones de la Caja, debajo del título y alineada a la derecha. Si no caben en una línea pasan a la siguiente
- * (flex-wrap), sin scroll ni recorte. «+ Registrar ingreso» (azul) y «+ Registrar gasto» (rojo de gasto, `.peligro`) son los botones principales.
+ * (flex-wrap), sin scroll ni recorte. «+ Registrar ingreso» (azul) y «+ Registrar gasto» (rojo ladrillo `.boton-gasto`, RF-25) son los botones principales.
  */
 export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecaudo, onHenry, motivoHenry, onEmpleados }: {
   onIngreso?: () => void
@@ -333,7 +333,7 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
         </button>
       )}
       {onIngreso && <button type="button" className="primario boton-44" title="Registrar ingreso" onClick={onIngreso}><span className="caja-accion-texto">+ Registrar ingreso</span></button>}
-      {onAgregar && <button type="button" className="peligro boton-44" title="Registrar gasto" onClick={onAgregar}><span className="caja-accion-texto">+ Registrar gasto</span></button>}
+      {onAgregar && <button type="button" className="boton-gasto boton-44" title="Registrar gasto" onClick={onAgregar}><span className="caja-accion-texto">+ Registrar gasto</span></button>}
     </div>
   )
 }
