@@ -5,7 +5,7 @@ import Icono from '../../../componentes/Icono'
 import { pesos } from '../../../componentes/numeros'
 import TablaBilleteras from '../../../componentes/caja/TablaBilleteras'
 
-const CAMPOS_CUENTA = ['ventas', 'recaudo', 'otros_ingresos', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
+const CAMPOS_CUENTA = ['ventas', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
 
 /**
  * Resumen por cuenta: por defecto solo las cuentas con algún valor distinto de 0. La aclaración de
@@ -16,7 +16,7 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
   const { usuario } = useAuth()
   const verDueno = usuario?.rol === 'admin' || usuario?.rol === 'contable'
   const [todas, setTodas] = useState(false)
-  const conValor = r.cuentas.filter((c) => CAMPOS_CUENTA.some((k) => Number(c[k]) !== 0)
+  const conValor = r.cuentas.filter((c) => CAMPOS_CUENTA.some((k) => Number(c[k] ?? 0) !== 0)
     || Number(c.abonos_empleados ?? 0) !== 0 || Number(c.prestamos_empleados ?? 0) !== 0)
   const filas = todas ? r.cuentas : conValor
 
@@ -34,7 +34,7 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
           <caption className="solo-lector">Movimiento del día por cuenta</caption>
           <thead>
             <tr>
-              <th>Cuenta</th><th className="col-numero">Ventas</th><th className="col-numero">Recaudo cartera</th><th className="col-numero">Otros ingresos</th>
+              <th>Cuenta</th><th className="col-numero">Ventas</th><th className="col-numero">Recaudo cartera</th><th className="col-numero">Otros ingresos</th><th className="col-numero">Ingresos de mostrador</th>
               <th className="col-numero">Ingresos externos</th><th className="col-numero">Pagos a proveedores</th><th className="col-numero">Egresos</th>
               <th className="col-numero">Devoluciones</th><th className="col-numero">Neto</th>
             </tr>
@@ -46,6 +46,7 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
                 <td className="col-numero">{pesos(c.ventas)}</td>
                 <td className="col-numero">{pesos(c.recaudo)}</td>
                 <td className="col-numero">{pesos(c.otros_ingresos)}</td>
+                <td className="col-numero">{pesos(c.ingresos_mostrador ?? 0)}</td>
                 <td className="col-numero">{pesos(c.ingresos_externos)}</td>
                 <td className="col-numero">{pesos(c.pagos_proveedores)}</td>
                 <td className="col-numero">{pesos(c.egresos)}</td>
@@ -106,6 +107,7 @@ export function DesgloseEfectivo({ resumen: r }: { resumen: ResumenCaja }) {
           <div><dt>Ventas en efectivo</dt><dd>{pesos(r.efectivo.ventas)}</dd></div>
           <div><dt>+ Recaudo de cartera en efectivo</dt><dd>{pesos(r.efectivo.recaudo)}</dd></div>
           <div><dt>+ Otros ingresos en efectivo</dt><dd>{pesos(r.efectivo.otros_ingresos)}</dd></div>
+          {r.efectivo.ingresos_mostrador !== undefined && <div><dt>+ Ingresos de mostrador en efectivo</dt><dd>{pesos(r.efectivo.ingresos_mostrador)}</dd></div>}
           <div><dt>+ Ingresos externos</dt><dd>{pesos(r.efectivo.ingresos_externos)}</dd></div>
           {r.efectivo.abonos_empleados !== undefined && <div><dt>+ Abonos de empleados en efectivo</dt><dd>{pesos(r.efectivo.abonos_empleados)}</dd></div>}
           <div><dt>− Devoluciones de contado</dt><dd>{pesos(r.efectivo.devoluciones)}</dd></div>

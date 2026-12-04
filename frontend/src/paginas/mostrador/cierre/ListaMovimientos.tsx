@@ -28,7 +28,7 @@ export function textoDocumentoAbono(a: Pick<Abono, 'aplicado_a'>): string {
 /** Suma de dos valores en pesos (con 2 decimales) sin arrastrar errores de punto flotante. */
 const sumar = (a: string, b: string) => ((Math.round(Number(a) * 100) + Math.round(Number(b) * 100)) / 100).toFixed(2)
 
-const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo === 'ingreso_externo'
+const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo === 'ingreso_externo' || m.grupo === 'ingreso_mostrador'
 
 /** "−$ 20.000" / "+$ 200.000"; en cero, sin signo. */
 const conSigno = (signo: '−' | '+', valor: string) => (Number(valor) === 0 ? pesos(valor) : `${signo}${pesos(valor)}`)

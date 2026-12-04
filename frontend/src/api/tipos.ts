@@ -1145,17 +1145,20 @@ export interface PanelControl extends PanelGenerado, PanelRango {
 }
 
 /* RF-25 / RF-26 (S-49 a S-54): caja diaria. Montos en pesos como texto con 2 decimales. */
-export type GrupoCaja = 'vario' | 'fijo' | 'financiero' | 'ingreso_externo' | 'otro_ingreso'
+export type GrupoCaja = 'vario' | 'fijo' | 'financiero' | 'ingreso_externo' | 'otro_ingreso' | 'ingreso_mostrador'
 export const NOMBRE_GRUPO_CAJA: Record<GrupoCaja, string> = {
   vario: 'Gasto',
   fijo: 'Gasto fijo',
   financiero: 'Cuota bancaria',
   ingreso_externo: 'Ingreso externo',
   otro_ingreso: 'Otro ingreso',
+  ingreso_mostrador: 'Ingreso de mostrador',
 }
-export const GRUPOS_CAJA: GrupoCaja[] = ['vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso']
-/** S-52: todos los grupos salvo "otro ingreso" van solo en efectivo. */
-export const soloEfectivo = (g: GrupoCaja) => g !== 'otro_ingreso'
+export const GRUPOS_CAJA: GrupoCaja[] = ['vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador']
+/** S-157: «Ingreso de mostrador» se registra desde la barra de Ingreso rápido, no desde «Agregar movimiento». */
+export const GRUPOS_MOVIMIENTO: GrupoCaja[] = GRUPOS_CAJA.filter((g) => g !== 'ingreso_mostrador')
+/** S-52 / S-157: todos los grupos salvo «otro ingreso» y «ingreso de mostrador» van solo en efectivo. */
+export const soloEfectivo = (g: GrupoCaja) => g !== 'otro_ingreso' && g !== 'ingreso_mostrador'
 
 export interface CategoriaCaja {
   id: number
@@ -1241,6 +1244,7 @@ export interface FilaCuentaCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
+  ingresos_mostrador?: string
   egresos: string
   devoluciones: string
   /** RF-27: abonos y préstamos de empleados por cuenta. */
@@ -1251,6 +1255,22 @@ export interface FilaCuentaCaja {
 
 export interface ResumenCaja {
   fecha: string
+  /** S-157 (provisional): este día se cuadra por registro (día >= vigencia). */
+  cuadre_por_registro?: boolean
+  cuadre_por_registro_desde?: string | null
+  /** S-157: solo en los días por registro. Lo calcula el servidor; `resultado` es null mientras el día no tiene cierre (falta el contado). */
+  resultado_dia?: {
+    efectivo_contado: string | null
+    base: string
+    efectivo_menos_base: string | null
+    recibido_otras_cuentas: { ingresos_mostrador: string; otros_ingresos: string; total: string }
+    gastos: string
+    resultado: string | null
+  }
+  /** S-157: SOLO informativo; nunca bloquea el cierre. */
+  comparativo_ventas?: { ventas_sistema: string; ingresos_mostrador: string; diferencia: string }
+  /** S-157: ventas abiertas con ítems (aviso, no bloquea). */
+  ventas_abiertas_con_items?: number
   cuentas: FilaCuentaCaja[]
   /** S-88: saldos del día agrupados por dueño. */
   billeteras?: GrupoBilleteraCaja[]
@@ -1262,9 +1282,11 @@ export interface ResumenCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
+  /** S-157: ingresos de mostrador registrados (todas las cuentas); no suman a la meta. */
+  ingresos_mostrador?: string
   egresos: { vario: string; fijo: string; financiero: string; total: string }
   /** RF-27: abonos y préstamos de empleados en efectivo (si existen). */
-  efectivo: { ventas: string; recaudo: string; otros_ingresos: string; ingresos_externos: string; devoluciones: string; pagos_proveedores: string; egresos: string; abonos_empleados?: string; prestamos_empleados?: string; neto: string }
+  efectivo: { ventas: string; recaudo: string; otros_ingresos: string; ingresos_mostrador?: string; ingresos_externos: string; devoluciones: string; pagos_proveedores: string; egresos: string; abonos_empleados?: string; prestamos_empleados?: string; neto: string }
   total_ingreso_dia: string
   efectivo_neto_dia: string
   /**

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../../api/cliente'
-import { etiquetaCuenta, GRUPOS_CAJA, NOMBRE_GRUPO_CAJA, soloEfectivo, type GrupoCaja } from '../../../api/tipos'
+import { etiquetaCuenta, GRUPOS_MOVIMIENTO, NOMBRE_GRUPO_CAJA, soloEfectivo, type GrupoCaja } from '../../../api/tipos'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
 import { leerNumero, pesos } from '../../../componentes/numeros'
@@ -70,7 +70,7 @@ export function DialogoMovimiento({ fecha, esperado, onCerrar, onGuardado }: {
         <ControlSegmentado
           id="movimiento-grupo"
           etiqueta="Tipo"
-          opciones={GRUPOS_CAJA.map((g) => ({ valor: g, texto: NOMBRE_GRUPO_CAJA[g] }))}
+          opciones={GRUPOS_MOVIMIENTO.map((g) => ({ valor: g, texto: NOMBRE_GRUPO_CAJA[g] }))}
           valor={grupo}
           onCambio={(g) => { setGrupo(g); setCategoria(''); guardar.reset() }}
         />

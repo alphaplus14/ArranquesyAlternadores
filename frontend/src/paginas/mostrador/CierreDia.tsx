@@ -20,6 +20,8 @@ import { CierreGuardado, FormularioCierre } from './cierre/FormularioCierre'
 import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
+import { IngresoRapido } from './cierre/IngresoRapido'
+import { ResultadoDia } from './cierre/ResultadoDia'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, FormularioCierre }
@@ -44,6 +46,7 @@ export default function CierreDia() {
  * ventana y cada columna desplaza su propio contenido: en escritorio no hay scroll de página.
  */
 export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean }) {
+  const { usuario } = useAuth()
   const hoy = hoyEnBogota()
   const [params, setParams] = useSearchParams()
   const fechaParam = params.get('fecha')
@@ -69,6 +72,8 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const r = d?.resumen
   const cerrado = !!d?.cierre
   const puedeEscribir = !soloConsulta && !!d && !cerrado
+  // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
+  const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
   return (
     <div className={pantalla ? 'caja-vista caja-vista-pantalla' : 'caja-vista'}>
       <header className="caja-encabezado">
@@ -125,6 +130,11 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
               />
             </section>
 
+            {/* S-157: con el cuadre por registro, el mostrador registra aquí lo que recibe (siempre visible, solo hoy y sin cerrar). */}
+            {puedeEscribir && r.cuadre_por_registro === true && fecha === d.hoy && (
+              <IngresoRapido fecha={fecha} movimientos={d.movimientos} onCambio={refrescar} />
+            )}
+
             <div className="caja-zona">
               <PanelMovimientos
                 resumen={r}
@@ -152,6 +162,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <h2 id="caja-titulo-cierre">Efectivo esperado y cierre</h2>
                 <div className="caja-panel-cuerpo">
                   <DesgloseEfectivo resumen={r} />
+                  <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
                   {cerrado && <CierreGuardado cierre={d.cierre!} />}
                   {cerrado && soloConsulta && (
                     <div className="acciones acciones-izquierda">
@@ -172,12 +183,13 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                     </details>
                   )}
                 </div>
-                {!cerrado && !soloConsulta && (
+                {puedeCerrar && (
                   <FormularioCierre
                     key={fecha}
                     fecha={fecha}
                     esperado={r.efectivo_esperado ?? '0'}
-                    bloqueado={d.ventas_abiertas.length > 0}
+                    // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres).
+                    bloqueado={r.cuadre_por_registro !== true && d.ventas_abiertas.length > 0}
                     onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
                   />
                 )}

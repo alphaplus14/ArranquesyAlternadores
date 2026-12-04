@@ -3549,3 +3549,24 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ficha-vacias-descartar .quitar-confirmar { flex-wrap: nowrap; }
 .ficha-vacias-descartar .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; overflow: visible; }
 .ficha-vacias-descartar button { min-height: 32px; }
+
+/* S-157: barra de «Ingreso rápido» de la caja (cuadre por registro). Va en el flujo, sin superponerse a nada. */
+.ingreso-rapido { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; flex: 0 0 auto; }
+.ingreso-rapido-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.ingreso-rapido-monto { flex: 0 1 180px; min-width: 130px; }
+.ingreso-rapido-nota { flex: 1 1 200px; min-width: 140px; }
+.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-cuenta { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
+.chip-cuenta.activa { background: var(--boton-fondo, #1d4ed8); border-color: var(--boton-fondo, #1d4ed8); color: #fff; font-weight: 600; }
+.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ingreso-rapido-lista { margin: 0; padding: 0; list-style: none; max-height: 9.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.ingreso-rapido-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--borde-suave, var(--borde-fuerte)); }
+.ingreso-rapido-lista li.anulado .ingreso-rapido-texto { text-decoration: line-through; color: var(--texto-suave); }
+.ingreso-rapido-lista li.anulado small { text-decoration: none; display: block; }
+.ingreso-rapido-lista .quitar-confirmar { flex-wrap: nowrap; white-space: nowrap; }
+.ingreso-rapido-lista .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; }
+
+/* S-157: «Resultado del día» y comparativo informativo del cierre (cuadre por registro). */
+.caja-resultado { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde-fuerte); }
+.caja-resultado h3, .caja-comparativo h4 { margin: 0; }
+.caja-comparativo { display: flex; flex-direction: column; gap: 4px; }
