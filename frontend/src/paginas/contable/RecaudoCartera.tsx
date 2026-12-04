@@ -1,6 +1,6 @@
 import { VacioFiltros } from '../../componentes/BarraFiltros'
 import NombreTitular from '../../componentes/NombreTitular'
-import Medida from '../../componentes/Medida'
+import ResumenCompacto from '../../componentes/ResumenCompacto'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import type { FilaRecaudoCartera, PaginaInforme, TotalesRecaudoCartera } from '../../api/tipos'
@@ -19,14 +19,12 @@ export function ResumenRecaudo({ totales: t, filtrado }: { totales: TotalesRecau
   const n = (c: number, uno: string, varios: string) => `${c.toLocaleString('es-CO')} ${c === 1 ? uno : varios}`
   return (
     <div className="resumen-recuperado" data-informe="recaudo-cartera">
-      <div className="medidas">
-        <Medida etiqueta={filtrado ? 'Abonos de clientes (lo filtrado)' : 'Abonos de clientes'} valor={t ? pesos(t.abonos) : '—'} pie={t ? `${n(t.cantidad_abonos, 'abono', 'abonos')} · afecta la cartera` : undefined} tono="azul" icono="billetera" />
-        <Medida etiqueta={filtrado ? 'Recaudo SAS anotado (lo filtrado)' : 'Recaudo SAS (anotado)'} valor={t ? pesos(t.recaudo_sas) : '—'} pie={t ? `${n(t.cantidad_recaudo_sas, 'anotación', 'anotaciones')} · no afecta la cartera` : undefined} tono="amarillo" icono="caja" />
-        <Medida etiqueta={filtrado ? 'Total recaudado (lo filtrado)' : 'Total recaudado'} valor={t ? pesos(t.total_recaudado) : '—'} pie="Abonos + recaudo SAS" tono="verde" icono="billetera" />
-        {t && t.cantidad_anulados > 0 && (
-          <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={n(t.cantidad_anulados, 'registro', 'registros')} tono="rojo" icono="agotados" />
-        )}
-      </div>
+      <ResumenCompacto clave="resumen-recaudo-cartera" etiqueta="Resumen del recaudo de cartera" indicadores={[
+        { etiqueta: filtrado ? 'Abonos de clientes (lo filtrado)' : 'Abonos de clientes', valor: t ? pesos(t.abonos) : '—', subtitulo: t ? `${n(t.cantidad_abonos, 'abono', 'abonos')} · afecta la cartera` : undefined, tono: 'azul', icono: 'billetera' },
+        { etiqueta: filtrado ? 'Recaudo SAS anotado (lo filtrado)' : 'Recaudo SAS (anotado)', valor: t ? pesos(t.recaudo_sas) : '—', subtitulo: t ? `${n(t.cantidad_recaudo_sas, 'anotación', 'anotaciones')} · no afecta la cartera` : undefined, tono: 'amarillo', icono: 'caja' },
+        { etiqueta: filtrado ? 'Total recaudado (lo filtrado)' : 'Total recaudado', valor: t ? pesos(t.total_recaudado) : '—', subtitulo: 'Abonos + recaudo SAS', tono: 'verde', icono: 'billetera', principal: true },
+        ...(t && t.cantidad_anulados > 0 ? [{ etiqueta: 'Anulado (aparte)', valor: pesos(t.total_anulado), subtitulo: n(t.cantidad_anulados, 'registro', 'registros'), tono: 'rojo' as const, icono: 'agotados' as const }] : []),
+      ]}>
       {t && t.por_cuenta.length > 0 && (
         <ul className="recuperado-por-cuenta" aria-label="Recaudado por cuenta">
           {t.por_cuenta.map((c) => (
@@ -39,6 +37,7 @@ export function ResumenRecaudo({ totales: t, filtrado }: { totales: TotalesRecau
           ))}
         </ul>
       )}
+      </ResumenCompacto>
     </div>
   )
 }

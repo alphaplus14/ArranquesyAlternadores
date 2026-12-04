@@ -462,8 +462,6 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 .medida-codigo { font-size: 1.15rem; font-family: var(--fuente); }
 .medida-pie { display: block; margin-top: 6px; color: var(--ok); font-size: 0.82rem; font-weight: 600; }
 /* RF-29: tarjetas de resumen de los informes del contable: el subtítulo ocupa una sola línea (elipsis; el texto completo va en title). */
-.resumen-recuperado .medida > div { min-width: 0; flex: 1 1 auto; }
-.resumen-recuperado .medida-pie { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .medida-icono {
   width: 2.5rem; height: 2.5rem; border-radius: 10px;
   display: grid; place-items: center; flex: none;
@@ -2873,7 +2871,6 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 
 /* S-97: "Cartera recuperada": tarjetas y franja por cuenta (texto y barra simple), vista compacta. */
 .resumen-recuperado { display: flex; flex-direction: column; gap: 8px; }
-.resumen-recuperado .medidas { margin: 0; }
 .recuperado-por-cuenta { list-style: none; margin: 0; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 22px; background: var(--panel); border-radius: var(--radio); }
 .recuperado-por-cuenta li { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; }
 .recuperado-cuenta-nombre { color: var(--suave); font-weight: 600; }

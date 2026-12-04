@@ -50,7 +50,7 @@ export default function ResumenCompacto({ clave, etiqueta, indicadores, children
         {visible ? (
           <ul className="resumen-compacto-indicadores" id={clave}>
             {indicadores.map((i) => (
-              <li key={i.etiqueta} className={`indicador-resumen tono-${i.tono}${i.principal ? ' principal' : ''}`}>
+              <li key={i.etiqueta} className={`indicador-resumen tono-${i.tono}${i.principal ? ' principal' : ''}`} title={i.subtitulo ? undefined : i.titulo}>
                 {i.icono && <span className="indicador-icono" aria-hidden><Icono nombre={i.icono} /></span>}
                 <div className="indicador-texto">
                   <span className="indicador-etiqueta" title={i.etiqueta}>{i.etiqueta}</span>

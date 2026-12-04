@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import BotonFila from '../../componentes/BotonFila'
 import { VacioFiltros } from '../../componentes/BarraFiltros'
-import Medida from '../../componentes/Medida'
+import ResumenCompacto from '../../componentes/ResumenCompacto'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import BarrasHorizontales, { type FilaBarra } from '../../componentes/graficos/BarrasHorizontales'
@@ -30,12 +30,12 @@ export function ResumenDevoluciones({ resumen: r, filtrado }: { resumen: Resumen
   const sufijo = filtrado ? ' (lo filtrado)' : ''
   return (
     <div className="resumen-recuperado resumen-devoluciones" data-informe="devoluciones">
-      <div className="medidas">
-        <Medida etiqueta={`Valor devuelto${sufijo}`} valor={r ? pesos(r.valor) : '—'} pie={r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)}` : undefined} titulo={r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)} · con IVA` : undefined} tono="rojo" icono="devolucion" />
-        <Medida etiqueta={`Tasa de devolución${sufijo}`} valor={r ? porcentaje(r.tasa) : '—'} pie={r ? (r.tasa === null ? 'Sin ventas en el período' : `Sobre ${pesos(r.vendido)} vendido`) : undefined} titulo={r && r.tasa !== null ? `Sobre ${pesos(r.vendido)} vendido en el período` : undefined} tono="amarillo" icono="panel" />
-        <Medida etiqueta="De contado (salió de caja)" valor={r ? pesos(r.valor_contado) : '—'} pie="Resta del efectivo del día" tono="azul" icono="caja" />
-        <Medida etiqueta="A crédito (bajó cartera)" valor={r ? pesos(r.valor_credito) : '—'} pie="Baja el saldo del cliente" tono="verde" icono="billetera" />
-      </div>
+      <ResumenCompacto clave="resumen-devoluciones" etiqueta="Resumen de devoluciones" indicadores={[
+        { etiqueta: `Valor devuelto${sufijo}`, valor: r ? pesos(r.valor) : '—', subtitulo: r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)}` : undefined, titulo: r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)} · con IVA` : undefined, tono: 'rojo', icono: 'devolucion', principal: true },
+        { etiqueta: `Tasa de devolución${sufijo}`, valor: r ? porcentaje(r.tasa) : '—', subtitulo: r ? (r.tasa === null ? 'Sin ventas en el período' : `Sobre ${pesos(r.vendido)} vendido`) : undefined, titulo: r && r.tasa !== null ? `Sobre ${pesos(r.vendido)} vendido en el período` : undefined, tono: 'amarillo', icono: 'panel' },
+        { etiqueta: 'De contado (salió de caja)', valor: r ? pesos(r.valor_contado) : '—', subtitulo: 'Resta del efectivo del día', tono: 'azul', icono: 'caja' },
+        { etiqueta: 'A crédito (bajó cartera)', valor: r ? pesos(r.valor_credito) : '—', subtitulo: 'Baja el saldo del cliente', tono: 'verde', icono: 'billetera' },
+      ]}>
       {r && (
         <p className="ayuda devoluciones-variacion" role="status">
           <span>Contra {fechaCorta(r.anterior.desde)} – {fechaCorta(r.anterior.hasta)}: </span>
@@ -43,6 +43,7 @@ export function ResumenDevoluciones({ resumen: r, filtrado }: { resumen: Resumen
           <span> · tasa anterior {porcentaje(r.anterior.tasa)}{r.variacion_tasa_puntos !== null && ` (${r.variacion_tasa_puntos > 0 ? '+' : r.variacion_tasa_puntos < 0 ? '−' : ''}${Math.abs(r.variacion_tasa_puntos).toLocaleString('es-CO', { minimumFractionDigits: 1 })} puntos)`}</span>
         </p>
       )}
+      </ResumenCompacto>
     </div>
   )
 }

@@ -215,8 +215,7 @@ describe('S-139: Pagado a proveedores', () => {
     abrir('/contable/informes?informe=pagos-proveedores')
     await screen.findByText('Documento pagado')
     expect(screen.getByRole('list', { name: 'Pagado por cuenta' })).toBeTruthy()
-    await userEvent.setup().click(screen.getByRole('button', { name: /Resumen/ }))
-    expect(screen.getByText('Total pagado')).toBeTruthy()
+    expect(screen.getByText('Total pagado')).toBeTruthy() // el resumen compacto se ve abierto por defecto
     expect(screen.getByText('Anulado (aparte)')).toBeTruthy()
     expect(screen.getByText('Proveedores')).toBeTruthy()
   })
@@ -233,7 +232,6 @@ describe('S-139: Pagado a proveedores', () => {
     abrir('/contable/informes?informe=pagos-proveedores')
     await screen.findByText('Documento pagado')
     // El resumen recuerda si quedó plegado (otro test lo plegó): se abre solo si hace falta.
-    if (!screen.queryByText('Por pagar hoy')) await userEvent.setup().click(screen.getByRole('button', { name: /pagado|Resumen/i }))
     expect(screen.getByText('Por pagar hoy')).toBeTruthy()
     // RF-29: el aviso va en tooltip (title), no en una segunda línea; las cifras siguen.
     expect(screen.queryByText('A hoy, sin importar el período')).toBeNull()
@@ -343,9 +341,9 @@ describe('S-146: Recaudo de cartera', () => {
     expect(screen.getByText('FE-777', { exact: false })).toBeTruthy() // número de Contapyme como texto
     expect(screen.getByText(/2 documentos/)).toBeTruthy() // un recibo en varias facturas
     expect(screen.getByLabelText('Recaudado por cuenta')).toBeTruthy()
-    expect(screen.getByText('Abonos de clientes').closest('article')?.textContent).toMatch(/afecta la cartera/)
-    expect(screen.getByText('Recaudo SAS (anotado)').closest('article')?.textContent).toMatch(/no afecta la cartera/)
-    expect(screen.getByText('Total recaudado', { selector: '.medida-etiqueta' }).closest('article')?.textContent).toMatch(/850\.000/)
+    expect(screen.getByText('Abonos de clientes').closest('li')?.textContent).toMatch(/afecta la cartera/)
+    expect(screen.getByText('Recaudo SAS (anotado)').closest('li')?.textContent).toMatch(/no afecta la cartera/)
+    expect(screen.getByText('Total recaudado', { selector: '.indicador-etiqueta' }).closest('li')?.textContent).toMatch(/850\.000/)
   })
 
   it('sin registros muestra «No hay recaudos en este período»', async () => {
@@ -438,11 +436,11 @@ describe('S-149: Devoluciones', () => {
   it('muestra el resumen con la tasa y su denominador, la variación y la tabla con su fila de totales', async () => {
     get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
     abrir('/contable/informes?informe=devoluciones')
-    const tasa = (await screen.findByText('Tasa de devolución', { selector: '.medida-etiqueta' })).closest('article')!
+    const tasa = (await screen.findByText('Tasa de devolución', { selector: '.indicador-etiqueta' })).closest('li')!
     await waitFor(() => expect(tasa.textContent).toMatch(/10,0 %/))
     expect(tasa.textContent).toMatch(/3\.000\.000 vendido/) // denominador visible
-    expect(screen.getByText('A crédito (bajó cartera)').closest('article')?.textContent).toMatch(/200\.000/)
-    expect(screen.getByText('De contado (salió de caja)').closest('article')?.textContent).toMatch(/100\.000/)
+    expect(screen.getByText('A crédito (bajó cartera)').closest('li')?.textContent).toMatch(/200\.000/)
+    expect(screen.getByText('De contado (salió de caja)').closest('li')?.textContent).toMatch(/100\.000/)
     expect(screen.getByRole('status').textContent).toMatch(/\+100,0 %/)
     expect(screen.getByText('#55')).toBeTruthy()
     expect(screen.getByText('Producto defectuoso', { selector: 'td' })).toBeTruthy()
@@ -455,7 +453,7 @@ describe('S-149: Devoluciones', () => {
       : { data: [] }))
     abrir('/contable/informes?informe=devoluciones')
     expect(await screen.findByText('No hay devoluciones en este período')).toBeTruthy()
-    expect(screen.getByText('Tasa de devolución', { selector: '.medida-etiqueta' }).closest('article')?.textContent).toMatch(/—/)
+    expect(screen.getByText('Tasa de devolución', { selector: '.indicador-etiqueta' }).closest('li')?.textContent).toMatch(/—/)
     expect(screen.getByText('Sin ventas en el período')).toBeTruthy()
   })
 
@@ -479,8 +477,8 @@ describe('RF-29: subtítulos de las tarjetas de informes', () => {
   it('Devoluciones: textos cortos, y el texto completo original en title', async () => {
     get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
     abrir('/contable/informes?informe=devoluciones')
-    const pie = (etiqueta: string) => screen.getByText(etiqueta, { selector: '.medida-etiqueta' }).closest('article')!.querySelector('.medida-pie') as HTMLElement | null
-    await screen.findByText('Valor devuelto', { selector: '.medida-etiqueta' })
+    const pie = (etiqueta: string) => screen.getByText(etiqueta, { selector: '.indicador-etiqueta' }).closest('li')!.querySelector('.indicador-sub') as HTMLElement | null
+    await screen.findByText('Valor devuelto', { selector: '.indicador-etiqueta' })
     await waitFor(() => expect(pie('Valor devuelto')).not.toBeNull())
     const valor = pie('Valor devuelto')!
     expect(valor.textContent).toBe('2 devoluciones · 3 unidades')
@@ -492,8 +490,74 @@ describe('RF-29: subtítulos de las tarjetas de informes', () => {
 
   it('el subtítulo es de una sola línea (nowrap + ellipsis) en todos los informes con tarjetas', async () => {
     const { readFileSync } = await import('node:fs')
-    const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/[.]resumen-recuperado [.]medida-pie [{] overflow: hidden; text-overflow: ellipsis; white-space: nowrap; [}]/)
-    expect(css).toMatch(/[.]resumen-recuperado [.]medida > div [{] min-width: 0/)
+    const css = readFileSync('src/componentes/resumenCompacto.css', 'utf8')
+    expect(css).toMatch(/[.]indicador-sub [{][^}]*overflow: hidden; text-overflow: ellipsis; white-space: nowrap;/)
+    expect(css).toMatch(/[.]indicador-texto [{] min-width: 0/)
+  })
+})
+
+// RF-29 (S-97): los resúmenes de los informes usan el componente compartido «ResumenCompacto» (una fila, ocultable).
+describe('RF-29: resumen compacto unificado en los informes', () => {
+  const porCuenta = [{ cuenta_id: 1, cuenta: 'Efectivo', tipo: 'efectivo', total: '300000.00', cantidad: 3, abonos: '300000.00', recaudo_sas: '0.00' }]
+  const meta = { current_page: 1, last_page: 1, per_page: 50, total: 0 }
+  const totalesPorUrl: Record<string, unknown> = {
+    '/reportes/cartera-recuperada': { total_recuperado: '1200000.00', cantidad_abonos: 12, clientes: 5, total_anulado: '0.00', cantidad_anulados: 0, por_cuenta: porCuenta },
+    '/reportes/pagos-proveedores': { total_pagado: '300000.00', cantidad_pagos: 3, proveedores: 2, total_anulado: '0.00', cantidad_anulados: 0, por_cuenta: porCuenta, pendiente_actual: '1250000.00' },
+    '/reportes/recaudo-cartera': { abonos: '500000.00', cantidad_abonos: 2, recaudo_sas: '350000.00', cantidad_recaudo_sas: 1, total_recaudado: '850000.00', total_anulado: '0.00', cantidad_anulados: 0, por_cuenta: porCuenta },
+  }
+  beforeEach(() => {
+    localStorage.clear()
+    get.mockImplementation(async (url: string) => {
+      if (url === '/contable/informes/devoluciones') return { data: respuestaDev() }
+      if (url in totalesPorUrl) return { data: { data: [], meta, totales: totalesPorUrl[url] } }
+      return { data: url.startsWith('/reportes/') ? vacia : [] }
+    })
+  })
+  const fila = (nombre: string) => screen.getByText(nombre, { selector: '.indicador-etiqueta' }).closest('li')!
+
+  it('Cartera recuperada: «Recuperado» es el principal; «Abonos» y «Clientes» van de apoyo, con las mismas cifras', async () => {
+    abrir('/contable/informes?informe=cartera-recuperada')
+    await waitFor(() => expect(fila('Recuperado').textContent).toMatch(/1\.200\.000/))
+    expect(fila('Recuperado').className).toContain('principal')
+    expect(fila('Abonos').className).not.toContain('principal')
+    expect(fila('Abonos').textContent).toMatch(/12/)
+    expect(fila('Clientes').textContent).toMatch(/5/)
+    expect(document.querySelectorAll('.resumen-compacto-indicadores > li')).toHaveLength(3) // una sola fila de tres indicadores
+    expect(screen.getByLabelText('Recuperado por cuenta')).toBeTruthy()
+  })
+
+  it('Pagado a proveedores, Recaudo de cartera y Devoluciones conservan sus indicadores y cifras', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores')
+    await waitFor(() => expect(fila('Total pagado').textContent).toMatch(/300\.000/))
+    expect(fila('Por pagar hoy').textContent).toMatch(/1\.250\.000/)
+    expect(fila('Total pagado').className).toContain('tono-verde')
+    expect(fila('Por pagar hoy').className).toContain('tono-rojo')
+  })
+
+  it('Recaudo de cartera: el total recaudado es el principal y los subtotales siguen aparte', async () => {
+    abrir('/contable/informes?informe=recaudo-cartera')
+    await waitFor(() => expect(fila('Total recaudado').textContent).toMatch(/850\.000/))
+    expect(fila('Total recaudado').className).toContain('principal')
+    expect(fila('Abonos de clientes').textContent).toMatch(/500\.000.*afecta la cartera/)
+    expect(fila('Recaudo SAS (anotado)').textContent).toMatch(/350\.000.*no afecta la cartera/)
+  })
+
+  it('Devoluciones: «Valor devuelto» principal en rojo, y la variación sigue debajo de la fila', async () => {
+    abrir('/contable/informes?informe=devoluciones')
+    await waitFor(() => expect(fila('Valor devuelto').textContent).toMatch(/300\.000/))
+    expect(fila('Valor devuelto').className).toMatch(/principal/)
+    expect(fila('Valor devuelto').className).toContain('tono-rojo')
+    expect(screen.getByRole('status').textContent).toMatch(/Contra/)
+  })
+
+  it('el botón oculta el resumen en el informe y la elección se recuerda al volver', async () => {
+    const u = userEvent.setup()
+    const { unmount } = abrir('/contable/informes?informe=cartera-recuperada')
+    await u.click(await screen.findByRole('button', { name: 'Ocultar resumen' }))
+    expect(document.querySelector('.resumen-compacto-indicadores')).toBeNull()
+    unmount()
+    abrir('/contable/informes?informe=cartera-recuperada')
+    expect(await screen.findByRole('button', { name: 'Mostrar resumen' })).toBeTruthy()
+    expect(document.querySelector('.resumen-compacto-indicadores')).toBeNull()
   })
 })

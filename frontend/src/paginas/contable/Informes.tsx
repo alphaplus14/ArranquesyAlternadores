@@ -8,8 +8,7 @@ import {
   type FilaRecaudoCartera, type InformeDevoluciones, type FilaRemisionPendiente, type FilaVentaCredito, type Opcion, type Pagina, type PaginaInforme, type TotalesPagados, type TotalesRecaudoCartera, type TotalesRecuperados,
 } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
-import Medida from '../../componentes/Medida'
-import Resumen from '../../componentes/Resumen'
+import ResumenCompacto from '../../componentes/ResumenCompacto'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
@@ -463,14 +462,12 @@ function ResumenRecuperado({ totales: t, filtrado }: { totales: TotalesRecuperad
   const maximo = Math.max(1, ...(t?.por_cuenta ?? []).map((c) => Number(c.total)))
   return (
     <div className="resumen-recuperado">
-      <div className="medidas">
-        <Medida etiqueta={filtrado ? 'Recuperado (lo filtrado)' : 'Recuperado'} valor={t ? pesos(t.total_recuperado) : '—'} tono="verde" icono="billetera" />
-        <Medida etiqueta="Abonos" valor={t ? t.cantidad_abonos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
-        <Medida etiqueta="Clientes" valor={t ? t.clientes.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
-        {t && t.cantidad_anulados > 0 && (
-          <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'abono' : 'abonos'}`} tono="amarillo" icono="agotados" />
-        )}
-      </div>
+      <ResumenCompacto clave="resumen-cartera-recuperada" etiqueta="Resumen de cartera recuperada" indicadores={[
+        { etiqueta: filtrado ? 'Recuperado (lo filtrado)' : 'Recuperado', valor: t ? pesos(t.total_recuperado) : '—', tono: 'verde', icono: 'billetera', principal: true },
+        { etiqueta: 'Abonos', valor: t ? t.cantidad_abonos.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'caja' },
+        { etiqueta: 'Clientes', valor: t ? t.clientes.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'persona' },
+        ...(t && t.cantidad_anulados > 0 ? [{ etiqueta: 'Anulado (aparte)', valor: pesos(t.total_anulado), subtitulo: `${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'abono' : 'abonos'}`, tono: 'amarillo' as const, icono: 'agotados' as const }] : []),
+      ]}>
       {t && t.por_cuenta.length > 0 && (
         <ul className="recuperado-por-cuenta" aria-label="Recuperado por cuenta">
           {t.por_cuenta.map((c) => (
@@ -483,6 +480,7 @@ function ResumenRecuperado({ totales: t, filtrado }: { totales: TotalesRecuperad
           ))}
         </ul>
       )}
+      </ResumenCompacto>
     </div>
   )
 }
@@ -568,22 +566,14 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
   const maximo = Math.max(1, ...(t?.por_cuenta ?? []).map((c) => Number(c.total)))
   return (
     <div className="resumen-recuperado resumen-pagado">
-      <Resumen
-        clave="resumen-pagos-proveedores"
-        compacto={t ? `${filtrado ? 'Pagado (lo filtrado)' : 'Pagado'} ${pesos(t.total_pagado)} · ${t.cantidad_pagos.toLocaleString('es-CO')} ${t.cantidad_pagos === 1 ? 'pago' : 'pagos'} · Por pagar hoy ${pesos(t.pendiente_actual)}` : '—'}
-      >
-        <Medida etiqueta={filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado'} valor={t ? pesos(t.total_pagado) : '—'} tono="verde" icono="billetera" />
-        <Medida etiqueta="Pagos" valor={t ? t.cantidad_pagos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
-        {/* A la fecha de hoy y sin importar el período: lo que todavía se debe (ingresos a crédito − pagos vigentes). */}
-        {/* El aviso va en tooltip: no agrega una segunda línea que alargue la tarjeta compacta. */}
-        <div className="medida-tooltip" title="A hoy, sin importar el período">
-          <Medida etiqueta="Por pagar hoy" valor={t ? pesos(t.pendiente_actual) : '—'} tono="rojo" icono="ingreso" />
-        </div>
-        <Medida etiqueta="Proveedores" valor={t ? t.proveedores.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
-        {t && t.cantidad_anulados > 0 && (
-          <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`} tono="amarillo" icono="agotados" />
-        )}
-      </Resumen>
+      {/* «Por pagar hoy» es a la fecha de hoy y sin importar el período (ingresos a crédito − pagos vigentes): el aviso va en el title. */}
+      <ResumenCompacto clave="resumen-pagos-proveedores" etiqueta="Resumen de pagos a proveedores" indicadores={[
+        { etiqueta: filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado', valor: t ? pesos(t.total_pagado) : '—', tono: 'verde', icono: 'billetera', principal: true },
+        { etiqueta: 'Pagos', valor: t ? t.cantidad_pagos.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'caja' },
+        { etiqueta: 'Por pagar hoy', valor: t ? pesos(t.pendiente_actual) : '—', titulo: 'A hoy, sin importar el período', tono: 'rojo', icono: 'ingreso' },
+        { etiqueta: 'Proveedores', valor: t ? t.proveedores.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'persona' },
+        ...(t && t.cantidad_anulados > 0 ? [{ etiqueta: 'Anulado (aparte)', valor: pesos(t.total_anulado), subtitulo: `${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`, tono: 'amarillo' as const, icono: 'agotados' as const }] : []),
+      ]}>
       {t && t.por_cuenta.length > 0 && (
         <ul className="recuperado-por-cuenta" aria-label="Pagado por cuenta">
           {t.por_cuenta.map((c) => (
@@ -596,6 +586,7 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
           ))}
         </ul>
       )}
+      </ResumenCompacto>
     </div>
   )
 }

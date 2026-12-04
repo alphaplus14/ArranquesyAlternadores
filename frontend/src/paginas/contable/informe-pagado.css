@@ -1,17 +1,10 @@
 /*
- * RF-29 (S-97, S-139): «Pagado a proveedores». Resumen compacto en UNA fila (~64–72 px): icono pequeño a la izquierda,
- * etiqueta chica arriba y cifra debajo, sin espacio vacío; el aviso «A hoy, sin importar el período» va en tooltip.
+ * RF-29 (S-97, S-139): «Pagado a proveedores». Su resumen es el `ResumenCompacto` compartido (una fila); el aviso
+ * «A hoy, sin importar el período» va en el title de «Por pagar hoy».
  * La barra de filtros lleva Buscar, Período, Proveedor, Vista y Orden en la misma fila (el buscador toma el espacio libre).
  * Todo está acotado a `.resumen-pagado` / `.barra-fila-unica` (Pagado a proveedores y Cartera recuperada): los demás informes no cambian.
  */
-.resumen-pagado .resumen.abierto .medidas { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 8px; padding: 8px 12px; }
-.resumen-pagado .medida { grid-column: auto; min-height: 0; padding: 8px 12px; align-items: center; flex-direction: row-reverse; justify-content: flex-end; gap: 10px; }
-.resumen-pagado .medida-etiqueta { margin-bottom: 0; font-size: 0.78rem; }
-.resumen-pagado .medida-numero { font-size: 1.15rem; line-height: 1.25; }
-.resumen-pagado .medida-icono { width: 1.75rem; height: 1.75rem; border-radius: 8px; }
-.resumen-pagado .medida-icono svg { width: 1rem; height: 1rem; }
 .resumen-pagado .recuperado-por-cuenta { padding: 6px 12px; gap: 4px 20px; }
-.medida-tooltip { display: contents; }
 
 .barra-uniforme.barra-fila-unica > .barra-filtros-campo { flex: 1 1 8rem; }
 .barra-uniforme.barra-fila-unica > .barra-filtros-campo.barra-filtros-busqueda { flex: 3 1 15rem; min-width: 15rem; }
