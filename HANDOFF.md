@@ -1,16 +1,21 @@
-# HANDOFF — Arranques (3-dic-2026)
+# HANDOFF — Arranques (4-dic-2026)
 
-**Objetivo:** dejar en verde y documentada la rama tras mezclar `origin/cesar` (d579bc6).
+**Objetivo:** rediseñar el frontend del admin (Panel de gestión y su navegación). Va en dos fases: propuesta y después implementación.
 
-**Hecho:** documentación del centro de alertas restaurada como S-158 (fila, regla 21, sección del README; César ya usaba S-120). Tab de los diálogos vuelve a alcanzar el centro. Tests de Layout, S-123 y Recaudo arreglados; setup de Vitest para Node 25. Ramas `panel-*` y `diseno-logi` descartadas (panel en pestañas: 5ba7255).
+**Hecho (3-dic, integrado en `rf-21-modulo-contable`):**
+- S-158: alertas por el centro de alertas y Tab de los diálogos.
+- S-159: páginas legales públicas, borradores por revisar con abogado.
+- S-160: mensajes para personal no técnico; validación en español en `backend/lang/es`; regla 22.
+
+**En curso:** agente en `C:\dev\arranques-wt\diseno-admin` (rama `agente/diseno-admin`, base 442213b), en fase de propuesta, sin código. Deja diagnóstico, dirección A y B y capturas en la carpeta `propuesta-admin` del scratchpad de la sesión. El dueño elige una dirección y luego se implementa. Lo que molesta: los gráficos, que se ve anticuado y que no se lee rápido.
 
 **Pendiente:**
-- Alinear con la regla 21 lo que el merge devolvió a `div.aviso` (Productos, Cartera, IngresoDetalle) y las pantallas nuevas de César (FranjaDiasSinCerrar, IngresoRapido, ResultadoDia, Configuración, Catálogos, diálogos de abono). La franja S-122 es diseño de César: acordarlo con él.
-- `agente/legal-datos` sin decidir. 33 worktrees integrados por borrar.
-- Push y aviso a César: 50 commits tuyos (28-nov a hoy) no están en `cesar`.
+- Decidir «ingreso» o «compra» en los mensajes.
+- Fechas de caja en dd/mm/aaaa.
+- Franja S-122 y S-128: acordarlas con César.
+- 33 worktrees viejos (se dejan).
+- Push y aviso a César: 78 commits.
 
-**Archivos:** CLAUDE.md, docs/supuestos.md, frontend/README.md, Dialogo.tsx, foco.ts, index.css, 5 tests, configuracionPruebas.ts, vitest.config.ts.
+**Verificar:** backend `bash .claude/scripts/agentes.sh tests --parallel` (1181 ✓, 1 saltado). En `frontend/`: `npm run lint && npm run build && npm test && npm run test:contraste` (681 ✓).
 
-**Verificar:** backend `bash .claude/scripts/agentes.sh tests --parallel` (1166 ✓, 1 saltado); en `frontend/` `npm run lint && npm run build && npm test && npm run test:contraste` (643 ✓).
-
-**Siguiente paso:** decidir la alineación de alertas.
+**Siguiente paso:** revisar la propuesta y elegir la dirección.
