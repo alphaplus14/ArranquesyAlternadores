@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../../api/cliente'
 import { etiquetaCuenta, type MovimientoCaja } from '../../../api/tipos'
 import { useAviso } from '../../../componentes/Avisos'
+import { AvisoPagina } from '../../../componentes/AvisoPagina'
 import CampoMoneda from '../../../componentes/CampoMoneda'
 import { leerNumero, pesos } from '../../../componentes/numeros'
 import { useCategoriasCaja, useCuentasPago } from '../../../hooks/useCatalogos'
@@ -118,7 +119,7 @@ export function IngresoRapido({ fecha, movimientos, onCambio }: { fecha: string;
         ))}
       </div>
       {valorMalo && <small className="ayuda error">El monto debe ser mayor que 0.</small>}
-      {error && <div className="aviso error" role="alert">{error}</div>}
+      {error && <AvisoPagina tono="error">{error}</AvisoPagina>}
       {ingresos.length > 0 && (
         <ul className="lista ingreso-rapido-lista" aria-label="Ingresos del día">
           {ingresos.map((m) => (

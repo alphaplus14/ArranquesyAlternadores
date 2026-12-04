@@ -1,5 +1,6 @@
 import { type ResumenCaja } from '../../../api/tipos'
 import { pesos } from '../../../componentes/numeros'
+import { Alerta } from '../../../componentes/CentroAlertas'
 
 /**
  * RF-25 (S-157, provisional): con el cuadre por registro, el cierre muestra el «Resultado del día» (réplica del Excel:
@@ -39,9 +40,9 @@ export function ResultadoDia({ resumen: r, ventasAbiertas }: { resumen: ResumenC
         </div>
       )}
       {abiertas > 0 && (
-        <p className="aviso atencion" role="status">
+        <Alerta tono="atencion">
           Hay {abiertas} {abiertas === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero esas ventas todavía no cuentan en las ventas del día.
-        </p>
+        </Alerta>
       )}
     </section>
   )

@@ -18,6 +18,7 @@ vi.mock('../../auth/AuthProvider', () => ({
 vi.mock('../../componentes/Avisos', () => ({ useAviso: () => ({ mostrar: vi.fn(), limpiar: vi.fn() }) }))
 
 import { VistaDia } from './CierreDia'
+import { CentroAlertasProvider } from '../../componentes/CentroAlertas'
 
 const hoy = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10)
 
@@ -127,5 +128,23 @@ describe('S-157: cierre por el admin', () => {
     pintar(true)
     await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: 'Cerrar día' })).toBeNull()
+  })
+})
+
+describe('S-158: las ventas abiertas del Resultado del día llegan al centro de alertas', () => {
+  beforeEach(() => { sessionStorage.clear() })
+
+  it('S-158: el aviso de ventas abiertas va al centro como atención persistente, abre el panel y no queda dentro del Resultado del día', async () => {
+    servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    // Avisos está simulado en este archivo: el centro lo monta su propio proveedor (el mismo que monta AvisosProvider).
+    render(<QueryClientProvider client={qc}><MemoryRouter><CentroAlertasProvider><VistaDia soloConsulta={false} titulo="Caja del día" pantalla /></CentroAlertasProvider></MemoryRouter></QueryClientProvider>)
+    const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
+    const centro = document.querySelector('[data-centro-alertas]') as HTMLElement
+
+    await waitFor(() => expect(centro.querySelector('.alerta.atencion')?.textContent).toMatch(/Hay 2 ventas abiertas con ítems sin cerrar\. No impide cerrar la caja/))
+    expect(centro.querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
+    expect(within(resultado).queryByText(/ventas abiertas con ítems/)).toBeNull()
+    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
   })
 })

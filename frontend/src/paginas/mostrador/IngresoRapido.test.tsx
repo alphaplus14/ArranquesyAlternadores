@@ -14,6 +14,7 @@ vi.mock('../../api/cliente', async (original) => {
 vi.mock('../../componentes/Avisos', () => ({ useAviso: () => ({ mostrar, limpiar: vi.fn() }), useAvisoTexto: () => vi.fn() }))
 
 import { IngresoRapido } from './cierre/IngresoRapido'
+import { CentroAlertasProvider } from '../../componentes/CentroAlertas'
 import type { MovimientoCaja } from '../../api/tipos'
 
 const cuentas = [
@@ -157,5 +158,37 @@ describe('S-157: lista del día y Anular en dos pasos', () => {
     await esperarCuentas()
     expect(screen.getByText(/Digité mal/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Anular el ingreso/ })).toBeNull()
+  })
+})
+
+describe('S-158: el error del registro va al centro de alertas', () => {
+  beforeEach(() => { sessionStorage.clear() })
+  // Avisos está simulado en este archivo: el centro lo monta su propio proveedor (el mismo que monta AvisosProvider).
+  function montarConCentro() {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={qc}><CentroAlertasProvider><IngresoRapido fecha="2026-12-10" movimientos={[]} onCambio={vi.fn()} /></CentroAlertasProvider></QueryClientProvider>)
+    return userEvent.setup()
+  }
+  const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+
+  it('S-158: un error del servidor llega al centro como error temporal y no queda en la barra', async () => {
+    post.mockRejectedValueOnce(new Error('La caja de hoy ya está cerrada.'))
+    const user = montarConCentro()
+    await esperarCuentas()
+    await user.type(campoMonto(), '50000')
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(centro().querySelector('.alerta.error')?.textContent).toContain('La caja de hoy ya está cerrada.'))
+    expect(centro().querySelector('.alerta.error')?.classList.contains('temporal')).toBe(true)
+    expect(screen.getByRole('region', { name: 'Ingreso rápido' }).textContent).not.toContain('La caja de hoy ya está cerrada.')
+    expect(campoMonto().value).toBe('50.000')
+  })
+
+  it('S-158: la ayuda de un monto inválido se queda junto al campo (no va al centro)', async () => {
+    const user = montarConCentro()
+    await esperarCuentas()
+    await user.type(campoMonto(), '0')
+    expect(within(screen.getByRole('region', { name: 'Ingreso rápido' })).getByText('El monto debe ser mayor que 0.')).toBeTruthy()
+    expect(centro().querySelector('.alerta')).toBeNull()
   })
 })
