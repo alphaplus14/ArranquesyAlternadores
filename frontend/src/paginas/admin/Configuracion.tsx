@@ -187,6 +187,7 @@ function MetaVentaDiaria() {
 /** S-98 / S-143: base fija de caja (pesos enteros): con ella abre la caja de cada día. */
 function BaseCaja() {
   const qc = useQueryClient()
+  const cuadre = useCuadrePorRegistro() // S-157: con el cuadre por registro el texto no habla de «efectivo esperado»
   const actual = useQuery({
     queryKey: ['configuracion', 'base-caja'],
     queryFn: async () => (await api.get<{ valor: string }>('/configuracion/base-caja')).data.valor,
@@ -216,7 +217,7 @@ function BaseCaja() {
         <label htmlFor="base-caja-valor">Base fija (pesos)</label>
         <input id="base-caja-valor" inputMode="numeric" value={valor} aria-invalid={error !== null} aria-describedby="base-caja-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
         <p id="base-caja-ayuda" className={error ? 'ayuda error' : 'ayuda'}>
-          {error ?? `${pesos(n ?? 0)}. Es la apertura de la caja de cada día, sin importar lo que quedó del día anterior: el efectivo esperado es esta base más el efectivo neto del día. Un cambio vale para los días sin cerrar y no reescribe los cierres anteriores.`}
+          {error ?? `${pesos(n ?? 0)}. Es la apertura de la caja de cada día, sin importar lo que quedó del día anterior: ${cuadre.data?.activo_hoy ? 'en el cajón debe haber esta base más el saldo en caja del día' : 'el efectivo esperado es esta base más el efectivo neto del día'}. Un cambio vale para los días sin cerrar y no reescribe los cierres anteriores.`}
         </p>
         {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
         {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}

@@ -125,13 +125,24 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 tono={Number(r.faltante_meta) > 0 ? 'amarillo' : 'verde'}
                 icono="agotados"
               />
-              <Medida
-                etiqueta="Efectivo esperado"
-                valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
-                pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
-                tono="verde"
-                icono="billetera"
-              />
+              {/* S-157: con el cuadre por registro no hay «efectivo esperado»: la tarjeta es el saldo en caja del día. */}
+              {r.cuadre_por_registro && r.cuadre_dia ? (
+                <Medida
+                  etiqueta="Saldo en caja del día"
+                  valor={pesos(r.cuadre_dia.saldo_en_caja)}
+                  pie={`Papelito ${pesos(r.cuadre_dia.papelito)} + externo ${pesos(r.cuadre_dia.ingresos_externos)} − gastos ${pesos(r.cuadre_dia.gastos)}`}
+                  tono="verde"
+                  icono="billetera"
+                />
+              ) : (
+                <Medida
+                  etiqueta="Efectivo esperado"
+                  valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
+                  pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
+                  tono="verde"
+                  icono="billetera"
+                />
+              )}
             </section>
 
             {/* S-157: con el cuadre por registro, el mostrador registra aquí lo que recibe (siempre visible, solo hoy y sin cerrar). */}
@@ -170,11 +181,10 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
               />
 
               <section className="tarjeta-pagina caja-panel caja-panel-cierre" aria-labelledby="caja-titulo-cierre">
-                <h2 id="caja-titulo-cierre">Efectivo esperado y cierre</h2>
+                <h2 id="caja-titulo-cierre">{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</h2>
                 <div className="caja-panel-cuerpo">
                   <DesgloseEfectivo resumen={r} />
-                  <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
-                  {cerrado && <CierreGuardado cierre={d.cierre!} />}
+                  {cerrado && <CierreGuardado cierre={d.cierre!} porRegistro={r.cuadre_por_registro === true} />}
                   {cerrado && soloConsulta && (
                     <div className="acciones acciones-izquierda">
                       <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
@@ -201,11 +211,14 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                     esperado={r.efectivo_esperado ?? '0'}
                     // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres).
                     bloqueado={r.cuadre_por_registro !== true && d.ventas_abiertas.length > 0}
+                    porRegistro={r.cuadre_por_registro === true}
                     onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
                   />
                 )}
               </section>
             </div>
+            {/* S-157: ventas reales, comparativo informativo y «Aparte» ocupan el ancho debajo, para que el panel de cierre quede corto. */}
+            <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
           </div>
         </>
       )}
@@ -214,18 +227,20 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         <DialogoMovimiento
           fecha={fecha}
           esperado={r?.efectivo_esperado ?? null}
+          porRegistro={r?.cuadre_por_registro === true}
           onCerrar={() => setAgregando(false)}
-          onGuardado={(avisoNegativo) => { setAgregando(false); refrescar(); if (avisoNegativo) avisos.mostrar('atencion', 'El movimiento deja el efectivo esperado del día por debajo de $ 0: revise la caja.') }}
+          onGuardado={(avisoNegativo) => { setAgregando(false); refrescar(); if (avisoNegativo) avisos.mostrar('atencion', r?.cuadre_por_registro ? 'El movimiento deja el efectivo del cajón por debajo de $ 0: revise la caja.' : 'El movimiento deja el efectivo esperado del día por debajo de $ 0: revise la caja.') }}
         />
       )}
       {recaudando && <DialogoRecaudo fecha={fecha} onCerrar={() => setRecaudando(false)} onGuardado={() => { setRecaudando(false); refrescar() }} />}
       {conEmpleados && (
         <DialogoEmpleados
           esperado={fecha === d?.hoy ? (r?.efectivo_esperado ?? null) : null}
+          porRegistro={r?.cuadre_por_registro === true}
           onCerrar={() => setConEmpleados(false)}
           onGuardado={(aviso, avisoNegativo) => {
             setConEmpleados(false); refrescar(); qc.invalidateQueries({ queryKey: ['empleados'] })
-            if (avisoNegativo) avisos.mostrar('atencion', `${aviso} Deja el efectivo esperado por debajo de $ 0.`)
+            if (avisoNegativo) avisos.mostrar('atencion', `${aviso} Deja ${r?.cuadre_por_registro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0.`)
             else avisos.mostrar('ok', aviso, undefined, 5000)
           }}
         />

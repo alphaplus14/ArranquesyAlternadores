@@ -2,9 +2,9 @@ import { type ResumenCaja } from '../../../api/tipos'
 import { pesos } from '../../../componentes/numeros'
 
 /**
- * RF-25 (S-157, provisional): bloque de resultado del cuadre por registro, calculado por el servidor, con la estructura del Excel:
- * saldo en caja (papelito + efectivo externo − gastos), arqueo (contado − base − saldo), ventas reales, un comparativo SOLO
- * informativo frente a las ventas escaneadas y «Aparte» (recaudos y pagos a proveedores, que no entran al cuadre del cajón).
+ * RF-25 (S-157, provisional): bloque del cuadre por registro, calculado por el servidor: ventas reales, un comparativo SOLO
+ * informativo frente a las ventas escaneadas y «Aparte» (recaudos y pagos a proveedores, que no entran al cuadre del cajón). El saldo
+ * en caja, lo que debe haber en el cajón y la diferencia van en el panel «Cuadre y cierre».
  */
 export function ResultadoDia({ resumen: r, ventasAbiertas }: { resumen: ResumenCaja; ventasAbiertas?: number }) {
   const c = r.cuadre_dia
@@ -12,26 +12,8 @@ export function ResultadoDia({ resumen: r, ventasAbiertas }: { resumen: ResumenC
   const aparte = r.aparte
   const abiertas = ventasAbiertas ?? r.ventas_abiertas_con_items ?? 0
   if (!r.cuadre_por_registro || !c) return null
-  const diferencia = c.arqueo === null ? null : Number(c.arqueo)
   return (
-    <section className="caja-resultado" aria-label="Resultado del día">
-      <h3>Saldo en caja y arqueo</h3>
-      <dl className="desglose-efectivo caja-resultado-detalle">
-        <div><dt>Ventas en efectivo del día (papelito)</dt><dd>{pesos(c.papelito)}</dd></div>
-        {Number(c.ingresos_mostrador_efectivo) !== 0 && <div><dt>+ Ingresos de mostrador en efectivo</dt><dd>{pesos(c.ingresos_mostrador_efectivo)}</dd></div>}
-        <div><dt>+ Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
-        <div><dt>− Gastos del día</dt><dd>{pesos(c.gastos)}</dd></div>
-        {Number(c.empleados_neto) !== 0 && <div><dt>+/− Empleados (efectivo)</dt><dd>{pesos(c.empleados_neto)}</dd></div>}
-        <div className="total"><dt>Saldo en caja</dt><dd>{pesos(c.saldo_en_caja)}</dd></div>
-        <div><dt>+ Base de caja (se queda en el cajón)</dt><dd>{pesos(c.base)}</dd></div>
-        <div className="subtotal"><dt>= Efectivo esperado en el cajón</dt><dd>{pesos(c.efectivo_esperado)}</dd></div>
-        <div><dt>Efectivo contado (todo el cajón)</dt><dd>{c.efectivo_contado !== null ? pesos(c.efectivo_contado) : <span className="ayuda">se cuenta al cerrar</span>}</dd></div>
-        <div className={`total caja-arqueo${diferencia === null ? '' : diferencia === 0 ? ' cuadra' : ' descuadra'}`}>
-          <dt>Arqueo (contado − esperado)</dt>
-          <dd>{c.arqueo !== null ? pesos(c.arqueo) : '—'}</dd>
-        </div>
-      </dl>
-
+    <section className="caja-resultado" aria-label="Ventas reales y aparte">
       <h3>Ventas reales</h3>
       <dl className="desglose-efectivo">
         <div><dt>Ventas en efectivo (papelito)</dt><dd>{pesos(c.ventas_reales.papelito)}</dd></div>

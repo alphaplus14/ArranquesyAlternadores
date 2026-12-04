@@ -23,7 +23,9 @@ const textoEmpleado = (e: EmpleadoOpcion) =>
  * todo") y sale por una cuenta de pago o por descuento de nómina (forma `nomina`: sin cuenta, no mueve
  * la caja). Lo de "Quedaría en" es informativo: el servidor valida el saldo con el empleado bloqueado.
  */
-export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
+export function DialogoEmpleados({ esperado = null, porRegistro = false, onCerrar, onGuardado }: {
+  /** S-157: sin «efectivo esperado» en los textos. */
+  porRegistro?: boolean
   /** S-143: efectivo esperado de hoy, ya con la base (null si la caja abierta no es la de hoy). */
   esperado?: string | null
   onCerrar: () => void
@@ -183,7 +185,7 @@ export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
           <input maxLength={255} autoComplete="off" value={nota} aria-invalid={!!errores.nota} onChange={(e) => setNota(e.target.value)} />
           {errores.nota && <small className="ayuda error">{errores.nota}</small>}
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja {porRegistro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0: revise el valor.</div>}
         {(general || errores.forma) && <AvisoPagina tono="error">{general ?? errores.forma}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

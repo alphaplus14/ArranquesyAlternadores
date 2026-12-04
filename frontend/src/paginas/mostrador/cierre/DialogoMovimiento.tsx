@@ -15,7 +15,9 @@ import BotonCancelar from '../../../componentes/BotonCancelar'
  * externo, Otro ingreso); categoría, concepto, valor, cuenta y referencia. S-52: solo "Otro ingreso"
  * admite cuentas distintas de efectivo.
  */
-export function DialogoMovimiento({ fecha, esperado, onCerrar, onGuardado }: {
+export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerrar, onGuardado }: {
+  /** S-157: sin «efectivo esperado» en los textos. */
+  porRegistro?: boolean
   fecha: string
   /** S-143: efectivo esperado del día (ya incluye la base), para avisar si el gasto lo deja por debajo de 0. */
   esperado: string | null
@@ -106,7 +108,7 @@ export function DialogoMovimiento({ fecha, esperado, onCerrar, onGuardado }: {
           <span className="etiqueta-campo">Referencia (opcional)</span>
           <input maxLength={60} placeholder="Ej: FVE-1234" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja {porRegistro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0: revise el valor.</div>}
         {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

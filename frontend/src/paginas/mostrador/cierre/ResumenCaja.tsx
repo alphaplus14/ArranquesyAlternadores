@@ -117,5 +117,21 @@ export function DesgloseEfectivo({ resumen: r }: { resumen: ResumenCaja }) {
         </dl>
       )}
     </>
+  const c = r.cuadre_dia
+  // S-157: con el cuadre por registro no hay «efectivo esperado» ni «neto del día»: papelito + efectivo externo − gastos = saldo en caja.
+  if (r.cuadre_por_registro && c) {
+    return (
+      <dl className="desglose-efectivo caja-desglose caja-saldo">
+        <div><dt>Ventas en efectivo (papelito)</dt><dd>{pesos(c.papelito)}</dd></div>
+        {Number(c.ingresos_mostrador_efectivo) !== 0 && <div><dt>+ Ingresos de mostrador en efectivo</dt><dd>{pesos(c.ingresos_mostrador_efectivo)}</dd></div>}
+        <div><dt>+ Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
+        <div><dt>− Gastos del día</dt><dd>{pesos(c.gastos)}</dd></div>
+        {Number(c.empleados_neto) !== 0 && <div><dt>+/− Empleados (efectivo)</dt><dd>{pesos(c.empleados_neto)}</dd></div>}
+        <div className="subtotal"><dt>= Saldo en caja</dt><dd>{pesos(c.saldo_en_caja)}</dd></div>
+        <div className="caja-base"><dt>+ Base fija</dt><dd>{pesos(c.base)}</dd></div>
+        <div className="total caja-cajon"><dt>En el cajón debe haber</dt><dd>{pesos(c.efectivo_esperado)}</dd></div>
+      </dl>
+    )
+  }
   )
 }
