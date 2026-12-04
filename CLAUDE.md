@@ -63,6 +63,7 @@ Cita los RF por número (RF-01, RF-02…) en commits (`feat(RF-06): ...`), en co
 
     Una remisión cubierta solo corrige número y fecha. En una factura con remisiones se recalcula `cantidad_cubierta` (RF-19) y se exige aceptar la diferencia.
 20. **Códigos universales (S-59, S-82).** Admin y logística los crean y editan; solo el admin los borra y fija su stock mínimo (S-28). Viven dentro de Inventario (S-82): cada fila es un universal (existencia = suma de sus referencias, con su desglose desplegable en la misma tabla) o una referencia sin universal; una referencia con universal nunca sale suelta; se editan en una modal; mostrador los ve en solo lectura. No hay módulo aparte: /universales redirige a /productos.
+21. **Alertas (S-158).** Toda alerta nueva del frontend usa `<Alerta>` y llega al centro de alertas; las que protegen una operación del mostrador (caja, venta vieja, sin precio) abren el panel y no quedan solo en un contador.
 
 ## Reglas técnicas
 

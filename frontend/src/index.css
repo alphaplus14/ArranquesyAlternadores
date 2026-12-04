@@ -349,7 +349,7 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 .menu a svg { flex: none; }
 .menu a:hover { background: var(--suave-fondo); color: var(--texto); }
 .menu a.active { color: var(--primario); font-weight: 700; }
-.contenido { --relleno-cuerpo: 1.25rem; flex: 1; min-width: 0; padding: var(--relleno-cuerpo); padding-bottom: calc(var(--relleno-cuerpo) + 72px); /* S-120: la campana no tapa las acciones del fondo */ }
+.contenido { --relleno-cuerpo: 1.25rem; flex: 1; min-width: 0; padding: var(--relleno-cuerpo); padding-bottom: calc(var(--relleno-cuerpo) + 72px); /* S-158: la campana no tapa las acciones del fondo */ }
 @media (min-width: 961px) { .contenido { --relleno-cuerpo: 1.5rem; } }
 .velo { display: none; }
 
@@ -712,7 +712,7 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
   .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
 
-/* Centro de alertas (S-120): botón fijo abajo a la derecha y panel con todas las alertas vivas. */
+/* Centro de alertas (S-158): botón fijo abajo a la derecha y panel con todas las alertas vivas. */
 .centro-alertas {
   --base-centro: 16px;
   position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right));

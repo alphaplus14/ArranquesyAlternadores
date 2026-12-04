@@ -3,7 +3,7 @@ import { ATRIBUTO_DIALOGO } from './dialogoCierre'
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/** Atributo del centro de alertas (S-120): su botón y su panel forman parte del recorrido de Tab de un diálogo. */
+/** Atributo del centro de alertas (S-158): su botón y su panel forman parte del recorrido de Tab de un diálogo. */
 export const ATRIBUTO_CENTRO = 'data-centro-alertas'
 
 export const hayDialogoAbierto = () => document.querySelector(`[${ATRIBUTO_DIALOGO}]`) !== null
