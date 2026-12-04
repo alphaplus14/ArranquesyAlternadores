@@ -31,8 +31,8 @@ export function ResumenDevoluciones({ resumen: r, filtrado }: { resumen: Resumen
   return (
     <div className="resumen-recuperado resumen-devoluciones" data-informe="devoluciones">
       <div className="medidas">
-        <Medida etiqueta={`Valor devuelto${sufijo}`} valor={r ? pesos(r.valor) : '—'} pie={r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)} · con IVA` : undefined} tono="rojo" icono="devolucion" />
-        <Medida etiqueta={`Tasa de devolución${sufijo}`} valor={r ? porcentaje(r.tasa) : '—'} pie={r ? (r.tasa === null ? 'Sin ventas en el período' : `Sobre ${pesos(r.vendido)} vendido en el período`) : undefined} tono="amarillo" icono="panel" />
+        <Medida etiqueta={`Valor devuelto${sufijo}`} valor={r ? pesos(r.valor) : '—'} pie={r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)}` : undefined} titulo={r ? `${r.devoluciones.toLocaleString('es-CO')} ${r.devoluciones === 1 ? 'devolución' : 'devoluciones'} · ${unidades(r.unidades)} · con IVA` : undefined} tono="rojo" icono="devolucion" />
+        <Medida etiqueta={`Tasa de devolución${sufijo}`} valor={r ? porcentaje(r.tasa) : '—'} pie={r ? (r.tasa === null ? 'Sin ventas en el período' : `Sobre ${pesos(r.vendido)} vendido`) : undefined} titulo={r && r.tasa !== null ? `Sobre ${pesos(r.vendido)} vendido en el período` : undefined} tono="amarillo" icono="panel" />
         <Medida etiqueta="De contado (salió de caja)" valor={r ? pesos(r.valor_contado) : '—'} pie="Resta del efectivo del día" tono="azul" icono="caja" />
         <Medida etiqueta="A crédito (bajó cartera)" valor={r ? pesos(r.valor_credito) : '—'} pie="Baja el saldo del cliente" tono="verde" icono="billetera" />
       </div>

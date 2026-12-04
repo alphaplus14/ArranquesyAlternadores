@@ -461,6 +461,9 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 .medida-numero { display: block; font-size: 1.6rem; font-weight: 600; }
 .medida-codigo { font-size: 1.15rem; font-family: var(--fuente); }
 .medida-pie { display: block; margin-top: 6px; color: var(--ok); font-size: 0.82rem; font-weight: 600; }
+/* RF-29: tarjetas de resumen de los informes del contable: el subtítulo ocupa una sola línea (elipsis; el texto completo va en title). */
+.resumen-recuperado .medida > div { min-width: 0; flex: 1 1 auto; }
+.resumen-recuperado .medida-pie { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .medida-icono {
   width: 2.5rem; height: 2.5rem; border-radius: 10px;
   display: grid; place-items: center; flex: none;

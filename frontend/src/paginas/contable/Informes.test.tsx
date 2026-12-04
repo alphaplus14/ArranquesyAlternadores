@@ -457,3 +457,27 @@ describe('S-149: Devoluciones', () => {
     expect(screen.getByRole('region', { name: 'Datos de Por proveedor' }).textContent).toMatch(/Delco Remy.*30,0 %/)
   })
 })
+
+// RF-29: subtítulos de las tarjetas de resumen en una sola línea.
+describe('RF-29: subtítulos de las tarjetas de informes', () => {
+  it('Devoluciones: textos cortos, y el texto completo original en title', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    const pie = (etiqueta: string) => screen.getByText(etiqueta, { selector: '.medida-etiqueta' }).closest('article')!.querySelector('.medida-pie') as HTMLElement | null
+    await screen.findByText('Valor devuelto', { selector: '.medida-etiqueta' })
+    await waitFor(() => expect(pie('Valor devuelto')).not.toBeNull())
+    const valor = pie('Valor devuelto')!
+    expect(valor.textContent).toBe('2 devoluciones · 3 unidades')
+    expect(valor.getAttribute('title')).toBe('2 devoluciones · 3 unidades · con IVA')
+    const tasa = pie('Tasa de devolución')!
+    expect(tasa.textContent).toMatch(/^Sobre \$\s3\.000\.000 vendido$/)
+    expect(tasa.getAttribute('title')).toMatch(/vendido en el período$/)
+  })
+
+  it('el subtítulo es de una sola línea (nowrap + ellipsis) en todos los informes con tarjetas', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/[.]resumen-recuperado [.]medida-pie [{] overflow: hidden; text-overflow: ellipsis; white-space: nowrap; [}]/)
+    expect(css).toMatch(/[.]resumen-recuperado [.]medida > div [{] min-width: 0/)
+  })
+})
