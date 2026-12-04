@@ -1310,7 +1310,7 @@ export interface ResumenCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
-  /** S-157: ingresos de mostrador registrados (todas las cuentas); no suman a la meta. */
+  /** S-157: ingresos de mostrador registrados (todas las cuentas); desde S-163 los de cuentas distintas de efectivo suman a la meta (dinero recibido). */
   ingresos_mostrador?: string
   egresos: { vario: string; fijo: string; financiero: string; total: string }
   /** RF-27: abonos y préstamos de empleados en efectivo (si existen). */
@@ -1327,7 +1327,12 @@ export interface ResumenCaja {
   /** S-143: lo que debe haber en el cajón = el esperado (la base ya está en la apertura; un cierre de S-98 suma su base aparte). */
   efectivo_en_cajon_esperado: string | null
   meta_venta_diaria: string
-  faltante_meta: string
+  /** S-163: null mientras falta el efectivo contado (día por registro sin cierre); mínimo 0 en ese modo. */
+  faltante_meta: string | null
+  /** S-163: el total del día es solo lo recibido por cuentas hasta que haya efectivo contado. */
+  efectivo_pendiente?: boolean
+  /** S-163: informativo: recaudos del día (efectivo y por cuenta); ya están dentro del total. */
+  recaudos_dia?: string
   /**
    * S-75: totales de la pestaña Movimientos, sin anulados. Gastos = egresos.total; ingresos = otros
    * ingresos + ingresos externos de todas las cuentas. Solo en el resumen del día.
@@ -1415,7 +1420,10 @@ export interface FilaMesCaja {
   /** Informativo: suma del efectivo neto desde el primer día del mes (empieza en 0). */
   neto_acumulado_mes: string
   meta: string
-  faltante_meta: string
+  /** S-163: null mientras el día por registro no tiene efectivo contado (cierre). */
+  faltante_meta: string | null
+  /** S-163: día por registro sin cierre: el total es solo la parte recibida por cuentas. */
+  efectivo_pendiente?: boolean
   observacion: string | null
   cerrado: boolean
 }

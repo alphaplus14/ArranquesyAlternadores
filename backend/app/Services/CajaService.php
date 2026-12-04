@@ -328,6 +328,10 @@ class CajaService
         $agregados = $this->agregados($fecha, $fecha, $cuentas);
         $apertura = $this->aperturaDelDia($fecha);
         $r = $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria(), $this->cuadrePorRegistro($fecha));
+        $cierre = $this->cierreVigente($fecha);
+        if ($r['cuadre_por_registro']) {
+            $r = $this->conMetaPorRegistro($r, $apertura['valor'] ?? $this->baseCaja(), $cierre ? self::dinero($cierre->efectivo_contado) : null);
+        }
         if ($conSaldos) {
             $r = $this->conSaldosBilletera($r, $cuentas, $this->saldosBilleteraAntesDe($fecha, $cuentas));
         }
@@ -338,7 +342,6 @@ class CajaService
         // préstamos a empleados no son movimientos de caja y no entran.
         $delDia = $agregados[$fecha] ?? $this->vacio();
         $conteos = $delDia['conteos'];
-        $cierre = $this->cierreVigente($fecha);
         $esperado = $apertura ? bcadd($apertura['valor'], $r['efectivo_neto_dia'], 2) : null;
         $cantidad = fn (array $grupos) => array_sum(array_map(fn (GrupoCaja $g) => $conteos[$g->value], $grupos));
 
@@ -462,6 +465,37 @@ class CajaService
         ];
     }
 
+    /**
+     * S-163 (provisional; CAMBIA S-51): en los días por registro la meta se basa en el DINERO RECIBIDO, no en las ventas
+     * descargadas. Total ingreso del día = ventas en efectivo (calculadas con el contado; ya incluyen los recaudos en efectivo)
+     * + ingresos registrados por cuenta + recaudos por cuentas distintas de efectivo (= ventas reales − ventas a crédito).
+     * Quedan fuera las ventas escaneadas (contado y crédito), Caja General, los movimientos de empleados y los gastos. Sin contado
+     * (día abierto) el total es solo la parte por cuentas, `efectivo_pendiente` es true y el faltante es null (no hay cifra
+     * honesta). Faltante = meta − total, mínimo 0. `recaudos_dia` es informativo: ya está dentro del total.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array<string, mixed>
+     */
+    private function conMetaPorRegistro(array $r, string $base, ?string $contado): array
+    {
+        $e = $r['efectivo'];
+        $porCuentas = bcadd(bcadd(bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2), bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2), 2), $r['aparte']['recaudos_cartera']['otras_cuentas'], 2);
+        $pendiente = $contado === null;
+        $total = $porCuentas;
+        if (! $pendiente) {
+            $efectivo = bcadd(bcadd(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
+            $total = bcadd($efectivo, $porCuentas, 2);
+        }
+        $faltante = bccomp($r['meta_venta_diaria'], $total, 2) > 0 ? bcsub($r['meta_venta_diaria'], $total, 2) : '0.00';
+
+        return [
+            'total_ingreso_dia' => $total,
+            'faltante_meta' => $pendiente ? null : $faltante,
+            'efectivo_pendiente' => $pendiente,
+            'recaudos_dia' => $r['recaudo_cartera'],
+        ] + $r;
+    }
+
     /** Ventas abiertas con al menos un ítem vigente, creadas hasta ese día (de cualquier mostrador). */
     public function ventasAbiertasConItems(string $fecha): int
     {
@@ -509,6 +543,9 @@ class CajaService
                 $dia = $d->toDateString();
                 $r = $this->componer($dia, $agregados[$dia] ?? $this->vacio(), $cuentas, $meta, $vigencia !== null && $dia >= $vigencia);
                 $cierre = $cierres[$dia] ?? null;
+                if ($r['cuadre_por_registro']) { // S-163: la meta se basa en el dinero recibido; sin contado del cierre, solo la parte por cuentas
+                    $r = $this->conMetaPorRegistro($r, $cierre && $cierre->apertura !== null ? self::dinero($cierre->apertura) : $baseVigente, $cierre ? self::dinero($cierre->efectivo_contado) : null);
+                }
                 $acumulado = bcadd($acumulado, $r['efectivo_neto_dia'], 2);
 
                 // Cerrado: lo guardado (un cierre anterior a la apertura diaria no tiene apertura).
@@ -547,6 +584,7 @@ class CajaService
                     'otros_ingresos' => $r['otros_ingresos'],
                     'ingresos_mostrador' => $r['ingresos_mostrador'], // S-157: no suma al total del día
                     'total_ingreso_dia' => $r['total_ingreso_dia'],
+                    'efectivo_pendiente' => $r['efectivo_pendiente'] ?? false, // S-163: sin contado del cierre la meta es parcial
                     'egresos' => $r['egresos']['total'],
                     'efectivo_neto_dia' => $r['efectivo_neto_dia'],
                     'efectivo_esperado' => $esperado,

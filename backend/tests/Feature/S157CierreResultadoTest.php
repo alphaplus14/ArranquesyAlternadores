@@ -89,7 +89,7 @@ it('RF-25 / S-157 (n): lunes 2 de noviembre del Excel: saldo en caja 2.853.600 �
     ])->and($antes['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '2853600.00', 'credito' => '0.00', 'total' => '3053600.00'])
         ->and($antes['cuadre_dia']['ventas_reales']['otras_cuentas']['total'])->toBe('200000.00')
         ->and($antes['efectivo_esperado'])->toBe('2936000.00')
-        ->and($antes['total_ingreso_dia'])->toBe('0.00'); // ni el papelito ni los ingresos de mostrador suman a la meta
+        ->and($antes['total_ingreso_dia'])->toBe('200000.00'); // S-163: sin contado solo cuenta lo recibido por cuentas; el papelito no suma
 
     // Lo contado menos la base fija = el saldo: arqueo en 0.
     $cierre = $this->postJson('/api/caja/cierres', ['fecha' => '2026-12-10', 'efectivo_contado' => 2936000])->assertCreated()
@@ -129,11 +129,11 @@ it('RF-26 / S-157 (e): un otro ingreso en efectivo suma a la meta y NO se suma o
     movimientoCaja('Cablería', 30000, cuentaBanco())->assertCreated();        // banco: venta real por otra cuenta
 
     $dia = s157cDia();
-    expect($dia['total_ingreso_dia'])->toBe('110000.00')                     // los dos suman a la meta
+    expect($dia['total_ingreso_dia'])->toBe('30000.00')                      // S-163: sin contado solo el de banco; el de efectivo irá en el contado
         ->and($dia['cuadre_dia']['saldo_en_caja'])->toBe('500000.00')        // el efectivo del arreglo no se suma otra vez
         ->and($dia['efectivo']['otros_ingresos'])->toBe('0.00')
         ->and($dia['efectivo']['otros_ingresos_en_papelito'])->toBe('80000.00')
-        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas'])->toBe(['ingresos_mostrador' => '0.00', 'otros_ingresos' => '30000.00', 'total' => '30000.00'])
+        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas'])->toMatchArray(['ingresos_mostrador' => '0.00', 'otros_ingresos' => '30000.00', 'recaudos' => '0.00', 'total' => '30000.00'])
         ->and($dia['cuadre_dia']['ventas_reales']['total'])->toBe('530000.00');
 });
 
@@ -145,7 +145,7 @@ it('RF-26 / S-157 (d): un ingreso de mostrador por banco, datáfono o llave solo
     s157cIngreso(25000, $llave)->assertCreated();
 
     $dia = s157cDia();
-    expect($dia['total_ingreso_dia'])->toBe('0.00')
+    expect($dia['total_ingreso_dia'])->toBe('65000.00') // S-163: lo recibido por cuentas suma a la meta (sin contado, solo esa parte)
         ->and($dia['cuadre_dia']['saldo_en_caja'])->toBe('0.00')
         ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['ingresos_mostrador'])->toBe('65000.00')
         ->and($dia['cuadre_dia']['ventas_reales']['total'])->toBe('65000.00')
