@@ -74,7 +74,7 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado }: { fe
         aria-describedby="cierre-diferencia"
         onChange={(e) => { setContado(e.target.value); cerrar.reset() }}
       />
-      <small id="cierre-diferencia" className={diferencia !== null && diferencia !== 0 ? 'ayuda error' : 'ayuda'} role="status">
+      <small id="cierre-diferencia" className={`${diferencia !== null && diferencia !== 0 ? 'ayuda error' : 'ayuda'} caja-diferencia${diferencia === 0 ? ' cuadra' : diferencia !== null ? ' descuadra' : ''}`} role="status">
         {contado.trim() !== '' && !valido ? 'Escriba un valor en pesos, 0 o mayor.'
           : diferencia === null ? `En el cajón debe haber ${pesos(esperado)}`
             : diferencia === 0 ? 'Cuadra con el efectivo esperado.' : `${diferencia > 0 ? 'Sobran' : 'Faltan'} ${pesos(Math.abs(diferencia))}.`}

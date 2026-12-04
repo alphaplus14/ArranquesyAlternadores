@@ -2325,20 +2325,23 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-trabajo { display: flex; flex-direction: column; gap: 12px; }
 .caja-atenuada { opacity: 0.55; }
 .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.caja-medidas .medida { grid-column: auto; min-height: 0; padding: 10px 16px; }
-.caja-medidas .medida-etiqueta { margin-bottom: 2px; font-size: 0.9rem; }
-.caja-medidas .medida-numero { font-size: 1.4rem; }
-.caja-medidas .medida-pie { margin-top: 2px; }
-.caja-zona { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 16px; align-items: stretch; }
+.caja-medidas .medida { grid-column: auto; min-height: 0; height: auto; padding: 8px 14px; align-items: center; }
+.caja-medidas .medida-etiqueta { margin-bottom: 0; font-size: 0.85rem; }
+.caja-medidas .medida-numero { font-size: 1.3rem; line-height: 1.25; }
+.caja-medidas .medida-pie { margin-top: 0; font-size: 0.78rem; }
+.caja-medidas .medida-icono { width: 2rem; height: 2rem; border-radius: 8px; }
+.caja-medidas .medida-icono svg { width: 18px; height: 18px; }
+.caja-zona { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 12px; align-items: start; }
 .caja-panel { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; gap: 8px; }
 .caja-panel h2 { margin: 0; font-size: 1.1rem; }
 .caja-panel-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); }
 .caja-panel-cabeza > button { margin-bottom: 6px; }
 .caja-pestanas.pestanas { border-bottom: 0; padding: 0; }
 .caja-pestanas button.pestana { padding: 10px 12px 8px; }
-.caja-panel-cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
+.caja-panel-cuerpo { flex: 0 1 auto; min-height: 0; }
+.caja-panel-cierre .caja-panel-cuerpo { overflow: visible; max-height: none; }
 .caja-panel-cuerpo .tabla-caja { margin-top: 4px; }
-.caja-vacio { padding: 14px; }
+.caja-vacio { padding: 8px 0; margin: 0; }
 /* S-75: filtro Todos / Gastos / Ingresos y pie de totales siempre visible dentro del panel. */
 .caja-movimientos { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .caja-filtro .etiqueta-campo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -2414,7 +2417,12 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .caja-ver-cuentas { align-self: flex-start; margin: 8px 0 0; }
 .caja-desglose-detalle { margin: 0 0 8px; font-size: 0.9rem; }
 .caja-panel-cierre .cierre-guardado { margin-top: 8px; }
-.caja-form-cierre { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 2px solid var(--borde); }
+.caja-form-cierre { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 2px solid var(--borde); }
+.caja-form-cierre #caja-contado { min-height: 48px; font-size: 1.15rem; font-weight: 600; border-width: 2px; }
+.caja-form-cierre .caja-diferencia { display: block; padding: 6px 10px; border-radius: 8px; background: var(--suave-fondo); font-weight: 600; }
+.caja-form-cierre .caja-diferencia.cuadra { background: var(--ok-fondo); color: var(--ok); }
+.caja-form-cierre .caja-diferencia.descuadra { background: var(--amarillo-suave); color: var(--peligro-texto); }
+.caja-panel-cierre .desglose-efectivo > div { min-height: 32px; align-items: center; }
 .caja-form-cierre input { width: 100%; box-sizing: border-box; min-height: 40px; }
 .caja-agregar-observacion { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; }
 .caja-agregar-observacion svg, .caja-quitar-observacion svg { flex: none; }
@@ -2424,11 +2432,15 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .caja-observacion-fila { display: flex; gap: 8px; align-items: stretch; }
 .caja-observacion-fila input { flex: 1; min-width: 0; min-height: 44px; }
 .caja-quitar-observacion { flex: none; display: inline-flex; align-items: center; gap: 6px; }
-.caja-boton-cerrar { width: 100%; margin-top: 6px; }
+.caja-boton-cerrar { width: 100%; margin-top: 4px; }
+/* RF-25: sin alturas fijas. Si la pantalla es baja scrollea la PÁGINA; solo la lista de movimientos tiene scroll propio (cabecera
+   fija) y el panel de cierre se ve completo (sticky solo si cabe entero en el alto visible). */
 @media (min-width: 1100px) {
-  .caja-vista-pantalla { height: calc(100vh - 4rem - 40px); min-height: 540px; }
-  .caja-vista-pantalla > .caja-trabajo { flex: 1; min-height: 0; }
-  .caja-vista-pantalla .caja-zona { flex: 1; min-height: 280px; grid-template-rows: minmax(0, 1fr); }
+  .caja-zona { align-items: start; }
+  .caja-panel-movimientos .caja-panel-cuerpo { max-height: max(320px, calc(100vh - 20rem)); overflow-y: auto; }
+}
+@media (min-width: 1100px) and (min-height: 860px) {
+  .caja-panel-cierre { position: sticky; top: 4.5rem; }
 }
 @media (max-width: 1099px) {
   .caja-zona { grid-template-columns: minmax(0, 1fr); }
