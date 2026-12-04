@@ -410,8 +410,28 @@ class CajaService
         $ventasReales = bcadd(bcadd(bcadd($e['ventas_papelito'], $e['ingresos_mostrador'], 2), $porOtrasCuentas, 2), $r['ventas_credito'], 2);
         $escaneadas = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
 
+        // S-162 (provisional): el efectivo CONTADO incluye dinero que no es venta. Ventas en efectivo (calculado) = contado − base
+        // − efectivo externo (Caja General) − recaudos en efectivo (SAS, Henry y abonos de clientes en cuentas de efectivo) −
+        // abonos de empleados en efectivo (`caja`; el de `nomina` no mueve la caja) + gastos en efectivo + préstamos a empleados
+        // en efectivo. Todo no anulado y por la misma consulta agrupada; los recaudos por banco, datáfono o billetera no se restan
+        // y la devolución de contado no se ajusta (resta la venta y el efectivo a la vez). Sin contado: null. Los recaudos NO suman
+        // a las ventas reales, a la meta ni a «Total ingreso del día» (S-51). Pagos a proveedores: fuera de la fórmula (van como
+        // ingreso externo + gasto «PROVEEDOR»).
+        $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo'];
+        $ventasEfectivoCalculadas = null;
+        $ventasRealesCalculadas = null;
+        if ($contado !== null) {
+            $ventasEfectivoCalculadas = bcadd(bcadd(bcsub(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $recaudosEfectivo, 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
+            $ventasRealesCalculadas = bcadd(bcadd($ventasEfectivoCalculadas, $porOtrasCuentas, 2), $r['ventas_credito'], 2);
+        }
+
         return [
             'cuadre_dia' => [
+                'recaudos_efectivo' => $recaudosEfectivo,
+                'abonos_empleados_efectivo' => $e['abonos_empleados'],
+                'prestamos_empleados_efectivo' => $e['prestamos_empleados'],
+                'ventas_efectivo_calculadas' => $ventasEfectivoCalculadas,
+                'ventas_reales_calculadas' => $ventasRealesCalculadas,
                 'base' => $base,
                 'papelito' => $e['ventas_papelito'],
                 'ingresos_mostrador_efectivo' => $e['ingresos_mostrador'],

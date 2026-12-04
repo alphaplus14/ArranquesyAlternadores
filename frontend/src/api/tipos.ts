@@ -1270,6 +1270,13 @@ export interface ResumenCaja {
     ingresos_mostrador_efectivo: string
     ingresos_externos: string
     gastos: string
+    /** S-162: efectivo de recaudos (SAS, Henry y abonos de clientes en cuentas de efectivo) y de empleados; el contado los incluye. */
+    recaudos_efectivo?: string
+    abonos_empleados_efectivo?: string
+    prestamos_empleados_efectivo?: string
+    /** S-162: con el día cerrado, contado − base − externo − recaudos − abonos + gastos + préstamos; null sin cierre. */
+    ventas_efectivo_calculadas?: string | null
+    ventas_reales_calculadas?: string | null
     empleados_neto: string
     saldo_en_caja: string
     efectivo_esperado: string
@@ -1285,7 +1292,7 @@ export interface ResumenCaja {
   }
   /** S-157: SOLO informativo; nunca bloquea el cierre. */
   comparativo_ventas?: { ventas_escaneadas: string; ventas_reales: string; diferencia: string }
-  /** S-157: recaudos de cartera y pagos a proveedores del día; no entran al cuadre del cajón. */
+  /** S-157/S-162: «Cobros y pagos (no son ventas)»: recaudos de cartera y pagos a proveedores del día; no cuentan como venta ni para la meta. */
   aparte?: {
     recaudos_cartera: { efectivo: string; otras_cuentas: string; total: string }
     pagos_proveedores: { efectivo: string; otras_cuentas: string; total: string }

@@ -18,6 +18,9 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
   const c = r.cuadre_dia
   if (!r.cuadre_por_registro || !c) return null
   const v = calcularVentas(r, contado)
+  const recaudos = Number(c.recaudos_efectivo ?? 0)
+  const abonosEmpleados = Number(c.abonos_empleados_efectivo ?? 0)
+  const prestamosEmpleados = Number(c.prestamos_empleados_efectivo ?? 0)
   const aparte = r.aparte
   const abiertas = ventasAbiertas ?? r.ventas_abiertas_con_items ?? 0
   // El comparativo usa las ventas reales calculadas con el contado; sin contado, no hay con qué comparar.
@@ -35,8 +38,12 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         <dl className="desglose-efectivo">
           <div><dt>Contado</dt><dd>{v ? pesos(v.contado) : '—'}</dd></div>
           <div><dt>− Base fija</dt><dd>{pesos(c.base)}</dd></div>
-          <div><dt>− Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
-          <div><dt>+ Gastos en efectivo</dt><dd>{pesos(c.gastos)}</dd></div>
+          {/* S-162: solo las líneas con movimientos; Contado, Base fija y los resultados siempre. */}
+          {Number(c.ingresos_externos) !== 0 && <div><dt>− Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>}
+          {recaudos !== 0 && <div><dt>− Recaudos en efectivo</dt><dd>{pesos(recaudos)}</dd></div>}
+          {abonosEmpleados !== 0 && <div><dt>− Abonos de empleados en efectivo</dt><dd>{pesos(abonosEmpleados)}</dd></div>}
+          {Number(c.gastos) !== 0 && <div><dt>+ Gastos en efectivo</dt><dd>{pesos(c.gastos)}</dd></div>}
+          {prestamosEmpleados !== 0 && <div><dt>+ Préstamos a empleados en efectivo</dt><dd>{pesos(prestamosEmpleados)}</dd></div>}
           <div className="subtotal"><dt>= Ventas en efectivo</dt><dd>{v ? pesos(v.efectivo) : '—'}</dd></div>
           <div><dt>+ Ventas por bancos y otras cuentas</dt><dd>{pesos(c.ventas_reales.otras_cuentas.total)}</dd></div>
           <div><dt>+ Ventas a crédito</dt><dd>{pesos(c.ventas_reales.credito)}</dd></div>

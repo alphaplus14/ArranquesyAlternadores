@@ -87,12 +87,12 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(verCalculo.open).toBe(false)
     expect(comparativo.open).toBe(false)
 
-    // contado 2.936.000 − base 135.000 − externo 0 + gastos 52.600 = 2.853.600
+    // contado 2.936.000 − base 135.000 + gastos 52.600 = 2.853.600 (el externo, en $ 0, no se muestra)
     await u.type(campo, '2936000')
     expect(resultado.textContent).toMatch(/2\.853\.600/)
     await u.click(within(panel).getByText('Cómo se calcula'))
     expect(verCalculo.open).toBe(true)
-    expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo \(Caja General\)[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
+    expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
     await u.click(within(panel).getByText('Para revisar'))
     expect(comparativo.open).toBe(true)
     expect(comparativo.textContent).toMatch(/Ventas descargadas en el sistema \(contado \+ crédito\)[^]*900\.000/)
@@ -201,6 +201,33 @@ describe('S-157: cierre por el admin', () => {
     const dialogo = await screen.findByRole('alertdialog')
     await u.click(within(dialogo).getByRole('button', { name: 'Cerrar día' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/cierres', expect.objectContaining({ efectivo_contado: 505000 })))
+  })
+
+  it('S-162: «Cómo se calcula» descuenta recaudos y movimientos de empleados en efectivo y solo muestra las líneas con movimientos', async () => {
+    servir({
+      ...registro,
+      cuadre_dia: { ...registro.cuadre_dia, base: '135000.00', ingresos_externos: '200000.00', gastos: '100000.00', recaudos_efectivo: '500000.00', abonos_empleados_efectivo: '30000.00', prestamos_empleados_efectivo: '50000.00' },
+    })
+    const u = userEvent.setup()
+    pintar()
+    const panel = (await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })).closest('section') as HTMLElement
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '1715000')
+    expect(within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }).textContent).toMatch(/1\.000\.000/)
+    await u.click(within(panel).getByText('Cómo se calcula'))
+    const calculo = (within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement).textContent ?? ''
+    expect(calculo).toMatch(/Contado[^]*1\.715\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo[^]*200\.000[^]*− Recaudos en efectivo[^]*500\.000[^]*− Abonos de empleados en efectivo[^]*30\.000[^]*\+ Gastos en efectivo[^]*100\.000[^]*\+ Préstamos a empleados en efectivo[^]*50\.000[^]*= Ventas en efectivo[^]*1\.000\.000/)
+  })
+
+  it('S-162: las líneas en $ 0 no se muestran (solo Contado, Base fija y los resultados)', async () => {
+    servir({ ...registro, cuadre_dia: { ...registro.cuadre_dia, ingresos_externos: '0.00', gastos: '0.00', recaudos_efectivo: '0.00', abonos_empleados_efectivo: '0.00', prestamos_empleados_efectivo: '0.00' } })
+    const u = userEvent.setup()
+    pintar()
+    const panel = (await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })).closest('section') as HTMLElement
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '135000')
+    await u.click(within(panel).getByText('Cómo se calcula'))
+    const calculo = (within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement).textContent ?? ''
+    expect(calculo).toMatch(/Contado[^]*− Base fija[^]*= Ventas en efectivo/)
+    expect(calculo).not.toMatch(/Recaudos en efectivo|Abonos de empleados|Préstamos a empleados|Efectivo externo|Gastos en efectivo/)
   })
 
   it('RF-25: iconos neutros en las tarjetas: objetivo con faltante, check sin faltante, recibo en gastos y nunca el de alerta', async () => {
