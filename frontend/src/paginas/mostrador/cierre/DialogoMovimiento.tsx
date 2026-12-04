@@ -55,7 +55,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
 
   return (
     <Dialogo
-      titulo="Agregar movimiento"
+      titulo="Registrar gasto"
       descripcion={`Caja del ${formatearFecha(fecha)}. Un movimiento no se edita ni se borra: si hay un error, se anula con un motivo.`}
       variante="ancha"
       onCerrar={onCerrar}
@@ -64,7 +64,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
       pie={(
         <>
           <BotonCancelar />
-          <button type="submit" className="primario" disabled={!listo || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar'}</button>
+          <button type="submit" className="peligro" disabled={!listo || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Registrar gasto'}</button>
         </>
       )}
     >

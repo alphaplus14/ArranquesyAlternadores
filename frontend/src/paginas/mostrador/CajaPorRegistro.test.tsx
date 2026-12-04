@@ -137,7 +137,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(barra.compareDocumentPosition(movimientos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // la barra va ANTES en el DOM
     expect(izquierda.contains(panel)).toBe(false)
     expect(panel.parentElement).toBe(zona) // «Cuadre y cierre» es la segunda columna
-    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar ingreso', 'Agregar movimiento'])
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar ingreso', '+ Registrar gasto'])
     expect(within(barra).getByRole('button', { name: 'Recaudo SAS' }).getAttribute('title')).toBe('Recaudo de cartera SAS')
     expect(within(barra).getByRole('button', { name: 'Recaudo Henry' }).getAttribute('title')).toBe('Recaudo de cartera Henry')
     // Las dos secciones del panel arrancan plegadas.

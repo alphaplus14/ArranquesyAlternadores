@@ -2365,7 +2365,7 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-tabla-movimientos tfoot td.col-numero { text-align: right; }
 .caja-tabla-movimientos tfoot tr:first-child > * { box-shadow: inset 0 2px 0 var(--borde); }
 .caja-tabla-movimientos tfoot tr + tr > * { box-shadow: inset 0 1px 0 var(--borde); }
-/* S-76: recaudo de documentos (botón junto a "Agregar movimiento" y consulta del contable). */
+/* S-76: recaudo de documentos (botón junto a "Registrar gasto" y consulta del contable). */
 .recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin: 0; }
 .caja-total-recaudos td.col-numero { color: var(--ok); }
 .recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -198,10 +200,21 @@ function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0] & Parameter
 }
 
 describe('S-105: botones de la Caja', () => {
-  it('Empleados, Recaudo SAS, Recaudo Henry, Registrar ingreso y Agregar movimiento, con el texto largo en el title', () => {
+  it('Empleados, Recaudo SAS, Recaudo Henry, Registrar ingreso y Registrar gasto, con el texto largo en el title', () => {
     panel()
     const nombres = screen.getAllByRole('button').map((b) => b.textContent ?? '')
-    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', 'Agregar movimiento'])
+    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar gasto'])
+  })
+
+  it('«+ Registrar gasto» usa la clase de gasto (variable --peligro-relleno), no «Agregar movimiento»', () => {
+    panel()
+    const gasto = screen.getByRole('button', { name: '+ Registrar gasto' })
+    expect(gasto.className).toContain('peligro')
+    expect(gasto.className).toContain('boton-44')
+    expect(screen.queryByText('Agregar movimiento')).toBeNull()
+    const hoja = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(hoja).toMatch(/\.peligro \{[^}]*var\(--peligro-relleno\)[^}]*var\(--sobre-relleno\)/)
+    expect(hoja).toMatch(/\.peligro:hover:not\(:disabled\) \{[^}]*var\(--peligro-relleno-hover\)/)
   })
 
   it('con el día cerrado o en otra fecha, los recaudos se ven deshabilitados con su motivo', () => {

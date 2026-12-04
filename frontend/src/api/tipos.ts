@@ -1156,9 +1156,9 @@ export const NOMBRE_GRUPO_CAJA: Record<GrupoCaja, string> = {
   ventas_efectivo_dia: 'Ventas en efectivo del día',
 }
 export const GRUPOS_CAJA: GrupoCaja[] = ['vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador', 'ventas_efectivo_dia']
-/** S-157: «Ingreso de mostrador» se registra desde la barra de Ingreso rápido, no desde «Agregar movimiento». */
+/** S-157: «Ingreso de mostrador» se registra desde la barra de Ingreso rápido, no desde «Registrar gasto». */
 export const GRUPOS_MOVIMIENTO: GrupoCaja[] = GRUPOS_CAJA.filter((g) => g !== 'ingreso_mostrador' && g !== 'ventas_efectivo_dia')
-/** S-158: «Agregar movimiento» es solo de egresos; el ingreso externo y el otro ingreso se registran desde «Registrar ingreso». */
+/** S-158: «Registrar gasto» (antes «Agregar movimiento») es solo de egresos; el ingreso externo y el otro ingreso se registran desde «Registrar ingreso». */
 export const GRUPOS_EGRESO: GrupoCaja[] = GRUPOS_MOVIMIENTO.filter((g) => g === 'vario' || g === 'fijo' || g === 'financiero')
 /** S-52 / S-157: todos los grupos salvo «otro ingreso» y «ingreso de mostrador» van solo en efectivo. */
 export const soloEfectivo = (g: GrupoCaja) => g !== 'otro_ingreso' && g !== 'ingreso_mostrador'

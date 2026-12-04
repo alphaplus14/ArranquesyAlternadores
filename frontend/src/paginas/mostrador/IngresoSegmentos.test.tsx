@@ -116,11 +116,20 @@ describe('S-158: tipos de ingreso dentro de «Registrar ingreso»', () => {
   })
 })
 
-describe('S-158: «Agregar movimiento»', () => {
+describe('S-158: «Registrar gasto»', () => {
   async function abrir() {
     proveedor(<DialogoMovimiento fecha="2026-12-04" esperado={null} onCerrar={vi.fn()} onGuardado={vi.fn()} />)
     await screen.findByRole('option', { name: 'EMPRESA' })
     return userEvent.setup()
+  it('la modal se titula «Registrar gasto», su botón de guardar también (en rojo de gasto) y no queda «Agregar movimiento»', async () => {
+    await abrir()
+    expect(screen.getByRole('dialog', { name: 'Registrar gasto' })).toBeTruthy()
+    const guardar = screen.getByRole('button', { name: 'Registrar gasto' })
+    expect(guardar.className).toContain('peligro')
+    expect(screen.queryByText('Agregar movimiento')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull()
+  })
+
   }
 
   it('solo ofrece Gasto, Gasto fijo y Cuota bancaria (sin ingreso externo ni otro ingreso)', async () => {
@@ -137,7 +146,7 @@ describe('S-158: «Agregar movimiento»', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: /Categoría/ }), 'ARRIENDO')
     await user.type(screen.getByRole('textbox', { name: /Valor/ }), '1500000')
     expect((screen.getByRole('textbox', { name: /Valor/ }) as HTMLInputElement).value).toBe('1.500.000')
-    const guardar = screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement
+    const guardar = screen.getByRole('button', { name: 'Registrar gasto' }) as HTMLButtonElement
     expect(guardar.disabled).toBe(false)
     await user.click(guardar)
     await waitFor(() => expect(post).toHaveBeenCalled())
@@ -146,6 +155,6 @@ describe('S-158: «Agregar movimiento»', () => {
     // Gasto: sin concepto no se puede guardar.
     await user.click(screen.getByRole('radio', { name: 'Gasto' }))
     await user.selectOptions(screen.getByRole('combobox', { name: /Categoría/ }), 'EMPRESA')
-    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Registrar gasto' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
