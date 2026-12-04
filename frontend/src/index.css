@@ -662,9 +662,6 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
-/* S-128: salida suave de la alerta que se retira sola. */
-.aviso.aviso-saliendo { opacity: 0; transition: opacity 0.4s ease; }
-@media (prefers-reduced-motion: reduce) { .aviso.aviso-saliendo { transition: none; } }
 .aviso-flotante {
   z-index: 80; right: 24px; bottom: 24px;
   width: min(420px, calc(100% - 32px));
