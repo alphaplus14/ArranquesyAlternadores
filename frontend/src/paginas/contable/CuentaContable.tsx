@@ -104,11 +104,12 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado encabezado-volver">
+      {/* RF-29: encabezado compacto; el saldo ya está en la tarjeta «Saldo», no se repite en el subtítulo. */}
+      <div className="pagina-encabezado encabezado-volver cuenta-encabezado">
         <BotonRegresar alternativa={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} />
         <div>
-          <h1>{t.nombre}</h1>
-          <p>{t.detalle}{t.detalle ? ' · ' : ''}Saldo a hoy {pesos(data.saldo)}{Number(data.vencido) > 0 ? ` · vencido ${pesos(data.vencido)}` : ''}</p>
+          <h1 title={t.nombre}>{t.nombre}</h1>
+          {t.detalle && <p className="cuenta-datos" title={t.detalle}>{t.detalle}</p>}
         </div>
       </div>
 
@@ -138,7 +139,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
       </div>
 
       <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`}>
-        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} onVerHistorial={() => fijarPestana('historial')} />}
+        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} />}
         {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} />}
         {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} />}
       </div>
@@ -149,11 +150,10 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 type EstadoFactura = 'todas' | 'vencidas' | 'por_vencer'
 
 /** Facturas con saldo: la lista ya viene completa; se filtra en el cliente (estado y número). */
-function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
+function FacturasConSaldo({ config: c, titular, documentos }: {
   config: ConfigCuenta
   titular: string
   documentos: DocumentoPendiente[]
-  onVerHistorial: () => void
 }) {
   const qc = useQueryClient()
   const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
@@ -217,11 +217,6 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
           </table>
         </div>
       )}
-      <p className="ayuda">
-        {c.conPagar ? 'Elija la factura que va a pagar. Un pago parcial deja saldo en la factura. ' : 'Los abonos los registra el mostrador o el administrador desde Cartera. '}
-        <button type="button" className="enlace" onClick={onVerHistorial}>Ver el historial completo</button>
-      </p>
-
       {pagando && (
         <DialogoMovimiento
           titulo="Registrar pago"

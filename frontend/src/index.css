@@ -3141,6 +3141,11 @@ a.boton-volver, button.boton-volver {
 a.boton-volver:hover, button.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
 a.boton-volver:focus-visible, button.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 button.boton-volver { cursor: pointer; font-family: inherit; }
+/* RF-29: encabezado del detalle de cliente/proveedor: Regresar y título centrados entre sí, compacto, nombre largo con elipsis. */
+.cuenta-encabezado { align-items: center; margin-bottom: 4px; }
+.cuenta-encabezado a.boton-volver, .cuenta-encabezado button.boton-volver { min-height: 36px; font-weight: 500; }
+.cuenta-encabezado h1 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenta-encabezado .cuenta-datos { margin: 2px 0 0; font-size: 0.9rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
 a.boton-volver, button.boton-volver { min-height: 40px; }
 @media (max-width: 899px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
