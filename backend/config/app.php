@@ -85,7 +85,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'es'), // S-160: el sistema habla español aunque falte APP_LOCALE
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
