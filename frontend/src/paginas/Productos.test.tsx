@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AvisosProvider } from '../componentes/Avisos'
 
 // Inventario: sin columna IVA para ningún rol; sin los selectores Orden, Existencia ni Tipo (S-91); la categoría va en la URL y al servidor.
 const get = vi.hoisted(() => vi.fn())
@@ -473,5 +474,45 @@ describe('Inventario: botón «Regresar» (S-124)', () => {
     montarRegreso(['/logistica/ingresos?q=abc', '/productos?q=IM204'], 1)
     await userEvent.click(await screen.findByRole('button', { name: /Regresar/ }))
     expect(screen.getByTestId('ubicacion').textContent).toBe('/logistica/ingresos?q=abc')
+  })
+})
+
+/* ───────────── S-158: el resultado de una lectura va al centro de alertas ───────────── */
+
+function montarConCentro() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<MemoryRouter><QueryClientProvider client={qc}><AvisosProvider><Productos /></AvisosProvider></QueryClientProvider></MemoryRouter>)
+}
+const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+const servirBusqueda = (referencias: unknown[]) => get.mockImplementation(async (url: string) => {
+  if (url === '/inventario') return pagina([referencia])
+  if (url === '/buscar') return { data: { unidad: null, referencias } }
+  return { data: [] }
+})
+
+describe('S-158: Inventario manda el resultado de la lectura al centro de alertas', () => {
+  beforeEach(() => { sessionStorage.clear() })
+
+  it('S-158: «Sin resultados» llega al centro como error y no queda como div.aviso en la tarjeta', async () => {
+    servirBusqueda([])
+    montarConCentro()
+    await screen.findByText('ARR-12V')
+    await userEvent.setup().type(screen.getByLabelText('Escanear o buscar productos'), 'ZZ-999{Enter}')
+    const alerta = await screen.findByText('Sin resultados para ZZ-999.')
+    expect(alerta.closest('[data-centro-alertas]')).toBe(centro())
+    expect(alerta.closest('.alerta')?.getAttribute('data-tono')).toBe('error')
+    expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
+  })
+
+  it('S-158: una lectura encontrada deja su resultado «ok» en el centro, temporal y con su botón de cierre', async () => {
+    servirBusqueda([referencia])
+    montarConCentro()
+    await screen.findByText('ARR-12V')
+    await userEvent.setup().type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
+    await waitFor(() => expect(centro().textContent).toMatch(/(Escaneado|Digitado) · ARR-12V · ARRANQUE 12V · Aurora · existencia 3/))
+    const alerta = centro().querySelector('.alerta.ok') as HTMLElement
+    expect(alerta.classList.contains('temporal')).toBe(true)
+    expect(within(alerta).getByRole('button', { name: 'Cerrar aviso' })).toBeTruthy()
+    expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
   })
 })
