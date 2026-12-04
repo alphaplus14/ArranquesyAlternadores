@@ -3,9 +3,11 @@ import { api } from '../api/cliente'
 import type { FilaBajoMinimo, Pagina, Referencia } from '../api/tipos'
 import { useCategorias, useProveedores } from '../hooks/useCatalogos'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
 import Medida from '../componentes/Medida'
 import Resumen from '../componentes/Resumen'
+import { TituloOculto } from '../componentes/TituloOculto'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
@@ -48,10 +50,12 @@ export default function Agotados() {
 
   const params = { proveedor_id: proveedorId || undefined, categoria_id: categoriaId || undefined, q: termino || undefined }
 
+  const paginaUrl = usePaginaUrl()
   const agotados = useListaPaginada<Referencia>({
     clave: ['agotados', proveedorId, categoriaId, termino],
     filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'agotados',
+    paginaUrl, // S-124
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<Referencia>>('/reportes/agotados', {
       params: { ...params, page: pagina, por_pagina: porPagina },
@@ -62,6 +66,7 @@ export default function Agotados() {
     clave: ['bajo-minimo', proveedorId, categoriaId, termino],
     filtros: [proveedorId, categoriaId, termino],
     enabled: vista === 'bajo-minimo',
+    paginaUrl, // S-124
     porPagina: { defecto: 50 }, // S-70
     traer: async (pagina, porPagina) => (await api.get<Pagina<FilaBajoMinimo>>('/reportes/bajo-minimo', {
       params: { ...params, page: pagina, por_pagina: porPagina },
@@ -78,14 +83,7 @@ export default function Agotados() {
 
   return (
     <div className="pila pagina-agotados pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</h1>
-        <p>
-          {vista === 'agotados'
-            ? 'Referencias con existencia cero de todos los proveedores. Filtre para acotar.'
-            : 'Productos con existencia igual o menor a su stock mínimo (universales por la suma de sus referencias).'}
-        </p>
-      </div>
+      <TituloOculto>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</TituloOculto>
       <Resumen
         clave="agotados-resumen"
         compacto={(
@@ -137,7 +135,7 @@ export default function Agotados() {
               </Alerta>
             )}
             {agotados.resultado && agotados.filas.length > 0 && (
-              <div className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
+              <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">
                   <caption className="solo-lector">Referencias agotadas, por proveedor y código</caption>
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
@@ -178,7 +176,7 @@ export default function Agotados() {
         ) : (
           <>
             {bajo.resultado && bajo.filas.length > 0 && (
-              <div className="tabla-desplazable tabla-viva llena" aria-busy={bajo.cargando}>
+              <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={bajo.cargando}>
                 <table className="tabla-apilable tabla-bajo-minimo">
                   <caption className="solo-lector">Productos bajo mínimo, mayor faltante primero</caption>
                   <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th className="col-numero">Existencia</th><th className="col-numero">Mínimo</th><th className="col-numero">Faltante</th></tr></thead>

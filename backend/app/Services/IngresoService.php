@@ -127,7 +127,7 @@ class IngresoService
                     'costo_unitario' => $costo !== null ? self::dosDecimales($costo) : ($this->ultimoCosto($referencia->id) ?? 0),
                     'descuento_porcentaje' => 0,
                     // S-22: el IVA de la línea se copia de la referencia y se corrige en la tabla.
-                    'iva_porcentaje' => $referencia->iva_venta_porcentaje ?? 0,
+                    'iva_porcentaje' => $referencia->iva_venta_porcentaje ?? 19, // S-150: sin definir = 19; 0 es exento a propósito
                 ]);
             }
 
@@ -180,7 +180,7 @@ class IngresoService
         }
 
         // S-22: sin IVA explícito, la línea toma el de la referencia (como en ventas).
-        $datos['iva_porcentaje'] ??= Referencia::whereKey($datos['referencia_id'])->value('iva_venta_porcentaje') ?? 0;
+        $datos['iva_porcentaje'] ??= Referencia::whereKey($datos['referencia_id'])->value('iva_venta_porcentaje') ?? 19;
 
         return $this->enBorrador($ingreso, function (Ingreso $bloqueado) use ($datos) {
             $this->exigirSinDescuentoDocumento($bloqueado, $datos);
@@ -756,7 +756,7 @@ class IngresoService
                     'cantidad' => (int) ($l['cantidad'] ?? 0),
                     'costo_unitario' => self::dosDecimales($l['costo_unitario'] ?? $this->ultimoCosto($referencia->id) ?? 0),
                     'descuento_porcentaje' => self::dosDecimales($l['descuento_porcentaje'] ?? 0),
-                    'iva_porcentaje' => self::dosDecimales($l['iva_porcentaje'] ?? $referencia->iva_venta_porcentaje ?? 0),
+                    'iva_porcentaje' => self::dosDecimales($l['iva_porcentaje'] ?? $referencia->iva_venta_porcentaje ?? 19),
                     'cubierta_antes' => 0,
                 ];
             }

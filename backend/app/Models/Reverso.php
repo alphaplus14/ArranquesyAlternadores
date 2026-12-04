@@ -18,11 +18,11 @@ class Reverso extends Model
     protected $table = 'reversos';
 
     // S-73: valor solo en la anulación de un registro de solo valor (sin reverso_items).
-    protected $fillable = ['venta_id', 'tipo', 'motivo', 'valor', 'usuario_id'];
+    protected $fillable = ['venta_id', 'tipo', 'motivo', 'es_correccion_captura', 'valor', 'usuario_id'];
 
     protected function casts(): array
     {
-        return ['tipo' => TipoReverso::class, 'valor' => 'decimal:2'];
+        return ['tipo' => TipoReverso::class, 'valor' => 'decimal:2', 'es_correccion_captura' => 'boolean'];
     }
 
     public function venta(): BelongsTo

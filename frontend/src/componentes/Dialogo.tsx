@@ -2,20 +2,42 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBloquearScroll } from '../hooks/useBloquearScroll'
 import { ATRIBUTO_DIALOGO, ContextoCierreDialogo, useClicEnFondo, useEscape, useSalidaDialogo, useTope } from './dialogoCierre'
-import { atraparTab } from './foco'
 import DialogoSalir from './DialogoSalir'
 
-export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'salir'
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Tab y Shift+Tab no salen del diálogo (el lector de la venta queda detrás). */
+function atraparTab(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab') return
+  const controles = [...e.currentTarget.querySelectorAll<HTMLElement>(ENFOCABLES)].filter((c) => c.tabIndex >= 0)
+  if (controles.length === 0) return
+  const primero = controles[0]
+  const ultimo = controles[controles.length - 1]
+  const activo = document.activeElement
+
+  if (e.shiftKey && (activo === primero || !e.currentTarget.contains(activo))) {
+    e.preventDefault()
+    ultimo.focus()
+  } else if (!e.shiftKey && (activo === ultimo || !e.currentTarget.contains(activo))) {
+    e.preventDefault()
+    primero.focus()
+  }
+}
+
+export type VarianteDialogo = 'cuenta' | 'ancha' | 'ficha' | 'referencia' | 'ingreso' | 'proveedor' | 'confirmar' | 'cierre' | 'historial' | 'salir'
 
 const FONDO: Record<VarianteDialogo, string> = {
-  cuenta: 'modal',
-  ancha: 'modal',
+  // S-144: sin scroll de ventana; cabecera y pie fijos y el cuerpo desplaza dentro de la caja.
+  cuenta: 'modal modal-cuenta',
+  ancha: 'modal modal-cuenta',
   ficha: 'modal modal-ficha',
+  referencia: 'modal modal-ficha',
   ingreso: 'modal modal-ingreso',
   proveedor: 'modal modal-proveedor',
   confirmar: 'modal confirmar',
   // S-41: centrado, cabecera y pie fijos, cuerpo con scroll.
   cierre: 'modal modal-cierre',
+  historial: 'modal modal-cierre',
   // ¿Salir sin guardar?: encima de cualquier modal, también de un diálogo apilado.
   salir: 'modal confirmar dialogo-salir',
 }
@@ -24,10 +46,13 @@ const CAJA: Record<VarianteDialogo, string> = {
   cuenta: 'modal-caja cuenta-modal',
   ancha: 'modal-caja cuenta-modal dialogo-ancho',
   ficha: 'modal-caja cuenta-modal ficha-modal',
+  referencia: 'modal-caja cuenta-modal ficha-modal referencia-modal',
   ingreso: 'modal-caja cuenta-modal ingreso-modal',
   proveedor: 'modal-caja cuenta-modal proveedor-modal',
   confirmar: 'modal-caja cuenta-modal',
   cierre: 'modal-caja cuenta-modal cierre-modal',
+  // Como el cierre, pero más ancho: listas largas de solo lectura (correcciones de un ingreso, RF-28).
+  historial: 'modal-caja cuenta-modal cierre-modal dialogo-historial',
   salir: 'modal-caja cuenta-modal',
 }
 

@@ -7,7 +7,7 @@ import ChipCalidad from '../../../componentes/ChipCalidad'
 import Dialogo from '../../../componentes/Dialogo'
 import FormaPagoVenta from '../../../componentes/mostrador/FormaPagoVenta'
 import { aPagos, evaluarPago, filasIniciales, type FilaPago } from '../../../utilidades/formaPago'
-import { useCuentasPago } from '../../../hooks/useCatalogos'
+import { useCuadrePorRegistro, useCuentasPago } from '../../../hooks/useCatalogos'
 import { hoyEnBogota } from '../../../utilidades/periodos'
 import { formatearFecha } from '../../../utilidades/fechas'
 import { rotuloIvaIncluido } from '../../../utilidades/cartera'
@@ -112,15 +112,19 @@ export default function DialogoCerrarVenta({ venta: v, vieja, pendiente, onCerra
   }, [])
   const hayEdicion = Object.values(ediciones).some(Boolean)
 
+  // S-157: desde la vigencia del cuadre por registro, el contado se cierra SIN pagos: solo se confirma el total.
+  const cuadre = useCuadrePorRegistro()
+  const porRegistro = !credito && cuadre.data?.activo_hoy === true
+  const cuadreCargando = !credito && cuadre.isPending
   const cuentas = useCuentasPago()
   const totalVenta = t?.total ?? '0'
   const [filas, setFilas] = useState<FilaPago[] | null>(null)
   useEffect(() => {
-    if (!credito && filas === null && cuentas.data) setFilas(filasIniciales(cuentas.data, totalVenta))
-  }, [credito, filas, cuentas.data, totalVenta])
+    if (!credito && !porRegistro && !cuadreCargando && filas === null && cuentas.data) setFilas(filasIniciales(cuentas.data, totalVenta))
+  }, [credito, porRegistro, cuadreCargando, filas, cuentas.data, totalVenta])
   const sinValor = Number(totalVenta) <= 0
   const pago = filas ? evaluarPago(filas, totalVenta) : null
-  const pagoListo = credito || sinValor || (pago?.listo ?? false)
+  const pagoListo = credito || sinValor || porRegistro || (!cuadreCargando && (pago?.listo ?? false))
 
   return (
     <Dialogo
@@ -155,7 +159,7 @@ export default function DialogoCerrarVenta({ venta: v, vieja, pendiente, onCerra
               autoFocus
               disabled={pendiente || hayEdicion || !pagoListo}
               title={hayEdicion ? 'Termine de corregir el precio (Enter o salir del campo) antes de cerrar' : !pagoListo ? 'Los pagos deben sumar exactamente el total' : undefined}
-              onClick={() => onCerrarVenta(credito || sinValor || !filas ? undefined : aPagos(filas))}
+              onClick={() => onCerrarVenta(credito || sinValor || porRegistro || !filas ? undefined : aPagos(filas))}
             >{pendiente ? 'Cerrando…' : 'Confirmar cierre'}</button>
           </div>
         </div>
@@ -188,7 +192,12 @@ export default function DialogoCerrarVenta({ venta: v, vieja, pendiente, onCerra
             ))}
           </tbody>
         </table>
-        {!credito && !sinValor && (
+        {porRegistro && !sinValor && (
+          <p className="aviso" data-testid="cierre-sin-pagos">
+            Total a cerrar: <strong>{pesos(totalVenta)}</strong>. El cierre no pide forma de pago: el dinero que recibió se registra en la Caja (Ingreso rápido).
+          </p>
+        )}
+        {!credito && !porRegistro && !cuadreCargando && !sinValor && (
           cuentas.isError ? <p className="aviso error">No se pudieron cargar las cuentas de pago: {mensajeError(cuentas.error)}</p>
             : filas && cuentas.data
               ? <FormaPagoVenta cuentas={cuentas.data} total={totalVenta} filas={filas} deshabilitado={pendiente} onCambio={setFilas} />

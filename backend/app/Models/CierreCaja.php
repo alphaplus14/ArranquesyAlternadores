@@ -14,9 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * repite la apertura y saldo_acumulado el efectivo esperado (columnas viejas, que en los cierres
  * anteriores guardan el saldo encadenado de antes y no se reescriben; apertura es NULL en esos).
  * El vigente de una fecha es el que no tiene reapertura (scope vigentes).
- * S-98: `base` es la base de caja vigente al cerrar (0 en los cierres anteriores). efectivo_contado es
- * todo el cajón (base incluida); diferencia = (contado − base) − esperado; el arrastre al día
- * siguiente es max(contado − base, 0) (arrastre()).
+ * S-143: la apertura es la base de caja y efectivo_contado es todo el cajón: esperado = apertura + neto y
+ * diferencia = contado − esperado. `base` (S-98) quedó solo para leer los cierres de S-98, que la guardaron
+ * aparte (diferencia = (contado − base) − esperado); los cierres nuevos guardan 0. Ya no hay arrastre.
  */
 class CierreCaja extends Model
 {
@@ -46,18 +46,10 @@ class CierreCaja extends Model
         ];
     }
 
-    /** S-98: efectivo para el cuadre = contado − base (puede ser negativo si faltó la base). */
+    /** Efectivo para el cuadre = contado − base (la base es 0 en los cierres de S-143: es el contado). */
     public function paraCuadre(): string
     {
         return bcsub((string) $this->efectivo_contado, (string) ($this->base ?? 0), 2);
-    }
-
-    /** S-98: lo que este cierre deja como apertura del día siguiente: max(contado − base, 0). */
-    public function arrastre(): string
-    {
-        $resto = $this->paraCuadre();
-
-        return bccomp($resto, '0', 2) < 0 ? '0.00' : $resto;
     }
 
     public function scopeVigentes(Builder $q): Builder

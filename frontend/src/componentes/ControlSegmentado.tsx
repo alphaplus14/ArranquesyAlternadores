@@ -8,6 +8,8 @@ export interface OpcionSegmento<T extends string> { valor: T; texto: ReactNode; 
  * Control segmentado accesible: un radiogroup con botones role="radio" y foco itinerante.
  * Las flechas (y Inicio / Fin) cambian la opción y el foco se queda en el control. La opción
  * elegida se distingue también por la marca ✓ y el borde, no solo por el color.
+ * Altura y ancho estables: cada segmento reserva SIEMPRE una ranura para el indicador (el ✓ reemplaza al icono propio
+ * en la elegida, no se suma) y el peso del texto es el mismo elegido o no, así que seleccionar no cambia el tamaño.
  * Enter envía el formulario que lo contiene, si su botón de envío está habilitado.
  * S-92: `ancho="completo"` ocupa todo el ancho con opciones iguales (pestañas largas de una tarjeta).
  * S-95: `pendiente` marca la opción pulsada que espera confirmación; `describedBy` describe el grupo.
@@ -73,13 +75,14 @@ export default function ControlSegmentado<T extends string>({ id, etiqueta, opci
               onClick={() => onCambio(o.valor)}
               onKeyDown={(e) => alPulsar(e, i)}
             >
-              {elegida && (
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              )}
-              {o.icono && <Icono nombre={o.icono} />}
-              {o.texto}
+              <span className="segmento-marca" aria-hidden="true">
+                {elegida ? (
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                ) : (o.icono ? <Icono nombre={o.icono} /> : null)}
+              </span>
+              <span className="segmento-texto">{o.texto}</span>
             </button>
           )
         })}

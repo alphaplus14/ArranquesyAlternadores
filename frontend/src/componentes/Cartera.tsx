@@ -59,7 +59,7 @@ export function TablaMovimientos({ movimientos, vacio, titular, onAnular }: {
   if (movimientos.length === 0) return <p className="vacio">{vacio}</p>
 
   return (
-    <div className="tabla-desplazable">
+    <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table>
         <thead>
           <tr><th>Fecha</th><th className="cifra">Valor</th><th>Medio</th><th>Referencia</th><th>Registró</th><th>Estado</th>{onAnular && <th className="boton-fila-columna">Acciones</th>}</tr>

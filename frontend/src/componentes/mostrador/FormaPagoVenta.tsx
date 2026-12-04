@@ -1,3 +1,4 @@
+import BotonFila from '../BotonFila'
 import { useMemo } from 'react'
 import { etiquetaCuenta, type CuentaPago } from '../../api/tipos'
 import { formatoNumero, leerNumero, pesos } from '../numeros'
@@ -47,7 +48,7 @@ export default function FormaPagoVenta({ cuentas, total, filas, deshabilitado, o
               <input maxLength={60} placeholder="Referencia (opcional)" value={f.referencia} onChange={(e) => cambiar(f.clave, { referencia: e.target.value })} />
             </label>
             {filas.length > 1
-              ? <button type="button" className="enlace" aria-label={`Quitar el pago ${i + 1}`} onClick={() => onCambio(filas.filter((x) => x.clave !== f.clave))}>Quitar</button>
+              ? <BotonFila variante="quitar" compacto descripcion={`Quitar el pago ${i + 1}`} onClick={() => onCambio(filas.filter((x) => x.clave !== f.clave))} />
               : <span />}
           </div>
         )

@@ -3,11 +3,14 @@
 use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\Categoria;
+use App\Models\CodigoUniversal;
 use App\Models\Proveedor;
+use App\Models\Referencia;
 
 /*
- * S-24 (RF-04, RF-20, regla 12): logística y admin crean proveedores y categorías; editar y
- * borrar sigue siendo del admin; mostrador no crea nada de esto. Toda creación se audita (RF-11).
+ * S-24 (RF-04, RF-20, regla 12): logística y admin crean proveedores y categorías; mostrador no crea nada de
+ * esto. Toda creación se audita (RF-11). AJUSTADO POR S-138: logística también ve y edita proveedores y
+ * categorías y activa «admite código universal»; borrar sigue siendo solo del admin.
  */
 
 beforeEach(fn () => sembrarDemo());
@@ -26,14 +29,21 @@ it('S-24 (a): logística y admin crean un proveedor; mostrador recibe 403', func
     expect(Proveedor::where('nombre', 'No debe existir')->exists())->toBeFalse();
 });
 
-it('S-24 (b): logística no puede editar ni borrar un proveedor', function () {
-    actuarComo(Rol::Logistica);
+it('S-24 (b), S-138: logística edita un proveedor (200) pero no lo borra (403); mostrador y contable, 403', function () {
     $proveedor = Proveedor::where('nombre', 'Autopartes Central')->first();
 
-    $this->patchJson("/api/proveedores/{$proveedor->id}", ['nombre' => 'Otro nombre'])->assertForbidden();
+    $logistica = actuarComo(Rol::Logistica);
+    $this->patchJson("/api/proveedores/{$proveedor->id}", ['nombre' => 'Otro nombre'])->assertOk();
     $this->deleteJson("/api/proveedores/{$proveedor->id}")->assertForbidden();
+    expect($proveedor->fresh()->nombre)->toBe('Otro nombre');
+    $auditoria = Auditoria::where('tabla', 'proveedores')->where('registro_id', $proveedor->id)->where('campo', 'nombre')->latest('id')->first();
+    expect($auditoria->valor_anterior)->toBe('Autopartes Central')->and($auditoria->valor_nuevo)->toBe('Otro nombre')->and($auditoria->usuario_id)->toBe($logistica->id);
 
-    expect($proveedor->fresh()->nombre)->toBe('Autopartes Central');
+    foreach ([Rol::Mostrador, Rol::Contable] as $rol) {
+        actuarComo($rol);
+        $this->patchJson("/api/proveedores/{$proveedor->id}", ['nombre' => 'Intruso'])->assertForbidden();
+    }
+    expect($proveedor->fresh()->nombre)->toBe('Otro nombre');
 });
 
 it('S-24 (c): un nombre de proveedor repetido con otras mayúsculas o tildes responde 422', function (string $nombre) {
@@ -78,26 +88,64 @@ it('S-24 (f): logística y admin crean una categoría; mostrador recibe 403', fu
     $this->postJson('/api/categorias', ['nombre' => 'No debe existir'])->assertForbidden();
 });
 
-it('S-24 (g): una categoría creada por logística queda sin código universal aunque lo envíe', function () {
+it('S-24 (g), S-138: una categoría creada por logística respeta lo que envía y nace en false si no lo envía', function () {
     actuarComo(Rol::Logistica);
 
     $this->postJson('/api/categorias', ['nombre' => 'Inducidos', 'admite_codigo_universal' => true])
+        ->assertCreated()->assertJsonPath('admite_codigo_universal', true);
+    $this->postJson('/api/categorias', ['nombre' => 'Escobillas'])
         ->assertCreated()->assertJsonPath('admite_codigo_universal', false);
-
-    expect(Categoria::where('nombre', 'Inducidos')->value('admite_codigo_universal'))->toBeFalse();
 });
 
-it('S-24 (h): logística no puede editar ni borrar una categoría; el admin sí', function () {
+it('S-24 (h), S-138: logística edita y activa el flag de una categoría pero no la borra; el admin sí', function () {
     $categoria = Categoria::create(['nombre' => 'Temporal']);
 
-    actuarComo(Rol::Logistica);
-    $this->patchJson("/api/categorias/{$categoria->id}", ['admite_codigo_universal' => true])->assertForbidden();
-    $this->deleteJson("/api/categorias/{$categoria->id}")->assertForbidden();
-
-    actuarComo(Rol::Admin);
+    $logistica = actuarComo(Rol::Logistica);
     $this->patchJson("/api/categorias/{$categoria->id}", ['admite_codigo_universal' => true])
         ->assertOk()->assertJsonPath('admite_codigo_universal', true);
+    $this->deleteJson("/api/categorias/{$categoria->id}")->assertForbidden();
+    $auditoria = Auditoria::where('tabla', 'categorias')->where('registro_id', $categoria->id)->where('campo', 'admite_codigo_universal')->latest('id')->first();
+    expect($auditoria->valor_anterior)->toBe('0')->and($auditoria->valor_nuevo)->toBe('1')->and($auditoria->usuario_id)->toBe($logistica->id);
+
+    actuarComo(Rol::Admin);
     $this->deleteJson("/api/categorias/{$categoria->id}")->assertNoContent();
+});
+
+it('S-138: mostrador y contable no editan ni ven una categoría por id (403)', function () {
+    $categoria = Categoria::create(['nombre' => 'Temporal']);
+
+    foreach ([Rol::Mostrador, Rol::Contable] as $rol) {
+        actuarComo($rol);
+        $this->patchJson("/api/categorias/{$categoria->id}", ['admite_codigo_universal' => true])->assertForbidden();
+        $this->getJson("/api/categorias/{$categoria->id}")->assertForbidden();
+    }
+    expect($categoria->fresh()->admite_codigo_universal)->toBeFalse();
+});
+
+it('S-138, RF-01: logística activa el flag y luego crea un universal en esa categoría', function () {
+    $categoria = Categoria::create(['nombre' => 'Temporal']);
+    actuarComo(Rol::Logistica);
+
+    $this->postJson('/api/codigos-universales', ['codigo' => 'ZZ1', 'categoria_id' => $categoria->id, 'descripcion' => 'X'])->assertUnprocessable();
+    $this->patchJson("/api/categorias/{$categoria->id}", ['admite_codigo_universal' => true])->assertOk();
+    $this->postJson('/api/codigos-universales', ['codigo' => 'ZZ1', 'categoria_id' => $categoria->id, 'descripcion' => 'X'])->assertCreated();
+});
+
+it('S-138, RF-01: no se desactiva el universal de una categoría con universales o con referencias con universal (422)', function () {
+    actuarComo(Rol::Logistica);
+    $conUniversal = Categoria::create(['nombre' => 'Con universal', 'admite_codigo_universal' => true]);
+    CodigoUniversal::factory()->create(['categoria_id' => $conUniversal->id]);
+
+    $this->patchJson("/api/categorias/{$conUniversal->id}", ['admite_codigo_universal' => false])
+        ->assertUnprocessable()->assertJsonValidationErrors('admite_codigo_universal');
+    expect($conUniversal->fresh()->admite_codigo_universal)->toBeTrue();
+
+    $vacia = Categoria::create(['nombre' => 'Sin nada', 'admite_codigo_universal' => true]);
+    $this->patchJson("/api/categorias/{$vacia->id}", ['admite_codigo_universal' => false])->assertOk()->assertJsonPath('admite_codigo_universal', false);
+
+    $reg = Categoria::where('nombre', 'Reguladores')->first();
+    expect(Referencia::where('categoria_id', $reg->id)->whereNotNull('codigo_universal_id')->exists())->toBeTrue();
+    $this->patchJson("/api/categorias/{$reg->id}", ['admite_codigo_universal' => false])->assertUnprocessable();
 });
 
 it('S-24 (i): un nombre de categoría repetido responde 422 con la categoría existente', function () {

@@ -5,8 +5,7 @@ import { mensajeError } from '../api/cliente'
 import { useAuth } from '../auth/AuthProvider'
 import { errorUsuario, normalizarUsuario } from '../auth/nombreUsuario'
 import Icono from '../componentes/Icono'
-import logo from '../assets/logo-la8va.png'
-import logo2x from '../assets/logo-la8va@2x.png'
+import Logo from '../componentes/Logo'
 import { rutaInicio } from '../rutas'
 
 type Campo = 'usuario' | 'password'
@@ -98,7 +97,7 @@ export default function Login() {
       <div className="login-marco">
         <form className="panel" noValidate onSubmit={(e) => { e.preventDefault(); void enviar() }}>
         <header className="login-cabeza">
-          <img className="login-logo" src={logo} srcSet={`${logo} 1x, ${logo2x} 2x`} alt="Arranques y Alternadores la 8va" />
+          <Logo className="login-logo" />
           <h1>Inventario</h1>
         </header>
 

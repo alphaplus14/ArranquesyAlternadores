@@ -9,6 +9,9 @@ namespace App\Enums;
  *   es venta (no cuenta para la meta).
  * - otro_ingreso (torno, mantenimiento…): ingreso del negocio digitado a mano, en cualquier cuenta;
  *   sí cuenta en el total del día.
+ * - ingreso_mostrador (S-157, provisional): dinero que entra por el mostrador y se registra a mano desde la
+ *   vigencia del cuadre por registro, en cualquier cuenta; suma al total por cuenta y, en efectivo, al
+ *   efectivo esperado, pero NO al total del día ni a la meta (las ventas ya cuentan por su escaneo).
  */
 enum GrupoCaja: string
 {
@@ -17,16 +20,17 @@ enum GrupoCaja: string
     case Financiero = 'financiero';
     case IngresoExterno = 'ingreso_externo';
     case OtroIngreso = 'otro_ingreso';
+    case IngresoMostrador = 'ingreso_mostrador';
 
     public function esEgreso(): bool
     {
         return in_array($this, [self::Vario, self::Fijo, self::Financiero], true);
     }
 
-    /** S-52: todos los grupos salvo otro_ingreso solo admiten una cuenta de tipo efectivo. */
+    /** S-52 / S-157: todos los grupos salvo otro_ingreso e ingreso_mostrador solo admiten una cuenta de tipo efectivo. */
     public function soloEfectivo(): bool
     {
-        return $this !== self::OtroIngreso;
+        return ! in_array($this, [self::OtroIngreso, self::IngresoMostrador], true);
     }
 
     public function nombre(): string
@@ -37,6 +41,7 @@ enum GrupoCaja: string
             self::Financiero => 'Cuota bancaria',
             self::IngresoExterno => 'Ingreso externo',
             self::OtroIngreso => 'Otro ingreso',
+            self::IngresoMostrador => 'Ingreso de mostrador',
         };
     }
 

@@ -2,18 +2,21 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\Rol;
+use App\Models\CodigoUniversal;
+use App\Models\Referencia;
 use App\Models\Categoria;
+use App\Support\DescripcionReferencia;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 
 /**
  * RF-01 / S-24. Nombre único sin importar mayúsculas ni tildes (colación utf8mb4_unicode_ci).
- * Regla 1: el código universal es solo para ciertas categorías y lo decide el admin. Si quien
- * crea es logística, admite_codigo_universal se ignora y queda false (no es un error).
- * S-108: `prefijo_descripcion` (máx. 60; se guarda con mb_strtoupper(trim()); vacío = null = «usa el nombre») es solo
- * del admin: si lo manda otro rol se ignora (no es un error), igual que el código universal.
+ * Regla 1: el código universal es solo para ciertas categorías. S-138: admin y logística lo activan o desactivan
+ * al crear y al editar (nace en false si no se envía); no se puede desactivar si la categoría tiene códigos
+ * universales o referencias con `codigo_universal_id` (422 en `admite_codigo_universal`).
+ * S-123: `nombre_producto` (máx. 60; se guarda en mayúscula, recortado y con los espacios repetidos reducidos a uno; vacío =
+ * null = sin prefijo) lo fijan el admin y logística (S-138: también al editar) y queda auditado. Cambiarlo no reescribe las descripciones ya guardadas.
  */
 class CategoriaRequest extends FormRequest
 {
@@ -24,15 +27,8 @@ class CategoriaRequest extends FormRequest
         if ($this->has('nombre') && is_string($this->input('nombre'))) {
             $this->merge(['nombre' => trim($this->input('nombre'))]);
         }
-        if ($this->user()?->rol !== Rol::Admin) {
-            $this->merge(['admite_codigo_universal' => false]);
-            if ($this->has('prefijo_descripcion')) {
-                $this->merge(['prefijo_descripcion' => null]);
-            }
-        } elseif ($this->has('prefijo_descripcion')) {
-            $prefijo = $this->input('prefijo_descripcion');
-            $prefijo = is_string($prefijo) ? mb_strtoupper(trim($prefijo)) : $prefijo;
-            $this->merge(['prefijo_descripcion' => $prefijo === '' ? null : $prefijo]);
+        if ($this->has('nombre_producto')) {
+            $this->merge(['nombre_producto' => DescripcionReferencia::normalizarNombreProducto($this->input('nombre_producto'))]);
         }
     }
 
@@ -43,17 +39,29 @@ class CategoriaRequest extends FormRequest
         return [
             'nombre' => [$requerido, 'string', 'max:100'],
             'admite_codigo_universal' => ['sometimes', 'boolean'],
-            'prefijo_descripcion' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'nombre_producto' => ['sometimes', 'nullable', 'string', 'max:60'],
         ];
     }
 
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($validator->errors()->isNotEmpty() || ! $this->filled('nombre')) {
+            if ($validator->errors()->isNotEmpty()) {
                 return;
             }
             $actual = $this->route('categoria');
+            if ($actual && $this->has('admite_codigo_universal') && ! $this->boolean('admite_codigo_universal') && $actual->admite_codigo_universal) {
+                $tiene = CodigoUniversal::where('categoria_id', $actual->id)->exists()
+                    || Referencia::where('categoria_id', $actual->id)->whereNotNull('codigo_universal_id')->exists();
+                if ($tiene) {
+                    $validator->errors()->add('admite_codigo_universal', 'No se puede quitar el código universal: la categoría ya tiene códigos universales o referencias con código universal.');
+
+                    return;
+                }
+            }
+            if (! $this->filled('nombre')) {
+                return;
+            }
             $mismo = Categoria::query()
                 ->when($actual, fn ($q) => $q->whereKeyNot($actual->id))
                 ->where('nombre', $this->input('nombre'))

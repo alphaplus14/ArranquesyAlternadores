@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../api/cliente'
 import { NOMBRE_CALIDAD, type ItemInventario, type MetodoCaptura, type Referencia, type UniversalInventario } from '../api/tipos'
 import { useAuth } from '../auth/AuthProvider'
@@ -8,23 +8,26 @@ import Icono from '../componentes/Icono'
 import ErrorCarga from '../componentes/ErrorCarga'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
+import FiltroCategoria from '../componentes/FiltroCategoria'
 import DialogoUniversal from '../componentes/DialogoUniversal'
-import { formatoNumero } from '../componentes/numeros'
 import Resumen from '../componentes/Resumen'
-import { useCategorias } from '../hooks/useCatalogos'
+import { TituloOculto } from '../componentes/TituloOculto'
+import BotonRegresar from '../componentes/BotonRegresar'
 import { useDebounce } from '../hooks/useDebounce'
+import { useAvisoTemporal } from '../hooks/useAvisoTemporal'
 import { useListaPaginada } from '../hooks/useListaPaginada'
+import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useScanner } from '../hooks/useScanner'
 import { useVentana } from '../hooks/useVentana'
 import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
+import { RUTA_AJUSTES, rutaInicio } from '../rutas'
 import './consulta/costos.css'
-import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
-import { vacio, type Formulario } from './inventario/formulario'
+import { AVISO_OK_MS, AVISO_SALIDA_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
 import { FormularioReferencia } from './inventario/FormularioReferencia'
-import { Alerta } from '../componentes/CentroAlertas'
 
 
 /**
@@ -44,24 +47,29 @@ export default function Productos() {
   const verCostos = useVerCostos()
   // S-26: admin y logística crean, editan y desactivan referencias; mostrador solo consulta.
   const puedeGestionar = tieneRol('logistica') // el admin pasa siempre
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   /** S-82: /productos?universal=ID (enlaces viejos a /universales/:id) abre solo ese grupo, desplegado. */
   const universalParam = params.get('universal')
-  const [verInactivas, setVerInactivas] = useState(false)
   /** Fila con la confirmación "¿Desactivar?" abierta, y el error del backend en una fila. */
   const [confirmando, setConfirmando] = useState<number | null>(null)
   const [errorFila, setErrorFila] = useState<{ id: number; texto: string } | null>(null)
-  const [q, setQ] = useState('')
-  const [proveedorId, setProveedorId] = useState('')
+  // S-124: proveedor e «Inactivos» viven en la URL (se conservan al abrir un detalle y volver); el mostrador nunca ve inactivas.
+  const proveedorId = params.get('proveedor') ?? ''
+  const verInactivas = tieneRol('logistica') && params.get('inactivos') === '1'
+  /** El texto de búsqueda se escribe sin demora y se guarda en la URL (`?q=`) con el mismo retardo que la consulta. */
+  const [q, setQ] = useState(() => params.get('q') ?? '')
   // La categoría vive en la URL (se conserva al volver). La lista siempre va por código y sin filtrar por existencia ni por tipo
   // (RF-12, S-91: se quitaron esos tres selectores); un ?orden=, ?existencia= o ?tipo= viejo se ignora.
   const categoriaId = ((v) => (v && /^\d+$/.test(v) ? v : ''))(params.get('categoria'))
   const fijarFiltro = (cambios: Record<string, string>) => setParams((p) => {
     const n = new URLSearchParams(p)
     for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k) }
+    n.delete('pagina') // S-124: otro filtro, otra lista: vuelve a la página 1 en la misma escritura
     return n
   }, { replace: true })
-  const categorias = useCategorias()
+  const setProveedorId = (v: string) => fijarFiltro({ proveedor: v })
+  const setVerInactivas = (v: boolean) => fijarFiltro({ inactivos: v ? '1' : '' })
   /** Referencias que encontró el último escaneo (S-25: un código de barras puede estar en varios proveedores). */
   const [resaltadas, setResaltadas] = useState<number[]>([])
   /** S-82: universales resaltados (p. ej. al llegar por /universales/:id). */
@@ -69,29 +77,56 @@ export default function Productos() {
   /** S-82: universales desplegados (en el cliente; se limpia al cambiar de página o de filtros). */
   const [desplegados, setDesplegados] = useState<Set<number>>(() => new Set(universalParam ? [Number(universalParam)] : []))
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  // S-128: solo la alerta «ok» se retira sola. Cada alerta nueva es otro objeto: reinicia el temporizador, y el
+  // efecto lo limpia al cambiar la alerta o al desmontar. El texto buscado y la tabla no se tocan.
+  const avisoSaliendo = useAvisoTemporal(aviso, setAviso, AVISO_OK_MS, AVISO_SALIDA_MS)
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [editando, setEditando] = useState<{ id: number | null; datos: Formulario } | null>(null)
   /** S-82: modal del universal (null = cerrada; 'nuevo' o el universal a editar). */
   const [universalEditando, setUniversalEditando] = useState<UniversalInventario | 'nuevo' | null>(null)
   const lectorRef = useRef<HTMLInputElement>(null)
   const termino = useDebounce(q.trim())
+  // S-124: la búsqueda (ya con su retardo) pasa a la URL; la página la reinicia useListaPaginada al cambiar los filtros.
+  const qEnUrl = params.get('q') ?? ''
+  useEffect(() => {
+    if (qEnUrl === termino) return // sin escribir la URL otra vez (evita un ciclo con la navegación)
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      if (termino) n.set('q', termino)
+      else n.delete('q')
+      return n
+    }, { replace: true })
+    // Solo cuando cambia el texto ya retardado; lo que haya en la URL en ese momento es lo que se compara.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termino])
+  /** Filtros que van al servidor, los mismos para la lista y para su resumen (S-121). */
+  const filtrosApi = {
+    q: termino || undefined,
+    proveedor_id: proveedorId || undefined,
+    categoria_id: categoriaId || undefined,
+    // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
+    inactivas: verInactivas ? 1 : undefined,
+    universal_id: universalParam ?? undefined,
+  }
 
+  const paginaUrl = usePaginaUrl()
   const { filas: items, resultado, info, pagina, irA, cargando, error: errorCarga, reintentar } = useListaPaginada<ItemInventario>({
     clave: ['inventario', termino, proveedorId, verInactivas, universalParam, categoriaId],
     filtros: [q, proveedorId, verInactivas, universalParam, categoriaId],
     prefetch: true,
+    paginaUrl, // S-124
     porPagina: { defecto: POR_PAGINA }, // S-70
-    traer: (n, porPagina) => traerInventario({
-      q: termino || undefined,
-      proveedor_id: proveedorId || undefined,
-      categoria_id: categoriaId || undefined,
-      // S-26: inactivas=1 las INCLUYE junto con las activas (solo admin y logística).
-      inactivas: verInactivas ? 1 : undefined,
-      universal_id: universalParam ?? undefined,
-      page: n,
-      por_pagina: porPagina,
-    }),
+    traer: (n, porPagina) => traerInventario({ ...filtrosApi, page: n, por_pagina: porPagina }),
   })
+  // S-121: unidades y agotados de toda la lista filtrada; se pide en paralelo a la lista, con los mismos filtros. Su clave
+  // empieza por 'inventario': donde se invalida el inventario, el resumen también; y al volver a la pantalla se vuelve a pedir.
+  const resumen = useQuery({
+    queryKey: ['inventario', 'resumen', termino, proveedorId, verInactivas, universalParam, categoriaId],
+    queryFn: () => traerResumenInventario(filtrosApi),
+    refetchOnMount: 'always',
+  })
+  // Solo cuenta si llegó con su forma (si falla o llega otra cosa, la barra muestra «—»).
+  const resumenListo = typeof resumen.data?.unidades === 'number' ? resumen.data : undefined
 
   // S-82: al llegar otra página o filtro se pliega todo y se despliegan solos los grupos con
   // coincidencias de la búsqueda, el del enlace o el que contiene una referencia resaltada.
@@ -123,10 +158,7 @@ export default function Productos() {
     return grupo
   }), [items, desplegados])
 
-  const agotadosPagina = items.filter((i) => (i.tipo === 'universal' ? i.existencia_total : i.existencia) === 0).length
   const universalesPagina = items.filter((i): i is UniversalInventario => i.tipo === 'universal')
-  const todosDesplegados = universalesPagina.length > 0 && universalesPagina.every((u) => desplegados.has(u.id))
-  const desplegarTodos = () => setDesplegados(todosDesplegados ? new Set() : new Set(universalesPagina.map((u) => u.id)))
   /** S-82 (ajuste): universal recién desplegado a mano; se lleva a la vista con sus hijas. */
   const verAlDesplegar = useRef<number | null>(null)
   const tarjeta = useAncho<HTMLElement>()
@@ -218,12 +250,10 @@ export default function Productos() {
       const ids = porBarras.length > 1 ? porBarras.map((r) => r.id) : [referencia.id]
       const filtro = porBarras.length > 1 || referencia.codigo_fabricante === codigo ? codigo : referencia.codigo_referencia
       // Los demás filtros podrían ocultar lo encontrado: el escaneo los limpia.
-      fijarFiltro({ categoria: '', universal: '' })
-      setProveedorId('')
+      fijarFiltro({ categoria: '', universal: '', proveedor: '' })
       setResaltadas(ids)
       setUniversalResaltado(null)
       setQ(filtro)
-      irA(1)
       // Queda en el campo el código encontrado, seleccionado: el próximo escaneo lo reemplaza.
       if (lectorRef.current) {
         lectorRef.current.value = filtro
@@ -265,10 +295,9 @@ export default function Productos() {
     if (lectorRef.current) lectorRef.current.value = ''
     scanner.reiniciar()
     setQ('')
-    fijarFiltro({ categoria: '' })
+    fijarFiltro({ categoria: '', q: '' }) // la búsqueda sale de la URL en la misma escritura (sin pisar la categoría)
     setResaltadas([])
     setUniversalResaltado(null)
-    irA(1)
     lectorRef.current?.focus()
   }
   const quitarUniversalParam = () => {
@@ -276,23 +305,19 @@ export default function Productos() {
     setUniversalResaltado(null)
   }
 
-  const editar = (r: Referencia) => setEditando({
-    id: r.id,
-    datos: {
-      codigo_referencia: r.codigo_referencia,
-      codigo_fabricante: r.codigo_fabricante ?? '',
-      calidad: r.calidad ?? '',
-      proveedor_id: String(r.proveedor_id),
-      categoria_id: String(r.categoria_id),
-      codigo_universal_id: r.codigo_universal_id ? String(r.codigo_universal_id) : '',
-      descripcion: r.descripcion,
-      precio_venta: formatoNumero(r.precio_venta), // S-67: se edita con separador de miles
-      stock_minimo: r.stock_minimo == null ? '' : String(r.stock_minimo),
-    },
-  })
+  const editar = (r: Referencia) => setEditando({ id: r.id, datos: formularioDe(r) })
 
   // Acciones visibles: Editar + Desactivar/Reactivar (gestión) y Historial (solo admin: Auditoría es del admin).
-  const botonesAcciones = puedeGestionar ? (esAdmin ? 3 : 2) : 0
+  const botonesAcciones = puedeGestionar ? (esAdmin ? 4 : 3) : 0
+  // El historial por producto es de logística y admin (S-87); el mostrador recibe 403 y no tiene este atajo.
+  const verMovimientos = puedeGestionar && !esMostrador
+  const irAMovimientos = (parametros: Record<string, string>) => navigate(`${RUTA_AJUSTES}?${new URLSearchParams({ p: 'producto', desde: '', hasta: '', ...parametros })}`)
+  const movimientosDeReferencia = verMovimientos ? (r: Referencia) => irAMovimientos({ referencia: String(r.id), producto: r.codigo_referencia }) : undefined
+  const movimientosDeUniversal = verMovimientos ? (u: UniversalInventario) => irAMovimientos({ universal: String(u.id), producto: `Universal ${u.codigo}` }) : undefined
+  /** Doble clic en la fila: nunca sobre botones, enlaces ni campos. */
+  const dobleClic = (abrir: (() => void) | undefined) => abrir ? (e: MouseEvent<HTMLElement>) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) abrir() } : undefined
+  /** Un doble clic no selecciona el texto de la fila (solo el segundo clic de la serie). */
+  const sinSeleccion = verMovimientos ? (e: MouseEvent<HTMLElement>) => { if (e.detail > 1) e.preventDefault() } : undefined
   const columnas = columnasDe(modo, botonesAcciones, verCostos.ultimo)
 
   const enfocarCampo = () => setTimeout(() => lectorRef.current?.focus(), 0)
@@ -312,28 +337,27 @@ export default function Productos() {
     },
     onError: (e, { r }) => { setConfirmando(null); setErrorFila({ id: r.id, texto: mensajeError(e) }) },
   })
-  const completa = modo === 'completa'
 
 
 
   return (
-    <div className="pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>Inventario</h1>
-        <p>El catálogo llega por páginas. Los códigos universales agrupan sus referencias: la existencia es la suma. El escáner localiza la unidad en el momento.</p>
-      </div>
+    <div className="pagina-tabla-fija pagina-inventario">
+      <TituloOculto>Inventario</TituloOculto>
 
       <Resumen
         clave="productos-resumen"
+        // S-146 (provisional): en la línea de la franja, solo Logística y admin y solo si se llegó desde otra pantalla.
+        inicio={usuario && (usuario.rol === 'logistica' || usuario.rol === 'admin') ? <BotonRegresar soloConHistorial alternativa={rutaInicio(usuario.rol)} destino="la pantalla de inicio" /> : undefined}
         compacto={(
           <>
             <span>
-              <strong>{info ? info.total.toLocaleString('es-CO') : '—'}</strong> {info?.total === 1 ? 'resultado' : 'resultados'}
+              <strong>{info ? info.total.toLocaleString('es-CO') : '—'}</strong> {info?.total === 1 ? 'registro' : 'registros'}
+              {' · '}<strong>{resumenListo ? resumenListo.unidades.toLocaleString('es-CO') : '—'}</strong> {resumenListo?.unidades === 1 ? 'unidad' : 'unidades'}
               {universalesPagina.length > 0 && <> · <strong>{universalesPagina.length}</strong> {universalesPagina.length === 1 ? 'universal' : 'universales'}</>}
             </span>
             <span>Pág. <strong>{info ? `${info.actual}/${info.ultima}` : '—'}</strong></span>
-            <span className={resultado && agotadosPagina > 0 ? 'resumen-agotados' : ''}>
-              <strong>{resultado ? agotadosPagina : '—'}</strong> agotados
+            <span className={resumenListo && resumenListo.agotados > 0 ? 'resumen-agotados' : ''}>
+              <strong>{resumenListo ? resumenListo.agotados.toLocaleString('es-CO') : '—'}</strong> {resumenListo?.agotados === 1 ? 'agotado' : 'agotados'}
             </span>
             <span>Lectura <strong>{lectura?.titulo ?? '—'}</strong></span>
           </>
@@ -348,6 +372,21 @@ export default function Productos() {
             </article>
             <article className="medida">
               <div>
+                <span className="medida-etiqueta" title="Unidades en existencia"><span aria-hidden="true">Unidades</span><span className="solo-lector">Unidades en existencia</span></span>
+                <strong className="medida-numero" aria-hidden={resumenListo && info ? true : undefined}>{resumenListo ? resumenListo.unidades.toLocaleString('es-CO') : '—'}</strong>
+                {resumenListo && info && <span className="solo-lector">{resumenListo.unidades.toLocaleString('es-CO')} {resumenListo.unidades === 1 ? 'unidad' : 'unidades'} en {info.total.toLocaleString('es-CO')} {info.total === 1 ? 'registro' : 'registros'}</span>}
+              </div>
+              <span className="medida-icono verde"><Icono nombre="inventario" /></span>
+            </article>
+            <article className="medida">
+              <div>
+                <span className="medida-etiqueta">Agotados</span>
+                <strong className="medida-numero">{resumenListo ? resumenListo.agotados.toLocaleString('es-CO') : '—'}</strong>
+              </div>
+              <span className="medida-icono rojo"><Icono nombre="agotados" /></span>
+            </article>
+            <article className="medida">
+              <div>
                 <span className="medida-etiqueta">Página</span>
                 <strong className="medida-numero">{info ? `${info.actual} / ${info.ultima}` : '—'}</strong>
               </div>
@@ -355,38 +394,22 @@ export default function Productos() {
             </article>
             <article className="medida">
               <div>
-                <span className="medida-etiqueta">Agotados en esta página</span>
-                <strong className="medida-numero">{resultado ? agotadosPagina : '—'}</strong>
-              </div>
-              <span className="medida-icono rojo"><Icono nombre="agotados" /></span>
-            </article>
-            <article className="medida">
-              <div>
                 <span className="medida-etiqueta">Última lectura</span>
-                <strong className="medida-numero medida-codigo">{lectura?.titulo ?? '—'}</strong>
-                <span className="medida-pie">{lectura ? `${lectura.codigo} · ${lectura.metodo}` : 'Esperando un código'}</span>
+                <strong className="medida-numero" title={lectura ? `${lectura.titulo} — ${lectura.codigo} · ${lectura.metodo}` : undefined}>{lectura?.titulo ?? '—'}</strong>
               </div>
               <span className="medida-icono verde"><Icono nombre="etiqueta" /></span>
             </article>
       </Resumen>
 
       <section ref={tarjeta.ref} className={`tarjeta-pagina tarjeta-tabla listado-${modo}`} style={{ ['--cols' as string]: columnas }}>
-        <div className="fila-titulo">
-          <h2>Listado</h2>
-          {universalesPagina.length > 0 && (
-            <button type="button" className="enlace desplegar-todos" aria-pressed={todosDesplegados} onClick={desplegarTodos}>
-              {todosDesplegados ? 'Plegar todos' : 'Desplegar todos'}
-            </button>
-          )}
-        </div>
-
-        <div className="barra-busqueda">
+        <div className="barra-busqueda barra-inventario">
           <div className="campo-unico">
             <Icono nombre="buscar" />
             <input
               ref={lectorRef}
               className="escaner"
-              placeholder="Escanee o busque por código o descripción"
+              defaultValue={q}
+              placeholder="Escanee o busque por código, código universal o descripción"
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
                 // Esc con texto limpia el campo, el filtro y el resaltado.
@@ -404,43 +427,34 @@ export default function Productos() {
               </button>
             )}
           </div>
-          <div className="controles-listado">
-            <div className="controles-filtros">
-              <select className="filtro" aria-label="Categoría" value={categoriaId} onChange={(e) => fijarFiltro({ categoria: e.target.value })}>
-                <option value="">Todas las categorías</option>
-                {categoriaId && !(categorias.data ?? []).some((c) => String(c.id) === categoriaId) && <option value={categoriaId}>Categoría #{categoriaId}</option>}
-                {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-              <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
-              {puedeGestionar && (
-                <label className="check ver-inactivas">
-                  <input type="checkbox" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} /> Ver inactivas
-                </label>
-              )}
-            </div>
-            {puedeGestionar && (
-              <div className="controles-acciones">
-                <button type="button" className="secundario" onClick={() => setUniversalEditando('nuevo')}>Nuevo universal</button>
-                <button type="button" className="primario" onClick={() => setEditando({ id: null, datos: vacio })}>Nueva referencia</button>
-              </div>
-            )}
-          </div>
+          <FiltroCategoria value={categoriaId} onChange={(categoria) => fijarFiltro({ categoria })} />
+          <SelectorProveedor className="filtro" aria-label="Proveedor" value={proveedorId} onChange={setProveedorId} opcionTodos="Todos los proveedores" />
+          {puedeGestionar && (
+            <label className="check ver-inactivas" title="Ver referencias inactivas">
+              <input type="checkbox" aria-label="Ver referencias inactivas" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} /> Inactivos
+            </label>
+          )}
+          {puedeGestionar && (
+            <>
+              <button type="button" className="secundario boton-barra" onClick={() => setUniversalEditando('nuevo')}>Nuevo universal</button>
+              <button type="button" className="primario boton-barra" onClick={() => setEditando({ id: null, datos: vacio })}>Nueva referencia</button>
+            </>
+          )}
         </div>
         {universalParam && (
-          <Alerta tono="info">
+          <div className="aviso info" role="status">
             Mostrando un código universal.{' '}
             <button type="button" className="enlace" onClick={quitarUniversalParam}>Ver todo el inventario</button>
-          </Alerta>
+          </div>
         )}
-        {aviso && <Alerta tono={aviso.tipo}>{aviso.texto}</Alerta>}
+        {aviso && <div className={`aviso ${aviso.tipo}${avisoSaliendo === aviso ? ' aviso-saliendo' : ''}`} role="status">{aviso.texto}</div>}
 
         <div className="tabla-contenedor">
-        <div className={`tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>
+        <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>
           <div role="row" className="tabla-rejilla tabla-cabeza">
             <div role="columnheader">Referencia</div>
             <div role="columnheader">Descripción</div>
             <div role="columnheader">Proveedor</div>
-            {completa && <div role="columnheader">Categoría</div>}
             <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
             <div role="columnheader" className="col-numero">Existencia</div>
@@ -471,9 +485,12 @@ export default function Productos() {
                           className={`tabla-rejilla tabla-fila fila-universal${desplegados.has(u.id) ? ' desplegada' : ''}${universalResaltado === u.id ? ' resaltada' : ''}`}
                           style={{ height: alto }}
                           onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) alternar(u) }}
+                          onDoubleClick={dobleClic(movimientosDeUniversal && (() => movimientosDeUniversal(u)))}
+                          onMouseDown={sinSeleccion}
+                          title={verMovimientos ? 'Doble clic: ver movimientos' : undefined}
                           onKeyDown={(e) => plegarConEsc(e, u)}
                         >
-                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} />
+                          <CeldasUniversal u={u} desplegado={desplegados.has(u.id)} modo={modo} verCostos={verCostos} esAdmin={esAdmin} esMostrador={esMostrador} puedeGestionar={puedeGestionar} onAlternar={alternar} onEditarUniversal={setUniversalEditando} onVerMovimientos={movimientosDeUniversal} />
                         </div>
                       )
                     }
@@ -487,6 +504,9 @@ export default function Productos() {
                         className={`tabla-rejilla tabla-fila${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
                         style={{ height: alto }}
                         onKeyDown={hija ? (e) => plegarConEsc(e, f.u) : undefined}
+                        onDoubleClick={dobleClic(movimientosDeReferencia && (() => movimientosDeReferencia(r)))}
+                        onMouseDown={sinSeleccion}
+                        title={verMovimientos ? 'Doble clic: ver movimientos' : undefined}
                       >
                         <CeldasReferencia
                           r={r}
@@ -499,6 +519,7 @@ export default function Productos() {
                           errorFila={errorFila}
                           cambiandoEstado={cambiarEstado.isPending}
                           onEditar={editar}
+                          onVerMovimientos={movimientosDeReferencia}
                           onCambiarEstado={(ref, accion) => cambiarEstado.mutate({ r: ref, accion })}
                           onPedirDesactivar={(id) => { setErrorFila(null); setConfirmando(id) }}
                           onCancelarDesactivar={() => { setConfirmando(null); enfocarCampo() }}

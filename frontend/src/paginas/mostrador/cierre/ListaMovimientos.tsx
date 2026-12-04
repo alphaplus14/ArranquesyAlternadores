@@ -18,6 +18,8 @@ const creadaEn = (f: FilaMovimiento) => (f.clase === 'movimiento' ? f.m.created_
 
 /** S-105: «la factura FE-1042» / «la venta #12» (la factura sale de "Venta #12 · FE-1042"); un abono antiguo sin venta es «general». */
 export function textoDocumentoAbono(a: Pick<Abono, 'aplicado_a'>): string {
+  // S-140: un recibo repartido en varias facturas es una sola entrada («Recibo #7 · 3 documentos»).
+  if (a.aplicado_a.startsWith('Recibo ')) return a.aplicado_a.replace(/^Recibo/, 'el recibo')
   const factura = a.aplicado_a.split(' · ')[1]
   if (factura) return `la factura ${factura}`
   return a.aplicado_a === 'General' ? 'las ventas más antiguas' : `la ${a.aplicado_a.replace(/^Venta /, 'venta ')}`
@@ -26,7 +28,7 @@ export function textoDocumentoAbono(a: Pick<Abono, 'aplicado_a'>): string {
 /** Suma de dos valores en pesos (con 2 decimales) sin arrastrar errores de punto flotante. */
 const sumar = (a: string, b: string) => ((Math.round(Number(a) * 100) + Math.round(Number(b) * 100)) / 100).toFixed(2)
 
-const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo === 'ingreso_externo'
+const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo === 'ingreso_externo' || m.grupo === 'ingreso_mostrador'
 
 /** "−$ 20.000" / "+$ 200.000"; en cero, sin signo. */
 const conSigno = (signo: '−' | '+', valor: string) => (Number(valor) === 0 ? pesos(valor) : `${signo}${pesos(valor)}`)

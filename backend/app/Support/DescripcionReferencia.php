@@ -5,18 +5,27 @@ namespace App\Support;
 use App\Models\Categoria;
 
 /**
- * S-108 (RF-04, RF-20; S-85): la descripción de una referencia NUEVA la completa el servidor con el
- * prefijo de su categoría; quien la crea solo escribe el vehículo o el detalle. Un solo lugar para el
+ * S-108 / S-123 (RF-01, RF-04, RF-20; S-85): la descripción de una referencia NUEVA la completa el servidor con el
+ * nombre del producto de su categoría (sin él, no hay prefijo); quien la crea solo escribe el vehículo o el detalle. Un solo lugar para el
  * cálculo (lo usa ReferenciaRequest en todos los caminos de alta). Al editar no se aplica.
  */
 final class DescripcionReferencia
 {
-    /** Prefijo de la categoría: el «prefijo de descripción» que fijó el admin o, si no, su nombre; en mayúscula. */
+    /** Prefijo de la categoría: su nombre del producto (S-123) en mayúscula; '' si no lo tiene (la descripción no lleva prefijo). */
     public static function prefijo(Categoria $categoria): string
     {
-        $prefijo = trim((string) $categoria->prefijo_descripcion);
+        return mb_strtoupper(trim((string) $categoria->nombre_producto));
+    }
 
-        return mb_strtoupper($prefijo !== '' ? $prefijo : trim($categoria->nombre));
+    /** Nombre del producto tal como se guarda: mayúscula, recortado y sin espacios repetidos; null si queda vacío. */
+    public static function normalizarNombreProducto(mixed $valor): mixed
+    {
+        if (! is_string($valor)) {
+            return $valor;
+        }
+        $limpio = mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $valor)));
+
+        return $limpio === '' ? null : $limpio;
     }
 
     /**

@@ -1,18 +1,25 @@
 /**
- * S-108 (RF-04, RF-20; S-85; reemplaza el prellenado de S-106): la descripción de una referencia NUEVA la completa
- * el SERVIDOR con el prefijo de su categoría; quien la crea solo escribe el vehículo o el detalle. Esto solo calcula
- * el prefijo y la vista previa («Se guardará como: …») con la misma regla del servidor (`DescripcionReferencia`).
+ * S-108 / S-123 (RF-01, RF-04, RF-20; S-85): la descripción de una referencia NUEVA la completa el SERVIDOR con el
+ * «nombre del producto» de su categoría (en singular: «Regulador»); quien la crea solo escribe el vehículo o el
+ * detalle. Una categoría sin nombre del producto no lleva prefijo. Esto calcula el prefijo, la vista previa
+ * («Se guardará como: …») y el reparto prefijo/detalle de una descripción ya guardada, con la misma regla del
+ * servidor (`App\Support\DescripcionReferencia`).
  */
 
 export const MENSAJE_SIN_DETALLE = 'Agregue el vehículo o el detalle (p. ej. RENAULT 9)'
-export const AYUDA_SIN_DETALLE = 'Escriba el vehículo o el detalle (p. ej. RENAULT 9)'
 export const AYUDA_SIN_CATEGORIA = 'Elija la categoría y escriba el vehículo o el detalle'
+export const AYUDA_NOMBRE_PRODUCTO = 'Inicia la descripción de sus referencias: Regulador → REGULADOR MAZDA 3'
+/** S-138: ayuda del control «Admite código universal» de una categoría. */
+export const AYUDA_UNIVERSAL = 'Para reguladores, portadiodos y similares. No se puede quitar si ya tiene universales.'
 
-/** Prefijo de una categoría: su «prefijo de descripción» o, si no tiene, su nombre; en mayúscula. */
-export function prefijoDeCategoria(categoria: { nombre: string; prefijo_descripcion?: string | null } | undefined): string {
-  if (!categoria) return ''
-  const propio = (categoria.prefijo_descripcion ?? '').trim()
-  return (propio !== '' ? propio : categoria.nombre.trim()).toUpperCase()
+/** Nombre del producto tal como lo guarda el servidor: mayúscula, recortado y sin espacios repetidos. */
+export function normalizarNombreProducto(texto: string | null | undefined): string {
+  return (texto ?? '').replace(/\s+/g, ' ').trim().toUpperCase()
+}
+
+/** Prefijo de una categoría: su nombre del producto en mayúscula; '' si no tiene (la descripción no lleva prefijo). */
+export function prefijoDeCategoria(categoria: { nombre_producto?: string | null } | undefined): string {
+  return normalizarNombreProducto(categoria?.nombre_producto)
 }
 
 /** `PREFIJO + ' ' + lo escrito`; si lo escrito ya empieza por el prefijo (palabra completa) no se repite. Sin prefijo, lo escrito. */
@@ -24,12 +31,28 @@ export function descripcionFinal(prefijo: string, escrita: string): string {
 }
 
 /**
- * Qué decir bajo el campo Descripción: la vista previa, o por qué todavía no hay una.
- * `error` = lo escrito dejó solo el prefijo (el servidor también lo rechaza).
+ * Al EDITAR: reparte una descripción guardada en prefijo y detalle. Si empieza por el prefijo (palabra completa) el
+ * prefijo va como chip y el input trae solo el detalle; si no (datos viejos, o categoría sin nombre del producto) el
+ * input trae el texto completo y no hay prefijo, para no dañar descripciones existentes.
  */
-export function vistaPreviaDescripcion(prefijo: string, escrita: string): { texto: string; error: boolean } {
-  if (prefijo === '') return { texto: AYUDA_SIN_CATEGORIA, error: false }
-  if (escrita.trim() === '') return { texto: AYUDA_SIN_DETALLE, error: false }
+export function repartirDescripcion(prefijo: string, descripcion: string): { conPrefijo: boolean; detalle: string } {
+  const texto = descripcion.trim()
+  const mayus = texto.toUpperCase()
+  if (prefijo !== '' && (mayus === prefijo || mayus.startsWith(`${prefijo} `))) {
+    return { conPrefijo: true, detalle: texto.slice(prefijo.length).trim() }
+  }
+  return { conPrefijo: false, detalle: texto }
+}
+
+/**
+ * Qué decir bajo el campo Descripción al CREAR: la vista previa, o por qué todavía no hay una. `null` = nada que mostrar
+ * (categoría elegida sin nombre del producto: el campo se comporta como siempre). `error` = lo escrito dejó solo el
+ * prefijo (el servidor también lo rechaza).
+ */
+export function vistaPreviaDescripcion(prefijo: string, escrita: string, hayCategoria = true): { texto: string; error: boolean } | null {
+  if (!hayCategoria) return { texto: AYUDA_SIN_CATEGORIA, error: false }
+  if (prefijo === '') return null
+  if (escrita.trim() === '') return { texto: AYUDA_SIN_CATEGORIA, error: false }
   const final = descripcionFinal(prefijo, escrita)
   if (final === prefijo) return { texto: MENSAJE_SIN_DETALLE, error: true }
   return { texto: `Se guardará como: ${final}`, error: false }

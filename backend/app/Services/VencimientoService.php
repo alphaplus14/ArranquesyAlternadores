@@ -57,7 +57,7 @@ class VencimientoService
             $documentos = $this->cartera->ventasCredito(null, $hoy);
             $nombres = Cliente::query()->whereKey($documentos->keys())->pluck('nombre', 'id');
             $filas = $filas->concat($this->filas(
-                $documentos, $this->cartera->abonado(null, $hoy), $nombres, $hoy, $limite, self::POR_COBRAR,
+                $documentos, $this->cartera->abonadoLibre(null, $hoy), $nombres, $hoy, $limite, self::POR_COBRAR,
                 // S-73: una venta a crédito de solo valor se nombra por su documento.
                 fn (array $d) => $d['documento'] ?? 'Venta #'.$d['id'],
             ));

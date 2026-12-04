@@ -17,7 +17,7 @@ function referenciaNueva(mixed $precio): array
         'proveedor_id' => Proveedor::value('id'),
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id') ?? Categoria::value('id'),
         'descripcion' => 'Pieza de prueba',
-        'precio_venta' => $precio,
+        'precio_venta' => $precio, 'costo_inicial' => 10000,
     ];
 }
 

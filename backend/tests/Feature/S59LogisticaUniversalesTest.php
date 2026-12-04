@@ -66,3 +66,15 @@ it('S-59 / RF-01: un universal no queda con referencias de otra categoría', fun
     $this->putJson("/api/codigos-universales/{$u->id}", ['categoria_id' => s59Categoria()->id])
         ->assertUnprocessable()->assertJsonValidationErrors('categoria_id');
 });
+
+it('S-59, S-138: el mínimo del universal sigue siendo solo del admin aunque logística ya active el flag de la categoría', function () {
+    $cat = s59Categoria(false);
+    actuarComo(Rol::Logistica);
+    $this->patchJson("/api/categorias/{$cat->id}", ['admite_codigo_universal' => true])->assertOk();
+    $id = $this->postJson('/api/codigos-universales', ['codigo' => 'MIN1', 'categoria_id' => $cat->id, 'descripcion' => 'X'])->assertCreated()->json('id');
+
+    $this->putJson("/api/codigos-universales/{$id}", ['stock_minimo' => 5])->assertForbidden();
+
+    actuarComo(Rol::Admin);
+    $this->putJson("/api/codigos-universales/{$id}", ['stock_minimo' => 5])->assertOk();
+});

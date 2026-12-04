@@ -47,36 +47,11 @@ class InventarioListaService
      */
     public function listar(array $filtros, User $usuario, Request $peticion, int $porPagina, int $pagina): array
     {
-        $q = trim((string) ($filtros['q'] ?? ''));
-        $conInactivas = ($filtros['inactivas'] ?? false) && in_array($usuario->rol, [Rol::Admin, Rol::Logistica], true);
-        $proveedorId = $filtros['proveedor_id'] ?? null;
-        $categoriaId = $filtros['categoria_id'] ?? null;
-        $universalId = $filtros['universal_id'] ?? null;
-        $tipo = $filtros['tipo'] ?? null;
-        $conExistencia = $filtros['con_existencia'] ?? null; // 'con' | 'sin'
-        // Orden «editados»: solo logística y admin (a mostrador no se le da editada_en y se ignora).
-        $editados = ($filtros['orden'] ?? null) === 'editados' && $usuario->rol !== Rol::Mostrador;
+        $c = $this->contexto($filtros, $usuario);
+        ['q' => $q, 'conInactivas' => $conInactivas, 'proveedorId' => $proveedorId, 'editados' => $editados] = $c;
+        $filtrosReferencia = $this->filtroReferencias($c);
 
-        /** Filtros comunes sobre `referencias` (sin la búsqueda). */
-        $filtrosReferencia = fn (EloquentBuilder|Builder $r) => $r
-            ->when(! $conInactivas, fn ($x) => $x->where('referencias.activo', true))
-            ->when($proveedorId, fn ($x, $v) => $x->where('referencias.proveedor_id', $v))
-            ->when($categoriaId, fn ($x, $v) => $x->where('referencias.categoria_id', $v));
-
-        $partes = [];
-        if ($universalId === null && $tipo !== 'universales') {
-            $partes[] = Referencia::query()
-                ->selectRaw("'referencia' as tipo, referencias.id, referencias.codigo_referencia as orden, ".($editados ? 'referencias.editada_en' : 'NULL')." as editado")
-                ->whereNull('referencias.codigo_universal_id')
-                ->tap($filtrosReferencia)
-                ->when($conExistencia === 'con', fn ($x) => $x->where('referencias.existencia', '>', 0))
-                ->when($conExistencia === 'sin', fn ($x) => $x->where('referencias.existencia', '<=', 0))
-                ->when($q !== '', fn ($x) => $x->buscarTexto($q)->reorder())
-                ->toBase();
-        }
-        if ($tipo !== 'sin_universal') {
-            $partes[] = $this->consultaUniversales($q, $universalId, $categoriaId, $proveedorId, $filtrosReferencia, $conExistencia, $editados, $conInactivas);
-        }
+        $partes = array_values(array_filter([$this->consultaSueltas($c), $this->consultaItemsUniversales($c)]));
 
         $union = array_shift($partes);
         foreach ($partes as $parte) {
@@ -182,6 +157,112 @@ class InventarioListaService
         })->filter()->values()->all();
 
         return [...$paginador->toArray(), 'data' => $datos];
+    }
+
+    /**
+     * S-121: resumen de la lista filtrada (ver `resumen`), con los mismos filtros que `listar`. Va en su propia ruta
+     * (`GET /inventario/resumen`) para no retrasar la lista: la pantalla pide las dos en paralelo.
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return array{referencias: int, unidades: int, agotados: int}
+     */
+    public function resumenDe(array $filtros, User $usuario): array
+    {
+        return $this->resumen($this->contexto($filtros, $usuario));
+    }
+
+    /**
+     * S-121 (RF-02, RF-12; regla 2): resumen del listado filtrado, sobre todas las páginas. Cuenta las referencias que el
+     * listado muestra: las sueltas que cumplen los filtros y las hijas de los universales listados (con el filtro de
+     * proveedor y de activas, como el desglose). Un universal no se suma aparte (ya es la suma de sus referencias): sin
+     * doble conteo. Reutiliza los mismos constructores de consulta que el listado (no copia condiciones); son dos
+     * consultas agregadas, sin sumas por fila.
+     *
+     * @param  array<string, mixed>  $c
+     * @return array{referencias: int, unidades: int, agotados: int}
+     */
+    private function resumen(array $c): array
+    {
+        $agregados = 'COUNT(*) as referencias, COALESCE(SUM(referencias.existencia), 0) as unidades, COALESCE(SUM(referencias.existencia <= 0), 0) as agotados';
+        $total = ['referencias' => 0, 'unidades' => 0, 'agotados' => 0];
+        $sumar = function (?object $fila) use (&$total) {
+            foreach ($total as $clave => $valor) {
+                $total[$clave] = $valor + (int) ($fila->{$clave} ?? 0);
+            }
+        };
+
+        $sueltas = $this->consultaSueltas($c);
+        if ($sueltas !== null) {
+            $sumar($sueltas->cloneWithout(['columns', 'orders'])->selectRaw($agregados)->first());
+        }
+
+        $universales = $this->consultaItemsUniversales($c);
+        if ($universales !== null) {
+            $sumar(DB::table('referencias')->selectRaw($agregados)
+                ->whereIn('referencias.codigo_universal_id', DB::query()->fromSub($universales, 'u')->select('u.id'))
+                ->when(! $c['conInactivas'], fn ($x) => $x->where('referencias.activo', true))
+                ->when($c['proveedorId'], fn ($x, $v) => $x->where('referencias.proveedor_id', $v))
+                ->first());
+        }
+
+        return $total;
+    }
+
+    /**
+     * Filtros normalizados del listado (los usan la lista y el resumen).
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return array<string, mixed>
+     */
+    private function contexto(array $filtros, User $usuario): array
+    {
+        return [
+            'q' => trim((string) ($filtros['q'] ?? '')),
+            'conInactivas' => ($filtros['inactivas'] ?? false) && in_array($usuario->rol, [Rol::Admin, Rol::Logistica], true),
+            'proveedorId' => $filtros['proveedor_id'] ?? null,
+            'categoriaId' => $filtros['categoria_id'] ?? null,
+            'universalId' => $filtros['universal_id'] ?? null,
+            'tipo' => $filtros['tipo'] ?? null,
+            'conExistencia' => $filtros['con_existencia'] ?? null, // 'con' | 'sin'
+            // Orden «editados»: solo logística y admin (a mostrador no se le da editada_en y se ignora).
+            'editados' => ($filtros['orden'] ?? null) === 'editados' && $usuario->rol !== Rol::Mostrador,
+        ];
+    }
+
+    /** Filtros comunes sobre `referencias` (sin la búsqueda). */
+    private function filtroReferencias(array $c): \Closure
+    {
+        return fn (EloquentBuilder|Builder $r) => $r
+            ->when(! $c['conInactivas'], fn ($x) => $x->where('referencias.activo', true))
+            ->when($c['proveedorId'], fn ($x, $v) => $x->where('referencias.proveedor_id', $v))
+            ->when($c['categoriaId'], fn ($x, $v) => $x->where('referencias.categoria_id', $v));
+    }
+
+    /** Referencias SIN universal que entran a la lista (null si el filtro de tipo o el universal las excluyen). */
+    private function consultaSueltas(array $c): ?Builder
+    {
+        if ($c['universalId'] !== null || $c['tipo'] === 'universales') {
+            return null;
+        }
+
+        return Referencia::query()
+            ->selectRaw("'referencia' as tipo, referencias.id, referencias.codigo_referencia as orden, ".($c['editados'] ? 'referencias.editada_en' : 'NULL').' as editado')
+            ->whereNull('referencias.codigo_universal_id')
+            ->tap($this->filtroReferencias($c))
+            ->when($c['conExistencia'] === 'con', fn ($x) => $x->where('referencias.existencia', '>', 0))
+            ->when($c['conExistencia'] === 'sin', fn ($x) => $x->where('referencias.existencia', '<=', 0))
+            ->when($c['q'] !== '', fn ($x) => $x->buscarTexto($c['q'])->reorder())
+            ->toBase();
+    }
+
+    /** Universales que entran a la lista (null si el filtro de tipo los excluye). */
+    private function consultaItemsUniversales(array $c): ?Builder
+    {
+        if ($c['tipo'] === 'sin_universal') {
+            return null;
+        }
+
+        return $this->consultaUniversales($c['q'], $c['universalId'], $c['categoriaId'], $c['proveedorId'], $this->filtroReferencias($c), $c['conExistencia'], $c['editados'], $c['conInactivas']);
     }
 
     /**

@@ -210,17 +210,40 @@ class VentaController extends Controller
     {
         $datos = $request->validate([
             'tipo' => ['required', Rule::enum(TipoReverso::class)],
-            'motivo' => ['required', 'string', 'min:3', 'max:500'],
+            // S-152: el motivo solo es opcional al quitar un ítem de una venta abierta (corrección de captura).
+            'motivo' => [Rule::requiredIf(! $venta->estaAbierta()), 'nullable', 'string', 'min:3', 'max:500'],
             'venta_item_id' => ['nullable', 'integer'],
         ]);
 
         $this->reversos->reversar(
             $venta,
             TipoReverso::from($datos['tipo']),
-            $datos['motivo'],
+            $datos['motivo'] ?? null,
             $datos['venta_item_id'] ?? null,
             $request->user(),
         );
+
+        return new VentaResource($this->cargar($venta->refresh()));
+    }
+
+    /**
+     * RF-06 / RF-07 / RF-11 (S-156, ajusta S-46; provisional): el mostrador descarta a mano SUS ventas abiertas sin ítems
+     * vigentes (también las de hoy). Mismo servicio y mismo estado que `ventas:descartar-vacias`; nada se borra.
+     */
+    public function descartarVacias(Request $request): JsonResponse
+    {
+        return response()->json(['descartadas' => $this->ventas->descartarVacias($request->user(), true, $request->user())]);
+    }
+
+    /** RF-06 / RF-07 / RF-11 (S-153): quita varias unidades de una venta abierta, todas o ninguna. */
+    public function quitarItems(Request $request, Venta $venta): VentaResource
+    {
+        $datos = $request->validate([
+            'venta_item_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'venta_item_ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $this->reversos->quitarItems($venta, $datos['venta_item_ids'], $request->user());
 
         return new VentaResource($this->cargar($venta->refresh()));
     }

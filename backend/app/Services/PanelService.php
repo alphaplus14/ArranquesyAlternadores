@@ -420,9 +420,19 @@ class PanelService
             ->join('reverso_items as ri', 'ri.venta_item_id', '=', 'vi.id')
             ->join('reversos as rv', 'rv.id', '=', 'ri.reverso_id')
             ->where('rv.created_at', '>=', $ini)->where('rv.created_at', '<', $fin)
+            ->where('rv.es_correccion_captura', false) // S-152: quitar un ítem de una venta abierta no es devolución
             ->selectRaw('rv.tipo, COUNT(DISTINCT rv.id) as reversos, COUNT(*) as items, COALESCE(SUM(vi.precio_unitario), 0) as valor')
             ->groupBy('rv.tipo')
             ->get()->keyBy('tipo');
+
+        // S-149: la anulación de un registro de solo valor (S-73) no tiene ítems: su monto está en reversos.valor.
+        // Sin atribución a categoría ni proveedor, con esos filtros no entra (igual que sus ventas).
+        $soloValor = ($f['categoria_id'] || $f['proveedor_id']) ? null : DB::table('reversos as rv')
+            ->whereNotNull('rv.valor')
+            ->where('rv.es_correccion_captura', false)
+            ->where('rv.created_at', '>=', $ini)->where('rv.created_at', '<', $fin)
+            ->selectRaw('COUNT(*) as reversos, COALESCE(SUM(rv.valor), 0) as valor')
+            ->first();
 
         $captura = $this->vendidos($f)
             ->selectRaw("COUNT(*) as total, COALESCE(SUM(vi.metodo_captura = 'digitado'), 0) as digitadas")
@@ -467,9 +477,9 @@ class PanelService
         $serie = $this->serieDiaria($f);
 
         $reverso = fn (string $tipo) => [
-            'reversos' => (int) ($reversos[$tipo]->reversos ?? 0),
+            'reversos' => (int) ($reversos[$tipo]->reversos ?? 0) + ($tipo === 'anulacion' ? (int) ($soloValor->reversos ?? 0) : 0),
             'items' => (int) ($reversos[$tipo]->items ?? 0),
-            'valor' => bcadd((string) ($reversos[$tipo]->valor ?? '0'), '0', self::ESCALA),
+            'valor' => bcadd(bcadd((string) ($reversos[$tipo]->valor ?? '0'), $tipo === 'anulacion' ? (string) ($soloValor->valor ?? '0') : '0', self::ESCALA), '0', self::ESCALA),
         ];
 
         return [

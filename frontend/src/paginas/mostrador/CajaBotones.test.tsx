@@ -17,16 +17,27 @@ const resumen = {
     neto: '100000', ventas: '120000', recaudo: '0', otros_ingresos: '0', ingresos_externos: '0', abonos_empleados: '0',
     devoluciones: '0', pagos_proveedores: '0', egresos: '20000', prestamos_empleados: '0',
   },
-  apertura: { valor: '50000' },
-  efectivo_esperado: '150000',
-  base_caja: '135000',
-  efectivo_en_cajon_esperado: '285000',
+  apertura: { valor: '135000', origen: 'base' },
+  efectivo_esperado: '235000',
+  efectivo_en_cajon_esperado: '235000',
 } as unknown as ResumenCaja
 
 function formulario() {
-  render(conConsultas(<FormularioCierre fecha="2026-11-27" esperado="150000" base="135000" bloqueado={false} onCerrado={vi.fn()} />))
+  render(conConsultas(<FormularioCierre fecha="2026-11-27" esperado="150000" bloqueado={false} onCerrado={vi.fn()} />))
   return userEvent.setup()
 }
+
+describe('S-143: líneas del efectivo esperado', () => {
+  it('muestra neto, apertura (base) y esperado, sin la línea de base aparte', () => {
+    render(<DesgloseEfectivo resumen={resumen} />)
+
+    expect(screen.getByText('Efectivo neto del día')).toBeTruthy()
+    expect(screen.getByText('+ Apertura de la caja (base)')).toBeTruthy()
+    expect(screen.getByText('Efectivo esperado (cuadre)')).toBeTruthy()
+    expect(screen.getByText('En el cajón debe haber')).toBeTruthy()
+    expect(screen.queryByText(/Base de caja/)).toBeNull()
+  })
+})
 
 describe('S-101: «Ver detalle»', () => {
   it('es un botón que alterna el desglose, el texto y aria-expanded', async () => {
@@ -86,22 +97,15 @@ describe('S-101: observación del cierre', () => {
     expect(screen.queryByLabelText(/Observación/)).toBeNull()
   })
 
-  it('con la base faltante la observación es obligatoria: sin «Quitar» y Escape no la cierra', async () => {
+  it('S-143: la observación nunca es obligatoria, ni con el contado por debajo de la base', async () => {
     const usuario = formulario()
     await usuario.type(screen.getByLabelText(/Efectivo contado/), '100000') // menos que la base de 135.000
 
-    const campo = screen.getByLabelText(/Observación/)
-    expect(screen.queryByRole('button', { name: 'Quitar la observación' })).toBeNull()
-    expect(screen.getByText('Obligatoria: falta la base de caja')).toBeTruthy()
-    await usuario.type(campo, 'Faltó la base')
-    await usuario.keyboard('{Escape}')
-    expect(screen.getByLabelText(/Observación/)).toBeTruthy()
-
-    // Al subir el contado ya no falta la base: el campo sigue con su texto y ya se puede quitar.
-    const contado = screen.getByLabelText(/Efectivo contado/)
-    await usuario.clear(contado)
-    await usuario.type(contado, '285000')
-    expect((screen.getByLabelText(/Observación/) as HTMLInputElement).value).toBe('Faltó la base')
+    expect(screen.queryByLabelText(/Observación/)).toBeNull() // no se abre sola
+    expect(screen.getByRole('button', { name: 'Cerrar día' }).hasAttribute('disabled')).toBe(false)
+    await usuario.click(screen.getByRole('button', { name: 'Agregar observación' }))
     expect(screen.getByRole('button', { name: 'Quitar la observación' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByLabelText(/Observación/)).toBeNull()
   })
 })

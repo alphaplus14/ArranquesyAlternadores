@@ -19,6 +19,20 @@ export const useCuentasPago = (incluirInactivas = false) =>
     staleTime: cincoMinutos,
   })
 
+/**
+ * S-157 (provisional): vigencia del cuadre por registro. Desde `desde`, la venta de contado se cierra sin pagos y el dinero
+ * se registra en la Caja (ingreso de mostrador). Mostrador y admin la leen. Sin dato (cargando o error) se trata como
+ * desactivada, que es como funcionaba todo antes.
+ */
+export interface CuadrePorRegistro { desde: string | null; activo_hoy: boolean; hoy: string }
+export const CLAVE_CUADRE = ['configuracion', 'cuadre-por-registro'] as const
+export const useCuadrePorRegistro = () =>
+  useQuery({
+    queryKey: CLAVE_CUADRE,
+    queryFn: async () => (await api.get<CuadrePorRegistro>('/configuracion/cuadre-por-registro')).data,
+    staleTime: 60_000,
+  })
+
 /** S-110: cuentas activas habilitadas para pagar a proveedores (Efectivo, Bancolombia, Caja Social), en orden. */
 export const useCuentasPagoProveedor = () =>
   useQuery({

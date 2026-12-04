@@ -4,6 +4,7 @@ import EmpleadosCaja from './caja/EmpleadosCaja'
 import CajaMes from './CajaMes'
 import CatalogosCaja from './CatalogosCaja'
 import { VistaDia } from '../mostrador/CierreDia'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Clave = 'dia' | 'mes' | 'catalogos' | 'empleados'
 
@@ -40,10 +41,7 @@ export default function Caja() {
 
   return (
     <div className="pila caja">
-      <div className="pagina-encabezado">
-        <h1>Caja</h1>
-        <p>Caja diaria del mostrador (consulta), cuadre mensual, cuentas y categorías, y la cuenta de empleados. Solo en pantalla.</p>
-      </div>
+      <TituloOculto>Caja</TituloOculto>
       <div className="pestanas" role="tablist" aria-label="Caja" onKeyDown={mover}>
         {PESTANAS.map((p) => (
           <button

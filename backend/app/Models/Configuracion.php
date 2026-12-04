@@ -25,6 +25,13 @@ class Configuracion extends Model
     /** S-98: base fija de caja (no cuenta para el cuadre; queda en el cajón). */
     public const BASE_CAJA = 'base_caja';
 
+    /**
+     * S-157 (provisional): fecha (Y-m-d, día de Bogotá) desde la cual la caja se cuadra POR REGISTRO: la venta de
+     * contado deja de afectar el efectivo y las cuentas, y los ingresos se registran como movimientos. Nula =
+     * desactivado. Los días anteriores se calculan como siempre.
+     */
+    public const CUADRE_POR_REGISTRO_DESDE = 'caja.cuadre_por_registro_desde';
+
     protected $table = 'configuraciones';
 
     protected $fillable = ['clave', 'valor'];

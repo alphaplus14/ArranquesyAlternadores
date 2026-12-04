@@ -33,7 +33,8 @@ export function formatearFechaHora(valor: string | Date | null | undefined): str
   const fecha = aInstante(valor)
   if (Number.isNaN(fecha.getTime())) return '—'
   // es-CO separa con ", " la fecha de la hora; se deja un espacio.
-  return formatoFechaHora.format(fecha).replace(', ', ' ')
+  // Espacios no separables: «23/11/2026 9:33 p. m.» nunca se parte en dos líneas.
+  return formatoFechaHora.format(fecha).replace(', ', ' ').replace(/[ \u202f]/g, '\u00a0')
 }
 
 /**
@@ -62,4 +63,24 @@ const formatoDiaIso = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_COLOMBIA
 /** S-40: el día (AAAA-MM-DD) de un instante en Colombia. Sirve para comparar con hoyEnBogota(). */
 export function diaEnColombia(valor: string | Date): string {
   return formatoDiaIso.format(aInstante(valor))
+}
+
+const formatoCompacto = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA_COLOMBIA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+/** S-129: solo el día de un instante, en hora de Colombia («2026-12-01»); no recorta el texto en UTC. Vacío o inválido = «—». */
+export function fechaCompacta(valor: string | Date | null | undefined): string {
+  if (!valor) return '—'
+  const fecha = aInstante(valor)
+  return Number.isNaN(fecha.getTime()) ? '—' : diaEnColombia(fecha)
+}
+
+/** S-125: «2026-12-01 15:46» (hora de Colombia, 24 h) para columnas de fecha y hora de creación. Vacío o inválido = «—». */
+export function fechaHoraCompacta(valor: string | Date | null | undefined): string {
+  if (!valor) return '—'
+  const fecha = aInstante(valor)
+  if (Number.isNaN(fecha.getTime())) return '—'
+  const p = Object.fromEntries(formatoCompacto.formatToParts(fecha).map((x) => [x.type, x.value])) as Record<string, string>
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
 }

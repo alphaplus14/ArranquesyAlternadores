@@ -121,7 +121,7 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
         {u && u.referencias.length > 0 && (
           <div className="detalle-desglose">
             <h3>Desglose por referencia</h3>
-            <div className="tabla-desplazable">
+            <div role="region" aria-label="Referencias del producto (desplazable)" tabIndex={0} className="tabla-desplazable">
               <table>
                 <caption className="solo-lector">Referencias del código universal {u.codigo}</caption>
                 <thead>
@@ -133,7 +133,7 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
                 <tbody>
                   {u.referencias.map((x) => (
                     <tr key={x.id} className={esReferencia && x.id === producto.id ? 'resaltada' : undefined}>
-                      <td><strong>{x.codigo_referencia}</strong></td>
+                      <td><strong className="nombre-fila">{x.codigo_referencia}</strong></td>
                       <td>{x.proveedor.nombre}</td>
                       <td><ChipCalidad calidad={x.calidad} /></td>
                       <td className={x.existencia === 0 ? 'col-numero agotado' : 'col-numero'}>{x.existencia}</td>

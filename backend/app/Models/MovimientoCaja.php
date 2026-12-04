@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GrupoCaja;
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\Inmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,11 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * RF-26: gasto, gasto fijo, cuota bancaria, ingreso externo u otro ingreso del día. Inmutable: un
- * error se corrige anulándolo (MovimientoCajaAnulacion) y registrando otro.
+ * error se corrige anulándolo (MovimientoCajaAnulacion) y registrando otro. S-157: el ingreso de mostrador además deja
+ * su fila de auditoría al crearse (RF-11: quién, cuándo y cuánto); los demás movimientos, como siempre.
  */
 class MovimientoCaja extends Model
 {
-    use Inmutable;
+    use Auditable, Inmutable;
 
     public const UPDATED_AT = null;
 
@@ -29,6 +31,11 @@ class MovimientoCaja extends Model
             'grupo' => GrupoCaja::class,
             'valor' => 'decimal:2',
         ];
+    }
+
+    protected function auditaCreacion(): bool
+    {
+        return $this->grupo === GrupoCaja::IngresoMostrador;
     }
 
     public function categoria(): BelongsTo

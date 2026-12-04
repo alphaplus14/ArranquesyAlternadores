@@ -125,12 +125,14 @@ it('S-29 / criterio 6: un proveedor antiguo sin NIT se sigue usando en ingresos'
         ->assertCreated();
 });
 
-it('S-29 (g): logística crea pero no edita; admin crea y edita; mostrador 403 en ambos', function () {
+it('S-29 (g), S-138: logística y admin crean y editan (NIT y asesor); mostrador y contable 403 en ambos', function () {
     $proveedor = Proveedor::where('nombre', 'Distribuidora Eléctrica')->firstOrFail();
 
     actuarComo(Rol::Logistica);
     $this->postJson('/api/proveedores', ['nombre' => 'De logística', 'nit' => '70001-7'])->assertCreated();
-    $this->patchJson("/api/proveedores/{$proveedor->id}", ['asesor' => 'X'])->assertForbidden();
+    $this->patchJson("/api/proveedores/{$proveedor->id}", ['asesor' => 'X', 'nit' => '70005-6'])->assertOk()->assertJsonPath('asesor', 'X')->assertJsonPath('dv', 6);
+    $this->patchJson("/api/proveedores/{$proveedor->id}", ['nit' => ''])->assertUnprocessable()->assertJsonValidationErrors('nit');
+    $this->patchJson("/api/proveedores/{$proveedor->id}", ['nit' => '70005-9'])->assertUnprocessable()->assertJsonValidationErrors('nit');
 
     actuarComo(Rol::Admin);
     $this->postJson('/api/proveedores', ['nombre' => 'Del admin', 'nit' => '70002-4'])->assertCreated();
@@ -138,6 +140,8 @@ it('S-29 (g): logística crea pero no edita; admin crea y edita; mostrador 403 e
 
     actuarComo(Rol::Mostrador);
     $this->postJson('/api/proveedores', ['nombre' => 'De mostrador', 'nit' => '70004-9'])->assertForbidden();
+    $this->patchJson("/api/proveedores/{$proveedor->id}", ['asesor' => 'Z'])->assertForbidden();
+    actuarComo(Rol::Contable);
     $this->patchJson("/api/proveedores/{$proveedor->id}", ['asesor' => 'Z'])->assertForbidden();
 
     expect($proveedor->fresh()->asesor)->toBe('Y');

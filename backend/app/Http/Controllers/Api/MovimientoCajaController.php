@@ -63,6 +63,27 @@ class MovimientoCajaController extends Controller
         ], 201);
     }
 
+    /** S-157 (provisional): «Ingreso rápido»: valor, cuenta (cualquier activa) y nota (máx. 120); solo hoy y solo desde la vigencia. */
+    public function ingresoMostrador(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
+            'cuenta_pago_id' => ['required', 'integer'],
+            'nota' => ['nullable', 'string', 'max:120'],
+        ], [
+            'valor.required' => 'Escriba el monto.',
+            'valor.numeric' => 'El monto debe ser un número.',
+            'valor.gt' => 'El monto debe ser mayor que 0.',
+            'cuenta_pago_id.required' => 'Elija la cuenta.',
+            'nota.max' => 'La nota admite máximo 120 caracteres.',
+        ]);
+
+        $movimiento = $this->movimientos->registrarIngresoMostrador($datos, $request->user());
+
+        return (new MovimientoCajaResource($movimiento->load('categoria:id,nombre', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'anulacion')))
+            ->response()->setStatusCode(201);
+    }
+
     public function anular(Request $request, MovimientoCaja $movimiento): JsonResponse
     {
         $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']], [
@@ -84,7 +105,7 @@ class MovimientoCajaController extends Controller
         return response()->json([
             'data' => CategoriaCaja::query()
                 ->when(! $todas, fn ($q) => $q->where('activa', true))
-                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso')")
+                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador')")
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'grupo', 'activa']),
         ]);

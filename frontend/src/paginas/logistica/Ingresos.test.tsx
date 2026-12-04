@@ -14,7 +14,7 @@ vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ tieneRol: () => tr
 
 import Ingresos from './Ingresos'
 
-const fila = { id: 1, tipo: 'factura', numero_documento: 'F-100', fecha: '2026-11-20', estado: 'confirmado', unidades: '3', proveedor: { nombre: 'Aurora' }, usuario: { name: 'Marta' } }
+const fila = { id: 1, tipo: 'factura', numero_documento: 'F-100', fecha: '2026-11-20', created_at: '2026-12-01T20:46:05.000000Z', estado: 'confirmado', unidades: '3', proveedor: { nombre: 'Aurora' }, usuario: { name: 'Marta' } }
 const pagina = (data: unknown[]) => ({ data: { data, current_page: 1, last_page: 1, per_page: 25, total: data.length, from: 1, to: data.length } })
 
 beforeEach(() => {
@@ -94,7 +94,7 @@ describe('Compras: filtros y orden', () => {
     const tabla = await screen.findByRole('table')
     const cab = within(tabla).getAllByRole('columnheader')
     const clase = (t: string) => cab.find((c) => c.textContent === t)!.className
-    expect(clase('#')).toContain('col-id')
+    expect(cab.some((c) => c.textContent === '#')).toBe(false)
     expect(clase('Unidades')).toContain('col-unidades')
     expect(clase('Estado')).toContain('col-estado')
     expect(clase('Proveedor')).toContain('col-proveedor')
@@ -105,5 +105,48 @@ describe('Compras: filtros y orden', () => {
     montar()
     const p = (await screen.findByText('Aún no hay compras.')).closest('p')!
     expect(p.className).toContain('vacio-recuadro')
+  })
+})
+
+describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
+  it('«Creado» va justo después de Fecha, solo con el día (en hora de Bogotá), y no cambia la columna Fecha', async () => {
+    montar()
+    await screen.findByText('F-100')
+    const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
+    expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
+    const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
+    expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
+    expect(celdas[1]).toBe('2026-12-01') // S-129: solo el día, en hora de Bogotá
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toContain('2026-12-01 15:46') // la hora queda en el tooltip (20:46 UTC)
+  })
+
+  it('un documento sin created_at muestra «—» en Creado', async () => {
+    get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina([{ ...fila, created_at: undefined }]) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+    montar()
+    await screen.findByText('F-100')
+    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.textContent).toBe('—')
+  })
+
+  it('la última columna se llama «Acciones» y el botón dice «Abrir» (con icono) y lleva a la factura', async () => {
+    montar()
+    await screen.findByText('F-100')
+    const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
+    expect(encabezados.at(-1)).toBe('Acciones')
+    expect(document.querySelector('.tabla-compras thead th.col-acciones .solo-lector')).toBeNull() // visible, no solo para el lector
+    const abrir = screen.getByRole('link', { name: /Abrir Factura F-100/ })
+    expect(abrir.textContent).toContain('Abrir')
+    expect(abrir.querySelector('svg')).not.toBeNull()
+    expect(abrir.getAttribute('href')).toBe('/logistica/ingresos/1')
+  })
+
+  it('«Fecha de creación» en Orden envía orden=creados y queda en la URL', async () => {
+    montar()
+    await screen.findByText('F-100')
+    const orden = screen.getByLabelText('Orden') as HTMLSelectElement
+    expect(Array.from(orden.options).map((o) => o.text)).toEqual(['Fecha del documento', 'Fecha de creación', 'Más recientemente editados'])
+    await userEvent.setup().selectOptions(orden, 'creados')
+    await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.orden).toBe('creados'))
+    expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('creados')
+    expect(screen.queryByText(/filtros? activos?/)).toBeNull() // el orden no cuenta como filtro
   })
 })

@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { infoPagina, type FilaVencimiento, type TipoVencimiento } from '../../api/tipos'
 import { useVencimientos, type FiltrosVencimientos } from '../../hooks/useVencimientos'
 import ErrorCarga from '../../componentes/ErrorCarga'
-import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import BarraFiltros, { CampoFiltro, Periodo, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import { ATAJOS_VENCIMIENTO } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { DialogoMovimiento } from '../../componentes/Cartera'
 import BotonFila from '../../componentes/BotonFila'
@@ -14,6 +15,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { invalidarCartera } from './cartera'
 import '../../componentes/cartera.css'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Filtro = 'todas' | TipoVencimiento
 type Estado = 'todos' | 'vencidas' | 'por_vencer'
@@ -32,41 +34,39 @@ export default function Vencimientos() {
   const [pagando, setPagando] = useState<FilaVencimiento | null>(null)
   const filtro = f.tipo as Filtro
   const tipo = filtro === 'todas' ? undefined : filtro
+  const rangoValido = !(f.vence_desde && f.vence_hasta && f.vence_desde > f.vence_hasta)
   const filtros: FiltrosVencimientos = {
     estado: f.estado === 'todos' ? undefined : f.estado as FiltrosVencimientos['estado'],
     q: f.q || undefined,
-    vence_desde: f.vence_desde || undefined,
-    vence_hasta: f.vence_hasta || undefined,
+    // Con Desde posterior a Hasta no se consulta ese rango (el selector avisa el error).
+    vence_desde: rangoValido ? f.vence_desde || undefined : undefined,
+    vence_hasta: rangoValido ? f.vence_hasta || undefined : undefined,
     orden: f.orden === 'vence_asc' ? undefined : f.orden as FiltrosVencimientos['orden'],
   }
   const { data, isFetching, isError, refetch } = useVencimientos({ tipo, pagina, filtros })
   const totales = data?.totales
+  // «Vencidas» y «Por vencer» no dependen de los filtros (no esconder deuda vencida): salen de la misma consulta
+  // sin filtros que alimenta la insignia del menú (misma clave de caché, sin pedido extra). «Pendiente» sí es de lo filtrado.
+  const reales = useVencimientos({}).data?.totales
   const info = data ? infoPagina(data) : null
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
-      <div className="pagina-encabezado">
-        <h1>Vencimientos</h1>
-        <p>
-          Facturas de proveedores y ventas a crédito con saldo que ya vencieron o vencen
-          {data ? (data.aviso_dias === 1 ? ' mañana' : ` en los próximos ${data.aviso_dias} días`) : ' pronto'}.
-          Una factura sale de la lista cuando queda cancelada.
-        </p>
-      </div>
+      <TituloOculto>Vencimientos</TituloOculto>
 
       <Resumen
         clave="vencimientos-resumen"
         compacto={(
           <>
-            <span className={totales && totales.vencidas.cantidad > 0 ? 'resumen-agotados' : ''}>Vencidas <strong>{totales ? totales.vencidas.cantidad : '—'}</strong></span>
-            <span>Por vencer <strong>{totales ? totales.por_vencer.cantidad : '—'}</strong></span>
-            <span>Pendiente <strong>{totales ? pesos(totales.todas.pendiente) : '—'}</strong></span>
+            <span className={reales && reales.vencidas.cantidad > 0 ? 'resumen-agotados' : ''}>Vencidas <strong>{reales ? reales.vencidas.cantidad : '—'}</strong></span>
+            <span>Por vencer <strong>{reales ? reales.por_vencer.cantidad : '—'}</strong></span>
+            <span>{activos > 0 ? 'Pendiente (filtrado)' : 'Pendiente'} <strong>{totales ? pesos(totales.todas.pendiente) : '—'}</strong></span>
           </>
         )}
       >
-        <Medida etiqueta="Vencidas" valor={totales ? totales.vencidas.cantidad : '—'} pie={totales ? pesos(totales.vencidas.pendiente) : undefined} tono="rojo" icono="agotados" />
-        <Medida etiqueta="Por vencer" valor={totales ? totales.por_vencer.cantidad : '—'} pie={totales ? pesos(totales.por_vencer.pendiente) : undefined} tono="amarillo" icono="auditoria" />
-        <Medida etiqueta="Pendiente total" valor={totales ? pesos(totales.todas.pendiente) : '—'} tono="azul" icono="caja" />
+        <Medida etiqueta="Vencidas" valor={reales ? reales.vencidas.cantidad : '—'} pie={reales ? pesos(reales.vencidas.pendiente) : undefined} tono="rojo" icono="agotados" />
+        <Medida etiqueta="Por vencer" valor={reales ? reales.por_vencer.cantidad : '—'} pie={reales ? pesos(reales.por_vencer.pendiente) : undefined} tono="amarillo" icono="auditoria" />
+        <Medida etiqueta={activos > 0 ? 'Pendiente (filtrado)' : 'Pendiente total'} valor={totales ? pesos(totales.todas.pendiente) : '—'} tono="azul" icono="caja" />
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
@@ -85,12 +85,14 @@ export default function Vencimientos() {
               <option value="por_vencer">Por vencer</option>
             </select>
           </CampoFiltro>
-          <CampoFiltro etiqueta="Vence desde">
-            <input type="date" max={f.vence_hasta || undefined} value={f.vence_desde} onChange={(e) => fijar({ vence_desde: e.target.value })} />
-          </CampoFiltro>
-          <CampoFiltro etiqueta="Vence hasta">
-            <input type="date" min={f.vence_desde || undefined} value={f.vence_hasta} onChange={(e) => fijar({ vence_hasta: e.target.value })} />
-          </CampoFiltro>
+          <Periodo
+            id="vencimientos-periodo"
+            desde={f.vence_desde}
+            hasta={f.vence_hasta}
+            onCambio={(desde, hasta) => fijar({ vence_desde: desde, vence_hasta: hasta })}
+            atajos={ATAJOS_VENCIMIENTO}
+            futuro
+          />
           <CampoFiltro etiqueta="Orden">
             <select value={f.orden} onChange={(e) => fijar({ orden: e.target.value })}>
               <option value="vence_asc">Lo más vencido primero</option>
@@ -102,7 +104,7 @@ export default function Vencimientos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable tabla-viva llena">
+        <div role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>

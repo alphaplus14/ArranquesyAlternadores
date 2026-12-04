@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test:contraste": "node scripts/contraste-paletas.mjs",
+    "test:contraste-oscuro": "node scripts/contraste-oscuro.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

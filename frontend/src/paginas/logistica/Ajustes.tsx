@@ -27,6 +27,8 @@ import {
 } from '../../api/tipos'
 import { useScanner } from '../../hooks/useScanner'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import { usePaginaUrl } from '../../hooks/usePaginaUrl'
+import { useParamUrl } from '../../hooks/useParamUrl'
 import { useDebounce } from '../../hooks/useDebounce'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import { useAuth } from '../../auth/AuthProvider'
@@ -44,6 +46,7 @@ import { formatearFechaHora } from '../../utilidades/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import MovimientosPorProducto from './MovimientosPorProducto'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import '../../componentes/tablaDatos.css'
 import { Alerta } from '../../componentes/CentroAlertas'
 
@@ -104,7 +107,10 @@ export default function Ajustes() {
 
   const cambiar = (p: Pestana) => setParams(p === 'salidas' ? {} : { p }, { replace: true })
   // Historial y Por producto: una sola lista, un solo scroll (el de la tabla, patrón S-91).
-  const tablaFija = pestana === 'historial' || pestana === 'producto'
+  // El admin solo consulta: sin ?p= (o con una pestaña de operación) ve «Historial». Las clases de la página y del panel salen
+  // de la sección que de verdad se pinta; antes salían de `pestana` (= 'salidas') y el primer render quedaba sin el panel de tabla fija.
+  const seccionVisible = soloConsulta ? (pestana === 'producto' ? 'producto' : 'historial') : pestana
+  const tablaFija = seccionVisible === 'historial' || seccionVisible === 'producto'
   const clasePagina = tablaFija ? 'pila ajustes pagina-tabla-fija' : 'pila ajustes'
   const clasePanel = tablaFija ? 'panel tarjeta-tabla panel-movimientos' : 'panel'
 
@@ -121,13 +127,16 @@ export default function Ajustes() {
   if (soloConsulta) {
     return (
       <div className={clasePagina}>
-        <div className="pagina-encabezado">
-          <h1>Historial de movimientos</h1>
-          <p>Solo consulta: las salidas, entradas y devoluciones las registra logística.</p>
+        <div className="pagina-encabezado encabezado-volver">
+          <BotonRegresar alternativa="/productos" destino="Inventario" />
+          <div>
+            <h1>Historial de movimientos</h1>
+            <p>Solo consulta: las salidas, entradas y devoluciones las registra logística.</p>
+          </div>
         </div>
         <section className={clasePanel}>
-          <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS_CONSULTA} valor={pestana === 'producto' ? 'producto' : 'historial'} onCambio={cambiar} />
-          {pestana === 'producto' ? <MovimientosPorProducto /> : <Historial puedeReintegrar={false} />}
+          <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS_CONSULTA} valor={seccionVisible} onCambio={cambiar} />
+          {seccionVisible === 'producto' ? <MovimientosPorProducto /> : <Historial puedeReintegrar={false} />}
         </section>
       </div>
     )
@@ -135,9 +144,12 @@ export default function Ajustes() {
 
   return (
     <div className={clasePagina}>
-      <div className="pagina-encabezado">
-        <h1>Movimientos de inventario</h1>
-        <p>Salidas por garantía, devolución a proveedor, daño, pérdida o faltante; entradas por inventario físico; devoluciones de clientes y reintegros. Nada se borra.</p>
+      <div className="pagina-encabezado encabezado-volver">
+        <BotonRegresar alternativa="/productos" destino="Inventario" />
+        <div>
+          <h1>Movimientos de inventario</h1>
+          <p>Salidas por garantía, devolución a proveedor, daño, pérdida o faltante; entradas por inventario físico; devoluciones de clientes y reintegros. Nada se borra.</p>
+        </div>
       </div>
       <section className={clasePanel}>
         <ControlSegmentado id="ajustes-seccion" ancho="completo" etiqueta="Sección" opciones={PESTANAS} valor={pestana} onCambio={cambiar} />
@@ -376,6 +388,7 @@ function Salidas({ lote, setLote }: { lote: ItemLote[]; setLote: (f: (l: ItemLot
       {n === 0 ? (
         <p className="vacio">El lote está vacío. Escanee las unidades que salen del inventario.</p>
       ) : (
+        <div role="region" aria-label="Movimientos de inventario (desplazable)" tabIndex={0} className="tabla-viva tabla-lote-viva">
         <table className="tabla-apilable tabla-lote">
           <caption className="solo-lector">Unidades del lote de salida, agrupadas por referencia</caption>
           <thead><tr><th>Producto</th><th className="col-numero">Cantidad</th><th>Unidades</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
@@ -423,6 +436,7 @@ function Salidas({ lote, setLote }: { lote: ItemLote[]; setLote: (f: (l: ItemLot
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       <div className="barra-lote">
@@ -1008,9 +1022,15 @@ function Devoluciones({ onRetirar }: { onRetirar: (unidades: { id: number; codig
 
 /** S-44: `puedeReintegrar` es falso para el admin (reintegrar es una operación de logística). */
 function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
-  const [tipo, setTipo] = useState<'' | TipoAjuste>('')
-  const [motivo, setMotivo] = useState<'' | MotivoAjuste>('')
   const [params, setParams] = useSearchParams()
+  // S-124: tipo, motivo y página del historial viven en la URL (se conservan al volver de un detalle o con «atrás»).
+  const [tipoUrl, setTipoUrl] = useParamUrl('tipo', '', ['page', 'motivo'])
+  const [motivoUrl, setMotivoUrl] = useParamUrl('motivo', '', ['page'])
+  const tipo = (tipoUrl === 'baja' || tipoUrl === 'alta' || tipoUrl === 'reintegro' ? tipoUrl : '') as '' | TipoAjuste
+  const motivo = motivoUrl as '' | MotivoAjuste
+  const setTipo = (t: '' | TipoAjuste) => setTipoUrl(t)
+  const setMotivo = (m: '' | MotivoAjuste) => setMotivoUrl(m)
+  const paginaUrl = usePaginaUrl('page')
   const [reintegrando, setReintegrando] = useState<AjusteInventario | null>(null)
   const [aviso, setAviso] = useState<Aviso>(null)
 
@@ -1041,6 +1061,7 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
     clave: ['ajustes', filtros],
     filtros,
     enabled: errorFechas === null,
+    paginaUrl, // S-124
     porPagina: { defecto: 20 }, // S-70
     traer: async (page, porPagina) => (await api.get<Pagina<AjusteInventario>>('/ajustes', {
       // "todo" no envía fechas; el backend las toma como días de Bogotá, hasta inclusivo.
@@ -1054,13 +1075,9 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
   return (
     <>
       <div className="tabla-datos-cabecera">
-        <div className="tabla-datos-titulo">
-          <h2>Historial</h2>
-          {!errorFechas && filas.length > 0 && <span className="tabla-datos-conteo" aria-live="polite">{filas.length} {filas.length === 1 ? 'ajuste' : 'ajustes'} en esta página</span>}
-        </div>
         <div className="formulario en-linea filtros-ajustes filtros-compactos">
         <label>Tipo
-          <select value={tipo} onChange={(e) => { setTipo(e.target.value as '' | TipoAjuste); setMotivo('') }}>
+          <select value={tipo} onChange={(e) => { setTipo(e.target.value as '' | TipoAjuste); }}>
             <option value="">Todos</option>
             <option value="baja">Salidas</option>
             <option value="alta">Entradas por ajuste</option>
@@ -1083,7 +1100,7 @@ function Historial({ puedeReintegrar }: { puedeReintegrar: boolean }) {
       ) : filas.length === 0 ? (
         <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'No hay ajustes con esos filtros.'}</p>
       ) : (
-        <div className="tabla-viva llena" aria-busy={cargando}>
+        <div role="region" aria-label="Movimientos de inventario (desplazable)" tabIndex={0} className="tabla-viva llena" aria-busy={cargando}>
         <table className={`tabla-datos historial-ajustes ${cargando ? 'tabla-apilable actualizando' : 'tabla-apilable'}`}>
           <caption className="solo-lector">Historial de movimientos de inventario</caption>
           <thead><tr><th>Fecha</th><th>Tipo y motivo</th><th>Usuario</th><th>Unidades</th>{puedeReintegrar && <th><span className="solo-lector">Acciones</span></th>}</tr></thead>

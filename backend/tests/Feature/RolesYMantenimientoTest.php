@@ -17,12 +17,14 @@ it('roles: el mostrador no entra a logística ni al catálogo de admin', functio
     $this->getJson('/api/usuarios')->assertForbidden();
 });
 
-it('roles: logística no vende ni edita proveedores ni categorías (S-24, S-26)', function () {
+it('roles: logística no vende ni borra proveedores ni categorías, pero sí los edita (S-24, S-26, S-138)', function () {
     actuarComo(Rol::Logistica);
 
     $this->postJson('/api/ventas')->assertForbidden();
-    $this->patchJson('/api/proveedores/'.referencia('RN-4410')->proveedor_id, ['nombre' => 'X'])->assertForbidden();
-    $this->patchJson('/api/categorias/'.referencia('RN-4410')->categoria_id, ['nombre' => 'X'])->assertForbidden();
+    $this->deleteJson('/api/proveedores/'.referencia('RN-4410')->proveedor_id)->assertForbidden();
+    $this->deleteJson('/api/categorias/'.referencia('RN-4410')->categoria_id)->assertForbidden();
+    $this->patchJson('/api/proveedores/'.referencia('RN-4410')->proveedor_id, ['plazo_dias' => 20])->assertOk();
+    $this->patchJson('/api/categorias/'.referencia('RN-4410')->categoria_id, ['nombre_producto' => 'X'])->assertOk();
 });
 
 it('roles: el admin entra a todos los módulos (las ventas, solo a consultar: S-43)', function () {

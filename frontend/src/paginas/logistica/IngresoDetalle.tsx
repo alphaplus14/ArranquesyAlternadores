@@ -1,5 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import BotonRegresar from '../../componentes/BotonRegresar'
+import { urlVolver } from '../contable/cartera'
+
+const RUTA_INGRESOS = '/logistica/ingresos'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import { useAviso, useAvisoTexto } from '../../componentes/Avisos'
@@ -8,6 +12,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { NOMBRE_CONDICION, condicionDe } from '../../componentes/ingresos/condicionDescuento'
 import { formatoNumero, pesos } from '../../componentes/numeros'
 import { useScanner } from '../../hooks/useScanner'
+import { useBuscadorReferencias } from '../../componentes/ingresos/BuscadorReferencias'
 import Icono from '../../componentes/Icono'
 import { useAltoLector } from './useAltoLector'
 import { CAMPOS, cambiosDe, erroresDe, valoresDe, type Campo, type Fila, type LineaEditable } from './lineaIngreso'
@@ -17,14 +22,40 @@ import { EleccionAmbigua } from './ingreso/EleccionAmbigua'
 import { FilaEnEdicion } from './ingreso/FilaEnEdicion'
 import { CifrasIngreso } from './ingreso/CifrasIngreso'
 import { DialogoCondiciones } from './ingreso/DialogoCondiciones'
-import { Alerta } from '../../componentes/CentroAlertas'
+import { aplicarReferenciaEnIngreso } from './ingreso/referenciaEnIngreso'
 
 // Las pruebas siguen importando CifrasIngreso desde IngresoDetalle.
 export { CifrasIngreso }
 
 const DialogoReferencia = lazy(() => import('./DialogoReferencia'))
+const DialogoReferenciaItem = lazy(() => import('../../componentes/ingresos/DialogoReferenciaItem'))
 const PanelCorreccion = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.PanelCorreccion })))
-const HistorialCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.HistorialCorrecciones })))
+const DialogoCorrecciones = lazy(() => import('./PanelCorreccion').then((m) => ({ default: m.DialogoCorrecciones })))
+
+/**
+ * Ayuda del lector en un globo: el texto que antes ocupaba una línea fija sobre la tabla. Se abre con el botón «?»,
+ * se cierra con Esc (y el foco vuelve al lector), al salir del botón o al abrirla otra vez.
+ */
+function AyudaLector({ proveedor, alCerrar }: { proveedor?: string; alCerrar: () => void }) {
+  const [abierta, setAbierta] = useState(false)
+  const id = useId()
+  return (
+    <div
+      className="ayuda-lector"
+      onKeyDown={(e) => { if (e.key === 'Escape' && abierta) { e.stopPropagation(); setAbierta(false); alCerrar() } }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAbierta(false) }}
+    >
+      <button type="button" className="ayuda-lector-boton" aria-label="Cómo se agrega un ítem" aria-expanded={abierta} aria-controls={abierta ? id : undefined} title="Cómo se agrega un ítem" onClick={() => setAbierta((a) => !a)}>?</button>
+      {abierta && (
+        <div id={id} role="note" className="ayuda-lector-globo">
+          <strong>Cómo se agrega un ítem</strong>
+          <p>Se busca entre las referencias de {proveedor ?? 'este proveedor'}. Leer el mismo código otra vez suma 1.</p>
+          <p>Haga clic en un valor o en el lápiz para editar el ítem: Tab recorre, Enter guarda y Esc cancela.</p>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * RF-04 / RF-05: remisión o factura digitada a mano. RF-20: los ítems se agregan escaneando el
@@ -47,9 +78,13 @@ export default function IngresoDetalle() {
   /** S-25: el código leído coincide con varias referencias; se elige una. */
   const [ambiguo, setAmbiguo] = useState<Ambiguo | null>(null)
   const [condiciones, setCondiciones] = useState(false)
+  /** RF-09: referencia abierta desde la tabla de ítems (ventana de movimientos y edición). */
+  const [referenciaAbierta, setReferenciaAbierta] = useState<number | null>(null)
   /** RF-28: modo corrección de un ingreso confirmado y la última corrección hecha aquí. */
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [corregido, setCorregido] = useState<CorreccionIngreso | null>(null)
+  /** RF-28: historial de correcciones en una modal; el foco vuelve al botón que la abrió (lo hace Dialogo). */
+  const [verCorrecciones, setVerCorrecciones] = useState(false)
   /** Última lectura, en una sola línea: no mueve la tabla. */
   const [ultima, setUltima] = useState<string | null>(null)
   const ordenEscaneo = useRef(0)
@@ -70,6 +105,7 @@ export default function IngresoDetalle() {
     pedirQuitar: (it) => accionesRef.current?.pedirQuitar(it),
     cancelarQuitar: () => accionesRef.current?.cancelarQuitar(),
     quitar: (itemId) => accionesRef.current?.quitar(itemId),
+    verReferencia: (referenciaId) => accionesRef.current?.verReferencia(referenciaId),
   }), [])
 
   const ingreso = useQuery({
@@ -150,7 +186,7 @@ export default function IngresoDetalle() {
     // S-107: `costoUnitario` solo lo manda el diálogo «Crear referencia»: la línea nace con ese costo.
     mutationFn: async ({ codigo, referenciaId, costoUnitario }: { codigo: string; referenciaId?: number; costoUnitario?: number }) => {
       const orden = ++ordenEscaneo.current
-      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId, costo_unitario: costoUnitario })).data
+      const data = (await api.post<Ingreso & { item_escaneado_id: number }>(`/ingresos/${id}/escanear`, { codigo, referencia_id: referenciaId, costo_unitario: costoUnitario || undefined })).data
       const { item_escaneado_id: itemId, ...documento } = data
       return { documento, orden, itemId }
     },
@@ -160,6 +196,8 @@ export default function IngresoDetalle() {
       actualizar(documento)
       const linea = documento.items.find((it) => it.id === itemId)
       if (!linea) return
+      // La tabla tiene su propio scroll: se lleva hasta la línea agregada (el foco no sale del lector).
+      requestAnimationFrame(() => tablaRef.current?.querySelector(`[data-item-id="${itemId}"]`)?.scrollIntoView?.({ block: 'nearest' }))
       const sinCosto = Number(linea.costo_unitario) <= 0
       // El foco sale del lector solo si falta el costo. Con costo, la ráfaga sigue.
       if (sinCosto) abrirFila(linea, 'costo_unitario')
@@ -206,10 +244,17 @@ export default function IngresoDetalle() {
     escanear.mutate({ codigo })
   }, [escanear])
   const scanner = useScanner(onCodigo)
+  // S-134: el lector también sugiere referencias del proveedor del documento. El escaneo no cambia.
+  const buscador = useBuscadorReferencias({
+    proveedorId: i?.proveedor_id,
+    entrada: inputRef,
+    alElegir: (r) => { scanner.reiniciar(); escanear.mutate({ codigo: r.codigo_referencia, referenciaId: r.id }) },
+    alCrear: (texto) => setCreando(texto),
+  })
 
   // El lector recupera el foco salvo que haya un diálogo abierto, una fila en edición o una
   // confirmación de quitar. Así lo que se digita en ellos no lo captura el escáner.
-  const hayDialogo = creando !== null || fila !== null || quitando !== null || ambiguo !== null || condiciones
+  const hayDialogo = creando !== null || fila !== null || quitando !== null || ambiguo !== null || condiciones || referenciaAbierta !== null
   useEffect(() => {
     if (!hayDialogo && borrador) inputRef.current?.focus()
   }, [hayDialogo, borrador, escanear.isPending])
@@ -221,6 +266,7 @@ export default function IngresoDetalle() {
   const reenfocar = () => setTimeout(() => {
     if (hayDialogoRef.current) return
     if (tablaRef.current?.contains(document.activeElement)) return
+    if ((document.activeElement as HTMLElement | null)?.closest('.ayuda-lector')) return
     inputRef.current?.focus()
   }, 0)
 
@@ -238,20 +284,38 @@ export default function IngresoDetalle() {
     if (it.cantidad > 1 || Number(it.costo_unitario) > 0) setQuitando(it.id)
     else quitar.mutate(it.id)
   }
-  accionesRef.current = { abrir: abrirFila, pedirQuitar, cancelarQuitar: () => setQuitando(null), quitar: (itemId) => quitar.mutate(itemId) }
+  accionesRef.current = { abrir: abrirFila, pedirQuitar, cancelarQuitar: () => setQuitando(null), quitar: (itemId) => quitar.mutate(itemId), verReferencia: setReferenciaAbierta }
 
   return (
     // RF-28: en corrección, un solo scroll (el de la página); ver .detalle-compra.corrigiendo en index.css.
     <div className={`pila detalle-compra${corrigiendo ? ' corrigiendo' : ''}`}>
-      <div className="pagina-encabezado">
-        <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
-        <p>{i.proveedor?.nombre} · {i.fecha.slice(0, 10)}{i.proveedor?.asesor && <small className="asesor">Asesor: {i.proveedor.asesor}</small>}</p>
+      <div className="pagina-encabezado encabezado-volver">
+        <BotonRegresar alternativa={urlVolver(RUTA_INGRESOS, RUTA_INGRESOS)} destino="Compras" />
+        <div className="ingreso-titulo">
+          <div className="ingreso-titulo-fila">
+            <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
+            {/* Estado que la pantalla ya conoce (no se consulta nada nuevo): corrigiendo, borrador o confirmada. */}
+            {corrigiendo
+              ? <span className="chip borrador estado-ingreso">En corrección</span>
+              : i.estado === 'confirmado'
+                ? <span className="chip confirmado estado-ingreso">Confirmada</span>
+                : <span className="chip estado-ingreso">Borrador</span>}
+          </div>
+          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor, cada uno con su icono y sin separadores. */}
+          <p className="ingreso-subtitulo">
+            <span className="dato-ingreso"><Icono nombre="edificio" /><strong>{i.proveedor?.nombre}</strong></span>
+            <span className="dato-ingreso"><Icono nombre="calendario" /><span className="fecha-ingreso">{fechaCorta(i.fecha)}</span></span>
+            {i.proveedor?.asesor && (
+              <span className="dato-ingreso asesor-linea"><Icono nombre="persona" /><span><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span></span>
+            )}
+          </p>
+        </div>
       </div>
       {corregido && !corrigiendo && (
-        <Alerta tono="ok">
+        <div className="aviso ok" role="status">
           Corrección guardada: {corregido.unidades_creadas} unidad(es) creada(s) y {corregido.unidades_retiradas} retirada(s). Total {pesos(corregido.total_nuevo)}.
           {corregido.unidades_creadas > 0 && <> <Link to={`/logistica/etiquetas?ingreso=${i.id}&pendientes=1`}>Imprimir etiquetas pendientes</Link></>}
-        </Alerta>
+        </div>
       )}
       {corrigiendo && (
         <Suspense fallback={<div className="panel">Cargando…</div>}>
@@ -298,37 +362,44 @@ export default function IngresoDetalle() {
         {!borrador && <CifrasIngreso ingreso={i} borrador={false} />}
 
         {borrador && (
+          // RF-09: resumen fijo (el mismo que el confirmado) justo sobre el lector; ambos quedan a la vista.
+          <div className="ingreso-fijo">
+          <CifrasIngreso ingreso={i} borrador />
           <div ref={zonaLector} className="ingreso-lector">
-            <input
-              ref={inputRef}
-              className="escaner"
-              placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
-              aria-label="Lector de código de referencia"
-              onKeyDown={scanner.onKeyDown}
-              onPaste={scanner.onPaste}
-              onBlur={reenfocar}
-              autoComplete="off"
-            />
+            <div className="ingreso-lector-fila">
+              <div className="buscador-ref">
+                <input
+                  ref={inputRef}
+                  className="escaner"
+                  placeholder="Escanee el código del producto (o escríbalo y pulse Enter)"
+                  aria-label="Lector de código de referencia"
+                  {...buscador.propsEntrada}
+                  onKeyDown={(e) => buscador.alTeclear(e, scanner.onKeyDown)}
+                  onPaste={scanner.onPaste}
+                  onBlur={() => { buscador.cerrar(); reenfocar() }}
+                  autoComplete="off"
+                />
+                {buscador.panel}
+              </div>
+              <AyudaLector proveedor={i.proveedor?.nombre} alCerrar={() => inputRef.current?.focus()} />
+            </div>
             <p className="ultima-lectura" aria-live="polite">{ultima ?? ''}</p>
-            <details className="ayuda-lector">
-              <summary>Cómo se agrega un ítem</summary>
-              <p className="ayuda">Se busca entre las referencias de {i.proveedor?.nombre}. Leer el mismo código otra vez suma 1. Haga clic en un valor o en el lápiz para editar el ítem: Tab recorre, Enter guarda y Esc cancela.</p>
-            </details>
             {ambiguo && <EleccionAmbigua ambiguo={ambiguo} onElegir={(o) => { setAmbiguo(null); escanear.mutate({ codigo: ambiguo.codigo, referenciaId: o.id }) }} onCancelar={() => setAmbiguo(null)} />}
+          </div>
           </div>
         )}
         {borrador && i.totales && i.items.length === 0 && descuentoDoc > 0 && (
-          <Alerta tono="info">
+          <p className="aviso info" role="status">
             El descuento de {pesos(i.totales.descuento_documento)} se guardó y se aplicará cuando agregue los ítems.
-          </Alerta>
+          </p>
         )}
         {borrador && i.totales && i.items.length > 0 && pendiente > 0 && (
-          <Alerta tono="atencion">
+          <p className="aviso atencion" role="status">
             El descuento ({pesos(i.totales.descuento_documento)}) es mayor que el subtotal de los ítems ({pesos(i.totales.subtotal_neto)}):
             faltan {pesos(i.totales.descuento_pendiente)} por aplicar. Agregue ítems o corrija el descuento antes de confirmar.
-          </Alerta>
+          </p>
         )}
-        <div className="tabla-desplazable ingreso-tabla">
+        <div role="region" aria-label="Líneas del ingreso (desplazable)" tabIndex={0} className="tabla-desplazable ingreso-tabla">
         {/* S-96: la columna de acciones solo existe en el borrador ("Quitar"); confirmado no hay acciones por fila. */}
         <table ref={tablaRef} className={borrador ? 'tabla-lineas' : 'tabla-lineas confirmado'} aria-label={`Ítems de ${i.tipo === 'factura' ? 'la factura' : 'la remisión'} ${i.numero_documento}`}>
           <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th>Desc. %</th><th>IVA %</th><th>Neto</th><th>IVA</th>{borrador && <th>Acciones</th>}</tr></thead>
@@ -344,6 +415,7 @@ export default function IngresoDetalle() {
                     onGuardar={guardarFila}
                     onCancelar={cancelarFila}
                     onSalir={() => salirDeFila(it.id)}
+                    onVerReferencia={setReferenciaAbierta}
                   />
                 )
               }
@@ -364,19 +436,11 @@ export default function IngresoDetalle() {
         </table>
         </div>
 
-        {borrador && i.totales && (
-          <details className="desglose-compra">
-            <summary>Ver desglose</summary>
-            <CifrasIngreso ingreso={i} borrador />
-          </details>
-        )}
-
         {borrador ? (
           // Barra fija al pie del área visible: con muchas líneas el botón sigue a la vista.
           <div className="ingreso-barra">
             <span className="ingreso-barra-resumen">
               {i.items.length} {i.items.length === 1 ? 'ítem' : 'ítems'}
-              {i.totales && <> · Total {pesos(i.totales.total_visible)}</>}
             </span>
             <div className="ingreso-barra-acciones">
               <button type="button" className="primario" disabled={i.items.length === 0 || confirmar.isPending} onClick={() => confirmar.mutate()}>
@@ -388,14 +452,30 @@ export default function IngresoDetalle() {
           <div className="acciones">
             {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). */}
             <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>
+            {(i.correcciones?.length ?? 0) > 0 && (
+              <button type="button" className="secundario" aria-haspopup="dialog" onClick={() => setVerCorrecciones(true)}>
+                Correcciones ({i.correcciones?.length})
+              </button>
+            )}
             <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>
           </div>
         )}
       </div>
 
-      {!borrador && (i.correcciones?.length ?? 0) > 0 && (
+      {verCorrecciones && !borrador && (i.correcciones?.length ?? 0) > 0 && (
         <Suspense fallback={null}>
-          <HistorialCorrecciones correcciones={i.correcciones ?? []} />
+          <DialogoCorrecciones ingreso={i} onCerrar={() => setVerCorrecciones(false)} />
+        </Suspense>
+      )}
+
+      {referenciaAbierta !== null && (
+        <Suspense fallback={null}>
+          <DialogoReferenciaItem
+            referenciaId={referenciaAbierta}
+            // El foco vuelve al lector (se escanea sin mouse); en un documento confirmado no hay lector y queda en el botón.
+            onCerrar={() => { setReferenciaAbierta(null); setTimeout(() => inputRef.current?.focus(), 0) }}
+            onActualizada={(r) => aplicarReferenciaEnIngreso(qc, id ?? '', r)}
+          />
         </Suspense>
       )}
 
@@ -421,7 +501,7 @@ export default function IngresoDetalle() {
             codigo={creando}
             proveedor={i.proveedor}
             // S-107: la línea se agrega con el costo escrito en el diálogo; no se pide otra vez en la tabla.
-            onCreada={(_, costoUnitario) => { setCreando(null); escanear.mutate({ codigo: creando, costoUnitario }) }}
+            onCreada={() => { setCreando(null); escanear.mutate({ codigo: creando }) }}
             onCerrar={() => setCreando(null)}
           />
         </Suspense>

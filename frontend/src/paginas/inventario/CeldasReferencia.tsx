@@ -20,6 +20,8 @@ export interface PropsCeldasReferencia {
   errorFila: { id: number; texto: string } | null
   cambiandoEstado: boolean
   onEditar: (r: Referencia) => void
+  /** Logística y admin: abre Movimientos → «Por producto» con esta referencia (el mostrador no la recibe, S-87). */
+  onVerMovimientos?: (r: Referencia) => void
   onCambiarEstado: (r: Referencia, accion: 'desactivar' | 'reactivar') => void
   onPedirDesactivar: (id: number) => void
   onCancelarDesactivar: () => void
@@ -27,10 +29,14 @@ export interface PropsCeldasReferencia {
 }
 
 /** Celdas de una referencia (suelta o hija) y sus acciones, según el rol. */
-export function CeldasReferencia({ r, modo, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
-  const completa = modo === 'completa'
+export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
+      {onVerMovimientos && (
+        <button type="button" className="icono-accion" aria-label={`Ver movimientos de ${r.codigo_referencia}`} title="Ver movimientos (doble clic en la fila)" onClick={() => onVerMovimientos(r)}>
+          <Icono nombre="inventario" />
+        </button>
+      )}
       {r.activo !== false && (
         <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
           <Icono nombre="editar" />
@@ -56,16 +62,15 @@ export function CeldasReferencia({ r, modo, verCostos, esAdmin, esMostrador, pue
   return (
     <>
       <div role="cell" className="corta celda-referencia" title={r.codigo_fabricante ? `${r.codigo_referencia} · código de barras ${r.codigo_fabricante}` : r.codigo_referencia}>
-        <strong>{r.codigo_referencia}</strong>
+        <strong className="nombre-fila">{r.codigo_referencia}</strong>
         {r.activo === false && <span className="chip inactiva">Inactiva</span>}
         {r.calidad && <> <ChipCalidad calidad={r.calidad} /></>}
         {r.codigo_fabricante && r.codigo_fabricante.toUpperCase() !== r.codigo_referencia.toUpperCase() && (
           <small className="codigo-barras" aria-label={`Código de barras ${r.codigo_fabricante}`}>▮ {r.codigo_fabricante}</small>
         )}
       </div>
-      <div role="cell" data-etiqueta="Descripción" className="corta" title={r.descripcion}>{r.descripcion}</div>
-      <div role="cell" data-etiqueta="Proveedor" className="corta" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
-      {completa && <div role="cell" className="corta" title={r.categoria?.nombre}>{r.categoria?.nombre}</div>}
+      <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={r.descripcion}>{r.descripcion}</div>
+      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
       <div role="cell" data-etiqueta="Precio" className="col-numero">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
       {verCostos.ultimo && (
         <div role="cell" data-etiqueta="Costo" className="col-numero costos-celda">

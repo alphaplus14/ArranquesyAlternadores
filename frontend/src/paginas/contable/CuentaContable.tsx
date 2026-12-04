@@ -1,11 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import { infoPagina, type DocumentoPendiente, type PaginaHistorial, type ResumenSaldo } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
+import BotonVolver from '../../componentes/BotonVolver'
 import BotonFila from '../../componentes/BotonFila'
 import { Antiguedad, DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
@@ -103,10 +104,12 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <p className="migas"><Link to={urlVolver(c.lista.detalle, c.lista.ruta)}>{c.lista.texto}</Link> ›</p>
-        <h1>{t.nombre}</h1>
-        <p>{t.detalle}{t.detalle ? ' · ' : ''}Saldo a hoy {pesos(data.saldo)}{Number(data.vencido) > 0 ? ` · vencido ${pesos(data.vencido)}` : ''}</p>
+      <div className="pagina-encabezado encabezado-volver">
+        <BotonVolver to={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} corto={c.tipo === 'cliente' ? 'Cartera' : c.lista.texto} />
+        <div>
+          <h1>{t.nombre}</h1>
+          <p>{t.detalle}{t.detalle ? ' · ' : ''}Saldo a hoy {pesos(data.saldo)}{Number(data.vencido) > 0 ? ` · vencido ${pesos(data.vencido)}` : ''}</p>
+        </div>
       </div>
 
       <section className="tarjeta-pagina">
@@ -177,7 +180,7 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
       {visibles.length === 0 ? (
         <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros={`${c.tipo === 'proveedor' ? 'Este proveedor' : 'Este cliente'} no tiene facturas con saldo.`} onLimpiar={limpiar} /></p>
       ) : (
-        <div className="tabla-desplazable">
+        <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
           <table className="documentos-pendientes">
             <thead>
               <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
@@ -283,7 +286,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
       </BarraFiltros>
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={`${nombre}s`} />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table aria-busy={isFetching}>
           <thead>
             <tr><th>Fecha</th><th className="cifra">Valor</th><th>Cuenta</th><th>Aplicado a</th><th>Referencia</th><th>Registró</th><th>Estado</th>{esAdmin && <th className="boton-fila-columna">Acciones</th>}</tr>

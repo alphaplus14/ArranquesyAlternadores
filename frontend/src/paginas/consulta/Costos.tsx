@@ -1,19 +1,23 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import type { CompraResumen, FilaCosto, HistorialCostos, Pagina, ProductoCostos, Referencia } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import Icono from '../../componentes/Icono'
+import { TituloOculto } from '../../componentes/TituloOculto'
 import Paginacion from '../../componentes/Paginacion'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { formatoNumero } from '../../componentes/numeros'
 import { useCategorias } from '../../hooks/useCatalogos'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
+import { usePaginaUrl } from '../../hooks/usePaginaUrl'
 import { useScanner } from '../../hooks/useScanner'
 import { formatearFecha } from '../../utilidades/fechas'
+import { RUTA_COSTOS } from '../../rutas'
 import './costos.css'
 import { Alerta } from '../../componentes/CentroAlertas'
 
@@ -57,9 +61,11 @@ export default function Costos() {
     return p
   })
 
+  const paginaUrl = usePaginaUrl('page')
   const { filas, resultado, irA, cargando } = useListaPaginada<FilaCosto>({
     clave: ['costos', referenciaId, universalId, proveedorId, categoriaId, desde, hasta, q],
     filtros: [referenciaId, universalId, proveedorId, categoriaId, desde, hasta, q],
+    paginaUrl, // S-124
     porPagina: { defecto: 20, tope: 100 },
     traer: async (pagina, porPagina) => (await api.get<HistorialCostos>('/costos', {
       params: {
@@ -97,25 +103,82 @@ export default function Costos() {
   const filtrosActivos = proveedorId !== '' || desde !== '' || hasta !== '' || (!hay && categoriaId !== '')
   const limpiarFiltros = () => elegir({ proveedor: null, categoria: null, desde: null, hasta: null, page: null })
 
+  const filtros = (
+    <>
+    {verProveedor && !hay && (
+      <div className="costos-campo costos-campo-proveedor">
+        <span className="costos-campo-etiqueta" aria-hidden>Proveedor</span>
+        <SelectorProveedor
+          className="filtro costos-filtro"
+          aria-label="Proveedor"
+          value={proveedorId}
+          onChange={(v) => elegir({ proveedor: v || null })}
+          opcionTodos="Todos los proveedores"
+        />
+      </div>
+    )}
+    {verProveedor && hay && (
+      // S-90: con un producto, solo los proveedores de sus compras (no todo el catálogo).
+      <label className="costos-campo">
+        <span className="costos-campo-etiqueta">Proveedor</span>
+        <select className="costos-select" value={proveedorId} onChange={(e) => elegir({ proveedor: e.target.value || null, page: null })}>
+          <option value="">Todos los proveedores</option>
+          {proveedoresProducto.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+          {proveedorId !== '' && !proveedoresProducto.some((p) => String(p.id) === proveedorId) && (
+            <option value={proveedorId}>{opciones ? 'Proveedor sin compras de este producto' : 'Cargando…'}</option>
+          )}
+        </select>
+      </label>
+    )}
+    {verCategoria && (
+      <label className="costos-campo">
+        <span className="costos-campo-etiqueta">Categoría</span>
+        <select className="costos-select" value={categoriaId} onChange={(e) => elegir({ categoria: e.target.value || null })}>
+          <option value="">Todas las categorías</option>
+          {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+      </label>
+    )}
+    {verFechas && (
+      <>
+        <label className="costos-campo">
+          <span className="costos-campo-etiqueta">Desde</span>
+          <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
+        </label>
+        <label className="costos-campo">
+          <span className="costos-campo-etiqueta">Hasta</span>
+          <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
+        </label>
+      </>
+    )}
+    </>
+  )
+
+  // Una sola tarjeta con la lista general (buscador y filtros en una fila); con un producto, el buscador va
+  // aparte, sobre su cabecera.
+  const buscador = (
+    <BuscadorProducto
+      onTermino={setTermino}
+      onReferencia={(id) => elegir({ referencia: String(id), universal: null, page: null })}
+      onUniversal={(id) => elegir({ universal: String(id), referencia: null, page: null })}
+      // S-124: en la lista general (primer nivel) solo aparece si se llegó desde otra pantalla de la app.
+      inicio={hay ? undefined : <BotonRegresar soloConHistorial alternativa={RUTA_COSTOS} destino="la pantalla anterior" />}
+    >
+      {(verProveedor || verFechas || verCategoria) && filtros}
+    </BuscadorProducto>
+  )
+
   return (
     <div className={`pila costos-pantalla pagina-tabla-fija`}>
-      <div className="pagina-encabezado">
-        <h1>Costos por producto</h1>
-        <p>Compras confirmadas con su costo neto sin IVA. Elija una referencia o un código universal para ver su último costo, el anterior y la variación.</p>
-      </div>
+      <TituloOculto>Costos por producto</TituloOculto>
 
-      <section className="tarjeta-pagina">
-        <BuscadorProducto
-          onTermino={setTermino}
-          onReferencia={(id) => elegir({ referencia: String(id), universal: null, page: null })}
-          onUniversal={(id) => elegir({ universal: String(id), referencia: null, page: null })}
-        />
-      </section>
+      {hay && <section className="tarjeta-pagina">{buscador}</section>}
 
       {vigente?.producto && (
         <>
           <Cabecera
             producto={vigente.producto}
+            inicio={<BotonRegresar alternativa={RUTA_COSTOS} destino="Costos por producto" />}
             onReferencia={(id) => elegir({ referencia: String(id), universal: null, proveedor: null })}
             onUniversal={(id) => elegir({ universal: String(id), referencia: null, proveedor: null })}
           />
@@ -124,60 +187,12 @@ export default function Costos() {
       )}
 
       <section className="tarjeta-pagina tarjeta-tabla">
-        <div className="fila-titulo">
-          <h2>{hay ? 'Compras' : 'Todas las compras'}</h2>
-          {hay && <button type="button" className="enlace" onClick={() => elegir({ referencia: null, universal: null, page: null })}>Ver todas las compras</button>}
-        </div>
-        {(verProveedor || verFechas || verCategoria) && (
-        <div className="costos-filtros">
-          {verProveedor && !hay && (
-            <div className="costos-campo costos-campo-proveedor">
-              <span className="costos-campo-etiqueta" aria-hidden>Proveedor</span>
-              <SelectorProveedor
-                className="filtro costos-filtro"
-                aria-label="Proveedor"
-                value={proveedorId}
-                onChange={(v) => elegir({ proveedor: v || null })}
-                opcionTodos="Todos los proveedores"
-              />
-            </div>
-          )}
-          {verProveedor && hay && (
-            // S-90: con un producto, solo los proveedores de sus compras (no todo el catálogo).
-            <label className="costos-campo">
-              <span className="costos-campo-etiqueta">Proveedor</span>
-              <select className="costos-select" value={proveedorId} onChange={(e) => elegir({ proveedor: e.target.value || null, page: null })}>
-                <option value="">Todos los proveedores</option>
-                {proveedoresProducto.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                {proveedorId !== '' && !proveedoresProducto.some((p) => String(p.id) === proveedorId) && (
-                  <option value={proveedorId}>{opciones ? 'Proveedor sin compras de este producto' : 'Cargando…'}</option>
-                )}
-              </select>
-            </label>
-          )}
-          {verCategoria && (
-            <label className="costos-campo">
-              <span className="costos-campo-etiqueta">Categoría</span>
-              <select className="costos-select" value={categoriaId} onChange={(e) => elegir({ categoria: e.target.value || null })}>
-                <option value="">Todas las categorías</option>
-                {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-            </label>
-          )}
-          {verFechas && (
-            <>
-              <label className="costos-campo">
-                <span className="costos-campo-etiqueta">Desde</span>
-                <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
-              </label>
-              <label className="costos-campo">
-                <span className="costos-campo-etiqueta">Hasta</span>
-                <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
-              </label>
-            </>
-          )}
-        </div>
-        )}
+        {hay ? (
+          <div className="fila-titulo">
+            <h2>Compras</h2>
+            <button type="button" className="enlace" onClick={() => elegir({ referencia: null, universal: null, page: null })}>Ver todas las compras</button>
+          </div>
+        ) : buscador}
         {filasVigentes.length === 0 ? (
           cargando || filas.length > 0 || resultado === undefined
             ? <p className="cargando">Cargando…</p>
@@ -210,7 +225,7 @@ export default function Costos() {
  * referencias (RF-12) y, si el término es el comienzo de un código universal, ofrece verlo completo.
  * Un escaneo o Enter con una sola coincidencia exacta la abre directo.
  */
-function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void }) {
+function BuscadorProducto({ onTermino, onReferencia, onUniversal, inicio, children }: { onTermino: (t: string) => void; onReferencia: (id: number) => void; onUniversal: (id: number) => void; inicio?: ReactNode; children?: ReactNode }) {
   const campo = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
   const termino = useDebounce(q.trim())
@@ -254,22 +269,29 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino:
   const unis = activo ? universales.data ?? [] : []
   return (
     <div className="costos-buscador">
-      <div className="campo-unico">
-        <Icono nombre="buscar" />
-        <input
-          ref={campo}
-          className="escaner"
-          placeholder="Escanee o busque por código o descripción"
-          aria-label="Escanear o buscar un producto"
-          autoFocus
-          autoComplete="off"
-          onInput={(e) => setQ(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar(); return }
-            scanner.onKeyDown(e)
-          }}
-          onPaste={scanner.onPaste}
-        />
+      <div className="costos-barra">
+        {inicio}
+        <div className="costos-campo costos-campo-buscar">
+          <span className="costos-campo-etiqueta" aria-hidden>Buscar</span>
+        <div className="campo-unico">
+          <Icono nombre="buscar" />
+          <input
+            ref={campo}
+            className="escaner"
+            placeholder="Escanee o busque por código o descripción"
+            aria-label="Escanear o buscar un producto"
+            autoFocus
+            autoComplete="off"
+            onInput={(e) => setQ(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && e.currentTarget.value !== '') { e.preventDefault(); limpiar(); return }
+              scanner.onKeyDown(e)
+            }}
+            onPaste={scanner.onPaste}
+          />
+        </div>
+        </div>
+        {children}
       </div>
       {localizar.isError && <Alerta tono="error">{mensajeError(localizar.error)}</Alerta>}
       {activo && (unis.length > 0 || lista.length > 0) && (
@@ -285,7 +307,7 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino:
           {lista.map((r) => (
             <li key={r.id}>
               <button type="button" className="costos-opcion" onClick={() => abrirReferencia(r.id)}>
-                <strong>{r.codigo_referencia}</strong>
+                <strong className="nombre-fila">{r.codigo_referencia}</strong>
                 <small>{[r.descripcion, r.proveedor?.nombre].filter(Boolean).join(' · ')}</small>
                 {r.calidad && <ChipCalidad calidad={r.calidad} />}
               </button>
@@ -300,12 +322,13 @@ function BuscadorProducto({ onTermino, onReferencia, onUniversal }: { onTermino:
   )
 }
 
-function Cabecera({ producto, onReferencia, onUniversal }: { producto: ProductoCostos; onReferencia: (id: number) => void; onUniversal: (id: number) => void }) {
+function Cabecera({ producto, onReferencia, onUniversal, inicio }: { producto: ProductoCostos; onReferencia: (id: number) => void; onUniversal: (id: number) => void; inicio?: ReactNode }) {
   const { referencia: r, universal: u } = producto
   if (r) {
     return (
       <section className="tarjeta-pagina costos-cabecera">
         <div className="costos-cabecera-titulo">
+          {inicio}
           <h2>{r.codigo_referencia}</h2>
           {r.calidad && <ChipCalidad calidad={r.calidad} />}
           {!r.activo && <span className="chip inactiva">Inactiva</span>}
@@ -326,6 +349,7 @@ function Cabecera({ producto, onReferencia, onUniversal }: { producto: ProductoC
   return (
     <section className="tarjeta-pagina costos-cabecera costos-cabecera-fija">
       <div className="costos-cabecera-titulo">
+        {inicio}
         <h2>Universal {u.codigo}</h2>
         <span className="chip">Existencia total {u.existencia_total}</span>
       </div>

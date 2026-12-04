@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import type { Abono, ListaCartera, ResumenCartera } from '../../api/tipos'
+import type { ListaCartera, Recibo, ResumenCartera } from '../../api/tipos'
 import { useDebounce } from '../../hooks/useDebounce'
 import BotonCancelar from '../BotonCancelar'
-import DialogoAbono from '../cartera/DialogoAbono'
+import DialogoRegistrarAbono from '../cartera/DialogoRegistrarAbono'
 import Dialogo, { DialogoSeccion } from '../Dialogo'
 import Icono from '../Icono'
 import { pesos } from '../numeros'
@@ -17,13 +17,13 @@ interface ClienteConSaldo { id: number; nombre: string; documento: string | null
 /**
  * S-105 (RF-15; S-77, S-104): «Recaudo de cartera Henry», el abono REAL de un cliente con cartera en el
  * sistema, hecho desde la Caja. Paso 1: elegir el cliente (activo y con saldo). Paso 2 (y 3): se abre el
- * mismo `DialogoAbono` del módulo Cartera encima, que ya trae las facturas con saldo (abono dirigido,
- * S-77) y el formulario con sus validaciones; con una sola factura queda elegida. «Atrás» vuelve aquí
+ * mismo diálogo «Registrar abono» del módulo Cartera encima (S-140: un recibo repartido en las facturas con
+ * saldo, con el excedente como saldo a favor) con sus validaciones. «Atrás» vuelve aquí
  * con el cliente y la búsqueda intactos. Aquí no hay lógica de abonos: el servidor valida todo.
  */
 export default function DialogoRecaudoHenry({ onCerrar, onGuardado }: {
   onCerrar: () => void
-  onGuardado: (abono: Abono, resumen: ResumenCartera) => void
+  onGuardado: (recibo: Recibo, resumen: ResumenCartera) => void
 }) {
   const base = useId()
   const [texto, setTexto] = useState('')
@@ -72,7 +72,8 @@ export default function DialogoRecaudoHenry({ onCerrar, onGuardado }: {
 
   return (
     <>
-      <Dialogo
+      {/* S-141: un solo diálogo a la vez; «Atrás» vuelve aquí con el cliente conservado (el estado vive en este componente). */}
+      {!abonando && <Dialogo
         titulo="Recaudo de cartera Henry"
         descripcion="Abono de un cliente con cartera en el sistema: baja su saldo y entra a la caja de hoy."
         variante="ancha"
@@ -143,10 +144,10 @@ export default function DialogoRecaudoHenry({ onCerrar, onGuardado }: {
             </p>
           )}
         </DialogoSeccion>
-      </Dialogo>
+      </Dialogo>}
 
       {abonando && elegido && (
-        <DialogoAbono
+        <DialogoRegistrarAbono
           cliente={{ id: elegido.id, nombre: elegido.nombre }}
           saldo={elegido.saldo}
           onAtras={() => setAbonando(false)}

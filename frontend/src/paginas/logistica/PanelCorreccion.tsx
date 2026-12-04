@@ -1,14 +1,18 @@
-import { memo, useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import BotonFila from '../../componentes/BotonFila'
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import type { CorreccionIngreso, Ingreso, LineaCorreccionEnvio, Pagina, Referencia, VistaPreviaCorreccion } from '../../api/tipos'
-import DetalleCorreccion from '../../componentes/ingresos/DetalleCorreccion'
+import BotonReferencia from '../../componentes/ingresos/BotonReferencia'
+import { useBuscadorReferencias } from '../../componentes/ingresos/BuscadorReferencias'
+import TarjetaCorreccion from '../../componentes/ingresos/TarjetaCorreccion'
 import TarjetaDescuento from '../../componentes/ingresos/TarjetaDescuento'
+import ResumenCorreccion from '../../componentes/ingresos/ResumenCorreccion'
+import { calcularTotalesIngreso } from '../../utilidades/totalesIngreso'
 import { AYUDA_LINEAS_CON_DOCUMENTO, NOMBRE_CORTO, condicionDe, type CondicionDescuento, type CondicionElegible } from '../../componentes/ingresos/condicionDescuento'
 import CampoDescuento, { type ModoDescuento } from '../../componentes/CampoDescuento'
-import { formatearFechaHora } from '../../utilidades/fechas'
 import { formatoNumero, leerNumero, pesos } from '../../componentes/numeros'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
@@ -18,6 +22,9 @@ import DialogoReferencia from './DialogoReferencia'
 import { CAMPOS, IVAS, REGLAS, valoresDe, type Campo } from './lineaIngreso'
 import { useAltoLector } from './useAltoLector'
 import { Alerta } from '../../componentes/CentroAlertas'
+import { aplicarReferenciaEnIngreso } from './ingreso/referenciaEnIngreso'
+
+const DialogoReferenciaItem = lazy(() => import('../../componentes/ingresos/DialogoReferenciaItem'))
 
 /* ───────────────── RF-28 (S-58, S-60, S-61): corrección de un ingreso confirmado ───────────────── */
 
@@ -65,6 +72,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   onCorregido: (r: { ingreso: Ingreso; correccion: CorreccionIngreso }) => void
 }) {
   const { tieneRol } = useAuth()
+  const qc = useQueryClient()
   const puedeCrear = tieneRol('logistica') // logística y admin (S-26)
   const soloEncabezado = ingreso.tipo === 'remision' && ingreso.factura !== null
   const nombreProveedor = ingreso.proveedor?.nombre ?? 'este proveedor'
@@ -91,6 +99,9 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const [opciones, setOpciones] = useState<{ texto: string; refs: Referencia[] } | null>(null)
   const [avisoLector, setAvisoLector] = useState<{ tono: 'error' | 'atencion'; texto: string } | null>(null)
   const [creando, setCreando] = useState<string | null>(null)
+  /** RF-09 / RF-28: referencia abierta desde la tabla (ventana de movimientos y edición). */
+  const [referenciaAbierta, setReferenciaAbierta] = useState<number | null>(null)
+  const verReferencia = useCallback((id: number) => setReferenciaAbierta(id), [])
   const [vista, setVista] = useState<VistaPreviaCorreccion | null>(null)
   const [enfocarCosto, setEnfocarCosto] = useState<string | null>(null)
   const lector = useRef<HTMLInputElement>(null)
@@ -111,6 +122,26 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   const vigentes = lineas.filter((l) => !l.quitada)
   const nuevas = lineas.filter((l) => l.id === null).length
   const quitadas = lineas.length - vigentes.length
+
+  // RF-28: totales en vivo con lo que hay en pantalla (misma fórmula del backend). Un campo vacío o inválido cuenta 0.
+  const numero = (texto: string) => { const n = leerNumero(texto); return n === null || Number.isNaN(n) ? 0 : n }
+  const conDescuentoDocumento = condicion === 'documento' || condicion === 'mixto'
+  const valorDescuento = conDescuentoDocumento && descuento !== null && !Number.isNaN(descuento) ? descuento : 0
+  const calculo = useMemo(() => calcularTotalesIngreso(
+    vigentes.map((l) => ({
+      cantidad: numero(l.valores.cantidad),
+      costo: numero(l.valores.costo_unitario),
+      descuento_porcentaje: numero(l.valores.descuento_porcentaje),
+      iva_porcentaje: numero(l.valores.iva_porcentaje),
+    })),
+    modoDesc === '%' ? null : valorDescuento,
+    modoDesc === '%' ? valorDescuento : null,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [lineas, modoDesc, valorDescuento])
+  /** Total sin IVA de cada línea vigente (cantidad × costo − su descuento), por clave de línea. */
+  const netoDe = useMemo(() => new Map(vigentes.map((l, k) => [l.clave, calculo.netos[k]])),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [lineas, calculo])
 
   /** Por qué "Revisar cambios" está deshabilitado, en una línea corta (null = se puede revisar). */
   const motivoBloqueo = (() => {
@@ -238,7 +269,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       codigo: r.codigo_referencia,
       descripcion: r.descripcion,
       // S-107: una referencia creada en el diálogo ya trae su costo: no se pide otra vez.
-      valores: { cantidad: '1', costo_unitario: costo ? formatoNumero(costo) : '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 0)) },
+      valores: { cantidad: '1', costo_unitario: costo ? formatoNumero(costo) : '', descuento_porcentaje: '0', iva_porcentaje: String(Number(r.iva_venta_porcentaje ?? 19)) /* S-150: sin definir = 19 */ },
       quitada: false,
     }])
     if (costo) lector.current?.focus()
@@ -285,11 +316,20 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
   }
   const buscarRef = useRef(buscar)
   buscarRef.current = buscar
+  const agregarRef = useRef(agregar)
+  agregarRef.current = agregar
   const scanner = useScanner(useCallback((codigo: string) => { void buscarRef.current(codigo) }, []))
+  // S-134: el lector también sugiere referencias del proveedor del ingreso. El escaneo no cambia.
+  const buscador = useBuscadorReferencias({
+    proveedorId: ingreso.proveedor_id,
+    entrada: lector,
+    alElegir: (r) => { scanner.reiniciar(); agregarRef.current(r) },
+    alCrear: puedeCrear ? (texto) => { setAvisoLector(null); setCreando(texto) } : undefined,
+  })
 
   // El lector recupera el foco salvo con un diálogo abierto, las opciones a la vista o una celda en
   // edición. Mientras se crea una referencia, el diálogo atrapa el foco: el lector no captura nada.
-  const hayDialogo = creando !== null || vista !== null || opciones !== null
+  const hayDialogo = creando !== null || vista !== null || opciones !== null || referenciaAbierta !== null
   const hayDialogoRef = useRef(hayDialogo)
   hayDialogoRef.current = hayDialogo
   useEffect(() => {
@@ -381,7 +421,7 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       )}
 
       <div className="encabezado-correccion">
-        <label>Número<input required maxLength={60} value={enc.numero_documento} onChange={(e) => cambiarEnc('numero_documento', e.target.value)} /></label>
+        <label className="campo-numero">Número<input required maxLength={60} value={enc.numero_documento} onChange={(e) => cambiarEnc('numero_documento', e.target.value)} /></label>
         <label>Fecha<input type="date" required value={enc.fecha} onChange={(e) => cambiarEnc('fecha', e.target.value)} /></label>
         {!soloEncabezado && (
           <>
@@ -421,18 +461,22 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
       {!soloEncabezado && (
         // Fijo bajo la barra superior: con muchas líneas se sigue escaneando sin subir.
         <div ref={zonaLector} className="ingreso-lector">
-          <input
-            ref={lector}
-            className="escaner"
-            placeholder="Agregar ítem: escanee el código o escriba la referencia y pulse Enter"
-            aria-label="Agregar ítem por código o búsqueda"
-            // RF-28: al abrir "Corregir", el foco va al lector.
-            autoFocus
-            onKeyDown={scanner.onKeyDown}
-            onPaste={scanner.onPaste}
-            onBlur={reenfocar}
-            autoComplete="off"
-          />
+          <div className="buscador-ref">
+            <input
+              ref={lector}
+              className="escaner"
+              placeholder="Agregar ítem: escanee el código o escriba la referencia y pulse Enter"
+              aria-label="Agregar ítem por código o búsqueda"
+              {...buscador.propsEntrada}
+              // RF-28: al abrir "Corregir", el foco va al lector.
+              autoFocus
+              onKeyDown={(e) => buscador.alTeclear(e, scanner.onKeyDown)}
+              onPaste={scanner.onPaste}
+              onBlur={() => { buscador.cerrar(); reenfocar() }}
+              autoComplete="off"
+            />
+            {buscador.panel}
+          </div>
           {avisoLector && <Alerta tono={avisoLector.tono}>{avisoLector.texto}</Alerta>}
           {opciones && (
             <div
@@ -462,22 +506,27 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
 
       <div ref={tablaRef} className="tabla-desplazable ingreso-tabla" onKeyDown={alTeclearEnTabla} onBlur={alSalirDeTabla}>
         <table className="tabla-lineas tabla-correccion">
-          <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th title={condicion === 'producto' ? undefined : ayudaDescuento}>Desc. %</th><th>IVA %</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
+          <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th title={condicion === 'producto' ? undefined : ayudaDescuento}>Desc. %</th><th>IVA %</th><th className="col-numero">Total sin IVA</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
           <tbody>
             {lineas.map((l) => (
               <FilaCorreccion
                 key={l.clave}
                 linea={l}
+                neto={netoDe.get(l.clave) ?? null}
                 soloEncabezado={soloEncabezado}
                 descuentoEditable={condicion === 'producto'}
                 onCambiar={cambiarValor}
                 onQuitar={alternarQuitada}
                 registrarCosto={registrarCosto}
+                onVerReferencia={verReferencia}
               />
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Resumen siempre a la vista, bajo la tabla (que tiene su propio scroll) y sobre los botones. */}
+      {!soloEncabezado && <ResumenCorreccion nuevo={calculo} original={ingreso.totales} />}
 
       {revisar.isError && <AvisoPagina tono="error">{mensajeError(revisar.error)}</AvisoPagina>}
       {/* Barra fija al pie del área visible: resumen y botones siempre a la vista. */}
@@ -505,9 +554,23 @@ export function PanelCorreccion({ ingreso, onCancelar, onCorregido }: {
         <DialogoReferencia
           codigo={creando}
           proveedor={ingreso.proveedor}
-          onCreada={(r, costo) => { setCreando(null); agregar(r, costo) }}
+          onCreada={(r) => { setCreando(null); agregar(r) }}
           onCerrar={() => { setCreando(null); requestAnimationFrame(() => lector.current?.focus()) }}
         />
+      )}
+      {referenciaAbierta !== null && (
+        <Suspense fallback={null}>
+          <DialogoReferenciaItem
+            referenciaId={referenciaAbierta}
+            // El foco vuelve al lector de la corrección (se escanea sin mouse).
+            onCerrar={() => { setReferenciaAbierta(null); setTimeout(() => lector.current?.focus(), 0) }}
+            onActualizada={(r) => {
+              // Solo cambian el código y la descripción de las líneas de esa referencia: cantidades, costos y descuentos escritos quedan.
+              setLineas((ls) => ls.map((l) => (l.referencia_id === r.id ? { ...l, codigo: r.codigo_referencia, descripcion: r.descripcion } : l)))
+              aplicarReferenciaEnIngreso(qc, ingreso.id, r)
+            }}
+          />
+        </Suspense>
       )}
       {vista && (
         <DialogoConfirmarCorreccion
@@ -532,20 +595,23 @@ function erroresLinea(l: LineaCorr): Partial<Record<Campo, string | null>> {
  * Una línea de la corrección. Memoizada: escribir en una celda solo vuelve a pintar su fila (las
  * demás conservan el mismo objeto y las mismas funciones).
  */
-const FilaCorreccion = memo(function FilaCorreccion({ linea: l, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto }: {
+const FilaCorreccion = memo(function FilaCorreccion({ linea: l, neto, soloEncabezado, descuentoEditable, onCambiar, onQuitar, registrarCosto, onVerReferencia }: {
   linea: LineaCorr
+  /** Total sin IVA de la línea (cantidad × costo − su descuento), null si está quitada. */
+  neto: string | null
   soloEncabezado: boolean
   /** S-95: "Desc. %" solo se edita con la condición "Descuento por producto". */
   descuentoEditable: boolean
   onCambiar: (clave: string, campo: Campo, valor: string) => void
   onQuitar: (clave: string) => void
   registrarCosto: (clave: string, el: HTMLInputElement | null) => void
+  onVerReferencia: (referenciaId: number) => void
 }) {
   const errores = erroresLinea(l)
   return (
     <tr className={l.quitada ? 'reversado' : ''}>
-      <td data-label="Referencia">
-        {l.codigo} <small>{l.descripcion}</small>
+      <td data-label="Referencia" className="celda-referencia">
+        <BotonReferencia codigo={l.codigo} descripcion={l.descripcion} onAbrir={() => onVerReferencia(l.referencia_id)} />
         {l.id === null && <span className="chip corregida">Nueva</span>}
       </td>
       {CAMPOS.map((c) => (
@@ -578,9 +644,16 @@ const FilaCorreccion = memo(function FilaCorreccion({ linea: l, soloEncabezado, 
           )}
         </td>
       ))}
+      <td data-label="Total sin IVA" className="col-numero">{l.quitada || neto === null ? '—' : pesos(neto)}</td>
       <td data-label="" className="acciones-linea">
         {!soloEncabezado && (
-          <button type="button" className="enlace" onClick={() => onQuitar(l.clave)}>{l.quitada ? 'Deshacer' : 'Quitar'}</button>
+          <BotonFila
+            variante={l.quitada ? 'cancelar' : 'quitar'}
+            compacto
+            etiqueta={l.quitada ? 'Deshacer' : 'Quitar'}
+            descripcion={l.quitada ? `Deshacer · ${l.codigo}` : `Quitar ${l.codigo}`}
+            onClick={() => onQuitar(l.clave)}
+          />
         )}
       </td>
     </tr>
@@ -681,24 +754,35 @@ function DialogoConfirmarCorreccion({ ingresoId, vista, cuerpo, onCerrar, onCorr
   )
 }
 
-/** RF-28: historial de correcciones del ingreso (más reciente primero), con lo que cambió. */
+/** RF-28: historial de correcciones del ingreso, la más reciente primero, una tarjeta por corrección (con su número). */
 export function HistorialCorrecciones({ correcciones }: { correcciones: CorreccionIngreso[] }) {
+  const recientes = [...correcciones].sort((x, y) => y.created_at.localeCompare(x.created_at) || y.id - x.id)
   return (
-    <section className="panel historial-correcciones-panel">
-      <h2>Correcciones</h2>
-      <ul className="historial-correcciones">
-        {correcciones.map((c) => (
-          <li key={c.id}>
-            <p>
-              <strong>{formatearFechaHora(c.created_at)}</strong> · {c.usuario?.name ?? '—'} · {c.motivo}
-              <small className="bloque">
-                Unidades +{c.unidades_creadas} / −{c.unidades_retiradas} · Total {c.total_anterior === null ? '—' : pesos(c.total_anterior)} → {pesos(c.total_nuevo)}
-              </small>
-            </p>
-            <DetalleCorreccion antes={c.antes} despues={c.despues} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="historial-correcciones">
+      {recientes.map((c, i) => <TarjetaCorreccion key={c.id} correccion={c} numero={recientes.length - i} total={recientes.length} />)}
+    </ul>
+  )
+}
+
+/**
+ * RF-28: historial de correcciones en una modal (solo lectura). Cabecera fija con el documento y el contador,
+ * cuerpo con su propio scroll y pie con «Cerrar»; se cierra también con la X, Esc o el fondo, y el foco vuelve
+ * al botón que la abrió.
+ */
+export function DialogoCorrecciones({ ingreso, onCerrar }: { ingreso: Ingreso; onCerrar: () => void }) {
+  const n = ingreso.correcciones?.length ?? 0
+  return (
+    <Dialogo
+      titulo={`Correcciones de ${ingreso.tipo === 'factura' ? 'Factura' : 'Remisión'} ${ingreso.numero_documento}`}
+      descripcion={n === 1 ? '1 corrección, la más reciente primero' : `${n} correcciones, la más reciente primero`}
+      variante="historial"
+      confirmarSalida={false}
+      onCerrar={onCerrar}
+      pie={<button type="button" className="secundario boton-44" onClick={onCerrar}>Cerrar</button>}
+    >
+      <section className="modal-seccion cierre-cuerpo" aria-label="Historial de correcciones">
+        <HistorialCorrecciones correcciones={ingreso.correcciones ?? []} />
+      </section>
+    </Dialogo>
   )
 }

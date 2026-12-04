@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  */
 class BenchmarkInventario extends Command
 {
-    protected $signature = 'inventario:benchmark {--n=200 : Escaneos y búsquedas a medir} {--referencias=2000 : Referencias de relleno} {--clientes=500 : Clientes con cartera} {--ventas-por-cliente=10 : Ventas a crédito cerradas por cliente}';
+    protected $signature = 'inventario:benchmark {--n=200 : Escaneos y búsquedas a medir} {--referencias=2000 : Referencias de relleno} {--clientes=500 : Clientes con cartera} {--ventas-por-cliente=10 : Ventas a crédito cerradas por cliente} {--solo-inventario : Mide solo GET /inventario (S-121)} {--sin-resumen : Con --solo-inventario, no pide GET /inventario/resumen (para aislar la lista)} {--universales=1500 : Códigos universales de relleno con --solo-inventario (3 referencias cada uno)}';
 
     protected $description = 'Mide tiempos de escaneo y búsqueda contra los objetivos provisionales';
 
@@ -55,6 +55,12 @@ class BenchmarkInventario extends Command
             }
             foreach (array_chunk($filas, 500) as $lote) {
                 Referencia::insert($lote);
+            }
+
+            if ($this->option('solo-inventario')) {
+                $this->medirInventario($kernel, $usuario, $proveedor, $categoria, $n);
+
+                return self::SUCCESS;
             }
 
             $referencia = Referencia::where('codigo_referencia', 'BX000001')->first();
@@ -183,6 +189,62 @@ class BenchmarkInventario extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * S-121 (RF-02, RF-12): GET /inventario (listado + resumen de unidades) sobre el relleno, con una parte de las referencias
+     * agrupadas en códigos universales de 3 referencias y existencias de 0 a 6. Filtros alternados: sin filtro, texto, proveedor,
+     * categoría, una página lejana, inactivas y el universal. Usa `--referencias=10000` para el volumen de la regla 13.
+     */
+    private function medirInventario(Kernel $kernel, User $admin, Proveedor $proveedor, Categoria $categoria, int $n): void
+    {
+        $this->info('Sembrando códigos universales y existencias…');
+        $universales = max(0, min((int) $this->option('universales'), intdiv(Referencia::where('proveedor_id', $proveedor->id)->count(), 3)));
+        if ($universales > 0) {
+            $filas = [];
+            for ($i = 1; $i <= $universales; $i++) {
+                $filas[] = ['codigo' => sprintf('UX%05d', $i), 'categoria_id' => $categoria->id, 'descripcion' => "UNIVERSAL DE PRUEBA {$i}", 'created_at' => now(), 'updated_at' => now()];
+            }
+            foreach (array_chunk($filas, 500) as $lote) {
+                DB::table('codigos_universales')->insert($lote);
+            }
+            $primeraReferencia = (int) Referencia::where('proveedor_id', $proveedor->id)->min('id');
+            $primerUniversal = (int) DB::table('codigos_universales')->where('codigo', 'like', 'UX%')->min('id');
+            DB::update('UPDATE referencias SET codigo_universal_id = ? + FLOOR((id - ?) / 3) WHERE proveedor_id = ? AND id >= ? AND id < ?',
+                [$primerUniversal, $primeraReferencia, $proveedor->id, $primeraReferencia, $primeraReferencia + 3 * $universales]);
+        }
+        DB::update('UPDATE referencias SET existencia = id % 7 WHERE proveedor_id = ?', [$proveedor->id]);
+        DB::update('UPDATE referencias SET activo = 0 WHERE proveedor_id = ? AND id % 50 = 0', [$proveedor->id]);
+
+        $this->info("Midiendo GET /inventario ({$n} peticiones, 100 por página)…");
+        $casos = [
+            'sin filtros' => fn (int $i) => [],
+            'texto (código)' => fn (int $i) => ['q' => sprintf('BX%04d', random_int(1, 1999))],
+            'texto (descripción)' => fn (int $i) => ['q' => 'PIEZA DE PRUEBA 1'],
+            'proveedor' => fn (int $i) => ['proveedor_id' => $proveedor->id],
+            'categoría' => fn (int $i) => ['categoria_id' => $categoria->id],
+            'página 30' => fn (int $i) => ['page' => 30],
+            'con inactivas' => fn (int $i) => ['inactivas' => 1],
+            'sin existencia' => fn (int $i) => ['con_existencia' => 'sin'],
+        ];
+        $filas = [];
+        foreach ($casos as $nombre => $filtro) {
+            $tiempos = [];
+            $resumenes = [];
+            for ($i = 0; $i < max(5, intdiv($n, 4)); $i++) {
+                $params = $filtro($i);
+                $tiempos[] = $this->medir($kernel, $admin, Request::create('/api/inventario', 'GET', ['por_pagina' => 100, ...$params]), 200);
+                if (! $this->option('sin-resumen')) {
+                    $resumenes[] = $this->medir($kernel, $admin, Request::create('/api/inventario/resumen', 'GET', $params), 200);
+                }
+            }
+            $filas[] = ["GET /inventario ({$nombre})", count($tiempos), $this->pct($tiempos, 50), $this->pct($tiempos, 95), max($tiempos), 800];
+            if ($resumenes !== []) {
+                $filas[] = ["GET /inventario/resumen ({$nombre})", count($resumenes), $this->pct($resumenes, 50), $this->pct($resumenes, 95), max($resumenes), 800];
+            }
+        }
+        $this->table(['endpoint', 'n', 'p50 ms', 'p95 ms', 'máx ms', 'objetivo p95'], $filas);
+        $this->line('Referencias: '.Referencia::count().' · universales de relleno: '.$universales.'. Sin latencia de red.');
     }
 
     /**

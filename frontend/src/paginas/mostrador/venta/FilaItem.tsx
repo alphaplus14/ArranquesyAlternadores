@@ -1,3 +1,4 @@
+import BotonFila from '../../../componentes/BotonFila'
 import { memo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, mensajeError } from '../../../api/cliente'
@@ -13,10 +14,9 @@ import type { ReversoPendiente } from './tipos'
  * S-40: una fila de la tabla. Memoizada: con 200 ítems, escanear o quitar solo vuelve a pintar las
  * filas que cambian (los callbacks que recibe son estables).
  */
-export default memo(function FilaItem({ item: i, ventaId, abierta, editable, editando, onEditar, onTerminar, onGuardado, onReverso }: {
+export default memo(function FilaItem({ item: i, ventaId, editable, editando, onEditar, onTerminar, onGuardado, onReverso }: {
   item: VentaItem
   ventaId: number
-  abierta: boolean
   editable: boolean
   editando: boolean
   onEditar: (id: number) => void
@@ -59,9 +59,13 @@ export default memo(function FilaItem({ item: i, ventaId, abierta, editable, edi
       </td>
       <td className="celda-accion">
         {i.reverso_id ? <em>reversado</em> : (
-          <button className="enlace" onClick={() => onReverso(i, abierta ? 'anulacion' : 'devolucion')}>
-            {abierta ? 'Quitar' : 'Devolver'}
-          </button>
+          <BotonFila
+            variante="anular"
+            compacto
+            etiqueta="Devolver"
+            descripcion={`Devolver · ${i.unidad.referencia?.codigo_referencia ?? 'ítem'}`}
+            onClick={() => onReverso(i, 'devolucion')}
+          />
         )}
       </td>
     </tr>
@@ -73,7 +77,7 @@ export default memo(function FilaItem({ item: i, ventaId, abierta, editable, edi
  * Enter o salir del campo guarda; Escape cancela. El backend audita cada cambio.
  * El lector no escucha este campo: useScanner solo está en el input del escáner.
  */
-function CeldaPrecio({ ventaId, item, onGuardado, onTerminar }: {
+export function CeldaPrecio({ ventaId, item, onGuardado, onTerminar }: {
   ventaId: number
   item: VentaItem
   onGuardado: (venta: TVenta, precio: number) => void

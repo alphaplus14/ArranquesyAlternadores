@@ -13,8 +13,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Idempotente: no falla si la columna ya existe (base reparada a mano o migración reintentada).
-        if (Schema::hasColumn('categorias', 'prefijo_descripcion')) {
+        // Idempotente: no falla si la columna ya existe (base reparada a mano o migración reintentada). S-123 la renombró a
+        // `nombre_producto`: si ya tiene ese nombre tampoco se vuelve a crear la vieja.
+        if (Schema::hasColumn('categorias', 'prefijo_descripcion') || Schema::hasColumn('categorias', 'nombre_producto')) {
             return;
         }
         Schema::table('categorias', function (Blueprint $table) {

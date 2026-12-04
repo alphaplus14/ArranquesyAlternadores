@@ -12,7 +12,7 @@ import DialogoSalir from './DialogoSalir'
  * abajo conserva lo escrito. A menos de 640 px ocupa la pantalla con los botones visibles.
  * Mismo camino de cierre que Dialogo: X, Esc, fondo y Cancelar pasan por `solicitarCierre`.
  */
-export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, children, pendiente = false, modificado, confirmarSalida = true }: {
+export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, children, pendiente = false, modificado, confirmarSalida = true, amplio = false }: {
   titulo: string
   /** Texto bajo el título (p. ej. la nota de campos obligatorios, como en Nuevo ingreso). */
   nota?: ReactNode
@@ -27,6 +27,8 @@ export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, 
   modificado?: boolean
   /** false: cierra directo, sin preguntar (elegir de una lista, confirmaciones). */
   confirmarSalida?: boolean
+  /** S-141: modal ancha (hasta ~920 px; pantalla completa en < 720 px), con cabecera y pie fijos y un solo scroll central. */
+  amplio?: boolean
 }) {
   const tituloId = useId()
   const cajaRef = useRef<HTMLElement | null>(null)
@@ -49,7 +51,7 @@ export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, 
   return createPortal(
     <ContextoCierreDialogo.Provider value={contexto}>
       <div
-        className="modal modal-apilado"
+        className={`modal modal-apilado${amplio ? ' modal-amplio' : ''}`}
         onMouseDown={fondo.onMouseDown}
         onClick={fondo.onClick}
         onKeyDown={(e) => {
@@ -60,7 +62,7 @@ export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, 
       >
         <form
           ref={(el) => { cajaRef.current = el }}
-          className="modal-caja cuenta-modal dialogo-apilado"
+          className={`modal-caja cuenta-modal dialogo-apilado${amplio ? ' dialogo-amplio' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby={tituloId}

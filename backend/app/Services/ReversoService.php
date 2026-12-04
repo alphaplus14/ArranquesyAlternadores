@@ -27,21 +27,60 @@ use Illuminate\Support\Facades\DB;
  */
 class ReversoService
 {
+    /** S-152: motivo que se guarda cuando se quita un ítem de una venta abierta sin escribir uno. */
+    public const MOTIVO_CORRECCION_CAPTURA = 'Corrección de captura';
+
     public function __construct(
         private readonly InventarioService $inventario,
         private readonly CajaService $caja,
     ) {}
 
+    /**
+     * RF-06 / RF-07 / RF-11 (S-153): quita VARIAS unidades de una venta ABIERTA (la fila agrupada «Quitar todas»).
+     * Cada unidad queda con su propio reverso de corrección de captura (S-152), su movimiento de inventario y su
+     * auditoría, todo en una sola transacción: o se quitan todas o ninguna. Reutiliza `reversar` (mismo bloqueo).
+     *
+     * @param  list<int>  $ventaItemIds
+     * @return list<Reverso>
+     */
+    public function quitarItems(Venta $venta, array $ventaItemIds, User $usuario): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ventaItemIds)));
+        sort($ids); // mismo orden de bloqueo siempre
+
+        return DB::transaction(function () use ($venta, $ids, $usuario) {
+            if (! Venta::query()->lockForUpdate()->findOrFail($venta->id)->estaAbierta()) {
+                throw new ReglaInventarioException('Solo se quitan ítems de una venta abierta.', 422);
+            }
+
+            return array_map(
+                fn (int $id) => $this->reversar($venta, TipoReverso::Anulacion, null, $id, $usuario),
+                $ids,
+            );
+        });
+    }
+
     public function reversar(
         Venta $venta,
         TipoReverso $tipo,
-        string $motivo,
+        ?string $motivo,
         int|array|null $ventaItemId,
         User $usuario,
         ?MetodoCaptura $metodo = null,
     ): Reverso {
         return DB::transaction(function () use ($venta, $tipo, $motivo, $ventaItemId, $usuario, $metodo) {
             $venta = Venta::query()->lockForUpdate()->findOrFail($venta->id);
+
+            // S-152: en una venta ABIERTA el reverso es una corrección de captura (la venta nunca sucedió): motivo
+            // opcional y marcado para que ningún informe lo cuente como devolución. Se sigue guardando (regla 8).
+            $correccion = $venta->estaAbierta();
+            $motivo = trim((string) $motivo);
+            if ($motivo === '' && $correccion) {
+                $motivo = self::MOTIVO_CORRECCION_CAPTURA;
+            }
+            if (mb_strlen($motivo) < 3) {
+                throw new ReglaInventarioException('El motivo es obligatorio (mínimo 3 caracteres).', 422);
+            }
 
             // S-46: una venta descartada no tiene ítems vigentes ni admite movimientos nuevos.
             if ($venta->estaDescartada()) {
@@ -105,6 +144,7 @@ class ReversoService
                 'venta_id' => $venta->id,
                 'tipo' => $tipo,
                 'motivo' => $motivo,
+                'es_correccion_captura' => $correccion,
                 'usuario_id' => $usuario->id,
             ]);
 

@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /*
- * RF-25 (S-49 a S-51, S-53, S-54): apertura diaria de la caja, resumen del día, cierre con arqueo
- * (efectivo esperado = apertura + neto del día), reapertura y cuadre mensual.
+ * RF-25 (S-49 a S-51, S-53, S-54, S-143): apertura de la caja (siempre la base), resumen del día, cierre
+ * con arqueo (efectivo esperado = apertura + neto del día), reapertura y cuadre mensual.
  */
 
 beforeEach(function () {
@@ -48,23 +48,16 @@ function pago(CuentaPago $cuenta, $valor): array
     return ['cuenta_pago_id' => $cuenta->id, 'valor' => $valor];
 }
 
-/** PUT de la apertura del día como el usuario en sesión. */
-function apertura(string $fecha, $valor, ?string $motivo = null)
-{
-    // S-84: el motivo es obligatorio cuando el valor difiere de lo que dejó el cierre anterior.
-    return test()->putJson("/api/caja/dias/{$fecha}/apertura", ['valor' => $valor, ...($motivo !== null ? ['motivo' => $motivo] : [])]);
-}
-
 /** Cierre del día como el usuario en sesión. */
 function cerrarDia(string $fecha, $contado, ?string $observacion = null)
 {
     return test()->postJson('/api/caja/cierres', ['fecha' => $fecha, 'efectivo_contado' => $contado, 'observacion' => $observacion]);
 }
 
-/** Arma el día del ejemplo (S-49): apertura 100.000 y un efectivo neto de 105.000. Devuelve el mostrador en sesión. */
+/** Arma el día del ejemplo (S-49): apertura 100.000 (la base, S-143) y un efectivo neto de 105.000. Devuelve el mostrador en sesión. */
 function diaDeEjemplo()
 {
-    abrirCaja('2026-11-20', 100000);
+    config(['caja.base' => 100000]);
 
     // Ventas de contado: 100.000 en efectivo y 50.000 divididos (30.000 efectivo + 20.000 Nequi).
     [$venta1, $items1] = ventaContado(2, [pago(cuentaEfectivo(), 100000)]);
@@ -100,82 +93,20 @@ function diaDeEjemplo()
 
 /* ───────────────────────── Apertura diaria (S-49) ───────────────────────── */
 
-it('RF-25 / S-49: el mostrador registra la apertura de hoy y la corrige antes de cerrar, con auditoría', function () {
-    $mostrador = actuarComo(Rol::Mostrador);
-
-    apertura('2026-11-20', 50000)->assertOk()
-        ->assertJsonPath('apertura.valor', '50000.00')
-        ->assertJsonPath('apertura.fijado_por.id', $mostrador->id);
-    apertura('2026-11-20', 60000)->assertOk()->assertJsonPath('apertura.valor', '60000.00');
+it('RF-25 / S-143: la apertura de cualquier día es la base; no hay cambio manual (la ruta PUT se retiró)', function () {
+    config(['caja.base' => 100000]);
+    actuarComo(Rol::Mostrador);
 
     $this->getJson('/api/caja/dias/2026-11-20')->assertOk()
-        ->assertJsonPath('resumen.apertura.valor', '60000.00')
-        ->assertJsonPath('resumen.apertura_editable', true);
-    $this->assertDatabaseHas('auditoria', [
-        'tabla' => 'aperturas_caja', 'campo' => 'valor', 'valor_anterior' => '50000.00', 'valor_nuevo' => '60000.00', 'usuario_id' => $mostrador->id,
-    ]);
-    expect(DB::table('aperturas_caja')->where('fecha', '2026-11-20')->count())->toBe(1);
-});
-
-it('RF-25 / S-49: con el día cerrado la apertura ya no cambia', function () {
-    actuarComo(Rol::Mostrador);
-    apertura('2026-11-20', 0)->assertOk();
-    cerrarDia('2026-11-20', 0)->assertCreated();
-
-    apertura('2026-11-20', 1000)->assertUnprocessable()
-        ->assertJsonPath('message', 'El día ya está cerrado: no se puede cambiar la apertura.');
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura_editable', false)
-        ->assertJsonPath('resumen.apertura.valor', '0.00');
-});
-
-it('RF-25 / S-49: la apertura rechaza fecha futura, valor negativo, más de 2 decimales y valor vacío', function () {
-    actuarComo(Rol::Mostrador);
-
-    apertura('2026-11-21', 1000)->assertUnprocessable()->assertJsonValidationErrors('fecha');
-    apertura('2026-11-20', -1)->assertUnprocessable()->assertJsonValidationErrors('valor');
-    apertura('2026-11-20', '10.555')->assertUnprocessable()->assertJsonValidationErrors('valor');
-    $this->putJson('/api/caja/dias/2026-11-20/apertura', [])->assertUnprocessable()->assertJsonValidationErrors('valor');
-    apertura('2026-11-19', 1000)->assertOk(); // un día anterior sin cierre sí
-});
-
-it('RF-25 / S-54: el admin y logística no registran la apertura', function (Rol $rol) {
-    actuarComo($rol);
-
-    apertura('2026-11-20', 1000)->assertForbidden();
-    expect(DB::table('aperturas_caja')->count())->toBe(0);
-})->with([Rol::Admin, Rol::Logistica]);
-
-it('RF-25 / S-49: sin apertura el día no se cierra; con apertura 0 sí', function () {
-    actuarComo(Rol::Mostrador);
-
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura', null)
-        ->assertJsonPath('resumen.efectivo_esperado', null);
-    cerrarDia('2026-11-20', 0)->assertUnprocessable()->assertJsonPath('campo', 'apertura');
-
-    apertura('2026-11-20', 0)->assertOk();
-    cerrarDia('2026-11-20', 0)->assertCreated()
-        ->assertJsonPath('apertura', '0.00')
-        ->assertJsonPath('efectivo_esperado', '0.00')
+        ->assertJsonPath('resumen.apertura', ['valor' => '100000.00', 'origen' => 'base'])
+        ->assertJsonPath('resumen.efectivo_esperado', '100000.00')
+        ->assertJsonMissingPath('resumen.apertura_editable');
+    $this->putJson('/api/caja/dias/2026-11-20/apertura', ['valor' => 1000, 'motivo' => 'x'])->assertNotFound();
+    cerrarDia('2026-11-20', 100000)->assertCreated()
+        ->assertJsonPath('apertura', '100000.00')
+        ->assertJsonPath('efectivo_esperado', '100000.00')
         ->assertJsonPath('diferencia', '0.00');
-});
-
-it('RF-25 / S-84: la apertura arrastra el efectivo contado del último cierre vigente anterior', function () {
-    actuarComo(Rol::Mostrador);
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura', null);
-
-    apertura('2026-11-18', 0)->assertOk();
-    cerrarDia('2026-11-18', 0)->assertCreated();
-    apertura('2026-11-19', 0)->assertOk();
-    $c19 = cerrarDia('2026-11-19', 12345)->assertCreated()->json('id');
-
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura.valor', '12345.00')
-        ->assertJsonPath('resumen.apertura.origen', 'arrastre')->assertJsonPath('resumen.apertura.desde_cierre', '2026-11-19');
-
-    // Reabierto el 19, la apertura sale del cierre vigente anterior (el 18).
-    actuarComo(Rol::Admin);
-    $this->postJson("/api/caja/cierres/{$c19}/reaperturas", ['motivo' => 'Recontar'])->assertCreated();
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura.valor', '0.00')
-        ->assertJsonPath('resumen.apertura.desde_cierre', '2026-11-18');
+    expect(DB::table('aperturas_caja')->count())->toBe(0);
 });
 
 /* ───────────────────────── Resumen del día y cierre ───────────────────────── */
@@ -193,14 +124,14 @@ it('RF-25 / S-49 a S-51: el resumen suma ventas, crédito, devolución, recaudo,
         'pagos_proveedores' => '25000.00',
         'otros_ingresos' => '23000.00',
         'ingresos_externos' => '5000.00',
-        // 150.000 + 70.000 + 23.000; el recaudo y el ingreso externo no cuentan para la meta.
-        'total_ingreso_dia' => '243000.00',
+        // S-149: 150.000 + 70.000 + 23.000 − 50.000 de devolución de contado; el recaudo y el ingreso externo no cuentan para la meta.
+        'total_ingreso_dia' => '193000.00',
         // 130.000 + 40.000 + 15.000 + 5.000 − 50.000 − 25.000 − 10.000
         'efectivo_neto_dia' => '105000.00',
         // apertura 100.000 + neto 105.000
         'efectivo_esperado' => '205000.00',
         'meta_venta_diaria' => '10900000.00',
-        'faltante_meta' => '10657000.00',
+        'faltante_meta' => '10707000.00',
     ])->and($r->json('resumen.apertura.valor'))->toBe('100000.00')
         ->and($r->json('resumen'))->not->toHaveKeys(['saldo_anterior', 'saldo_acumulado', 'saldo_inicial'])
         ->and($r->json('resumen.egresos'))->toBe(['vario' => '10000.00', 'fijo' => '0.00', 'financiero' => '0.00', 'total' => '10000.00'])
@@ -230,23 +161,7 @@ it('RF-25 / S-49: el cierre guarda apertura, esperado = apertura + neto y el arq
         ->assertJsonPath('cierre.usuario.name', $mostrador->name);
 });
 
-it('RF-25 / S-49 / S-84: un cambio manual de apertura da un cierre independiente del arrastre', function () {
-    actuarComo(Rol::Mostrador);
-    apertura('2026-11-19', 50000)->assertOk();
-    movimientoCaja('EMPRESA', 10000, extra: ['fecha' => '2026-11-19'])->assertCreated();
-    cerrarDia('2026-11-19', 40000)->assertCreated()->assertJsonPath('efectivo_esperado', '40000.00')->assertJsonPath('diferencia', '0.00');
-
-    // El 20 se cambia a mano a otro valor (con motivo): manda el cambio, no lo que dejó el 19.
-    apertura('2026-11-20', 70000)->assertUnprocessable()->assertJsonPath('campo', 'motivo');
-    apertura('2026-11-20', 70000, 'Llegó efectivo de la Caja General antes de abrir')->assertOk()->assertJsonPath('apertura.origen', 'manual');
-    cerrarDia('2026-11-20', 70500)->assertCreated()
-        ->assertJsonPath('apertura', '70000.00')
-        ->assertJsonPath('efectivo_esperado', '70000.00')
-        ->assertJsonPath('diferencia', '500.00');
-});
-
 it('RF-25: un segundo cierre del mismo día, un día futuro o un efectivo negativo se rechazan', function () {
-    abrirCaja('2026-11-20', 0);
     actuarComo(Rol::Mostrador);
 
     cerrarDia('2026-11-21', 0)->assertUnprocessable()->assertJsonPath('message', 'No se puede cerrar un día futuro.');
@@ -256,7 +171,6 @@ it('RF-25: un segundo cierre del mismo día, un día futuro o un efectivo negati
 });
 
 it('RF-25: no se cierra el día con ventas abiertas con ítems', function () {
-    abrirCaja('2026-11-20', 0);
     actuarComo(Rol::Mostrador);
     $abierta = abrirVenta();
     $this->postJson("/api/ventas/{$abierta}/escanear", ['codigo_barras' => unidadDe('RN-4410')->codigo_barras, 'metodo_captura' => 'escaneado'])->assertCreated();
@@ -269,7 +183,6 @@ it('RF-25: no se cierra el día con ventas abiertas con ítems', function () {
 });
 
 it('RF-25 / S-53: con la caja de hoy cerrada no se cierran ventas ni se registran abonos, pagos o devoluciones', function () {
-    abrirCaja('2026-11-20', 0);
     [$venta, $items] = ventaContado(1, [pago(cuentaEfectivo(), 50000)]);
     actuarComo(Rol::Mostrador);
     $abierta = abrirVenta();
@@ -284,7 +197,7 @@ it('RF-25 / S-53: con la caja de hoy cerrada no se cierran ventas ni se registra
     $this->postJson('/api/proveedores/'.referencia('RN-4410')->proveedor_id.'/pagos', ['valor' => 100, 'cuenta_pago_id' => cuentaEfectivo()->id])->assertUnprocessable();
 });
 
-it('RF-25 / S-53: el admin reabre con motivo (la única escritura del admin) y el mostrador corrige la apertura y vuelve a cerrar', function () {
+it('RF-25 / S-53: el admin reabre con motivo (la única escritura del admin) y el mostrador corrige y vuelve a cerrar', function () {
     $mostrador = diaDeEjemplo();
     $cierre = cerrarDia('2026-11-20', 204000)->assertCreated()->json('id');
 
@@ -297,21 +210,18 @@ it('RF-25 / S-53: el admin reabre con motivo (la única escritura del admin) y e
     $this->postJson("/api/caja/cierres/{$cierre}/reaperturas", ['motivo' => 'Otra vez'])->assertUnprocessable();
 
     test()->actingAs($mostrador);
-    apertura('2026-11-20', 99000)->assertOk();
     movimientoCaja('ENCOMIENDAS', 5000)->assertCreated();
-    cerrarDia('2026-11-20', 199000)->assertCreated()
-        ->assertJsonPath('efectivo_esperado', '199000.00') // 99.000 + 100.000
+    cerrarDia('2026-11-20', 200000)->assertCreated()
+        ->assertJsonPath('efectivo_esperado', '200000.00') // 100.000 de base + 100.000 de neto
         ->assertJsonPath('diferencia', '0.00');
 
     $dia = $this->getJson('/api/caja/dias/2026-11-20')->assertOk();
-    expect($dia->json('cierre.efectivo_contado'))->toBe('199000.00')
+    expect($dia->json('cierre.efectivo_contado'))->toBe('200000.00')
         ->and($dia->json('cierres_reabiertos.0.reapertura.motivo'))->toBe('La apertura era otra')
         ->and($dia->json('cierres_reabiertos.0.apertura'))->toBe('100000.00');
 });
 
 it('RF-25 / S-53: los cierres se reabren del más reciente hacia atrás', function () {
-    abrirCaja('2026-11-19', 0);
-    abrirCaja('2026-11-20', 0);
     actuarComo(Rol::Mostrador);
     $c19 = cerrarDia('2026-11-19', 0)->assertCreated()->json('id');
     $c20 = cerrarDia('2026-11-20', 0)->assertCreated()->json('id');
@@ -341,6 +251,7 @@ it('RF-25 / S-48: una venta de contado sin detalle de pago y un abono viejo sin 
 });
 
 it('RF-25 / S-49: una anulación de abono resta en el día en que se anula; el día siguiente no arrastra nada', function () {
+    config(['caja.base' => 100000]);
     $cliente = Cliente::factory()->create();
     ventaCredito($cliente, [30000]);
     actuarComo(Rol::Mostrador);
@@ -353,7 +264,7 @@ it('RF-25 / S-49: una anulación de abono resta en el día en que se anula; el d
     $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.recaudo_cartera', '30000.00');
     $this->getJson('/api/caja/dias/2026-11-21')->assertJsonPath('resumen.recaudo_cartera', '-30000.00')
         ->assertJsonPath('resumen.efectivo_neto_dia', '-30000.00')
-        ->assertJsonPath('resumen.efectivo_esperado', null);
+        ->assertJsonPath('resumen.efectivo_esperado', '70000.00'); // la base de 100.000 − 30.000
 });
 
 /* ───────────────────────── Cierres anteriores y cuadre mensual ───────────────────────── */
@@ -375,9 +286,10 @@ it('RF-25 / S-49: los cierres anteriores a la apertura diaria (con saldo encaden
     $fila = collect($this->getJson('/api/caja/meses/2026-11')->assertOk()->json('dias'))->firstWhere('fecha', '2026-11-19');
     expect($fila)->toMatchArray(['cerrado' => true, 'apertura' => null, 'efectivo_esperado' => '50000.00', 'efectivo_contado' => '300000.00', 'diferencia' => '250000.00']);
 
-    // Y el 20 abre solo con lo contado en ese cierre (S-84).
+    // Y el 20 NO arrastra lo contado en ese cierre: abre con la base (S-143).
+    config(['caja.base' => 100000]);
     actuarComo(Rol::Mostrador);
-    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura.valor', '300000.00')->assertJsonPath('resumen.apertura.origen', 'arrastre');
+    $this->getJson('/api/caja/dias/2026-11-20')->assertJsonPath('resumen.apertura.valor', '100000.00')->assertJsonPath('resumen.apertura.origen', 'base');
 });
 
 it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por día, marca los sin cerrar y acumula el neto desde 0', function () {
@@ -386,7 +298,6 @@ it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por d
 
     Carbon::setTestNow('2026-11-21 15:00:00');
     test()->actingAs($mostrador);
-    apertura('2026-11-21', 150000, 'Se retiró dinero de la caja')->assertOk();
     movimientoCaja('Plan celulares', 20000)->assertCreated();
 
     actuarComo(Rol::Admin);
@@ -395,7 +306,7 @@ it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por d
 
     expect($dias)->toHaveCount(21)
         ->and($r->json())->not->toHaveKey('saldo_anterior')
-        ->and($dias['2026-11-19'])->toMatchArray(['cerrado' => false, 'apertura' => null, 'efectivo_neto_dia' => '0.00', 'efectivo_esperado' => null, 'neto_acumulado_mes' => '0.00'])
+        ->and($dias['2026-11-19'])->toMatchArray(['cerrado' => false, 'apertura' => '100000.00', 'efectivo_neto_dia' => '0.00', 'efectivo_esperado' => '100000.00', 'neto_acumulado_mes' => '0.00'])
         ->and($dias['2026-11-20'])->toMatchArray([
             'cerrado' => true,
             'apertura' => '100000.00',
@@ -403,22 +314,22 @@ it('RF-25: el cuadre mensual trae apertura, esperado, contado y diferencia por d
             'ventas_billetera' => '20000.00',
             'ventas_credito' => '70000.00',
             'otros_ingresos' => '23000.00',
-            'total_ingreso_dia' => '243000.00',
+            'total_ingreso_dia' => '193000.00',
             'egresos' => '10000.00',
             'efectivo_neto_dia' => '105000.00',
             'efectivo_esperado' => '205000.00',
             'efectivo_contado' => '204000.00',
             'diferencia' => '-1000.00',
             'neto_acumulado_mes' => '105000.00',
-            'faltante_meta' => '10657000.00',
+            'faltante_meta' => '10707000.00',
             'observacion' => 'Faltaron mil',
         ])
         ->and($dias['2026-11-20'])->not->toHaveKeys(['saldo_acumulado', 'arqueo'])
         ->and($dias['2026-11-21'])->toMatchArray([
-            'cerrado' => false, 'apertura' => '150000.00', 'egresos' => '20000.00', 'efectivo_neto_dia' => '-20000.00',
-            'efectivo_esperado' => '130000.00', 'efectivo_contado' => null, 'diferencia' => null, 'neto_acumulado_mes' => '85000.00',
+            'cerrado' => false, 'apertura' => '100000.00', 'egresos' => '20000.00', 'efectivo_neto_dia' => '-20000.00',
+            'efectivo_esperado' => '80000.00', 'efectivo_contado' => null, 'diferencia' => null, 'neto_acumulado_mes' => '85000.00',
         ])
-        ->and($r->json('totales.total_ingreso_dia'))->toBe('243000.00')
+        ->and($r->json('totales.total_ingreso_dia'))->toBe('193000.00')
         ->and($r->json('totales.egresos'))->toBe('30000.00')
         ->and($r->json('totales.efectivo_neto_dia'))->toBe('85000.00')
         ->and($r->json('totales.neto_acumulado_mes'))->toBe('85000.00')

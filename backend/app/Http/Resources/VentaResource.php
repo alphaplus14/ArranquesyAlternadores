@@ -53,6 +53,7 @@ class VentaResource extends JsonResource
                 'id' => $r->id,
                 'tipo' => $r->tipo,
                 'motivo' => $r->motivo,
+                'es_correccion_captura' => (bool) $r->es_correccion_captura, // S-152
                 'valor' => $r->valor, // S-73: monto anulado de un registro de solo valor
                 'created_at' => $r->created_at,
                 'usuario' => ['id' => $r->usuario->id, 'name' => $r->usuario->name],

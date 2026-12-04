@@ -25,7 +25,8 @@ class CajaSeeder extends Seeder
     ];
 
     public const CATEGORIAS = [
-        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO'],
+        // S-157: «Devolución a cliente» es el egreso en efectivo con el que se registra el dinero devuelto de una venta de contado.
+        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO', 'Devolución a cliente'],
         'fijo' => [
             'Servicios públicos (energía empresa)', 'Servicios públicos (agua empresa)', 'Servicios públicos (gas empresa)',
             'Servicios públicos (Internet)', 'Plan celulares', 'Nómina empleados SAS', 'Nómina Lamus', 'Nómina Jhon',
@@ -35,7 +36,10 @@ class CajaSeeder extends Seeder
         ],
         'financiero' => ['Banco Bogotá', 'Banco Caja Social', 'Banco Agrario', 'Bancoomeva'],
         'ingreso_externo' => ['CAJA GRAL', 'OTRO'],
-        'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS'],
+        // S-157: los «otros ingresos» más frecuentes (siguen sumando a la meta; el admin puede editarlos).
+        'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS', 'Arreglo de arranque', 'Revisión de arranque', 'Cablería'],
+        // S-157: dinero registrado por el mostrador desde la vigencia del cuadre por registro (cualquier cuenta; no suma a la meta).
+        'ingreso_mostrador' => ['Ingreso de mostrador'],
     ];
 
     public function run(): void

@@ -57,7 +57,7 @@ it('si faltan las filas de las migraciones duplicadas, migrate las re-ejecuta si
 
     expect(DB::table('migrations')->whereIn('migration', $nombres)->count())->toBe(count($nombres))
         ->and(collect($tablas)->mapWithKeys(fn ($t) => [$t => crearTablaSql($t)])->all())->toBe($esquemaAntes)
-        ->and(Schema::hasColumns('categorias', ['prefijo_descripcion']))->toBeTrue()
+        ->and(Schema::hasColumns('categorias', ['nombre_producto']))->toBeTrue()
         ->and(Schema::hasColumn('cuentas_pago', 'paga_proveedores'))->toBeTrue()
         ->and(Schema::hasColumn('proveedores', 'dv'))->toBeTrue()
         ->and($filas)->toHaveCount(count($nombres));

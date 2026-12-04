@@ -32,7 +32,7 @@ function referenciaDelProveedor(int $proveedorId, string $codigo, array $cambios
         'proveedor_id' => $proveedorId,
         'categoria_id' => Categoria::where('admite_codigo_universal', false)->value('id') ?? Categoria::value('id'),
         'descripcion' => 'Pieza recibida',
-        'precio_venta' => 50000,
+        'precio_venta' => 50000, 'costo_inicial' => 10000,
         ...$cambios,
     ];
 }

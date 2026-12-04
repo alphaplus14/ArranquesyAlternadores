@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
@@ -13,6 +13,8 @@ vi.mock('../auth/AuthProvider', () => ({
     tieneRol: (...roles: string[]) => rol.actual === 'admin' || roles.includes(rol.actual),
     salir: () => (rol.salir ? rol.salir() : Promise.resolve()),
     actualizarUsuario: vi.fn(),
+    inicioDeSesion: false,
+    terminarInicioDeSesion: vi.fn(),
   }),
 }))
 vi.mock('../hooks/useVencimientos', () => ({ useVencimientos: () => ({ data: undefined }) }))
@@ -22,6 +24,8 @@ vi.mock('../hooks/useVentasAbiertas', () => ({
   esDeDiaAnterior: () => false,
 }))
 vi.mock('../preferencias/preferencias', async (original) => ({ ...(await original<typeof import('../preferencias/preferencias')>()), useMenuPlegado: () => false }))
+// S-122: la franja de días sin cerrar va sobre Caja, Venta y Cartera; no sobre logística ni pantallas sin caja.
+vi.mock('./FranjaDiasSinCerrar', () => ({ default: () => <div data-testid="franja-dias" /> }))
 
 import Layout from './Layout'
 import { AvisosProvider } from './Avisos'
@@ -52,11 +56,31 @@ describe('menú por rol (I2)', () => {
     expect(items).not.toContain('Usuarios')
   })
 
+  it('S-138: logística ve «Proveedores y categorías»; el mostrador y el contable no; el admin lo tiene una sola vez', () => {
+    expect(menu('logistica')).toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('mostrador')).not.toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('contable')).not.toContain('Proveedores y categorías')
+    cleanup()
+    expect(menu('admin').filter((t) => t === 'Proveedores y categorías')).toHaveLength(1)
+  })
+
   it('el contable solo ve su módulo (sin Inventario ni Compras)', () => {
     const items = menu('contable')
     expect(items).toEqual(expect.arrayContaining(['Vencimientos', 'Informes', 'Recaudos de cartera SAS']))
     expect(items).not.toContain('Inventario')
     expect(items).not.toContain('Compras')
+  })
+
+  it('S-147: en el grupo contable, «Comparativo» va justo debajo de «Informes» (contable y admin)', () => {
+    for (const rol of ['contable', 'admin'] as const) {
+      const items = menu(rol)
+      const i = items.indexOf('Informes')
+      expect(i).toBeGreaterThan(-1)
+      expect(items.slice(i, i + 3)).toEqual(['Informes', 'Comparativo', 'Recaudos de cartera SAS'])
+      cleanup()
+    }
   })
 
   it('el admin tiene Panel y Administración, no vende (S-43) y su historial se llama «Historial de movimientos»', () => {
@@ -86,5 +110,24 @@ describe('cerrar sesión', () => {
     await u.click(await screen.findByRole('menuitem', { name: /Salir/ }))
     await waitFor(() => expect(screen.queryByText(/No se pudo cerrar la sesión/)).toBeNull())
     rol.salir = undefined
+  })
+})
+
+describe('franja de días sin cerrar (S-122): dónde se monta', () => {
+  function enRuta(ruta: string) {
+    rol.actual = 'mostrador'
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const vista = render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={qc}><Layout /></QueryClientProvider></MemoryRouter>)
+    const hay = screen.queryByTestId('franja-dias') !== null
+    vista.unmount()
+    return hay
+  }
+
+  it('Caja, Venta y Cartera la llevan arriba', () => {
+    for (const ruta of ['/caja', '/mostrador/venta', '/cartera']) expect(enRuta(ruta), ruta).toBe(true)
+  })
+
+  it('Inventario (o cualquier pantalla sin caja) no la lleva', () => {
+    expect(enRuta('/productos')).toBe(false)
   })
 })

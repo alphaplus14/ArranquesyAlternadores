@@ -51,7 +51,14 @@ class CodigoUniversalController extends Controller
             ->where('codigo_universal_id', $codigoUniversal->id)
             ->with('proveedor:id,nombre')
             ->orderBy('codigo_referencia')
-            ->get(['id', 'codigo_referencia', 'calidad', 'descripcion', 'proveedor_id', 'existencia', 'updated_at']);
+            ->get(['id', 'codigo_referencia', 'calidad', 'descripcion', 'proveedor_id', 'existencia', 'updated_at', 'costo_inicial']);
+
+        // S-118: último costo de cada referencia del desglose (solo con ?con_costo=1), con el permiso de S-71 (admin, logística y mostrador;
+        // el mostrador solo valor, sin documento). Una sola consulta en lote.
+        $conCosto = $request->boolean('con_costo') && $request->user()?->can('ver-ultimo-costo');
+        if ($conCosto) {
+            $costos->adjuntarUltimoCosto($referencias, conDocumento: $request->user()->can('ver-historial-costos'));
+        }
 
         // S-118: último costo de cada referencia del desglose (solo con ?con_costo=1), con el permiso de S-71 (admin, logística y mostrador;
         // el mostrador solo valor, sin documento). Una sola consulta en lote.

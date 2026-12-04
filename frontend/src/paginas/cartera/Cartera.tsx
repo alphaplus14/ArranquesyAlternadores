@@ -7,17 +7,17 @@ import type { ListaCartera, ResumenCartera } from '../../api/tipos'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
-import BarraFiltros, { CampoFiltro } from '../../componentes/BarraFiltros'
+import BarraFiltros from '../../componentes/BarraFiltros'
 import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
-import DialogoAbono from '../../componentes/cartera/DialogoAbono'
+import DialogoRegistrarAbono from '../../componentes/cartera/DialogoRegistrarAbono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
-import { hoyEnBogota } from '../../utilidades/periodos'
-import { Alerta } from '../../componentes/CentroAlertas'
+import { hoyEnBogota, mesCompleto } from '../../utilidades/periodos'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
 
@@ -29,11 +29,12 @@ export default function Cartera() {
   const qc = useQueryClient()
   const { search: filtrosLista } = useLocation() // la miga de la ficha vuelve con estos filtros
   // S-89: filtros en la URL (se conservan al entrar a un cliente y volver).
-  const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ q: '', saldo: '1', vencidos: '0', corte: '', desde: '', hasta: '' })
+  // Período: arranca en el mes actual (Bogotá) ya en la primera consulta; si el usuario vacía una fecha, queda vacía (`?desde=`).
+  const mes = mesCompleto(hoyEnBogota())
+  const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ q: '', saldo: '1', vencidos: '0', desde: mes.desde, hasta: mes.hasta }, '', 'pagina', ['desde', 'hasta'])
   const q = f.q
   const soloConSaldo = f.saldo === '1'
   const soloVencidos = f.vencidos === '1'
-  const corte = f.corte
   const { desde, hasta } = f // RF-15: ventas a crédito cerradas dentro del período
   const [abonando, setAbonando] = useState<ResumenCartera | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -41,17 +42,16 @@ export default function Cartera() {
   const enPeriodo = Boolean(desde || hasta)
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
-  const filtros = { termino, soloConSaldo, soloVencidos, corte, desde, hasta }
+  const filtros = { termino, soloConSaldo, soloVencidos, desde, hasta }
   const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
-    filtros: { q, soloConSaldo, soloVencidos, corte, desde, hasta },
+    filtros: { q, soloConSaldo, soloVencidos, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
     traer: async (page, porPagina) => (await api.get<ListaCartera>('/cartera', {
       params: {
         busqueda: termino || undefined,
         solo_con_saldo: soloConSaldo ? 1 : 0,
         solo_vencidos: soloVencidos ? 1 : 0,
-        corte: corte || undefined,
         desde: desde || undefined,
         hasta: hasta || undefined,
         page,
@@ -69,10 +69,7 @@ export default function Cartera() {
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Cartera</h1>
-        <p>Saldo de los clientes a crédito: ventas cerradas, netas de reversos, menos abonos. No factura ni toca Contapyme.</p>
-      </div>
+      <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
         compacto={(
@@ -87,33 +84,30 @@ export default function Cartera() {
         <Medida etiqueta="Vencido" valor={t ? pesos(t.vencido_total) : '—'} pie={t ? `${t.clientes_vencidos} cliente(s)` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
-        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie={corte ? 'fecha elegida' : 'hoy'} tono="verde" icono="auditoria" />
+        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
       </Resumen>
 
       <section className="tarjeta-pagina">
         <BarraFiltros
           busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura de Contapyme', etiqueta: 'Buscar' }}
-          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }) }}
+          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), fechasLibres: true }}
           activos={activos}
           onLimpiar={limpiar}
           clase="barra-lista"
         >
-          <CampoFiltro etiqueta="Corte al día">
-            <input type="date" value={corte} max={hoyEnBogota()} onChange={(e) => fijar({ corte: e.target.value })} />
-          </CampoFiltro>
           <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloConSaldo} onChange={(e) => fijar({ saldo: e.target.checked ? '1' : '0' })} /> Solo con saldo</label>
           <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
-        {aviso && <Alerta tono="ok">{aviso}</Alerta>}
+        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
-          <div className="tabla-desplazable">
+          <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
             <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
@@ -122,7 +116,7 @@ export default function Cartera() {
                 <tr key={f.cliente.id}>
                   <td data-etiqueta="Cliente">
                     <span>
-                      <strong>{f.cliente.nombre}</strong>{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}
+                      <strong className="nombre-fila">{f.cliente.nombre}</strong>{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}
                       {f.coincidencia && (
                         <small className="bloque coincidencia-venta">
                           Venta #{f.coincidencia.venta_id}{f.coincidencia.factura_contapyme ? ` · factura ${f.coincidencia.factura_contapyme}` : ''}
@@ -133,6 +127,8 @@ export default function Cartera() {
                   {enPeriodo && <td data-etiqueta="Ventas del período" className="col-numero">{pesos(f.ventas_periodo ?? '0')}</td>}
                   <td data-etiqueta="Saldo" className="col-numero">
                     {f.saldo_a_favor ? <span className="chip saldo-favor">{textoSaldo(f.saldo)}</span> : <strong>{pesos(f.saldo)}</strong>}
+                    {/* S-140: saldo a favor por aplicar a facturas (recibos con excedente). */}
+                    {Number(f.a_favor_disponible ?? 0) > 0 && <small className="bloque"><span className="chip saldo-favor">A favor {pesos(f.a_favor_disponible ?? 0)}</span></small>}
                   </td>
                   <td data-etiqueta="Vencido" className={Number(f.vencido) > 0 ? 'col-numero agotado' : 'col-numero'}>{pesos(f.vencido)}</td>
                   <td data-etiqueta="Próximo vencimiento">{f.proximo_vencimiento ? fechaCorta(f.proximo_vencimiento) : '—'}</td>
@@ -166,14 +162,16 @@ export default function Cartera() {
       </section>
 
       {abonando?.cliente && (
-        <DialogoAbono
+        <DialogoRegistrarAbono
           cliente={abonando.cliente}
           saldo={abonando.saldo}
           onCerrar={cerrarAbono}
-          onGuardado={(abono, resumen) => {
+          onGuardado={(recibo, resumen) => {
             qc.invalidateQueries({ queryKey: ['cartera'] })
-            qc.invalidateQueries({ queryKey: ['cartera-cliente', abono.cliente_id] })
-            setAviso(`Abono de ${pesos(abono.valor)} registrado a ${resumen.cliente?.nombre} (a la venta ${abono.aplicado_a.replace(/^Venta /, '')}). Saldo: ${textoSaldo(resumen.saldo)}.`)
+            qc.invalidateQueries({ queryKey: ['cartera-cliente', recibo.cliente_id] })
+            qc.invalidateQueries({ queryKey: ['caja'] })
+            const favor = recibo.aplicaciones.filter((a) => a.saldo_a_favor).reduce((s, a) => s + Number(a.valor), 0)
+            setAviso(`Abono de ${pesos(recibo.valor)} registrado a ${resumen.cliente?.nombre}${favor > 0 ? ` (${pesos(favor)} quedan como saldo a favor)` : ''}. Saldo: ${textoSaldo(resumen.saldo)}.`)
             cerrarAbono()
           }}
         />

@@ -1,0 +1,3013 @@
+[
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "0.50",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "0.50",
+            "descuento_lineas": "0.00",
+            "subtotal_neto": "0.50",
+            "descuento_documento": "0.00",
+            "base_gravada": "0.50",
+            "base_sin_iva": "0.00",
+            "iva": "0.00",
+            "total": "1.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "0.50"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 3,
+                "costo": "33333.33",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "1250.50",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "999.99",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "103500.98",
+            "descuento_lineas": "250.10",
+            "subtotal_neto": "103250.88",
+            "descuento_documento": "0.00",
+            "base_gravada": "102250.89",
+            "base_sin_iva": "999.99",
+            "iva": "19113.00",
+            "total": "122363.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "99999.99",
+                "2250.90",
+                "999.99"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 2,
+                "costo": "100000.00",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "100000.00",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "67500",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "400000.00",
+            "descuento_lineas": "40000.00",
+            "subtotal_neto": "360000.00",
+            "descuento_documento": "67500.00",
+            "base_gravada": "292500.00",
+            "base_sin_iva": "0.00",
+            "iva": "55575.00",
+            "total": "348075.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "180000.00",
+                "180000.00"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 5,
+                "costo": "1234.56",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": null,
+        "descuento_porcentaje": "7.5",
+        "esperado": {
+            "subtotal_bruto": "6172.80",
+            "descuento_lineas": "771.60",
+            "subtotal_neto": "5401.20",
+            "descuento_documento": "405.09",
+            "base_gravada": "4996.11",
+            "base_sin_iva": "0.00",
+            "iva": "949.00",
+            "total": "5945.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "5401.20"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "100.00",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "500",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "100.00",
+            "descuento_lineas": "0.00",
+            "subtotal_neto": "100.00",
+            "descuento_documento": "500.00",
+            "base_gravada": "-400.00",
+            "base_sin_iva": "0.00",
+            "iva": "-76.00",
+            "total": "-476.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "100.00"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 7,
+                "costo": "0.99",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "0.01",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0.5",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "6.96",
+            "descuento_lineas": "0.00",
+            "subtotal_neto": "6.96",
+            "descuento_documento": "0.50",
+            "base_gravada": "6.43",
+            "base_sin_iva": "0.03",
+            "iva": "1.00",
+            "total": "8.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "6.93",
+                "0.03"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 14,
+                "costo": "2675521.16",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "469992.32",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "3364035.52",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "1586318.72",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "93730179.76",
+            "descuento_lineas": "3495709.84",
+            "subtotal_neto": "90234469.92",
+            "descuento_documento": "11279308.74",
+            "base_gravada": "53379851.77",
+            "base_sin_iva": "25575309.41",
+            "iva": "5553653.00",
+            "total": "84508814.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "37457296.24",
+                "7813622.32",
+                "23548248.64",
+                "21415302.72"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 20,
+                "costo": "1020693.56",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "346453.82",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "827953.21",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "27477993.17",
+            "descuento_lineas": "4906205.75",
+            "subtotal_neto": "22571787.42",
+            "descuento_documento": "0.00",
+            "base_gravada": "22019791.01",
+            "base_sin_iva": "551996.41",
+            "iva": "4183760.00",
+            "total": "26755548.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "17862137.30",
+                "4157653.71",
+                "551996.41"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 11,
+                "costo": "579044.61",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "3848961.32",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "2839935.71",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "10",
+        "esperado": {
+            "subtotal_bruto": "66195281.74",
+            "descuento_lineas": "3050894.42",
+            "subtotal_neto": "63144387.32",
+            "descuento_documento": "6314438.73",
+            "base_gravada": "5159287.48",
+            "base_sin_iva": "51670661.11",
+            "iva": "257964.00",
+            "total": "57087913.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "5732541.64",
+                "11546883.96",
+                "45864961.72"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 4,
+                "costo": "159970.55",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "4226590.07",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 20,
+                "costo": "1515206.68",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 6,
+                "costo": "3301597.45",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 20,
+                "costo": "422205.13",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "1010075.54",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "121400190.70",
+            "descuento_lineas": "16533889.23",
+            "subtotal_neto": "104866301.47",
+            "descuento_documento": "0.00",
+            "base_gravada": "104866301.47",
+            "base_sin_iva": "0.00",
+            "iva": "13940920.00",
+            "total": "118807221.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "426609.46",
+                "53255034.88",
+                "20203765.87",
+                "19809584.70",
+                "8444102.60",
+                "2727203.96"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 15,
+                "costo": "4183527.24",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "2845863.33",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "293000.92",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "4831503.30",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "4095441.61",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "218379538.29",
+            "descuento_lineas": "25869075.05",
+            "subtotal_neto": "192510463.24",
+            "descuento_documento": "0.00",
+            "base_gravada": "192510463.24",
+            "base_sin_iva": "0.00",
+            "iva": "30386322.00",
+            "total": "222896785.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "62752908.60",
+                "47312477.86",
+                "5567017.48",
+                "38652026.40",
+                "38226032.90"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 10,
+                "costo": "2697224.20",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 20,
+                "costo": "4093423.68",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "4203874.18",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "21678.62",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "2057594.53",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "191010384.37",
+            "descuento_lineas": "12174238.76",
+            "subtotal_neto": "178836145.61",
+            "descuento_documento": "0.00",
+            "base_gravada": "102956216.66",
+            "base_sin_iva": "75879928.95",
+            "iva": "8643962.00",
+            "total": "187480108.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "23600711.75",
+                "77775049.92",
+                "75879928.95",
+                "208656.72",
+                "1371798.27"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 8,
+                "costo": "2025585.83",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "4176520.71",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "1906046.48",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "1426899.35",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "3885305.17",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "134547821.17",
+            "descuento_lineas": "13623224.78",
+            "subtotal_neto": "120924596.39",
+            "descuento_documento": "15115574.55",
+            "base_gravada": "72604581.95",
+            "base_sin_iva": "33204439.89",
+            "iva": "12057931.00",
+            "total": "117866953.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "14179100.81",
+                "33829817.75",
+                "21681278.71",
+                "16266652.59",
+                "34967746.53"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 7,
+                "costo": "2778271.31",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4514551.36",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "5",
+        "esperado": {
+            "subtotal_bruto": "78137066.85",
+            "descuento_lineas": "2934458.38",
+            "subtotal_neto": "75202608.47",
+            "descuento_documento": "3760130.42",
+            "base_gravada": "52966973.84",
+            "base_sin_iva": "18475504.21",
+            "iva": "10063725.00",
+            "total": "81506203.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "19447899.17",
+                "55754709.30"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 9,
+                "costo": "205020.20",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "3523470.70",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "2820877.17",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "1467105.49",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "20618.63",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "73325196.91",
+            "descuento_lineas": "5173387.49",
+            "subtotal_neto": "68151809.42",
+            "descuento_documento": "20618.63",
+            "base_gravada": "68131190.79",
+            "base_sin_iva": "0.00",
+            "iva": "12944926.00",
+            "total": "81076117.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "1845181.80",
+                "6342247.26",
+                "37517666.36",
+                "22446714.00"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 10,
+                "costo": "3430488.85",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "1961744.63",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "57845824.06",
+            "descuento_lineas": "11433819.34",
+            "subtotal_neto": "46412004.72",
+            "descuento_documento": "5801500.59",
+            "base_gravada": "40610504.14",
+            "base_sin_iva": "0.00",
+            "iva": "4832231.00",
+            "total": "45442735.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "22871069.16",
+                "23540935.56"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 8,
+                "costo": "497970.47",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "4142297.72",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "560080.45",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "45745086.84",
+            "descuento_lineas": "5158055.41",
+            "subtotal_neto": "40587031.44",
+            "descuento_documento": "0.00",
+            "base_gravada": "36106387.84",
+            "base_sin_iva": "4480643.60",
+            "iva": "2293330.00",
+            "total": "42880362.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "3485793.29",
+                "32620594.55",
+                "4480643.60"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 16,
+                "costo": "3290522.23",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "231608.25",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "3586503.59",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "1691805.54",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "5",
+        "esperado": {
+            "subtotal_bruto": "125593900.21",
+            "descuento_lineas": "3227853.23",
+            "subtotal_neto": "122366046.98",
+            "descuento_documento": "6118302.35",
+            "base_gravada": "57984993.81",
+            "base_sin_iva": "58262750.82",
+            "iva": "11017149.00",
+            "total": "127264893.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "52648355.68",
+                "1621257.75",
+                "61329211.39",
+                "6767222.16"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 9,
+                "costo": "2127293.70",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "4450740.03",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "21951.30",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "63653043.60",
+            "descuento_lineas": "17227521.93",
+            "subtotal_neto": "46425521.67",
+            "descuento_documento": "21951.30",
+            "base_gravada": "46403570.37",
+            "base_sin_iva": "0.00",
+            "iva": "8816678.00",
+            "total": "55220249.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "16752437.89",
+                "29673083.78"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 8,
+                "costo": "2923478.36",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "3167581.22",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "4038622.65",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "4916670.96",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "2760139.39",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "2049918.95",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "10",
+        "esperado": {
+            "subtotal_bruto": "255899467.52",
+            "descuento_lineas": "52423970.96",
+            "subtotal_neto": "203475496.56",
+            "descuento_documento": "20347549.66",
+            "base_gravada": "104848344.39",
+            "base_sin_iva": "78279602.51",
+            "iva": "14553148.00",
+            "total": "197681095.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "20464348.52",
+                "38012875.19",
+                "34530223.66",
+                "52447112.46",
+                "35881812.07",
+                "22139124.66"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 17,
+                "costo": "4996475.74",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "179167.71",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "3373738.19",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "103779623.34",
+            "descuento_lineas": "9337443.31",
+            "subtotal_neto": "94442180.03",
+            "descuento_documento": "0.00",
+            "base_gravada": "94442180.03",
+            "base_sin_iva": "0.00",
+            "iva": "7241563.00",
+            "total": "101683743.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "76446078.82",
+                "1970844.81",
+                "16025256.40"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 5,
+                "costo": "3454479.09",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "2153629.45",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "3277359.38",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "3170370.69",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "3381865.23",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "1775232.11",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "143394737.82",
+            "descuento_lineas": "9280318.69",
+            "subtotal_neto": "134114419.13",
+            "descuento_documento": "0.00",
+            "base_gravada": "40026545.53",
+            "base_sin_iva": "94087873.60",
+            "iva": "4109624.00",
+            "total": "138224043.00",
+            "lineas_sin_iva": 3,
+            "netos": [
+                "15545155.91",
+                "9422128.84",
+                "38345104.75",
+                "15059260.78",
+                "33818652.30",
+                "21924116.56"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 3,
+                "costo": "3743380.57",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "11230141.71",
+            "descuento_lineas": "1123014.17",
+            "subtotal_neto": "10107127.54",
+            "descuento_documento": "0.00",
+            "base_gravada": "10107127.54",
+            "base_sin_iva": "0.00",
+            "iva": "505356.00",
+            "total": "10612484.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "10107127.54"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 13,
+                "costo": "259571.97",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "3169320.86",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "1512980.18",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "551870.16",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "63038931.59",
+            "descuento_lineas": "7320094.46",
+            "subtotal_neto": "55718837.13",
+            "descuento_documento": "0.00",
+            "base_gravada": "51020543.87",
+            "base_sin_iva": "4698293.27",
+            "iva": "9693903.00",
+            "total": "65412740.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "3374435.61",
+                "49916803.55",
+                "1323857.66",
+                "1103740.32"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 18,
+                "costo": "4577321.10",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4507773.47",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "3485424.52",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "4656369.53",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "245692623.06",
+            "descuento_lineas": "8727266.56",
+            "subtotal_neto": "236965356.51",
+            "descuento_documento": "29620669.56",
+            "base_gravada": "156068763.74",
+            "base_sin_iva": "51275923.23",
+            "iva": "21952594.00",
+            "total": "229297281.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "82391779.80",
+                "58601055.11",
+                "33111532.94",
+                "62860988.66"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 19,
+                "costo": "1964525.03",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "3327214.12",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "938728.30",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "1919105.69",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "4049554.09",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "99106418.30",
+            "descuento_lineas": "19528696.78",
+            "subtotal_neto": "79577721.52",
+            "descuento_documento": "0.00",
+            "base_gravada": "60567293.07",
+            "base_sin_iva": "19010428.44",
+            "iva": "11507786.00",
+            "total": "91085507.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "33593378.01",
+                "2218253.65",
+                "2675375.66",
+                "16792174.79",
+                "24298539.41"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 4,
+                "costo": "2591544.08",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "2244574.04",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "8989.55",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "48523935.00",
+            "descuento_lineas": "5288028.65",
+            "subtotal_neto": "43235906.35",
+            "descuento_documento": "8989.55",
+            "base_gravada": "43226916.80",
+            "base_sin_iva": "0.00",
+            "iva": "8213114.00",
+            "total": "51440031.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "9847867.50",
+                "33388038.85"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 8,
+                "costo": "4493271.17",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "588394.95",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "19515.98",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "46537278.46",
+            "descuento_lineas": "12510413.70",
+            "subtotal_neto": "34026864.76",
+            "descuento_documento": "19515.98",
+            "base_gravada": "34007348.78",
+            "base_sin_iva": "0.00",
+            "iva": "3108177.00",
+            "total": "37115526.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "23965311.11",
+                "10061553.65"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 20,
+                "costo": "716130.12",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "2246692.46",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "50269681.76",
+            "descuento_lineas": "3587679.27",
+            "subtotal_neto": "46682002.49",
+            "descuento_documento": "0.00",
+            "base_gravada": "34149725.39",
+            "base_sin_iva": "12532277.10",
+            "iva": "6488448.00",
+            "total": "53170450.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "12532277.10",
+                "34149725.39"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "3095423.93",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "877561.76",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "1714287.14",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "1900028.01",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "30873104.56",
+            "descuento_lineas": "1531386.13",
+            "subtotal_neto": "29341718.43",
+            "descuento_documento": "3667714.80",
+            "base_gravada": "25674003.63",
+            "base_sin_iva": "0.00",
+            "iva": "2683559.00",
+            "total": "28357562.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "3095423.93",
+                "6669469.38",
+                "17914300.61",
+                "1662524.51"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 16,
+                "costo": "1881780.17",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "1378519.29",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "1877987.01",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "916319.55",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "75221211.32",
+            "descuento_lineas": "7947772.19",
+            "subtotal_neto": "67273439.13",
+            "descuento_documento": "0.00",
+            "base_gravada": "40981620.99",
+            "base_sin_iva": "26291818.14",
+            "iva": "7786508.00",
+            "total": "75059947.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "27097634.45",
+                "8271529.30",
+                "26291818.14",
+                "5612457.24"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 7,
+                "costo": "4442745.57",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "3613917.60",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "41940971.79",
+            "descuento_lineas": "5168517.16",
+            "subtotal_neto": "36772454.63",
+            "descuento_documento": "0.00",
+            "base_gravada": "0.00",
+            "base_sin_iva": "36772454.63",
+            "iva": "0.00",
+            "total": "36772455.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "29544258.04",
+                "7228196.59"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 11,
+                "costo": "3328537.41",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "87216.51",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "6935.50",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "3050280.40",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "4734317.81",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "4417717.29",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "148422307.70",
+            "descuento_lineas": "2287825.17",
+            "subtotal_neto": "146134482.53",
+            "descuento_documento": "18266810.32",
+            "base_gravada": "89182303.11",
+            "base_sin_iva": "38685369.10",
+            "iva": "7489764.00",
+            "total": "135357436.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "36613911.51",
+                "1068402.25",
+                "34677.50",
+                "40568729.32",
+                "23671589.05",
+                "44177172.90"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 19,
+                "costo": "3440.46",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "2470049.34",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "10",
+        "esperado": {
+            "subtotal_bruto": "17355714.12",
+            "descuento_lineas": "2183080.57",
+            "subtotal_neto": "15172633.55",
+            "descuento_documento": "1517263.35",
+            "base_gravada": "13655370.20",
+            "base_sin_iva": "0.00",
+            "iva": "2594520.00",
+            "total": "16249891.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "43581.34",
+                "15129052.21"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 11,
+                "costo": "1818579.12",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "4362974.65",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "3721858.56",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "3558985.16",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "1356091.88",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "4042848.59",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "1790.25",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "234138764.21",
+            "descuento_lineas": "20997313.93",
+            "subtotal_neto": "213141450.28",
+            "descuento_documento": "1790.25",
+            "base_gravada": "16998218.99",
+            "base_sin_iva": "196141441.05",
+            "iva": "3229662.00",
+            "total": "216369322.00",
+            "lineas_sin_iva": 4,
+            "netos": [
+                "13336913.69",
+                "58900157.78",
+                "53594763.26",
+                "27048287.22",
+                "3661448.08",
+                "56599880.26"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 18,
+                "costo": "3426732.07",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "3669731.62",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 6,
+                "costo": "4301859.05",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "98501526.42",
+            "descuento_lineas": "24515601.17",
+            "subtotal_neto": "73985925.25",
+            "descuento_documento": "0.00",
+            "base_gravada": "9633045.50",
+            "base_sin_iva": "64352879.75",
+            "iva": "481652.00",
+            "total": "74467578.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "41122840.88",
+                "9633045.50",
+                "23230038.87"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 19,
+                "costo": "853494.27",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "2312452.54",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "3473732.20",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "2483903.50",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "1677269.03",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "1172.16",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "108550834.91",
+            "descuento_lineas": "9176523.69",
+            "subtotal_neto": "99374311.22",
+            "descuento_documento": "1172.16",
+            "base_gravada": "99373139.06",
+            "base_sin_iva": "0.00",
+            "iva": "16894412.00",
+            "total": "116267551.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "14189342.24",
+                "34397731.53",
+                "13894928.80",
+                "20119618.35",
+                "16772690.30"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "3608297.13",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "2833909.98",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "40449126.87",
+            "descuento_lineas": "4135120.12",
+            "subtotal_neto": "36314006.75",
+            "descuento_documento": "0.00",
+            "base_gravada": "3157259.99",
+            "base_sin_iva": "33156746.77",
+            "iva": "599879.00",
+            "total": "36913886.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "3157259.99",
+                "33156746.77"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 4,
+                "costo": "4330817.17",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "2609231.66",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "4236993.89",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "3686353.63",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "3041039.16",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "2910635.79",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "123138796.62",
+            "descuento_lineas": "7894146.67",
+            "subtotal_neto": "115244649.95",
+            "descuento_documento": "0.00",
+            "base_gravada": "81082256.65",
+            "base_sin_iva": "34162393.31",
+            "iva": "15405629.00",
+            "total": "130650279.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "17323268.68",
+                "26092316.60",
+                "25951587.58",
+                "14745414.52",
+                "8210805.73",
+                "22921256.85"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 4,
+                "costo": "4209335.32",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "2834373.36",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "4328041.80",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "4062584.86",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "138247289.08",
+            "descuento_lineas": "3519561.37",
+            "subtotal_neto": "134727727.71",
+            "descuento_documento": "0.00",
+            "base_gravada": "20558198.55",
+            "base_sin_iva": "114169529.16",
+            "iva": "3906058.00",
+            "total": "138633785.00",
+            "lineas_sin_iva": 3,
+            "netos": [
+                "16837341.28",
+                "51018720.48",
+                "20558198.55",
+                "46313467.40"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 15,
+                "costo": "1306268.23",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "2084222.91",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "3174957.09",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4101103.86",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "1631571.96",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "188872235.94",
+            "descuento_lineas": "12224316.71",
+            "subtotal_neto": "176647919.23",
+            "descuento_documento": "0.00",
+            "base_gravada": "143821408.40",
+            "base_sin_iva": "32826510.83",
+            "iva": "19769670.00",
+            "total": "196417589.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "18614322.28",
+                "32826510.83",
+                "53974270.53",
+                "47982915.16",
+                "23249900.43"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 6,
+                "costo": "668695.67",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "30276.40",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "283970.73",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "337683.77",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "3111906.25",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "3827813.61",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "723.36",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "71889471.05",
+            "descuento_lineas": "10133888.29",
+            "subtotal_neto": "61755582.76",
+            "descuento_documento": "723.36",
+            "base_gravada": "61754859.41",
+            "base_sin_iva": "0.00",
+            "iva": "10888132.00",
+            "total": "72642992.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "3610956.62",
+                "423869.60",
+                "3123678.03",
+                "5613992.68",
+                "31119062.50",
+                "17864023.34"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 10,
+                "costo": "2244540.13",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 6,
+                "costo": "993044.93",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "1337577.67",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "2093875.68",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "71443743.80",
+            "descuento_lineas": "21826308.56",
+            "subtotal_neto": "49617435.24",
+            "descuento_documento": "0.00",
+            "base_gravada": "43659165.66",
+            "base_sin_iva": "5958269.58",
+            "iva": "8295241.00",
+            "total": "57912677.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "14964349.05",
+                "5958269.58",
+                "3567052.13",
+                "25127764.49"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 19,
+                "costo": "1129330.40",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "1087698.56",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "22544976.16",
+            "descuento_lineas": "1208826.20",
+            "subtotal_neto": "21336149.96",
+            "descuento_documento": "0.00",
+            "base_gravada": "951736.24",
+            "base_sin_iva": "20384413.72",
+            "iva": "180830.00",
+            "total": "21516980.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "20384413.72",
+                "951736.24"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 17,
+                "costo": "4947869.72",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "358700.93",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "2603066.30",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "905216.57",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "911889.93",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "148297855.36",
+            "descuento_lineas": "19749178.68",
+            "subtotal_neto": "128548676.68",
+            "descuento_documento": "0.00",
+            "base_gravada": "52846269.96",
+            "base_sin_iva": "75702406.72",
+            "iva": "5742224.00",
+            "total": "134290901.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "75702406.72",
+                "5649539.65",
+                "25054513.14",
+                "10591033.87",
+                "11551183.31"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 19,
+                "costo": "2989555.09",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "1976700.62",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "4208212.01",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "2719871.98",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "2024478.24",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "437874.75",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "138327198.07",
+            "descuento_lineas": "22773916.28",
+            "subtotal_neto": "115553281.79",
+            "descuento_documento": "0.00",
+            "base_gravada": "76501428.77",
+            "base_sin_iva": "39051853.02",
+            "iva": "14005037.00",
+            "total": "129558319.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "37869591.19",
+                "19767006.20",
+                "3787390.81",
+                "29918591.78",
+                "23028439.98",
+                "1182261.83"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 3,
+                "costo": "355975.79",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "2766842.20",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "1846188.50",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "1298235.44",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "1107542.24",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "33.33",
+        "esperado": {
+            "subtotal_bruto": "127219589.67",
+            "descuento_lineas": "4982027.35",
+            "subtotal_neto": "122237562.32",
+            "descuento_documento": "40741779.52",
+            "base_gravada": "80783795.63",
+            "base_sin_iva": "711987.18",
+            "iva": "10238344.00",
+            "total": "91734127.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "1067927.37",
+                "49941501.71",
+                "31385204.50",
+                "23368237.92",
+                "16474690.82"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 17,
+                "costo": "4861630.67",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 19,
+                "costo": "712480.06",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "1230793.49",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "2158355.27",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "1240392.77",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "129852556.48",
+            "descuento_lineas": "5794374.84",
+            "subtotal_neto": "124058181.64",
+            "descuento_documento": "0.00",
+            "base_gravada": "124058181.64",
+            "base_sin_iva": "0.00",
+            "iva": "20763959.00",
+            "total": "144822141.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "82647721.39",
+                "11844981.00",
+                "8205700.20",
+                "6475065.81",
+                "14884713.24"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "4517365.53",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "883423.58",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "2062082.92",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "4500128.38",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "3336982.82",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "3684484.21",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "14579.91",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "146852497.46",
+            "descuento_lineas": "29530618.72",
+            "subtotal_neto": "117321878.74",
+            "descuento_documento": "14579.91",
+            "base_gravada": "109754965.89",
+            "base_sin_iva": "7552332.94",
+            "iva": "19296301.00",
+            "total": "136603599.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "4517365.53",
+                "7553271.61",
+                "20621860.24",
+                "21001649.14",
+                "11123832.23",
+                "52503899.99"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 16,
+                "costo": "4513791.46",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "441524.21",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "1411029.43",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "2036772.65",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4910709.39",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "326062.94",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "3936.30",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "160998860.04",
+            "descuento_lineas": "12537381.26",
+            "subtotal_neto": "148461478.78",
+            "descuento_documento": "3936.30",
+            "base_gravada": "132372233.48",
+            "base_sin_iva": "16085309.01",
+            "iva": "25150724.00",
+            "total": "173608267.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "64998597.02",
+                "883092.57",
+                "16085735.50",
+                "3564352.14",
+                "60647260.97",
+                "2282440.58"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 17,
+                "costo": "1313411.14",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "758739.86",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "5",
+        "esperado": {
+            "subtotal_bruto": "26121688.68",
+            "descuento_lineas": "3170368.60",
+            "subtotal_neto": "22951320.08",
+            "descuento_documento": "1147566.00",
+            "base_gravada": "21803754.08",
+            "base_sin_iva": "0.00",
+            "iva": "1090188.00",
+            "total": "22893942.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "19536990.71",
+                "3414329.37"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 5,
+                "costo": "175362.15",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 18,
+                "costo": "5225.76",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "2916777.94",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "44722543.53",
+            "descuento_lineas": "4462847.99",
+            "subtotal_neto": "40259695.55",
+            "descuento_documento": "0.00",
+            "base_gravada": "883193.36",
+            "base_sin_iva": "39376502.19",
+            "iva": "44160.00",
+            "total": "40303855.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "789129.68",
+                "94063.68",
+                "39376502.19"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 3,
+                "costo": "374045.73",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 20,
+                "costo": "1714759.34",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "3255662.20",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 6,
+                "costo": "1245360.36",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "2493474.42",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "119914825.55",
+            "descuento_lineas": "11015130.50",
+            "subtotal_neto": "108899695.05",
+            "descuento_documento": "0.00",
+            "base_gravada": "31472886.09",
+            "base_sin_iva": "77426808.96",
+            "iva": "5064508.00",
+            "total": "113964204.00",
+            "lineas_sin_iva": 3,
+            "netos": [
+                "981870.04",
+                "30865668.12",
+                "45579270.80",
+                "6538141.89",
+                "24934744.20"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 4,
+                "costo": "3300654.04",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 12,
+                "costo": "4826941.86",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "10",
+        "esperado": {
+            "subtotal_bruto": "71125918.48",
+            "descuento_lineas": "19305836.66",
+            "subtotal_neto": "51820081.82",
+            "descuento_documento": "5182008.18",
+            "base_gravada": "46638073.64",
+            "base_sin_iva": "0.00",
+            "iva": "7197704.00",
+            "total": "53835778.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "13202616.16",
+                "38617465.66"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 7,
+                "costo": "182414.86",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "1939625.03",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4187836.17",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "1881.71",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "82873524.65",
+            "descuento_lineas": "14494865.34",
+            "subtotal_neto": "68378659.31",
+            "descuento_documento": "1881.71",
+            "base_gravada": "19380442.78",
+            "base_sin_iva": "48996334.83",
+            "iva": "3503522.00",
+            "total": "71880300.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "1276904.02",
+                "18104072.11",
+                "48997683.19"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 15,
+                "costo": "4028599.96",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "1791337.62",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "2012877.16",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "21325.72",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "20908.96",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "82711645.86",
+            "descuento_lineas": "3739336.46",
+            "subtotal_neto": "78972309.40",
+            "descuento_documento": "20908.96",
+            "base_gravada": "78709760.86",
+            "base_sin_iva": "241639.58",
+            "iva": "14787699.00",
+            "total": "93739099.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "57407549.43",
+                "1194284.79",
+                "20128771.60",
+                "241703.58"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 12,
+                "costo": "4729339.49",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "4365833.45",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "1215682.17",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "2543915.60",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "2447419.46",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "197799489.04",
+            "descuento_lineas": "32336505.03",
+            "subtotal_neto": "165462984.01",
+            "descuento_documento": "0.00",
+            "base_gravada": "111548513.83",
+            "base_sin_iva": "53914470.19",
+            "iva": "16731467.00",
+            "total": "182194451.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "53914470.19",
+                "40749816.26",
+                "3241981.21",
+                "38921908.68",
+                "28634807.68"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 8,
+                "costo": "978671.13",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "784644.95",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 2,
+                "costo": "3949070.13",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "1602393.46",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "3388712.58",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "4707215.42",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "33.33",
+        "esperado": {
+            "subtotal_bruto": "76956218.41",
+            "descuento_lineas": "6376918.34",
+            "subtotal_neto": "70579300.07",
+            "descuento_documento": "23524080.71",
+            "base_gravada": "42995619.63",
+            "base_sin_iva": "4059599.74",
+            "iva": "6688905.00",
+            "total": "53744124.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "7437900.59",
+                "523122.79",
+                "7898140.26",
+                "6089095.15",
+                "27448571.90",
+                "21182469.39"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 11,
+                "costo": "3424898.34",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 13,
+                "costo": "4599162.04",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "4853980.21",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "4107186.57",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 20,
+                "costo": "4176516.12",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "2385.47",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "250069045.61",
+            "descuento_lineas": "46018573.22",
+            "subtotal_neto": "204050472.39",
+            "descuento_documento": "2385.47",
+            "base_gravada": "204048086.93",
+            "base_sin_iva": "0.00",
+            "iva": "34154140.00",
+            "total": "238202227.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "32964646.52",
+                "39861397.32",
+                "32361486.06",
+                "19509136.21",
+                "79353806.28"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 15,
+                "costo": "2698771.86",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "2668167.67",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "984593.87",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "4686907.52",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "426849.56",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "99906890.87",
+            "descuento_lineas": "1136409.45",
+            "subtotal_neto": "98770481.42",
+            "descuento_documento": "0.00",
+            "base_gravada": "98770481.42",
+            "base_sin_iva": "0.00",
+            "iva": "17219929.00",
+            "total": "115990410.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "40481577.90",
+                "10672670.68",
+                "9747479.31",
+                "37495260.16",
+                "373493.37"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 9,
+                "costo": "4669472.19",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 10,
+                "costo": "2339545.39",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "3611213.32",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "1955013.75",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "3369303.64",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "19784.95",
+        "descuento_porcentaje": null,
+        "esperado": {
+            "subtotal_bruto": "144164544.12",
+            "descuento_lineas": "11987594.58",
+            "subtotal_neto": "132176949.54",
+            "descuento_documento": "19784.95",
+            "base_gravada": "132157164.59",
+            "base_sin_iva": "0.00",
+            "iva": "22770060.00",
+            "total": "154927225.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "42025249.71",
+                "15597749.12",
+                "54890442.46",
+                "16715367.56",
+                "2948140.69"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 12,
+                "costo": "566206.37",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "5.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "6794476.44",
+            "descuento_lineas": "849309.56",
+            "subtotal_neto": "5945166.89",
+            "descuento_documento": "743145.86",
+            "base_gravada": "5202021.03",
+            "base_sin_iva": "0.00",
+            "iva": "260101.00",
+            "total": "5462122.00",
+            "lineas_sin_iva": 0,
+            "netos": [
+                "5945166.89"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 1,
+                "costo": "1969124.42",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 8,
+                "costo": "4012996.62",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 11,
+                "costo": "3740070.36",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 17,
+                "costo": "1450827.11",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "5",
+        "esperado": {
+            "subtotal_bruto": "99877932.21",
+            "descuento_lineas": "3279920.05",
+            "subtotal_neto": "96598012.16",
+            "descuento_documento": "4829900.61",
+            "base_gravada": "71266110.95",
+            "base_sin_iva": "20502000.60",
+            "iva": "13304857.00",
+            "total": "105072968.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "1772211.98",
+                "32103972.96",
+                "41140773.96",
+                "21581053.26"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 11,
+                "costo": "1908621.42",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 9,
+                "costo": "4085961.31",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 15,
+                "costo": "4631500.47",
+                "descuento_porcentaje": "33.33",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "878191.08",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 16,
+                "costo": "168484.72",
+                "descuento_porcentaje": "12.50",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 6,
+                "costo": "3931261.47",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "5",
+        "esperado": {
+            "subtotal_bruto": "157915274.20",
+            "descuento_lineas": "36798555.96",
+            "subtotal_neto": "121116718.24",
+            "descuento_documento": "6055835.91",
+            "base_gravada": "93872196.41",
+            "base_sin_iva": "21188685.93",
+            "iva": "14574957.00",
+            "total": "129635839.00",
+            "lineas_sin_iva": 2,
+            "netos": [
+                "19945093.84",
+                "24516993.65",
+                "46317320.45",
+                "4390955.40",
+                "2358786.08",
+                "23587568.82"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 3,
+                "costo": "1792648.28",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 1,
+                "costo": "3541787.25",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "12.5",
+        "esperado": {
+            "subtotal_bruto": "8919732.09",
+            "descuento_lineas": "177089.36",
+            "subtotal_neto": "8742642.73",
+            "descuento_documento": "1092830.34",
+            "base_gravada": "4705701.74",
+            "base_sin_iva": "2944110.65",
+            "iva": "235285.00",
+            "total": "7885097.00",
+            "lineas_sin_iva": 1,
+            "netos": [
+                "5377944.84",
+                "3364697.89"
+            ]
+        }
+    },
+    {
+        "lineas": [
+            {
+                "cantidad": 9,
+                "costo": "3812957.07",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 14,
+                "costo": "262.54",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "19.00"
+            },
+            {
+                "cantidad": 7,
+                "costo": "3612829.53",
+                "descuento_porcentaje": "5.00",
+                "iva_porcentaje": "5.00"
+            },
+            {
+                "cantidad": 3,
+                "costo": "492375.86",
+                "descuento_porcentaje": "0.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 5,
+                "costo": "2559228.53",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            },
+            {
+                "cantidad": 4,
+                "costo": "4382754.88",
+                "descuento_porcentaje": "10.00",
+                "iva_porcentaje": "0.00"
+            }
+        ],
+        "descuento_pesos": "0",
+        "descuento_porcentaje": "33.33",
+        "esperado": {
+            "subtotal_bruto": "91414385.65",
+            "descuento_lineas": "4297206.55",
+            "subtotal_neto": "87117179.10",
+            "descuento_documento": "29036155.79",
+            "base_gravada": "16020128.93",
+            "base_sin_iva": "42060894.39",
+            "iva": "801350.00",
+            "total": "58882373.00",
+            "lineas_sin_iva": 4,
+            "netos": [
+                "34316613.63",
+                "3675.56",
+                "24025316.37",
+                "1477127.58",
+                "11516528.39",
+                "15777917.57"
+            ]
+        }
+    }
+]

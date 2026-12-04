@@ -2,10 +2,9 @@ import { useState, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, mensajeError } from '../../api/cliente'
-import { type Abono, type AperturaCaja, type CierreCaja, type DiaCaja, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../api/tipos'
+import { type Abono, type CierreCaja, type DiaCaja, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
-import BotonFila from '../../componentes/BotonFila'
 import { DialogoAnular } from '../../componentes/Cartera'
 import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
@@ -14,18 +13,18 @@ import { hoyEnBogota } from '../../utilidades/periodos'
 import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 import { RUTA_CAJA_ADMIN } from '../../rutas'
 import { ResumenPorCuenta, DesgloseEfectivo } from './cierre/ResumenCaja'
-import { DialogoApertura, TextoApertura } from './cierre/DialogoApertura'
-import { ListaMovimientos, textoDocumentoAbono } from './cierre/ListaMovimientos'
+import { ListaMovimientos } from './cierre/ListaMovimientos'
 import DialogoRecaudoHenry from '../../componentes/caja/DialogoRecaudoHenry'
 import DialogoAnularAbono from '../../componentes/cartera/DialogoAnularAbono'
 import { CierreGuardado, FormularioCierre } from './cierre/FormularioCierre'
 import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
-import { Alerta } from '../../componentes/CentroAlertas'
+import { IngresoRapido } from './cierre/IngresoRapido'
+import { ResultadoDia } from './cierre/ResultadoDia'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
-export { DesgloseEfectivo, DialogoApertura, FormularioCierre }
+export { DesgloseEfectivo, FormularioCierre }
 
 /**
  * RF-25 / RF-26 (S-49 a S-54): caja del día del mostrador. Registra movimientos, los anula con motivo
@@ -47,6 +46,7 @@ export default function CierreDia() {
  * ventana y cada columna desplaza su propio contenido: en escritorio no hay scroll de página.
  */
 export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean }) {
+  const { usuario } = useAuth()
   const hoy = hoyEnBogota()
   const [params, setParams] = useSearchParams()
   const fechaParam = params.get('fecha')
@@ -62,10 +62,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const [abonandoHenry, setAbonandoHenry] = useState(false)
   const [anulandoAbono, setAnulandoAbono] = useState<Abono | null>(null)
   const [reabriendo, setReabriendo] = useState<CierreCaja | null>(null)
-  /** S-84: diálogo "Cambiar apertura" / "Abrir caja". */
-  const [cambiandoApertura, setCambiandoApertura] = useState(false)
-  /** S-84: aviso de días sin cerrar descartado (estado local, por día). */
-  const [avisoDescartado, setAvisoDescartado] = useState<string | null>(null)
 
   const dia = useQuery({
     queryKey: ['caja', 'dia', fecha],
@@ -76,16 +72,8 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const r = d?.resumen
   const cerrado = !!d?.cierre
   const puedeEscribir = !soloConsulta && !!d && !cerrado
-  // S-84: la apertura es automática (lo contado en el último cierre); el mostrador la cambia a mano
-  // mientras el día no tenga cierre vigente. Sin ninguna (primer día), hay que abrir la caja.
-  const puedeApertura = !soloConsulta && !!r?.apertura_editable
-  const sinApertura = !!r && !r.apertura && puedeApertura
-  const alGuardarApertura = (a: AperturaCaja | null) => {
-    setCambiandoApertura(false)
-    refrescar()
-    if (a) avisos.mostrar('ok', `Apertura de la caja del ${formatearFecha(fecha)}: ${pesos(a.valor)}.`)
-  }
-
+  // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
+  const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
   return (
     <div className={pantalla ? 'caja-vista caja-vista-pantalla' : 'caja-vista'}>
       <header className="caja-encabezado">
@@ -97,7 +85,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
             max={hoy}
             value={fecha}
             onChange={(e) => {
-              setCambiandoApertura(false)
               setParams((p) => {
                 const n = new URLSearchParams(p)
                 if (!e.target.value || e.target.value === hoy) n.delete('fecha'); else n.set('fecha', e.target.value)
@@ -109,20 +96,15 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         {d && (cerrado
           ? <span className="chip cerrada" title={`Por ${d.cierre!.usuario?.name ?? '—'}, ${formatearFechaHora(d.cierre!.cerrado_at)}`}>Cerrado</span>
           : <span className="chip abierta">Sin cerrar</span>)}
+        {/* S-143: la apertura es siempre la base fija (Configuración); un día cerrado muestra la que guardó. */}
         {r?.apertura && (
           <span className="caja-apertura">
-            <TextoApertura apertura={r.apertura} cerrado={cerrado} />
-            {puedeApertura && (
-              <BotonFila
-                variante="editar"
-                etiqueta="Cambiar apertura"
-                descripcion={`Cambiar la apertura de la caja del ${formatearFecha(fecha)}`}
-                onClick={() => setCambiandoApertura(true)}
-              />
-            )}
+            <span className="caja-apertura-texto">
+              Apertura <strong>{pesos(r.apertura.valor)}</strong>
+              {r.apertura.origen === 'base' && <span className="caja-apertura-origen"> · base fija</span>}
+            </span>
           </span>
         )}
-        {r && !r.apertura && !puedeApertura && <span className="chip">Sin apertura</span>}
       </header>
 
       {dia.isLoading && <p className="cargando">Cargando la caja…</p>}
@@ -130,27 +112,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
 
       {d && r && (
         <>
-          {sinApertura && (
-            <Alerta tono="atencion" className="caja-abrir">
-              <span>No hay un cierre anterior del que tomar la apertura. Registre el efectivo con que abre la caja (puede ser 0).</span>
-              <button type="button" className="primario boton-44" onClick={() => setCambiandoApertura(true)}>Abrir caja</button>
-            </Alerta>
-          )}
-          {r.apertura?.hay_dias_sin_cerrar && r.apertura.desde_cierre && avisoDescartado !== fecha && (
-            <Alerta tono="atencion" className="caja-aviso-dias">
-              <span>El último cierre fue el {formatearFecha(r.apertura.desde_cierre)}. Revise si faltan cierres de los días intermedios.</span>
-              <button type="button" className="icono-boton" aria-label="Descartar el aviso" title="Descartar" onClick={() => setAvisoDescartado(fecha)}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
-            </Alerta>
-          )}
-          {d.ventas_abiertas.length > 0 && (
-            <Alerta tono="atencion">
-              Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
-            </Alerta>
-          )}
-
-          <div className={sinApertura ? 'caja-trabajo caja-atenuada' : 'caja-trabajo'}>
+          <div className="caja-trabajo">
             <section className="medidas caja-medidas">
               <Medida etiqueta="Total ingreso del día" valor={pesos(r.total_ingreso_dia)} pie={`Meta ${pesos(r.meta_venta_diaria)}`} tono="azul" icono="panel" />
               <Medida
@@ -162,11 +124,16 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
               <Medida
                 etiqueta="Efectivo esperado"
                 valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
-                pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Falta la apertura · neto ${pesos(r.efectivo_neto_dia)}`}
+                pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
                 tono="verde"
                 icono="billetera"
               />
             </section>
+
+            {/* S-157: con el cuadre por registro, el mostrador registra aquí lo que recibe (siempre visible, solo hoy y sin cerrar). */}
+            {puedeEscribir && r.cuadre_por_registro === true && fecha === d.hoy && (
+              <IngresoRapido fecha={fecha} movimientos={d.movimientos} onCambio={refrescar} />
+            )}
 
             <div className="caja-zona">
               <PanelMovimientos
@@ -195,6 +162,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <h2 id="caja-titulo-cierre">Efectivo esperado y cierre</h2>
                 <div className="caja-panel-cuerpo">
                   <DesgloseEfectivo resumen={r} />
+                  <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
                   {cerrado && <CierreGuardado cierre={d.cierre!} />}
                   {cerrado && soloConsulta && (
                     <div className="acciones acciones-izquierda">
@@ -215,16 +183,13 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                     </details>
                   )}
                 </div>
-                {!cerrado && !soloConsulta && !r.apertura && (
-                  <p className="ayuda caja-sin-apertura">Registre la apertura para poder cerrar el día.</p>
-                )}
-                {!cerrado && !soloConsulta && (
+                {puedeCerrar && (
                   <FormularioCierre
                     key={fecha}
                     fecha={fecha}
                     esperado={r.efectivo_esperado ?? '0'}
-                    base={r.base_caja}
-                    bloqueado={d.ventas_abiertas.length > 0 || !r.apertura}
+                    // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres).
+                    bloqueado={r.cuadre_por_registro !== true && d.ventas_abiertas.length > 0}
                     onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
                   />
                 )}
@@ -234,27 +199,22 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         </>
       )}
 
-      {cambiandoApertura && r && (
-        <DialogoApertura fecha={fecha} apertura={r.apertura} base={r.base_caja} onCerrar={() => setCambiandoApertura(false)} onGuardada={alGuardarApertura} />
-      )}
       {agregando && (
         <DialogoMovimiento
           fecha={fecha}
           esperado={r?.efectivo_esperado ?? null}
-          base={r?.base_caja ?? '0'}
           onCerrar={() => setAgregando(false)}
-          onGuardado={(avisoBase) => { setAgregando(false); refrescar(); if (avisoBase) avisos.mostrar('atencion', `El movimiento usó la base de caja (${pesos(r?.base_caja ?? '0')}).`) }}
+          onGuardado={(avisoNegativo) => { setAgregando(false); refrescar(); if (avisoNegativo) avisos.mostrar('atencion', 'El movimiento deja el efectivo esperado del día por debajo de $ 0: revise la caja.') }}
         />
       )}
       {recaudando && <DialogoRecaudo fecha={fecha} onCerrar={() => setRecaudando(false)} onGuardado={() => { setRecaudando(false); refrescar() }} />}
       {conEmpleados && (
         <DialogoEmpleados
           esperado={fecha === d?.hoy ? (r?.efectivo_esperado ?? null) : null}
-          base={r?.base_caja ?? '0'}
           onCerrar={() => setConEmpleados(false)}
-          onGuardado={(aviso, avisoBase) => {
+          onGuardado={(aviso, avisoNegativo) => {
             setConEmpleados(false); refrescar(); qc.invalidateQueries({ queryKey: ['empleados'] })
-            if (avisoBase) avisos.mostrar('atencion', `${aviso} Usó la base de caja.`)
+            if (avisoNegativo) avisos.mostrar('atencion', `${aviso} Deja el efectivo esperado por debajo de $ 0.`)
             else avisos.mostrar('ok', aviso, undefined, 5000)
           }}
         />
@@ -262,18 +222,19 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
       {abonandoHenry && (
         <DialogoRecaudoHenry
           onCerrar={() => setAbonandoHenry(false)}
-          onGuardado={(abono, resumen) => {
+          onGuardado={(recibo, resumen) => {
             setAbonandoHenry(false)
             // El saldo, el historial del cliente y la caja del día se actualizan.
             refrescar()
             qc.invalidateQueries({ queryKey: ['cartera'] })
-            qc.invalidateQueries({ queryKey: ['cartera-cliente', abono.cliente_id] })
-            avisos.mostrar('ok', `Abono de ${pesos(abono.valor)} registrado a ${textoDocumentoAbono(abono)} de ${resumen.cliente?.nombre ?? 'el cliente'}.`, undefined, 5000)
+            qc.invalidateQueries({ queryKey: ['cartera-cliente', recibo.cliente_id] })
+            avisos.mostrar('ok', `Abono de ${pesos(recibo.valor)} registrado a ${resumen.cliente?.nombre ?? 'el cliente'}.`, undefined, 5000)
           }}
         />
       )}
       {anulandoAbono && (
         <DialogoAnularAbono
+          reciboId={anulandoAbono.recibo_id ?? undefined}
           abono={{ id: anulandoAbono.id, fecha: anulandoAbono.fecha, valor: anulandoAbono.valor, medio: anulandoAbono.medio, referencia: anulandoAbono.referencia, aplicadoA: anulandoAbono.aplicado_a }}
           cliente={anulandoAbono.cliente?.nombre}
           onCerrar={() => setAnulandoAbono(null)}

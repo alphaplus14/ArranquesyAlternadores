@@ -109,15 +109,17 @@ class VentaService
      * igual que escanear y cerrar: primero la venta) y se vuelve a comprobar que siga vacía: si un
      * escaneo entró antes, la venta tiene un ítem y no se toca; si entra después, ve la venta
      * descartada y se rechaza. Nunca queda una descartada con ítems vigentes. Devuelve cuántas.
+     * S-156 (ajusta S-46, provisional): `$actor` es quien la descarta A MANO desde el mostrador; entonces `descartada_por` y la
+     * auditoría llevan su usuario (con `$actor` null sigue siendo el descarte automático, usuario NULL).
      */
-    public function descartarVacias(?User $usuario = null, bool $incluirHoy = false): int
+    public function descartarVacias(?User $usuario = null, bool $incluirHoy = false, ?User $actor = null): int
     {
         $ids = $this->consultaVacias($usuario, $incluirHoy)->orderBy('id')->pluck('id');
         if ($ids->isEmpty()) {
             return 0;
         }
 
-        return DB::transaction(function () use ($ids) {
+        return DB::transaction(function () use ($ids, $actor) {
             $descartadas = 0;
             $ahora = now();
 
@@ -130,7 +132,7 @@ class VentaService
 
                 $venta->estado = EstadoVenta::Descartada;
                 $venta->descartada_at = $ahora;
-                $venta->descartada_por = null;
+                $venta->descartada_por = $actor?->id;
                 $venta->save();
 
                 Auditoria::create([
@@ -139,7 +141,7 @@ class VentaService
                     'campo' => 'estado',
                     'valor_anterior' => EstadoVenta::Abierta->value,
                     'valor_nuevo' => EstadoVenta::Descartada->value,
-                    'usuario_id' => null,
+                    'usuario_id' => $actor?->id,
                     'created_at' => $ahora,
                 ]);
                 $descartadas++;
@@ -474,7 +476,7 @@ class VentaService
     }
 
     /**
-     * RF-24 (S-48): de contado exige `pagos` (cuenta activa, valor > 0, referencia opcional) cuya suma
+     * RF-24 (S-48; S-157 desde la vigencia del cuadre por registro: sin pagos): de contado exige `pagos` (cuenta activa, valor > 0, referencia opcional) cuya suma
      * sea EXACTAMENTE el total con IVA incluido (S-33); se guardan en la misma transacción del cierre.
      * A crédito no recibe pagos (el cliente abona en Cartera). S-53: no cierra si la caja de hoy ya
      * está cerrada.
@@ -493,7 +495,11 @@ class VentaService
             if ($venta->esCredito() && $pagos !== []) {
                 throw new ReglaInventarioException('Una venta a crédito no recibe pagos al cerrarla: el cliente abona después en Cartera.', 422, ['campo' => 'pagos']);
             }
-            if (! $venta->esCredito()) {
+            // S-157 (provisional): desde la vigencia del cuadre por registro la venta de contado ni exige ni crea pagos
+            // (el dinero se registra como movimiento de caja); si llegan, se ignoran. Antes de la vigencia, como siempre.
+            if (! $venta->esCredito() && $this->caja->cuadrePorRegistro()) {
+                $pagos = [];
+            } elseif (! $venta->esCredito()) {
                 $this->validarPagos($venta, $pagos);
             }
 

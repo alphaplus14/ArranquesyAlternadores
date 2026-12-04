@@ -91,6 +91,12 @@ export function rangoDe(periodo: Periodo, hoy: string, personalizado: Partial<Ra
   }
 }
 
+/** Primer y último día del mes de `hoy` ('YYYY-MM-DD', en Bogotá): el rango por defecto de Cartera. */
+export function mesCompleto(hoy: string): { desde: string; hasta: string } {
+  const [a, m] = hoy.split('-').map(Number)
+  return { desde: fecha(a, m, 1), hasta: fecha(a, m, diasDelMes(a, m)) }
+}
+
 /** Mensaje si el rango es imposible (desde posterior a hasta); null si sirve. */
 export function errorRango({ desde, hasta }: Rango): string | null {
   // Las fechas 'YYYY-MM-DD' se comparan bien como texto.

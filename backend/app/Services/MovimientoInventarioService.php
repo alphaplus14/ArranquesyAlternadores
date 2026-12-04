@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Models\Ingreso;
 use App\Models\IngresoCorreccion;
 use App\Models\MovimientoInventario;
+use App\Models\Reverso;
 use App\Models\Referencia;
 use App\Support\RangoFechas;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * RF-21 (S-87): historial de movimientos de inventario por producto (Logística → Movimientos),
@@ -72,8 +74,27 @@ class MovimientoInventarioService
         $ingresos = $idsIngreso->isEmpty() ? collect()
             : Ingreso::query()->whereIn('id', $idsIngreso)->get(['id', 'tipo', 'numero_documento'])->keyBy('id');
 
+        // Un reverso se muestra con la venta que deshace.
+        $reversos = Reverso::query()
+            ->whereIn('id', $movimientos->where('origen_type', 'reverso')->pluck('origen_id')->unique()->values())
+            ->get(['id', 'venta_id', 'es_correccion_captura'])->keyBy('id');
+        $ventaDeReverso = $reversos->pluck('venta_id', 'id');
+        $bajasDeUnidad = $this->bajasPrevias($movimientos);
+
         foreach ($movimientos as $m) {
             $id = $m->origen_id;
+            if ($m->origen_type === 'reverso' && $ventaDeReverso->has($id)) {
+                // S-152: quitar un ítem de una venta abierta se etiqueta aparte, para auditar diferencias.
+                $m->setAttribute('etiqueta_origen', ($reversos[$id]->es_correccion_captura ? 'Corrección de captura de Venta #' : 'Reverso de Venta #').$ventaDeReverso[$id]);
+
+                continue;
+            }
+            if ($m->tipo->value === 'reintegro' && $m->origen_type === 'ajuste') {
+                $baja = ($bajasDeUnidad[$m->unidad_id] ?? collect())->filter(fn ($a) => $a < $id)->max();
+                $m->setAttribute('etiqueta_origen', $baja ? "Reintegro de Ajuste #{$baja}" : "Ajuste #{$id}");
+
+                continue;
+            }
             $m->setAttribute('etiqueta_origen', match ($m->origen_type) {
                 'ingreso' => $this->etiquetaIngreso($ingresos->get($id), $id),
                 'venta' => "Venta #{$id}",
@@ -83,6 +104,30 @@ class MovimientoInventarioService
                 default => "{$m->origen_type} #{$id}",
             });
         }
+    }
+
+    /**
+     * Un reintegro corrige una baja: para cada unidad reintegrada, los ajustes de baja en los que estuvo
+     * (una sola consulta); el reintegro corrige el último anterior a él.
+     *
+     * @return array<int, Collection<int, int>> unidad_id => ids de ajuste de baja
+     */
+    private function bajasPrevias(Collection $movimientos): array
+    {
+        $unidades = $movimientos->filter(fn ($m) => $m->tipo->value === 'reintegro' && $m->origen_type === 'ajuste' && $m->unidad_id)
+            ->pluck('unidad_id')->unique()->values();
+        if ($unidades->isEmpty()) {
+            return [];
+        }
+
+        return DB::table('ajuste_items as ai')
+            ->join('ajustes_inventario as a', 'a.id', '=', 'ai.ajuste_id')
+            ->whereIn('ai.unidad_id', $unidades)
+            ->where('a.tipo', 'baja')
+            ->get(['ai.unidad_id', 'a.id as ajuste_id'])
+            ->groupBy('unidad_id')
+            ->map(fn ($filas) => $filas->pluck('ajuste_id')->map(fn ($i) => (int) $i)->values())
+            ->all();
     }
 
     private function etiquetaIngreso(?Ingreso $ingreso, int $id): string

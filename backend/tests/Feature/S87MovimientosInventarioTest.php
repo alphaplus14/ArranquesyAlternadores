@@ -89,7 +89,7 @@ it('S-87 (RF-21): lista entradas por compra, ventas, bajas y reintegros de una r
     foreach (['baja', 'reintegro'] as $tipo) {
         $m = $datos->firstWhere('tipo', $tipo);
         expect($m['origen']['tipo'])->toBe('ajuste')
-            ->and($m['origen']['etiqueta'])->toStartWith('Ajuste #')
+            ->and($m['origen']['etiqueta'])->toStartWith($tipo === 'reintegro' ? 'Reintegro de Ajuste #' : 'Ajuste #')
             ->and($m['unidad']['codigo_barras'])->toBe($codigos[1]);
     }
 
@@ -120,12 +120,13 @@ it('S-87 (RF-21): la alta por ajuste de inventario aparece con origen «Ajuste #
 
 it('S-87 (RF-07): el reverso de una venta aparece con tipo reverso', function () {
     [$ref] = movCompra('MOV-REV', 2);
-    [, $codigo] = venderComoMostrador('MOV-REV');
+    [$ventaId, $codigo] = venderComoMostrador('MOV-REV');
     actuarComo(Rol::Logistica);
     $this->postJson('/api/devoluciones', ['codigo' => $codigo, 'motivo' => 'Cliente se arrepintió', 'metodo_captura' => 'escaneado'])->assertSuccessful();
 
     $reverso = movLista("referencia_id={$ref->id}&tipo=reverso")->sole();
     expect($reverso['origen']['tipo'])->toBe('reverso')
+        ->and($reverso['origen']['etiqueta'])->toBe("Reverso de Venta #{$ventaId}")
         ->and($reverso['unidad']['codigo_barras'])->toBe($codigo);
 });
 

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import { useQuery } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import { useAvisoTexto } from '../../componentes/Avisos'
 import type { Unidad } from '../../api/tipos'
 import ChipCalidad from '../../componentes/ChipCalidad'
 import { useImprimirEtiquetas, useTamanosEtiqueta } from '../../hooks/useEtiquetas'
+import { TituloOculto } from '../../componentes/TituloOculto'
 
 /** RF-03: una etiqueta por unidad, en el tamaño que elige quien imprime y pega. */
 export default function Etiquetas() {
@@ -43,13 +45,15 @@ export default function Etiquetas() {
   }
 
   return (
-    <div className="pila">
-      <div className="pagina-encabezado">
-        <h1>Etiquetas</h1>
-        <p>Una etiqueta por unidad física. Quien imprime elige el tamaño.</p>
+    <div className="pila pagina-tabla-fija">
+      <TituloOculto>Etiquetas</TituloOculto>
+    <div className="panel tarjeta-tabla">
+      <div className="fila-titulo">
+        <div className="fila-titulo-inicio">
+          {ingresoId !== '' && <BotonRegresar soloConHistorial alternativa={`/logistica/ingresos/${ingresoId}`} destino="la compra" />}
+          <h2>Unidades del ingreso</h2>
+        </div>
       </div>
-    <div className="panel">
-      <div className="fila-titulo"><h2>Unidades del ingreso</h2></div>
       <form className="formulario en-linea" onSubmit={(e) => {
         e.preventDefault()
         setParams({ ingreso: String(new FormData(e.currentTarget).get('ingreso') ?? '') })
@@ -69,7 +73,7 @@ export default function Etiquetas() {
             ))}
           </fieldset>
 
-          <div className="tabla-viva">
+          <div role="region" aria-label="Etiquetas por imprimir (desplazable)" tabIndex={0} className="tabla-viva llena">
           <table className="tabla-etiquetas">
             <thead><tr><th></th><th>Código</th><th>Referencia</th><th>Proveedor</th><th>Estado</th></tr></thead>
             <tbody>

@@ -35,15 +35,18 @@ final class Antiguedad
         public readonly string $vencido,
         public readonly array $rangos,
         public readonly array $documentos,
+        public readonly string $favorDisponible = '0.00',
     ) {}
 
     /**
      * @param  iterable<array{id:int, fecha:string, vence_el:?string, valor:string|int|float, aplicado?:string|int|float}>  $documentos
      */
-    public static function calcular(iterable $documentos, string|int|float $abonado, CarbonInterface $corte): self
+    public static function calcular(iterable $documentos, string|int|float $abonado, CarbonInterface $corte, string|int|float $apartado = 0): self
     {
         $abonos = self::decimal($abonado);
-        $porAplicar = $abonos;
+        // S-140: el saldo a favor disponible cuenta como abonado (baja el saldo) pero no se reparte FIFO.
+        $favor = self::decimal($apartado);
+        $porAplicar = bcsub($abonos, $favor, self::ESCALA);
         $docs = [];
         foreach ($documentos as $d) {
             $valor = self::decimal($d['valor']);
@@ -110,10 +113,12 @@ final class Antiguedad
             cargos: bcadd($cargos, '0', self::ESCALA),
             abonos: $abonos,
             saldo: $saldo,
-            aFavor: bccomp($saldo, '0', self::ESCALA) < 0 ? bcmul($saldo, '-1', self::ESCALA) : '0.00',
+            // S-140: saldo a favor = el saldo negativo (abonos antiguos) o el que dejaron los recibos, el mayor.
+            aFavor: self::mayor(bccomp($saldo, '0', self::ESCALA) < 0 ? bcmul($saldo, '-1', self::ESCALA) : '0.00', $favor),
             vencido: bcadd($vencido, '0', self::ESCALA),
             rangos: $rangos,
             documentos: $pendientes,
+            favorDisponible: bcadd($favor, '0', self::ESCALA),
         );
     }
 
@@ -125,9 +130,15 @@ final class Antiguedad
             'abonos' => $this->abonos,
             'saldo' => $this->saldo,
             'a_favor' => $this->aFavor,
+            'favor_disponible' => $this->favorDisponible,
             'vencido' => $this->vencido,
             'rangos' => $this->rangos,
         ];
+    }
+
+    private static function mayor(string $a, string $b): string
+    {
+        return bcadd(bccomp($a, $b, self::ESCALA) >= 0 ? $a : $b, '0', self::ESCALA);
     }
 
     /** S-13: al día, 1-30, 31-60, 61-90 y más de 90 días vencidos. */

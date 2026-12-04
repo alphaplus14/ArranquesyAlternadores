@@ -22,6 +22,9 @@ class AbonoResource extends JsonResource
             // S-32 / S-79: la venta a la que va el abono; null solo en abonos generales anteriores a S-79 (se leen FIFO).
             'venta_id' => $this->venta_id,
             'aplicado_a' => $this->aplicadoA(),
+            // S-140: recibo al que pertenece la fila (null en abonos anteriores) y si es su saldo a favor.
+            'recibo_id' => $this->recibo_id,
+            'saldo_a_favor' => (bool) $this->saldo_a_favor,
             'fecha' => $this->fecha?->toDateString(),
             'valor' => $this->valor,
             'medio' => $this->medio,

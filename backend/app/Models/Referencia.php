@@ -26,9 +26,13 @@ class Referencia extends Model
     /** Marca interna entre `saving` y `saved`: se editaron datos de la referencia (no existencia). No es columna. */
     public bool $datosEditados = false;
 
+    /** S-130: el costo inicial no viaja en ventas, escaneo ni búsqueda (S-71); solo se lee donde se adjunta el costo. */
+    protected $hidden = ['costo_inicial'];
+
     protected $fillable = [
         'codigo_referencia', 'codigo_fabricante', 'calidad', 'proveedor_id', 'categoria_id',
         'codigo_universal_id', 'descripcion', 'precio_venta', 'iva_venta_porcentaje',
+        'costo_inicial', // S-130: solo al CREAR (ReferenciaRequest no lo acepta al editar)
         'stock_minimo', // RF-22: null = usa el general; 0 = no maneja mínimo
     ];
 
@@ -50,6 +54,7 @@ class Referencia extends Model
         return [
             'calidad' => Calidad::class, // S-23: fino, genérico o null
             'precio_venta' => 'decimal:2',
+            'costo_inicial' => 'decimal:2',
             'iva_venta_porcentaje' => 'decimal:2', // RF-14 / S-15: 19, o 0 = sin IVA
             'existencia' => 'integer',
             'activo' => 'boolean',
@@ -58,7 +63,11 @@ class Referencia extends Model
         ];
     }
 
-    protected $attributes = ['activo' => true];
+    /**
+     * S-15, S-150: el IVA de venta nace en 19 también en el objeto recién creado (la columna ya trae `default 19`, pero
+     * Eloquent no relee los defectos y la respuesta del alta llevaba null, que el frontend leía como 0 % = sin IVA).
+     */
+    protected $attributes = ['activo' => true, 'iva_venta_porcentaje' => 19];
 
     /**
      * Orden «más recientemente editados» (Inventario): `editada_en` se fija al crear y al guardar

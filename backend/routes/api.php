@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AbonoController;
+use App\Http\Controllers\Api\ReciboAbonoController;
 use App\Http\Controllers\Api\AjusteController;
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\AuthController;
@@ -11,6 +12,8 @@ use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CodigoUniversalController;
 use App\Http\Controllers\Api\ConfiguracionController;
+use App\Http\Controllers\Api\ComparativoController;
+use App\Http\Controllers\Api\DevolucionesInformeController;
 use App\Http\Controllers\Api\ConsultaContableController;
 use App\Http\Controllers\Api\CostoController;
 use App\Http\Controllers\Api\CuentaController;
@@ -50,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // S-25: aviso de que un código ya existe con otro proveedor. Antes de /referencias/{referencia}.
     Route::get('/referencias/coincidencias', [ReferenciaController::class, 'coincidencias'])->middleware('rol:admin,logistica');
+    Route::get('/referencias/buscar-proveedor', [ReferenciaController::class, 'buscarDeProveedor'])->middleware(['rol:admin,logistica', 'medir:800']); // S-134
 
     // Listas de proveedores y clientes: también las usa el módulo contable (RF-29).
     Route::middleware('rol:admin,logistica,mostrador,contable')->group(function () {
@@ -63,7 +67,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/referencias', [ReferenciaController::class, 'index']);
         // S-82: Inventario con los universales integrados (antes /referencias en la pantalla).
         Route::get('/inventario', [ReferenciaController::class, 'inventario'])->middleware('medir:800');
+        // S-121: unidades y agotados de toda la lista filtrada; se pide en paralelo a la lista.
+        Route::get('/inventario/resumen', [ReferenciaController::class, 'inventarioResumen'])->middleware('medir:800');
         Route::get('/referencias/{referencia}', [ReferenciaController::class, 'show'])->middleware('medir:800'); // S-118: detalle desde Agotados
+        // S-120: detalle de costo (último y anterior) en solo lectura; admin, logística y mostrador (`ver-ultimo-costo`).
+        Route::get('/referencias/{referencia}/costo', [ReferenciaController::class, 'costo'])->middleware(['can:ver-ultimo-costo', 'medir:800']);
         Route::get('/codigos-universales', [CodigoUniversalController::class, 'index']);
         Route::get('/codigos-universales/{codigoUniversal}', [CodigoUniversalController::class, 'show'])->middleware('medir:800'); // RF-02, S-118
         Route::get('/buscar', BusquedaController::class)->middleware('medir:500')->name('buscar'); // RF-12
@@ -89,18 +97,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/referencias/{referencia}/desactivar', [ReferenciaController::class, 'desactivar']);
         Route::post('/referencias/{referencia}/reactivar', [ReferenciaController::class, 'reactivar']);
     });
-    // S-24: logística también crea proveedores y categorías; editarlos y borrarlos es del admin.
-    Route::post('/proveedores', [ProveedorController::class, 'store'])->middleware('rol:admin,logistica');
-    Route::post('/categorias', [CategoriaController::class, 'store'])->middleware('rol:admin,logistica');
+    // S-24, S-138: logística crea, ve y edita proveedores y categorías; borrarlos es solo del admin (grupo de abajo).
+    Route::middleware('rol:admin,logistica')->group(function () {
+        Route::post('/proveedores', [ProveedorController::class, 'store']);
+        Route::get('/proveedores/{proveedor}', [ProveedorController::class, 'show']);
+        Route::match(['put', 'patch'], '/proveedores/{proveedor}', [ProveedorController::class, 'update']);
+        Route::post('/categorias', [CategoriaController::class, 'store']);
+        Route::get('/categorias/{categoria}', [CategoriaController::class, 'show']);
+        Route::match(['put', 'patch'], '/categorias/{categoria}', [CategoriaController::class, 'update']);
+    });
 
     // RF-13: el mostrador crea clientes al vender a crédito; editar es solo del admin.
     Route::post('/clientes', [ClienteController::class, 'store'])->middleware('rol:admin,mostrador');
 
     // Módulo administrador: catálogo (RF-01), usuarios y auditoría (RF-11).
     Route::middleware('rol:admin')->group(function () {
-        Route::apiResource('categorias', CategoriaController::class)->except(['index', 'store']);
-        Route::apiResource('proveedores', ProveedorController::class)
-            ->parameters(['proveedores' => 'proveedor'])->except(['index', 'store']);
+        // S-138: ver y editar pasaron a admin y logística (arriba); borrar sigue siendo solo del admin.
+        Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy']);
+        Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy']);
         // S-59: crear y editar universales también es de logística (grupo de abajo); borrar, solo admin.
         Route::delete('/codigos-universales/{codigoUniversal}', [CodigoUniversalController::class, 'destroy']);
 
@@ -125,6 +139,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/configuracion/meta-venta', [ConfiguracionController::class, 'fijarMetaVenta']);
         // S-98: base fija de caja (la lectura está también para el mostrador, en el grupo de caja).
         Route::put('/configuracion/base-caja', [ConfiguracionController::class, 'fijarBaseCaja']);
+        // S-157 (provisional): vigencia del cuadre por registro.
+        Route::put('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'fijarCuadrePorRegistro']);
 
         // RF-24 (S-48): cuentas de pago; solo el admin las crea, edita y desactiva (sin DELETE).
         Route::post('/cuentas-pago', [CuentaPagoController::class, 'store']);
@@ -143,6 +159,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/antiguedad-stock', [PanelController::class, 'antiguedadStock'])->name('panel.antiguedad-stock');
             Route::get('/rotacion', [PanelController::class, 'rotacion'])->name('panel.rotacion');
             Route::get('/control', [PanelController::class, 'control'])->name('panel.control');
+            Route::get('/devoluciones', [DevolucionesInformeController::class, 'panel'])->name('panel.devoluciones'); // S-149
         });
 
         Route::match(['put', 'patch'], '/clientes/{cliente}', [ClienteController::class, 'update']); // RF-13
@@ -178,7 +195,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/clientes/{cliente}/abonos', [ConsultaContableController::class, 'abonosCliente']);
             Route::get('/clientes/{cliente}/saldo', [ConsultaContableController::class, 'saldoCliente']);
             Route::get('/reportes/cartera-recuperada', [ConsultaContableController::class, 'carteraRecuperada']); // S-97
+            Route::get('/reportes/pagos-proveedores', [ConsultaContableController::class, 'pagosProveedores']); // S-139
+            Route::get('/reportes/recaudo-cartera', [ConsultaContableController::class, 'recaudoCartera']); // S-146
+            Route::get('/contable/comparativo', ComparativoController::class); // S-147
         });
+        Route::get('/contable/informes/devoluciones', [DevolucionesInformeController::class, 'informe'])->middleware('medir:800'); // S-149
     });
 
     // Módulo de logística: ingreso de remisiones y facturas a mano (RF-05, RF-04, RF-09, RF-10) y etiquetas (RF-03).
@@ -240,10 +261,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('rol:admin,mostrador')->group(function () {
         Route::get('/cartera', [CarteraController::class, 'index'])->middleware('medir:500')->name('cartera');
         Route::post('/clientes/{cliente}/abonos', [AbonoController::class, 'store']);
+        // S-140 (ajusta S-79): recibo de abono repartido en varias facturas, con saldo a favor.
+        Route::post('/clientes/{cliente}/recibos', [ReciboAbonoController::class, 'store']);
+        Route::get('/clientes/{cliente}/recibos/propuesta', [ReciboAbonoController::class, 'propuesta'])->middleware('medir:800');
+        Route::post('/clientes/{cliente}/saldo-a-favor/aplicaciones', [ReciboAbonoController::class, 'aplicarSaldoAFavor']);
         Route::get('/clientes/{cliente}/cartera', [CarteraController::class, 'show']); // RF-18
         Route::get('/clientes/{cliente}/estado-cuenta', [CarteraController::class, 'estadoCuenta']); // RF-18
     });
     Route::post('/abonos/{abono}/anulaciones', [AbonoController::class, 'anular'])->middleware('rol:admin,mostrador');
+    Route::post('/recibos/{recibo}/anulaciones', [ReciboAbonoController::class, 'anular'])->middleware('rol:admin,mostrador'); // S-140
 
     // Módulo de mostrador: venta = descargue (RF-06, RF-12) y reversos (RF-07).
     // S-43: consultar y reversar con motivo (regla 8): mostrador y admin.
@@ -251,6 +277,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/ventas', [VentaController::class, 'index']);
         Route::get('/ventas/{venta}', [VentaController::class, 'show']);
         Route::post('/ventas/{venta}/reversos', [VentaController::class, 'reversar']);
+        Route::post('/ventas/{venta}/quitar-items', [VentaController::class, 'quitarItems']); // S-153
 
         // S-43: solo el mostrador vende (abrir, escanear, cerrar, precios); el admin recibe 403.
         Route::middleware('solo_rol:mostrador')->group(function () {
@@ -258,6 +285,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/ventas', [VentaController::class, 'store'])->middleware('medir:300')->name('ventas.abrir');
             // RF-14 cambiado (S-73): venta a crédito de solo valor (sin ítems, ya cerrada).
             Route::post('/ventas/credito', [VentaController::class, 'registrarCredito'])->name('ventas.credito');
+            Route::post('/ventas/descartar-vacias', [VentaController::class, 'descartarVacias'])->name('ventas.descartar-vacias'); // S-156
             Route::post('/ventas/{venta}/escanear', [VentaController::class, 'escanear'])->middleware('medir:300')->name('ventas.escanear');
             Route::post('/ventas/{venta}/cerrar', [VentaController::class, 'cerrar']);
             // RF-14 / S-18: solo el precio de un ítem de una venta a crédito abierta.
@@ -273,26 +301,30 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/propietarios', [PropietarioController::class, 'index'])->middleware('rol:mostrador,contable'); // S-88
 
     // RF-24 a RF-26 (S-48 a S-54): cuentas de pago y caja diaria. Mostrador y admin; logística 403.
-    // Registrar movimientos, anularlos y cerrar el día: solo mostrador. El admin consulta, reabre un
-    // cierre (su única escritura en caja), ve el cuadre mensual y gestiona las categorías.
+    // Registrar movimientos y anularlos: solo mostrador. Cerrar el día: mostrador y admin (S-157). El admin consulta, cierra,
+    // reabre un cierre, ve el cuadre mensual y gestiona las categorías.
     Route::middleware('rol:mostrador')->group(function () {
         // S-98: base fija de caja, para la pantalla de caja (mostrador y admin).
         Route::get('/configuracion/base-caja', [ConfiguracionController::class, 'baseCaja']);
+        Route::get('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'cuadrePorRegistro']); // S-157
 
         Route::middleware('medir:800')->prefix('caja')->group(function () {
             Route::get('/movimientos', [MovimientoCajaController::class, 'index'])->name('caja.movimientos');
             Route::get('/categorias', [MovimientoCajaController::class, 'categorias']);
+            Route::get('/dias-pendientes', [CajaController::class, 'diasPendientes'])->name('caja.dias-pendientes'); // S-122
             Route::get('/dias/{fecha}', [CajaController::class, 'dia'])->name('caja.dia');
+
+            // S-157 (cambia S-54): el cierre/arqueo lo registran el mostrador y el admin (reabrir sigue siendo solo del admin).
+            Route::post('/cierres', [CajaController::class, 'cerrar']);
 
             Route::middleware('solo_rol:mostrador')->group(function () {
                 Route::post('/movimientos', [MovimientoCajaController::class, 'store']);
+                Route::post('/ingresos-mostrador', [MovimientoCajaController::class, 'ingresoMostrador'])->name('caja.ingresos-mostrador'); // S-157
                 Route::post('/movimientos/{movimiento}/anulaciones', [MovimientoCajaController::class, 'anular']);
                 // S-76: recaudo de documentos de Contapyme (no son ventas a crédito del sistema).
                 Route::post('/dias/{fecha}/recaudos', [RecaudoDocumentoController::class, 'store'])->where('fecha', '\d{4}-\d{2}-\d{2}');
                 Route::post('/recaudos/{recaudo}/anular', [RecaudoDocumentoController::class, 'anular']);
-                Route::post('/cierres', [CajaController::class, 'cerrar']);
-                // S-49: apertura diaria de la caja (crear o corregir mientras el día no esté cerrado).
-                Route::put('/dias/{fecha}/apertura', [CajaController::class, 'fijarApertura'])->where('fecha', '\d{4}-\d{2}-\d{2}');
+                // S-143: ya no hay apertura manual (PUT /dias/{fecha}/apertura retirada; la apertura es la base).
             });
 
             Route::middleware('solo_rol:admin')->group(function () {

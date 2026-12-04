@@ -7,7 +7,7 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .antiguedad div { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
 .antiguedad span { display: block; color: var(--suave); font-size: 0.8rem; }
 .antiguedad strong { font-variant-numeric: tabular-nums; }
-.antiguedad .vencida { border-color: #F2C4C4; background: #FFF6F6; }
+.antiguedad .vencida { border-color: var(--peligro-borde); background: var(--vencida-fondo); }
 .lista-elegir { list-style: none; margin: 8px 0; padding: 0; max-height: 320px; overflow: auto; }
 .lista-elegir li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
 .lista-elegir label { flex-direction: row; align-items: center; gap: 10px; color: var(--texto); }
@@ -17,7 +17,6 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 /* RF-30: estado de un vencimiento y contador del menú. */
 .chip.vencida { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
 .chip.por-vencer { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
-.menu-contador { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--peligro); color: #fff; font-size: 0.8rem; font-weight: 700; text-align: center; }
 .documentos-pendientes td .enlace { white-space: nowrap; }
 
 /* S-110: botones de cuenta del pago a proveedor (Efectivo, Bancolombia, Caja Social). */
@@ -26,4 +25,4 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .opciones-cuenta { display: flex; flex-wrap: wrap; gap: 8px; }
 .opcion-cuenta { flex: 1 1 8rem; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .opcion-cuenta:has(input:checked) { border: 2px solid var(--primario); background: var(--suave-fondo); }
-.opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--titulo); outline-offset: 2px; }
+.opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--primario); outline-offset: 2px; }

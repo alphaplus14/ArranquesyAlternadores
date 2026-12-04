@@ -72,6 +72,43 @@ class CostoCompraService
     }
 
     /**
+     * S-120 (amplía S-118): detalle de costo de UNA referencia para el mostrador, solo lectura: la última compra
+     * y la anterior (las dos que cuentan, como en el historial) con proveedor, fecha, documento (texto, sin
+     * ids de ingreso), costo neto sin IVA, descuento de la línea y la variación (valor y %). Dos filas
+     * indexadas por `ii.referencia_id` y las mismas cifras de CostoEfectivo; no recorre el historial.
+     *
+     * @return array{ultimo: ?array<string, mixed>, anterior: ?array<string, mixed>, variacion: ?array{valor: string, porcentaje: ?string}}
+     */
+    public function detalleDe(int $referenciaId): array
+    {
+        $filas = $this->quecuentan($this->lineas()->where('ii.referencia_id', $referenciaId))
+            ->join('proveedores as p', 'p.id', '=', 'i.proveedor_id')
+            ->orderByDesc('i.fecha')->orderByDesc('i.id')->orderByDesc('ii.id')
+            ->limit(2)
+            ->get(['ii.id as linea_id', 'ii.costo_unitario', 'ii.descuento_porcentaje', 'i.fecha', 'i.tipo', 'i.numero_documento', 'p.nombre as proveedor']);
+        $costos = CostoEfectivo::deLineas($filas->pluck('linea_id')->map(fn ($id) => (int) $id)->all());
+        $compra = fn ($f) => $f === null ? null : [
+            'valor' => self::centavos($costos[(int) $f->linea_id] ?? '0'),
+            'costo_factura' => (string) $f->costo_unitario,
+            'descuento_porcentaje' => (string) $f->descuento_porcentaje,
+            'proveedor' => $f->proveedor,
+            'fecha' => substr((string) $f->fecha, 0, 10),
+            'tipo' => $f->tipo,
+            'numero_documento' => $f->numero_documento,
+        ];
+        $ultimo = $filas->get(0);
+        $anterior = $filas->get(1);
+        $variacion = null;
+        if ($ultimo !== null && $anterior !== null) {
+            $nuevo = $costos[(int) $ultimo->linea_id] ?? '0';
+            $previo = $costos[(int) $anterior->linea_id] ?? '0';
+            $variacion = ['valor' => self::centavos(bcsub($nuevo, $previo, self::ESCALA)), 'porcentaje' => self::variacion($nuevo, $previo)];
+        }
+
+        return ['ultimo' => $compra($ultimo), 'anterior' => $compra($anterior), 'variacion' => $variacion];
+    }
+
+    /**
      * El listado de Inventario recibe su último costo como relación cargada `ultimoCosto` (no es
      * una columna: no se desnormaliza en referencias). Solo este listado la carga; el escaneo de
      * venta, la búsqueda y las ventas nunca la llevan.
@@ -84,7 +121,13 @@ class CostoCompraService
         $ultimos = $this->ultimosDe($referencias->pluck('id')->map(fn ($id) => (int) $id)->all());
         foreach ($referencias as $referencia) {
             $costo = $ultimos[$referencia->id] ?? null;
-            $referencia->setRelation('ultimoCosto', $costo === null || $conDocumento ? $costo : ['valor' => $costo['valor']]);
+            // S-130: sin compras confirmadas se muestra el costo inicial con el que se creó (marcado «inicial»); con una compra
+            // manda siempre el costo de compra. No es un costo de compra: no entra al historial, al anterior ni a la variación.
+            if ($costo === null && $referencia->costo_inicial !== null) {
+                $costo = ['valor' => (string) $referencia->costo_inicial, 'inicial' => true];
+            }
+            // El mostrador recibe solo el valor (y la marca «inicial» si es el costo inicial), sin documento (S-71).
+            $referencia->setRelation('ultimoCosto', $costo === null || $conDocumento ? $costo : array_filter(['valor' => $costo['valor'], 'inicial' => $costo['inicial'] ?? null], fn ($v) => $v !== null));
         }
     }
 

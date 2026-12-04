@@ -42,8 +42,8 @@ export interface Proveedor extends Opcion {
 
 export interface Categoria extends Opcion {
   admite_codigo_universal: boolean
-  /** S-108: texto que el servidor antepone a la descripción de las referencias NUEVAS (null = el nombre de la categoría). */
-  prefijo_descripcion?: string | null
+  /** S-123: nombre del producto en singular («Regulador»): inicia la descripción de las referencias NUEVAS (null = sin prefijo). */
+  nombre_producto?: string | null
 }
 
 export type EstadoUnidad = 'disponible' | 'vendida' | 'retirada'
@@ -161,6 +161,8 @@ export interface Ingreso {
   proveedor?: Proveedor
   numero_documento: string
   fecha: string
+  /** S-125: cuándo se creó el documento (instante ISO en UTC); `fecha` es el día del documento. */
+  created_at?: string
   vence_el: string | null
   /** S-22: en pesos; si se digitó en %, descuento_documento_porcentaje lo indica (solo en borrador). */
   descuento_documento: string
@@ -490,6 +492,8 @@ export interface ResumenCartera {
   abonado: string
   saldo: string
   saldo_a_favor: boolean
+  /** S-140: saldo a favor por aplicar a facturas (recibos con excedente); aparte del saldo neto. */
+  a_favor_disponible?: string
   vencido: string
   proximo_vencimiento: string | null
   vencida_desde: string | null
@@ -533,10 +537,34 @@ export interface Abono {
   usuario?: { id: number; name: string }
   /** S-105: solo cuando el abono se lista fuera de su cartera (Caja del día). */
   cliente?: { id: number; nombre: string } | null
+  /** S-140: recibo al que pertenece (en la Caja, UNA entrada por recibo con el valor total). */
+  recibo_id?: number | null
+  saldo_a_favor?: boolean
   /** S-104: el usuario actual puede anularlo (admin: cualquiera vigente; mostrador: los de hoy). Informativo. */
   puede_anular?: boolean
   anulado: boolean | null
   anulacion?: { id: number; motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
+}
+
+/** S-140: reparto sugerido de un recibo (GET /clientes/{id}/recibos/propuesta). */
+export interface PropuestaRecibo {
+  modo: 'antiguas' | 'nuevas'
+  valor: string
+  aplicado: string
+  saldo_a_favor: string
+  aplicaciones: { venta_id: number; valor: string; pendiente: string }[]
+}
+
+/** S-140: recibo de abono registrado (POST /clientes/{id}/recibos). */
+export interface Recibo {
+  id: number
+  cliente_id: number
+  fecha: string
+  valor: string
+  referencia: string | null
+  nota: string | null
+  anulado: boolean
+  aplicaciones: { id: number; venta_id: number | null; valor: string; saldo_a_favor: boolean }[]
 }
 
 export interface VentaCartera {
@@ -591,6 +619,10 @@ export interface MovimientoCuenta {
   anulacion?: { motivo: string; usuario: string | null; fecha: string } | null
   /** S-32 (abonos): "General" o "Venta #11 · FE-1042". */
   aplicado_a?: string
+  /** S-140: abono que es un recibo (una fila con el total) y sus aplicaciones. */
+  recibo_id?: number | null
+  aplicaciones?: { venta_id: number | null; documento: string; valor: string; saldo_a_favor: boolean }[] | null
+  con_saldo_a_favor?: boolean
   cargo: string
   abono: string
   saldo: string
@@ -787,7 +819,99 @@ export interface TotalesRecuperados {
   por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
 }
 
+/** S-146: una fila del informe «Recaudo de cartera»: un abono real (un recibo es una fila) o una anotación «Recaudo SAS». */
+export interface FilaRecaudoCartera {
+  clave: string
+  origen: 'abono' | 'sas'
+  id: number
+  recibo_id: number | null
+  fecha: string
+  cliente: { id: number; nombre: string; documento: string | null } | null
+  valor: string
+  cuenta: { id: number; nombre: string; tipo: TipoCuentaPago } | null
+  referencia: string | null
+  nota: string | null
+  /** Abono: las facturas o remisiones a las que se aplicó (vacío = general, anterior a S-79). */
+  documentos: Array<{ venta_id: number; tipo: 'factura' | 'remision' | null; numero: string | null; valor: string }>
+  /** Recaudo SAS: el número de Contapyme, solo como texto de referencia. */
+  documento_contapyme: { tipo: 'factura' | 'remision'; numero: string } | null
+  aplicado: string | null
+  saldo_a_favor: string | null
+  usuario: { id: number; name: string } | null
+  anulado: boolean
+  motivo_anulacion: string | null
+}
+
+/** S-146: totales de todo lo filtrado (sin el estado). Solo «abonos» mueve la cartera; «recaudo_sas» es una anotación. */
+export interface TotalesRecaudoCartera {
+  abonos: string
+  cantidad_abonos: number
+  recaudo_sas: string
+  cantidad_recaudo_sas: number
+  total_recaudado: string
+  aplicado_a_facturas: string
+  saldo_a_favor: string
+  total_anulado: string
+  cantidad_anulados: number
+  por_cuenta: Array<{ cuenta_id: number; cuenta: string; tipo: TipoCuentaPago; abonos: string; recaudo_sas: string; total: string; cantidad: number }>
+}
+
 /** RF-18: informe paginado en el servidor; los totales cubren todas las filas, no solo la página. */
+/* ───────────── S-149 (RF-07, RF-29, RF-30, RF-23): informe «Devoluciones» ───────────── */
+
+export interface VariacionDevoluciones { absoluta: string | null; porcentaje: number | null; estado: 'normal' | 'nuevo' | 'sin_base' | 'sin_datos' }
+export interface PeriodoDevoluciones { desde: string; hasta: string; unidades: number; valor: string; devoluciones: number; vendido: string; tasa: number | null }
+export interface ResumenDevoluciones {
+  desde: string
+  hasta: string
+  unidades: number
+  valor: string
+  devoluciones: number
+  /** Denominador de la tasa: vendido bruto cerrado en el mismo período, con IVA. */
+  vendido: string
+  /** % con 1 decimal; null = sin ventas en el período («—»). */
+  tasa: number | null
+  valor_contado: string
+  valor_credito: string
+  anterior: PeriodoDevoluciones
+  variacion_valor: VariacionDevoluciones
+  variacion_tasa_puntos: number | null
+}
+export interface FilaDevolucion {
+  reverso_id: number
+  fecha: string
+  venta_id: number
+  fecha_venta: string
+  dias: number
+  cliente: string | null
+  forma_pago: 'contado' | 'credito'
+  tipo: 'devolucion' | 'anulacion'
+  /** null = anulación de un registro de solo valor (no tiene referencia). */
+  referencia: { id: number; codigo: string; descripcion: string; calidad: 'fino' | 'generico' | null; categoria: string } | null
+  proveedor: string | null
+  cantidad: number
+  valor: string
+  motivo: string
+  usuario: string | null
+}
+export interface GrupoDevolucion { clave: string | number; nombre: string; unidades: number; valor: string; vendido: string; tasa: number | null }
+export interface BloquesDevoluciones {
+  por_motivo: { motivo: string; unidades: number; devoluciones: number; valor: string }[]
+  referencias: { id: number | null; codigo: string; descripcion: string; unidades: number; valor: string }[]
+  por_proveedor: GrupoDevolucion[]
+  por_calidad: GrupoDevolucion[]
+  por_categoria: GrupoDevolucion[]
+  por_usuario: { usuario: string; devoluciones: number; valor: string }[]
+  sin_atribuir: { devoluciones: number; valor: string }
+  evolucion: { mes: string; valor: string; unidades: number; vendido: string; tasa: number | null; dias_promedio: number | null }[]
+  dias_promedio: number | null
+}
+export interface InformeDevoluciones extends PaginaInforme<FilaDevolucion, { unidades: number; valor: string; devoluciones: number }> {
+  resumen: ResumenDevoluciones
+  bloques: BloquesDevoluciones
+  opciones: { motivos: string[]; usuarios: { id: number; nombre: string }[] }
+}
+
 export interface PaginaInforme<T, Totales = Record<string, string>> extends Pagina<T> {
   totales: Totales
   desde?: string
@@ -1021,17 +1145,20 @@ export interface PanelControl extends PanelGenerado, PanelRango {
 }
 
 /* RF-25 / RF-26 (S-49 a S-54): caja diaria. Montos en pesos como texto con 2 decimales. */
-export type GrupoCaja = 'vario' | 'fijo' | 'financiero' | 'ingreso_externo' | 'otro_ingreso'
+export type GrupoCaja = 'vario' | 'fijo' | 'financiero' | 'ingreso_externo' | 'otro_ingreso' | 'ingreso_mostrador'
 export const NOMBRE_GRUPO_CAJA: Record<GrupoCaja, string> = {
   vario: 'Gasto',
   fijo: 'Gasto fijo',
   financiero: 'Cuota bancaria',
   ingreso_externo: 'Ingreso externo',
   otro_ingreso: 'Otro ingreso',
+  ingreso_mostrador: 'Ingreso de mostrador',
 }
-export const GRUPOS_CAJA: GrupoCaja[] = ['vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso']
-/** S-52: todos los grupos salvo "otro ingreso" van solo en efectivo. */
-export const soloEfectivo = (g: GrupoCaja) => g !== 'otro_ingreso'
+export const GRUPOS_CAJA: GrupoCaja[] = ['vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador']
+/** S-157: «Ingreso de mostrador» se registra desde la barra de Ingreso rápido, no desde «Agregar movimiento». */
+export const GRUPOS_MOVIMIENTO: GrupoCaja[] = GRUPOS_CAJA.filter((g) => g !== 'ingreso_mostrador')
+/** S-52 / S-157: todos los grupos salvo «otro ingreso» y «ingreso de mostrador» van solo en efectivo. */
+export const soloEfectivo = (g: GrupoCaja) => g !== 'otro_ingreso' && g !== 'ingreso_mostrador'
 
 export interface CategoriaCaja {
   id: number
@@ -1056,8 +1183,8 @@ export interface MovimientoCaja {
 }
 
 /**
- * S-76: recaudo de una factura o remisión a crédito de Contapyme que no está en las ventas a crédito
- * del sistema. Entra a la caja (con el recaudo de cartera); no toca la cartera de clientes.
+ * S-76, S-148: recaudo de una factura a crédito de Contapyme (los anteriores pueden ser remisión) que no está en las
+ * ventas a crédito del sistema. Entra a la caja (con el recaudo de cartera); no toca la cartera de clientes.
  */
 export interface RecaudoDocumento {
   id: number
@@ -1117,6 +1244,7 @@ export interface FilaCuentaCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
+  ingresos_mostrador?: string
   egresos: string
   devoluciones: string
   /** RF-27: abonos y préstamos de empleados por cuenta. */
@@ -1127,6 +1255,22 @@ export interface FilaCuentaCaja {
 
 export interface ResumenCaja {
   fecha: string
+  /** S-157 (provisional): este día se cuadra por registro (día >= vigencia). */
+  cuadre_por_registro?: boolean
+  cuadre_por_registro_desde?: string | null
+  /** S-157: solo en los días por registro. Lo calcula el servidor; `resultado` es null mientras el día no tiene cierre (falta el contado). */
+  resultado_dia?: {
+    efectivo_contado: string | null
+    base: string
+    efectivo_menos_base: string | null
+    recibido_otras_cuentas: { ingresos_mostrador: string; otros_ingresos: string; total: string }
+    gastos: string
+    resultado: string | null
+  }
+  /** S-157: SOLO informativo; nunca bloquea el cierre. */
+  comparativo_ventas?: { ventas_sistema: string; ingresos_mostrador: string; diferencia: string }
+  /** S-157: ventas abiertas con ítems (aviso, no bloquea). */
+  ventas_abiertas_con_items?: number
   cuentas: FilaCuentaCaja[]
   /** S-88: saldos del día agrupados por dueño. */
   billeteras?: GrupoBilleteraCaja[]
@@ -1138,23 +1282,21 @@ export interface ResumenCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
+  /** S-157: ingresos de mostrador registrados (todas las cuentas); no suman a la meta. */
+  ingresos_mostrador?: string
   egresos: { vario: string; fijo: string; financiero: string; total: string }
   /** RF-27: abonos y préstamos de empleados en efectivo (si existen). */
-  efectivo: { ventas: string; recaudo: string; otros_ingresos: string; ingresos_externos: string; devoluciones: string; pagos_proveedores: string; egresos: string; abonos_empleados?: string; prestamos_empleados?: string; neto: string }
+  efectivo: { ventas: string; recaudo: string; otros_ingresos: string; ingresos_mostrador?: string; ingresos_externos: string; devoluciones: string; pagos_proveedores: string; egresos: string; abonos_empleados?: string; prestamos_empleados?: string; neto: string }
   total_ingreso_dia: string
   efectivo_neto_dia: string
   /**
-   * S-84: apertura efectiva del día (del cierre, cambio manual o arrastre del último cierre). null
-   * solo el primer día sin cierres ni apertura: entonces el día no se cierra.
+   * S-143: apertura del día = la base fija de caja (la guardada si el día está cerrado). null solo en un
+   * cierre anterior a la apertura diaria, que no la guardó.
    */
   apertura: AperturaCaja | null
-  /** S-84: el mostrador puede cambiarla (hoy o antes, sin cierre vigente). */
-  apertura_editable: boolean
-  /** Apertura + efectivo neto del día; null sin apertura efectiva (y sin ella no se cierra). */
+  /** Apertura + efectivo neto del día; null solo en ese cierre antiguo sin apertura. */
   efectivo_esperado: string | null
-  /** S-98: base fija de caja (la guardada si el día está cerrado; la vigente si no). No suma al esperado. */
-  base_caja: string
-  /** S-98: lo que debe haber en el cajón = esperado + base (null sin apertura). */
+  /** S-143: lo que debe haber en el cajón = el esperado (la base ya está en la apertura; un cierre de S-98 suma su base aparte). */
   efectivo_en_cajon_esperado: string | null
   meta_venta_diaria: string
   faltante_meta: string
@@ -1177,24 +1319,10 @@ export interface TotalMovimientos {
   total: string
 }
 
-/**
- * S-84: apertura efectiva de un día. `arrastre` = efectivo contado del último cierre vigente anterior
- * (en vivo); `manual` = cambiada a mano (con motivo si difiere); `cierre` = la guardada en el cierre.
- */
+/** S-143: apertura de un día. `base` = la base fija vigente (día sin cerrar); `cierre` = la guardada en el cierre. */
 export interface AperturaCaja {
   valor: string
-  origen: 'arrastre' | 'manual' | 'cierre'
-  /** En un día cerrado, de dónde vino la apertura que se usó. */
-  origen_usado: 'arrastre' | 'manual'
-  /** Fecha del último cierre vigente anterior (de donde arrastra). */
-  desde_cierre: string | null
-  /** Lo que dejó ese cierre (para comparar con un cambio manual). */
-  cierre_anterior_valor: string | null
-  motivo: string | null
-  fijado_por: { id: number; name: string } | null
-  fijado_at: string | null
-  /** Entre el último cierre y este día quedaron días con movimientos sin cerrar (aviso, no bloquea). */
-  hay_dias_sin_cerrar: boolean
+  origen: 'base' | 'cierre'
 }
 
 export interface CierreCaja {
@@ -1202,14 +1330,14 @@ export interface CierreCaja {
   fecha: string
   /** S-49: null en los cierres anteriores a la apertura diaria. */
   apertura: string | null
-  /** S-98: todo el cajón, base incluida. */
+  /** Todo el cajón. */
   efectivo_contado: string
-  /** S-98: base con que se cerró (0 en los cierres anteriores). */
+  /** S-98: base guardada aparte (solo los cierres de S-98; 0 desde S-143, que la trae dentro de la apertura). */
   base: string
-  /** S-98: contado − base. */
+  /** contado − base (= el contado desde S-143). */
   efectivo_para_cuadre: string
   efectivo_esperado: string
-  /** S-98: (contado − base) − esperado. */
+  /** S-143: contado − esperado (en los cierres de S-98, (contado − base) − esperado). */
   diferencia: string
   /** Columnas del modelo anterior (saldo encadenado). En los cierres nuevos repiten apertura y esperado. */
   saldo_anterior: string
@@ -1241,8 +1369,6 @@ export interface DiaCaja {
 export interface FilaMesCaja {
   fecha: string
   apertura: string | null
-  /** S-84: de dónde viene la apertura (null si no hay). */
-  apertura_origen: 'arrastre' | 'manual' | null
   ventas_efectivo: string
   ventas_banco: string
   ventas_datafono: string
@@ -1254,8 +1380,8 @@ export interface FilaMesCaja {
   efectivo_neto_dia: string
   efectivo_esperado: string | null
   efectivo_contado: string | null
-  /** S-98: base aparte (la del cierre; la vigente si el día no está cerrado). */
-  base: string
+  /** S-98: base aparte, solo en los cierres de S-98 (0 en los de S-143; null si el día no está cerrado). */
+  base: string | null
   efectivo_para_cuadre: string | null
   diferencia: string | null
   /** Informativo: suma del efectivo neto desde el primer día del mes (empieza en 0). */
@@ -1451,6 +1577,8 @@ export interface UltimoCosto {
   ingreso_id?: number
   tipo?: TipoIngreso
   numero_documento?: string
+  /** S-130: costo con el que se creó la referencia; se muestra solo mientras no tenga compras confirmadas. */
+  inicial?: boolean
 }
 
 /** S-71: una compra del historial de costos. Cifras en cadenas decimales del backend. */
@@ -1532,4 +1660,65 @@ export interface MovimientoInventario {
   referencia: { id: number; codigo_referencia: string; descripcion: string; calidad: Calidad | null; proveedor: { id: number; nombre: string } }
   unidad: { id: number; codigo_barras: string } | null
   origen: { tipo: string; id: number; etiqueta: string } | null
+}
+
+/** S-122: un día anterior a hoy con movimientos de caja y sin cierre vigente (GET /caja/dias-pendientes). */
+export interface DiaPendiente {
+  fecha: string
+  movimientos: number
+  /** Ya hay un cierre posterior: el administrador debe reabrirlo antes de cerrar este día (S-53). */
+  requiere_reabrir: boolean
+}
+
+/** S-139: un pago a proveedor del informe «Pagado a proveedores» (vista detalle). */
+export interface FilaPagoProveedor {
+  id: number
+  fecha: string
+  proveedor: { id: number; nombre: string; nit: string | null } | null
+  /** null = pago anterior a S-79 (sin documento). */
+  documento: { ingreso_id: number; tipo: 'factura' | 'remision'; numero: string } | null
+  valor: string
+  cuenta: { id: number; nombre: string; tipo: TipoCuentaPago } | null
+  referencia: string | null
+  nota: string | null
+  usuario: { id: number; name: string } | null
+  anulado: boolean
+  anulacion: { motivo: string; created_at: string; usuario: { id: number; name: string } | null } | null
+  /** Lo que falta del documento pagado, a hoy; null = anulado o pago anterior a S-79 (sin documento). */
+  pendiente_documento: string | null
+}
+
+/** S-139: un mes del informe (vista por mes); `acumulado` cuenta desde el primer mes del rango filtrado. */
+export interface FilaMesPagado {
+  mes: string
+  pagos: number
+  pagado: string
+  cantidad_anulados: number
+  anulado: string
+  acumulado: string
+  /** Saldo pendiente al último día del mes (compras a crédito confirmadas − pagos vigentes a esa fecha). */
+  pendiente_cierre: string
+}
+
+/** S-139: un proveedor del informe (vista por proveedor) con su saldo actual por pagar. */
+export interface FilaProveedorPagado {
+  proveedor: { id: number; nombre: string; nit: string | null }
+  pagos: number
+  pagado: string
+  anulado: string
+  ultimo_pago: string | null
+  /** Saldo pendiente actual del proveedor (el de cuentas por pagar). */
+  pendiente_actual: string
+}
+
+/** S-139: totales de todo lo filtrado (no dependen de la vista, la página ni el estado). */
+export interface TotalesPagados {
+  total_pagado: string
+  cantidad_pagos: number
+  proveedores: number
+  total_anulado: string
+  cantidad_anulados: number
+  por_cuenta: Array<{ cuenta_id: number | null; cuenta: string; tipo: TipoCuentaPago; total: string; cantidad: number }>
+  /** «Por pagar hoy»: a la fecha de hoy, sin importar el período; del proveedor elegido o de todos. */
+  pendiente_actual: string
 }

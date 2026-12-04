@@ -1,5 +1,10 @@
 import { memo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api, mensajeError } from '../../../api/cliente'
 import { type VentaAbierta } from '../../../api/tipos'
+import { useAviso } from '../../../componentes/Avisos'
+import { CLAVE_ABIERTAS } from '../../../hooks/useVentasAbiertas'
+import ConfirmarEnFila from './ConfirmarEnFila'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import ListaEleccion, { type FilaEleccion } from '../../../componentes/ListaEleccion'
 import { useAngosta } from '../../../hooks/useAngosta'
@@ -7,6 +12,7 @@ import { esDeDiaAnterior } from '../../../hooks/useVentasAbiertas'
 import { formatearFecha, formatearFechaHora } from '../../../utilidades/fechas'
 import { pesos } from '../../../componentes/numeros'
 import BotonCancelar from '../../../componentes/BotonCancelar'
+import BotonFila from '../../../componentes/BotonFila'
 import type { Borrador } from './tipos'
 const textoBorrador = (b: Borrador) => (b.forma_pago === 'credito' ? `Nueva · Crédito · ${b.credito.cliente.nombre}` : 'Nueva · Contado')
 
@@ -28,13 +34,30 @@ const textoOpcion = (v: VentaAbierta) =>
  * Memoizada: solo se vuelve a pintar cuando cambian las ventas abiertas o la activa, no en cada
  * render del escaneo (onElegir es estable).
  */
-export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, conUsuario, onElegir }: {
+export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, conUsuario, onElegir, onConfirmandoDescartar }: {
   ventas: VentaAbierta[]
   activa: number | null
   borrador: Borrador | null
   conUsuario: boolean
   onElegir: (id: number) => void
+  /** S-156: avisa si la confirmación de «Descartar» está abierta (la pantalla no le roba el foco al escáner). */
+  onConfirmandoDescartar?: (abierta: boolean) => void
 }) {
+  const qc = useQueryClient()
+  const avisos = useAviso()
+  const [confirmando, setConfirmando] = useState(false)
+  const confirmar = (abierta: boolean) => { setConfirmando(abierta); onConfirmandoDescartar?.(abierta) }
+  // S-156 (ajusta S-46, provisional): descarta a mano las vacías propias; no borra nada (cambio de estado auditado).
+  const descartar = useMutation({
+    mutationFn: async () => (await api.post<{ descartadas: number }>('/ventas/descartar-vacias')).data,
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: CLAVE_ABIERTAS })
+      qc.invalidateQueries({ queryKey: ['ventas'] })
+      confirmar(false)
+      avisos.mostrar('ok', r.descartadas === 1 ? '1 venta vacía descartada' : `${r.descartadas} ventas vacías descartadas`)
+    },
+    onError: (e) => { confirmar(false); avisos.mostrar('error', mensajeError(e)) },
+  })
   const muyAngosta = useAngosta(480)
   const botones = useRef<Array<HTMLButtonElement | null>>([])
   const [listado, setListado] = useState<'todas' | 'vacias' | null>(null)
@@ -57,7 +80,8 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
     )
   }
 
-  const total = conBorrador + visibles.length + (vacias.length > 0 ? 1 : 0) + 1
+  // «Ver todas» ya no va entre las fichas (vive en el encabezado, con su propio Tab): el recorrido con flechas es solo de las fichas.
+  const total = conBorrador + visibles.length + (vacias.length > 0 ? 1 : 0)
   const mover = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const destino = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: total - 1 }[e.key]
     if (destino === undefined) return
@@ -73,12 +97,21 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
 
   return (
     <div className="ventas-abiertas" role="group" aria-label={`Ventas abiertas (${ventas.length})`}>
-      <span className="ventas-abiertas-titulo">Ventas abiertas</span>
+      <div className="ventas-abiertas-cabeza">
+        <span className="ventas-abiertas-titulo">Ventas abiertas <span className="chip ventas-abiertas-conteo" aria-hidden>{ventas.length}</span></span>
+        <BotonFila
+          variante="lista"
+          etiqueta={`Ver todas (${ventas.length})`}
+          descripcion={`Ver todas (${ventas.length})`}
+          title="Buscar por número o cliente"
+          onClick={() => setListado('todas')}
+        />
+      </div>
       <div className="ventas-abiertas-fichas">
         {borrador && (
-          <button type="button" className="ficha-venta activa ficha-borrador" aria-pressed {...propsBoton(0)}>
+          <button type="button" className="ficha-venta activa ficha-borrador" aria-current="true" {...propsBoton(0)}>
             <span className="ficha-venta-linea">
-              <strong>Nueva</strong>
+              <strong><span className="ficha-check" aria-hidden>✓</span>Nueva</strong>
               <span className={borrador.forma_pago === 'credito' ? 'chip credito' : 'chip'}>{borrador.forma_pago === 'credito' ? 'Crédito' : 'Contado'}</span>
             </span>
             <span className="ficha-venta-linea ficha-venta-detalle">
@@ -92,12 +125,13 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
             key={v.id}
             type="button"
             className={v.id === activa ? 'ficha-venta activa' : 'ficha-venta'}
-            aria-pressed={v.id === activa}
+            aria-current={v.id === activa ? 'true' : undefined}
             onClick={() => onElegir(v.id)}
             {...propsBoton(i + conBorrador)}
           >
             <span className="ficha-venta-linea">
               <strong>
+                {v.id === activa && <span className="ficha-check" aria-hidden>✓</span>}
                 #{v.id}
                 {esDeDiaAnterior(v) && v.items_count > 0 && <span className="punto-alerta" title={`Abierta el ${formatearFecha(v.created_at)}`}><span className="solo-lector">, abierta el {formatearFecha(v.created_at)}</span></span>}
               </strong>
@@ -110,14 +144,24 @@ export default memo(function BarraVentasAbiertas({ ventas, activa, borrador, con
           </button>
         ))}
         {vacias.length > 0 && (
-          <button type="button" className="ficha-venta ficha-resumen" onClick={() => setListado('vacias')} {...propsBoton(conBorrador + visibles.length)}>
-            <strong>Vacías ({vacias.length})</strong>
-            <small>Sin ítems todavía</small>
-          </button>
+          <div className="ficha-vacias">
+            <button type="button" className="ficha-venta ficha-resumen" onClick={() => setListado('vacias')} {...propsBoton(conBorrador + visibles.length)}>
+              <strong>Vacías ({vacias.length})</strong>
+              <small>Sin ítems todavía</small>
+            </button>
+            <span className="ficha-vacias-descartar">
+              <ConfirmarEnFila
+                confirmando={confirmando}
+                pendiente={descartar.isPending}
+                nombre={`¿Descartar ${vacias.length} ${vacias.length === 1 ? 'venta vacía' : 'ventas vacías'}?`}
+                pregunta={<>¿Descartar {vacias.length}?</>}
+                onCancelar={() => confirmar(false)}
+                onConfirmar={() => descartar.mutate()}
+                boton={<button type="button" className="secundario compacto" aria-label={vacias.length === 1 ? 'Descartar la venta vacía' : `Descartar las ${vacias.length} ventas vacías`} onClick={() => confirmar(true)}>Descartar</button>}
+              />
+            </span>
+          </div>
         )}
-        <button type="button" className="enlace boton-44 ver-todas" onClick={() => setListado('todas')} title="Buscar por número o cliente" {...propsBoton(total - 1)}>
-          Ver todas ({ventas.length})
-        </button>
       </div>
 
       {listado && (

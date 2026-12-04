@@ -6,14 +6,14 @@ import { useAviso } from './Avisos'
 import { useVencimientos } from '../hooks/useVencimientos'
 import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, rutaInicio } from '../rutas'
 import { useVerCostos } from '../hooks/useVerCostos'
-import logo from '../assets/logo-la8va.png'
-import logo2x from '../assets/logo-la8va@2x.png'
+import Logo from './Logo'
 import Icono, { type IconoNombre } from './Icono'
 import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
 import ErrorPantalla from './ErrorPantalla'
+import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
 
 interface ItemMenu {
@@ -30,7 +30,7 @@ interface ItemMenu {
 }
 
 export default function Layout() {
-  const { usuario, salir, tieneRol } = useAuth()
+  const { usuario, salir, tieneRol, inicioDeSesion, terminarInicioDeSesion } = useAuth()
   const aviso = useAviso()
   // 401/419 = sesión ya vencida (nada que avisar); sin respuesta = el servidor no se enteró del cierre.
   const cerrarSesion = () => {
@@ -39,6 +39,15 @@ export default function Layout() {
     })
   }
   const ubicacion = useLocation()
+  // S-122: la franja de días sin cerrar va fija sobre Caja, Venta y Cartera y, al iniciar sesión, sobre la
+  // primera pantalla (hasta que se cambie de pantalla). Nunca en logística ni en pantallas sin caja.
+  const [pantallaInicial] = useState(ubicacion.pathname)
+  useEffect(() => {
+    if (inicioDeSesion && ubicacion.pathname !== pantallaInicial) terminarInicioDeSesion()
+  }, [inicioDeSesion, ubicacion.pathname, pantallaInicial, terminarInicioDeSesion])
+  const ruta = ubicacion.pathname
+  const conCaja = ruta === RUTA_CAJA || ruta === RUTA_CAJA_ADMIN || ruta === '/mostrador/venta' || ruta === RUTA_CARTERA || ruta.startsWith(`${RUTA_CARTERA}/`)
+  const verFranja = conCaja || (inicioDeSesion && ruta === pantallaInicial)
   const [abierto, setAbierto] = useState(true)
   const [editandoCuenta, setEditandoCuenta] = useState(false)
   // Grupos del menú que la persona plegó o desplegó a mano (true = desplegado). Solo en memoria del componente.
@@ -94,6 +103,8 @@ export default function Layout() {
             // RF-21. S-44: el admin solo consulta el historial. S-63: "Ajustes" se llama "Movimientos".
             { to: RUTA_AJUSTES, texto: usuario?.rol === 'admin' ? 'Historial de movimientos' : 'Movimientos', icono: 'inventario' },
             // S-82: los códigos universales se ven y gestionan dentro de Inventario (sin ítem propio).
+            // S-138: logística ve y edita proveedores y categorías (el admin los tiene en Administración).
+            ...(usuario?.rol === 'admin' ? [] : [{ to: '/admin/catalogos', texto: 'Proveedores y categorías', icono: 'catalogo' } as ItemMenu]),
           ],
         }
       : null,
@@ -118,6 +129,7 @@ export default function Layout() {
             { to: '/contable/cuentas-por-pagar', texto: 'Cuentas por pagar', icono: 'ingreso', tambien: ['/contable/proveedores'] },
             { to: '/contable/cartera', texto: 'Cartera de clientes', icono: 'persona', tambien: ['/contable/clientes'] },
             { to: '/contable/informes', texto: 'Informes', icono: 'auditoria' },
+            { to: '/contable/comparativo', texto: 'Comparativo', icono: 'panel' }, // S-147: debajo de Informes
             { to: '/contable/recaudos', texto: 'Recaudos de cartera SAS', icono: 'billetera' }, // S-76; S-105: SAS
           ],
         }
@@ -149,7 +161,7 @@ export default function Layout() {
           <Icono nombre="menu" />
         </button>
         <Link to={usuario ? rutaInicio(usuario.rol) : '/login'} className="logo-enlace" aria-label="Ir al inicio">
-          <img className="logo-empresa" src={logo} srcSet={`${logo} 1x, ${logo2x} 2x`} alt="Arranques y Alternadores La 8va" />
+          <Logo className="logo-empresa" />
         </Link>
         <span className="barra-espacio" />
         {usuario && (
@@ -207,6 +219,7 @@ export default function Layout() {
         </nav>
         <button type="button" className="velo" aria-label="Cerrar el menú" tabIndex={-1} onClick={() => setAbierto(false)} />
         <main className="contenido">
+          {verFranja && <FranjaDiasSinCerrar key={ubicacion.pathname} />}
           {/* Cada pantalla llega en su propio paquete (App.tsx): el menú se queda mientras carga. */}
           {/* Si una pantalla falla, aviso con "Recargar" en vez de dejar todo en blanco. */}
           <ErrorPantalla clave={ubicacion.pathname}>

@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 beforeEach(function () {
     sembrarDemo();
     Carbon::setTestNow('2026-11-20 15:00:00'); // 10:00 en Bogotá
-    abrirCaja('2026-11-20', 100000);
+    config(['caja.base' => 100000]); // S-143: la apertura es la base (antes la fijaba el test con abrirCaja)
 });
 
 const DIA_S76 = '2026-11-20';
@@ -27,6 +27,15 @@ function recaudo(array $datos = [], string $fecha = DIA_S76)
         'valor' => 150000,
         'cuenta_pago_id' => cuentaEfectivo()->id,
         ...$datos,
+    ]);
+}
+
+/** S-148: un recaudo anterior con tipo remisión, escrito directo como quedó en la base (la API ya no los crea). */
+function recaudoHistoricoRemision(string $numero, int $valor, string $fecha = DIA_S76): \App\Models\RecaudoDocumento
+{
+    return \App\Models\RecaudoDocumento::create([
+        'fecha' => $fecha, 'tipo_documento' => 'remision', 'numero_documento' => $numero, 'valor' => $valor,
+        'cuenta_pago_id' => cuentaEfectivo()->id, 'usuario_id' => \App\Models\User::factory()->rol(Rol::Mostrador)->create()->id,
     ]);
 }
 
@@ -69,8 +78,8 @@ it('S-76: un recaudo por banco suma al neto de esa cuenta y no al efectivo esper
     actuarComo(Rol::Mostrador);
     $antes = resumenS76()['resumen'];
 
-    recaudo(['cuenta_pago_id' => cuentaBanco()->id, 'valor' => '80000.50', 'tipo_documento' => 'remision', 'numero_documento' => 'R-9'])
-        ->assertCreated()->assertJsonPath('documento', 'Remisión N.º R-9');
+    recaudo(['cuenta_pago_id' => cuentaBanco()->id, 'valor' => '80000.50', 'numero_documento' => 'R-9'])
+        ->assertCreated()->assertJsonPath('documento', 'Factura N.º R-9');
 
     $d = resumenS76();
     expect($d['resumen']['efectivo_esperado'])->toBe($antes['efectivo_esperado'])
@@ -186,7 +195,7 @@ it('S-76: la consulta del contable pagina, filtra y totaliza por cuenta sin los 
     actuarComo(Rol::Mostrador);
     recaudo(['numero_documento' => '12345', 'valor' => 150000, 'observacion' => 'cobro en obra'])->assertCreated();
     recaudo(['numero_documento' => '777', 'valor' => 60000, 'cuenta_pago_id' => cuentaBanco()->id])->assertCreated();
-    recaudo(['numero_documento' => 'R-1', 'tipo_documento' => 'remision', 'valor' => 40000])->assertCreated();
+    recaudoHistoricoRemision('R-1', 40000); // S-148: ya no se crea por la API; queda como historial
     $anulado = recaudo(['numero_documento' => '999', 'valor' => 500000])->assertCreated()->json('id');
     $this->postJson("/api/caja/recaudos/{$anulado}/anular", ['motivo' => 'Duplicado'])->assertCreated();
 
@@ -217,4 +226,36 @@ it('S-76: los recaudos son inmutables', function () {
 
     expect(fn () => $recaudo->update(['valor' => 1]))->toThrow(\App\Exceptions\RegistroInmutableException::class)
         ->and(fn () => $recaudo->delete())->toThrow(\App\Exceptions\RegistroInmutableException::class);
+});
+
+it('S-148: un recaudo nuevo de remisión se rechaza con 422 y un mensaje claro; sin tipo, también', function () {
+    actuarComo(Rol::Mostrador);
+
+    recaudo(['tipo_documento' => 'remision'])->assertUnprocessable()->assertJsonValidationErrors('tipo_documento')
+        ->assertJsonPath('errors.tipo_documento.0', 'El recaudo de cartera SAS es solo de facturas de Contapyme; una remisión no se registra aquí.');
+    recaudo(['tipo_documento' => ''])->assertUnprocessable()->assertJsonValidationErrors('tipo_documento');
+    recaudo(['tipo_documento' => 'factura'])->assertCreated()->assertJsonPath('documento', 'Factura N.º 12345');
+    expect(\App\Models\RecaudoDocumento::count())->toBe(1);
+});
+
+it('S-148: los recaudos históricos de remisión se listan, se filtran y se anulan como siempre', function () {
+    $antiguo = recaudoHistoricoRemision('R-77', 40000);
+    actuarComo(Rol::Mostrador);
+
+    $this->postJson("/api/caja/recaudos/{$antiguo->id}/anular", ['motivo' => 'Era una remisión'])->assertCreated();
+    expect(\App\Models\RecaudoDocumento::find($antiguo->id))->not->toBeNull(); // regla 8: nada se borra
+
+    actuarComo(Rol::Contable);
+    $r = $this->getJson('/api/recaudos-documento?desde=2026-11-01&hasta=2026-11-30&tipo=remision')->assertOk();
+    expect($r->json('meta.total'))->toBe(1)->and($r->json('data.0.documento'))->toBe('Remisión N.º R-77')
+        ->and($r->json('data.0.anulacion.motivo'))->toBe('Era una remisión')->and($r->json('totales.total_vigente'))->toBe('0.00');
+});
+
+it('S-148: permisos sin cambios: registra el mostrador; el admin consulta; logística, 403', function () {
+    actuarComo(Rol::Mostrador);
+    recaudo()->assertCreated();
+    actuarComo(Rol::Logistica);
+    recaudo()->assertForbidden();
+    actuarComo(Rol::Admin);
+    $this->getJson('/api/recaudos-documento?desde=2026-11-01&hasta=2026-11-30')->assertOk();
 });

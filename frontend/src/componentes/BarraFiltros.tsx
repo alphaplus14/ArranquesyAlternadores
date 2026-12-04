@@ -12,7 +12,8 @@ import Icono from './Icono'
  */
 export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase }: {
   busqueda?: { valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }
-  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void }
+  /** `fechasLibres` (Cartera): arranca en «Personalizado», deja vaciar Desde y Hasta y no topa «Hasta» en hoy. */
+  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS }
   activos: number
   onLimpiar: () => void
   children?: ReactNode
@@ -64,9 +65,15 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
   )
 }
 
-function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void }) {
-  const [personal, setPersonal] = useState(() => atajoDe(desde, hasta) === 'personalizado')
-  const atajo = personal ? 'personalizado' : atajoDe(desde, hasta)
+/**
+ * El selector de período (atajos + «Personalizado» con Desde y Hasta). `atajos` cambia la lista (Vencimientos mira
+ * hacia adelante y tiene «Todos»); `futuro` deja elegir fechas posteriores a hoy. Se exporta para poder
+ * ponerlo en otra posición de la barra, como `Buscador`.
+ */
+export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false, fechasLibres = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean; fechasLibres?: boolean }) {
+  const [personal, setPersonal] = useState(() => fechasLibres || atajoDe(desde, hasta, atajos) === 'personalizado')
+  const atajo = personal ? 'personalizado' : atajoDe(desde, hasta, atajos)
+  const errorRango = desde && hasta && desde > hasta ? '«Desde» no puede ser posterior a «Hasta».' : null
   const hoy = hoyEnBogota()
   return (
     <>
@@ -83,7 +90,7 @@ function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; ha
             onCambio(r.desde, r.hasta)
           }}
         >
-          {ATAJOS.map((a) => <option key={a.valor} value={a.valor}>{a.texto}</option>)}
+          {atajos.map((a) => <option key={a.valor} value={a.valor}>{a.texto}</option>)}
           <option value="personalizado">Personalizado</option>
         </select>
       </label>
@@ -91,11 +98,12 @@ function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; ha
         <>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Desde</span>
-            <input type="date" max={hasta || hoy} value={desde} onChange={(e) => e.target.value && onCambio(e.target.value, hasta)} />
+            <input type="date" max={hasta || (fechasLibres || futuro ? undefined : hoy)} value={desde} onChange={(e) => (e.target.value || fechasLibres) && onCambio(e.target.value, hasta)} />
           </label>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Hasta</span>
-            <input type="date" min={desde} max={hoy} value={hasta} onChange={(e) => e.target.value && onCambio(desde, e.target.value)} />
+            <input type="date" min={desde || undefined} max={fechasLibres || futuro ? undefined : hoy} value={hasta} onChange={(e) => (e.target.value || fechasLibres) && onCambio(desde, e.target.value)} />
+            {errorRango && <span className="ayuda error" role="alert">{errorRango}</span>}
           </label>
         </>
       )}
@@ -103,10 +111,14 @@ function Periodo({ id, desde, hasta, onCambio }: { id: string; desde: string; ha
   )
 }
 
-/** Un select con etiqueta visible, del alto de la barra. */
-export function CampoFiltro({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+/**
+ * Un select con etiqueta visible, del alto de la barra. En una barra `barra-uniforme` (Informes) todos los campos
+ * crecen para llenar la línea: `ancho="grande"` les da más peso (texto largo: proveedor, cliente) y `ancho="fijo"`
+ * conserva su ancho y queda pegado al borde derecho (tipo de documento).
+ */
+export function CampoFiltro({ etiqueta, children, ancho }: { etiqueta: string; children: ReactNode; ancho?: 'grande' | 'fijo' }) {
   return (
-    <label className="barra-filtros-campo">
+    <label className={ancho ? `barra-filtros-campo barra-campo-${ancho}` : 'barra-filtros-campo'}>
       <span className="etiqueta-campo">{etiqueta}</span>
       {children}
     </label>

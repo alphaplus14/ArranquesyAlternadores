@@ -14,6 +14,9 @@ export type IconoNombre =
   | 'buscar'
   | 'persona'
   | 'salir'
+  | 'sol'
+  | 'luna'
+  | 'sistema'
   | 'ojo'
   | 'ojo-cerrado'
   | 'editar'
@@ -21,6 +24,7 @@ export type IconoNombre =
   | 'desactivar'
   | 'clave'
   | 'chevron'
+  | 'tabla'
   | 'prohibido'
   | 'configuracion'
   | 'inventario'
@@ -32,12 +36,16 @@ export type IconoNombre =
   | 'caja-diaria'
   | 'abrir'
   | 'quitar'
+  | 'menos'
+  | 'papelera'
   | 'salida'
   | 'entrada'
   | 'devolucion'
   | 'historial'
   | 'producto'
   | 'mas'
+  | 'edificio'
+  | 'calendario'
 
 /** Trazos propios, trazo continuo al estilo de un tablero (sin fuente de iconos). */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
@@ -63,6 +71,9 @@ const trazos: Record<IconoNombre, ReactNode> = {
   'caja-diaria': <path d="M4 9.5h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9zM3 9.5l2-4.5h14l2 4.5M9 14h2.2M15.2 14h.01M17.6 14h.01" />, // RF-25
   buscar: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />,
   persona: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" />,
+  sol: <path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />, // S-151
+  luna: <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />,
+  sistema: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4" />,
   salir: <path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l-4-4 4-4M6 12h10" />,
   ojo: <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
   'ojo-cerrado': <path d="M3 3l18 18M10.6 6.1A10.4 10.4 0 0 1 12 5.8c6.6 0 10 6.2 10 6.2a17 17 0 0 1-3.1 3.6M6.3 6.4C3.9 8.2 2 12 2 12s3.4 6.2 10 6.2a10 10 0 0 0 3.8-.8" />,
@@ -71,6 +82,7 @@ const trazos: Record<IconoNombre, ReactNode> = {
   desactivar: <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM7.2 7.2l9.6 9.6" />,
   clave: <g><circle cx="7.5" cy="15.5" r="3.5" /><path d="M10.6 13.4L21 3M16 8l2 2M19 5l2 2" /></g>,
   chevron: <path d="M6 9l6 6 6-6" />,
+  tabla: <g><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M4 14.5h16M10 10v9" /></g>,
   configuracion: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
   inventario: <path d="M9 3.5h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8.5 12h7M8.5 16h4.5" />,
   prohibido: <g><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></g>,
@@ -80,7 +92,11 @@ const trazos: Record<IconoNombre, ReactNode> = {
   achicar: <path d="M14 10l7-7M20 10h-6V4M4 20l7-7M10 14H4v6" />,
   abrir: <path d="M9 6l6 6-6 6" />, // S-78: abrir el registro
   quitar: <path d="M6 6l12 12M18 6L6 18" />,
+  menos: <path d="M5 12h14" />, // S-154
+  papelera: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
   mas: <path d="M12 5v14M5 12h14" />, // S-101: agregar
+  edificio: <g><path d="M5 20V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v14M15 10h3a1 1 0 0 1 1 1v9M3.5 20h17" /><path d="M8.5 9h3M8.5 12.5h3M8.5 16h3" /></g>, // RF-16: proveedor
+  calendario: <g><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></g>, // RF-16: fecha
   salida: <g><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4" /><path d="M13 8l4 4-4 4M8 12h9" /></g>,
   entrada: <g><path d="M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M11 8l-4 4 4 4M16 12H7" /></g>,
   devolucion: <g><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H12" /></g>,

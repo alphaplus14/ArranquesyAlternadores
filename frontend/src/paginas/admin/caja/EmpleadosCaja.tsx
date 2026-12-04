@@ -1,3 +1,4 @@
+import BotonFila from '../../../componentes/BotonFila'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
@@ -59,22 +60,26 @@ export default function EmpleadosCaja() {
         </label>
       </div>
 
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Empleados y movimientos (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table className="tabla-apilable tabla-empleados">
-        <thead><tr><th>Nombre</th><th className="col-numero">Saldo</th><th>Último movimiento</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
+        <thead><tr><th>Nombre</th><th className="col-numero">Saldo</th><th>Último movimiento</th><th>Estado</th><th className="boton-fila-columna boton-fila-triple">Acciones</th></tr></thead>
         <tbody>
           {filas.map((e) => (
             <tr key={e.id} className={e.activo ? '' : 'reversado'}>
-              <td data-etiqueta="Nombre"><strong>{e.nombre}</strong>{e.documento && <small className="bloque">{e.documento}</small>}</td>
+              <td data-etiqueta="Nombre"><strong className="nombre-fila">{e.nombre}</strong>{e.documento && <small className="bloque">{e.documento}</small>}</td>
               <td data-etiqueta="Saldo" className="col-numero">{pesos(e.saldo)}</td>
               <td data-etiqueta="Último movimiento">{e.ultimo_movimiento ? fechaCorta(e.ultimo_movimiento) : '—'}</td>
-              <td data-etiqueta="Estado">
-                <button type="button" className="enlace" disabled={alternar.isPending} onClick={() => alternar.mutate(e)}>
-                  {e.activo ? 'Activo · desactivar' : 'Inactivo · activar'}
-                </button>
-              </td>
-              <td className="celda-accion">
-                <button type="button" className="enlace" onClick={() => setDetalle(e)}>Estado de cuenta</button>
+              <td data-etiqueta="Estado"><span className={e.activo ? 'chip cerrada' : 'chip'}>{e.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td className="celda-accion boton-fila-columna boton-fila-triple">
+                <span className="boton-fila-acciones">
+                  <BotonFila variante="ver" etiqueta="Estado de cuenta" descripcion={`Estado de cuenta · ${e.nombre}`} onClick={() => setDetalle(e)} />
+                  <BotonFila
+                    variante={e.activo ? 'desactivar' : 'activar'}
+                    descripcion={`${e.activo ? 'Desactivar' : 'Activar'} · ${e.nombre}`}
+                    disabled={alternar.isPending}
+                    onClick={() => alternar.mutate(e)}
+                  />
+                </span>
               </td>
             </tr>
           ))}
@@ -181,7 +186,7 @@ function DialogoEstadoCuenta({ empleado, onCerrar, onCambio }: { empleado: Emple
     >
       <DialogoSeccion>
       {estado.isError && <div className="aviso error" role="alert">{mensajeError(estado.error)}</div>}
-      <div className="tabla-desplazable">
+      <div role="region" aria-label="Empleados y movimientos (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table className="tabla-apilable tabla-empleados">
         <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero">Préstamo</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
         <tbody>
@@ -200,7 +205,7 @@ function DialogoEstadoCuenta({ empleado, onCerrar, onCambio }: { empleado: Emple
               <td data-etiqueta="Saldo" className="col-numero"><strong>{pesos(f.saldo)}</strong></td>
               <td className="celda-accion">
                 {f.tipo !== 'anulacion' && !f.anulado && (
-                  <button type="button" className="enlace" onClick={() => setAnulando(f)}>Anular</button>
+                  <BotonFila variante="anular" compacto descripcion={`Anular el movimiento de ${f.fecha}`} onClick={() => setAnulando(f)} />
                 )}
               </td>
             </tr>

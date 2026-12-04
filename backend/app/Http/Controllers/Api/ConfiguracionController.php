@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\CajaService;
 use App\Services\PanelService;
 use App\Services\StockMinimoService;
+use App\Support\RangoFechas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,6 +59,29 @@ class ConfiguracionController extends Controller
         ]);
 
         return response()->json(['valor' => $this->caja->fijarBaseCaja((int) $datos['valor'])]);
+    }
+
+    /** S-157 (provisional): vigencia del cuadre por registro. La lee el mostrador y el admin; solo el admin la fija. */
+    public function cuadrePorRegistro(): JsonResponse
+    {
+        return response()->json([
+            'desde' => $this->caja->cuadrePorRegistroDesde(),
+            'activo_hoy' => $this->caja->cuadrePorRegistro(),
+            'hoy' => RangoFechas::hoy(),
+        ]);
+    }
+
+    public function fijarCuadrePorRegistro(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'desde' => ['present', 'nullable', 'date_format:Y-m-d'],
+        ], [
+            'desde.present' => 'Indique la fecha de vigencia (o vacía para desactivar).',
+            'desde.date_format' => 'La fecha va en formato aaaa-mm-dd.',
+        ]);
+        $this->caja->fijarCuadrePorRegistroDesde($datos['desde']);
+
+        return $this->cuadrePorRegistro();
     }
 
     public function diasSinMovimiento(): JsonResponse

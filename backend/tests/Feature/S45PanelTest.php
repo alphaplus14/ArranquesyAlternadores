@@ -237,7 +237,8 @@ it('S-45 (8): control da las bajas con su valor, los reversos, el % digitado y l
     $r = panel('control')->assertOk();
     expect($r->json('ajustes'))->toBe([['tipo' => 'baja', 'motivo' => 'perdida', 'unidades' => 1, 'valor_costo' => '40000.00', 'unidades_sin_costo' => 0]])
         ->and($r->json('reversos.devolucion'))->toBe(['reversos' => 1, 'items' => 1, 'valor' => '119000.00'])
-        ->and($r->json('reversos.anulacion'))->toBe(['reversos' => 1, 'items' => 1, 'valor' => '119000.00'])
+        // S-152: quitar el ítem de una venta ABIERTA es una corrección de captura y ya no cuenta como anulación.
+        ->and($r->json('reversos.anulacion'))->toBe(['reversos' => 0, 'items' => 0, 'valor' => '0.00'])
         ->and($r->json('capturas'))->toBe(['total' => 4, 'digitadas' => 1, 'porcentaje_digitado' => 25])
         ->and(collect($r->json('ventas_por_usuario'))->map(fn ($u) => [$u['usuario']['id'], $u['ventas'], $u['unidades'], $u['total']])->all())
         ->toBe([[$m1->id, 1, 3, '357000.00'], [$m2->id, 1, 1, '119000.00']])

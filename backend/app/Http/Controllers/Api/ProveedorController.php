@@ -11,11 +11,11 @@ use Illuminate\Http\Request;
 
 /**
  * RF-08 (filtro de agotados) / RF-11. RF-16: plazo_dias prellena el vencimiento de las compras.
- * S-24: crear es de admin y logística (rutas); editar y borrar, solo del admin.
+ * S-24, S-138: crear, ver y editar son de admin y logística (rutas); borrar, solo del admin.
  * S-29: NIT obligatorio al crear y asesor opcional (ProveedorRequest).
  * RF-04/RF-20: `dv` (dígito de verificación del NIT) lo calcula el modelo; el mostrador no lo recibe.
  * S-83: el mostrador no recibe `nit` ni `asesor` (solo filtra por nombre); admin, logística y
- * contable los reciben igual que antes. `show`, `update` y `destroy` son solo del admin (rutas).
+ * contable los reciben igual que antes. `show` y `update` son de admin y logística, `destroy` solo del admin (rutas, S-138).
  */
 class ProveedorController extends Controller
 {

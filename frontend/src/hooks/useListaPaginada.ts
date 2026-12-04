@@ -21,6 +21,11 @@ interface Opciones<T> {
    * preferencia, se usa esa (hasta `tope`, el máximo del endpoint). Cambiarla vuelve a la página 1.
    */
   porPagina?: { defecto: number; tope?: number }
+  /**
+   * S-124: la página vive en la URL (`usePaginaUrl`) en vez de en el estado local. Cambiar los filtros
+   * la devuelve a la 1 (y la quita de la URL), como siempre.
+   */
+  paginaUrl?: { valor: number; alCambiar: (n: number) => void }
 }
 
 function huellaDe(filtros: unknown) {
@@ -32,7 +37,7 @@ function huellaDe(filtros: unknown) {
  * y vuelve a la primera cuando cambian los filtros.
  * No pinta filas. El catálogo de referencias sigue recortando lo visible con useVentana.
  */
-export function useListaPaginada<T>({ clave, traer, filtros, enabled = true, prefetch = false, porPagina }: Opciones<T>) {
+export function useListaPaginada<T>({ clave, traer, filtros, enabled = true, prefetch = false, porPagina, paginaUrl }: Opciones<T>) {
   const qc = useQueryClient()
   const traerRef = useRef(traer)
   traerRef.current = traer
@@ -44,7 +49,20 @@ export function useListaPaginada<T>({ clave, traer, filtros, enabled = true, pre
   const huella = huellaDe([filtros ?? null, n])
   const [estado, setEstado] = useState({ pagina: 1, huella })
   if (estado.huella !== huella) setEstado({ pagina: 1, huella })
-  const pagina = estado.huella === huella ? estado.pagina : 1
+  // S-124: con la página en la URL, un cambio de filtros (distinto de la huella del montaje) la vuelve a la 1.
+  const huellaUrl = useRef(huella)
+  const filtrosCambiaron = paginaUrl !== undefined && huellaUrl.current !== huella
+  const alCambiarUrl = paginaUrl?.alCambiar
+  const valorUrl = paginaUrl?.valor ?? 1
+  useEffect(() => {
+    if (!filtrosCambiaron) return
+    huellaUrl.current = huella
+    // Solo si la URL trae otra página: no se escribe la URL sin necesidad (setSearchParams no se encola).
+    if (valorUrl > 1) alCambiarUrl?.(1)
+  }, [filtrosCambiaron, huella, alCambiarUrl, valorUrl])
+  const pagina = paginaUrl
+    ? (filtrosCambiaron ? 1 : paginaUrl.valor)
+    : estado.huella === huella ? estado.pagina : 1
 
   const lista = useQuery({
     queryKey: [...clave, ...(n ? [n] : []), pagina],
@@ -67,7 +85,7 @@ export function useListaPaginada<T>({ clave, traer, filtros, enabled = true, pre
   }, [prefetch, lista.data, claveJson, qc, n])
 
   const filas = useMemo(() => lista.data?.data ?? [], [lista.data])
-  const irA = (n: number) => setEstado({ pagina: n, huella })
+  const irA = (n: number) => (paginaUrl ? paginaUrl.alCambiar(n) : setEstado({ pagina: n, huella }))
 
   return {
     filas,

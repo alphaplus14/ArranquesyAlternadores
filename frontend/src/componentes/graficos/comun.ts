@@ -50,3 +50,24 @@ export function useIndiceActivo(cantidad: number) {
 
   return { indice: indice !== null && indice < cantidad ? indice : null, setIndice, onKeyDown, onFocus }
 }
+
+/** S-147: pesos en formato corto para escribir sobre las barras: «$ 339 mil», «$ 1,25 M», «$ 850». */
+export function pesosCortos(n: number): string {
+  const abs = Math.abs(n)
+  const signo = n < 0 ? '−' : ''
+  if (abs >= 1_000_000) return `${signo}$ ${(abs / 1_000_000).toLocaleString('es-CO', { maximumFractionDigits: 2 })} M`
+  if (abs >= 1_000) return `${signo}$ ${Math.round(abs / 1_000).toLocaleString('es-CO')} mil`
+  return `${signo}$ ${Math.round(abs).toLocaleString('es-CO')}`
+}
+
+/** S-147: marcas del eje Y (0, mitad y tope) sin repetir el mismo rótulo («1, 1»). */
+export function marcasEje(tope: number): number[] {
+  const candidatas = [0, tope / 2, tope]
+  const vistos = new Set<string>()
+  return candidatas.filter((v) => {
+    const rotulo = cifraCorta(v)
+    if (vistos.has(rotulo)) return false
+    vistos.add(rotulo)
+    return true
+  })
+}

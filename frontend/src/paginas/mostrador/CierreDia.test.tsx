@@ -89,22 +89,23 @@ describe('S-94: cierre de caja (FormularioCierre)', () => {
     expect(document.querySelector('form.caja-form-cierre')?.contains(dialogo)).toBe(false)
   })
 
-  it('S-98: con base, la ayuda resta la base; si falta la base exige la observación antes de confirmar', async () => {
+  it('S-143: se cuenta todo el cajón contra el esperado (la base ya va dentro); un faltante no exige observación', async () => {
     const usuario = userEvent.setup()
     post.mockImplementation(() => Promise.resolve({ data: { id: 1 } }))
-    render(conConsultas(<FormularioCierre fecha="2026-11-26" esperado="650000" base="135000" bloqueado={false} onCerrado={vi.fn()} />))
-    const campo = screen.getByLabelText(/Efectivo contado \(todo el cajón/)
+    render(conConsultas(<FormularioCierre fecha="2026-11-26" esperado="785000" bloqueado={false} onCerrado={vi.fn()} />))
+    const campo = screen.getByLabelText('Efectivo contado (todo el cajón)', { exact: false })
     expect(campo.getAttribute('placeholder')).toBe('Ej: 785.000')
+    expect(screen.getByText(/En el cajón debe haber \$\s785\.000/)).toBeTruthy()
 
     await usuario.type(campo, '785000')
-    expect(screen.getByText(/Base \$\s135\.000 → efectivo para el cuadre \$\s650\.000\. Cuadra/)).toBeTruthy()
+    expect(screen.getByText('Cuadra con el efectivo esperado.')).toBeTruthy()
 
     await usuario.clear(campo)
-    await usuario.type(campo, '100000')
-    expect(screen.getByRole('alert').textContent).toContain('Falta la base')
+    await usuario.type(campo, '100000') // por debajo de la base: se ve en la diferencia, sin observación obligatoria
+    expect(screen.getByText(/Faltan \$\s685\.000/)).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/Falta la base/)).toBeNull()
     const cerrar = screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement
-    expect(cerrar.disabled).toBe(true)
-    await usuario.type(screen.getByLabelText(/Observación/), 'Se llevaron la base')
     expect(cerrar.disabled).toBe(false)
   })
 })

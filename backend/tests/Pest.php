@@ -391,10 +391,3 @@ function lineaEscaneada(TestResponse $respuesta): array
 
     return $linea;
 }
-
-/** RF-25 (S-49): registra la apertura de caja de ese día (como un mostrador), sin tocar la sesión. */
-function abrirCaja(string $fecha, int|string $valor = 0): void
-{
-    // S-84: con motivo, por si difiere de la apertura que arrastra el último cierre.
-    app(CajaService::class)->fijarApertura($fecha, (string) $valor, 'Apertura de prueba', User::factory()->rol(Rol::Mostrador)->create());
-}

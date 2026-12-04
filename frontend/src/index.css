@@ -1,57 +1,117 @@
 :root {
-  --fondo: #F6F6F8;
-  --panel: #FFFFFF;
-  --suave-fondo: #F0F0F4;
-  --panel-2: #F8F8FB; /* hover neutro de tarjetas y filas */
-  --hover-fila: #FFF6CC; /* amarillo muy suave: hover y fila resaltada de las tablas */
-  --borde-campo: #CFCFDB;
-  --borde-campo-hover: #C0C0CF;
-  --texto-menu: #4B5272;
-  --texto-sobre-resalte: #4A3A00;
-  --texto: #141A33;
-  --suave: #5B6180;
-  --borde: #DADAE3;
+  /* S-151: TEMA. Todo color de la interfaz sale de estas variables semánticas; NO se escriben colores a mano en
+     las reglas (ver frontend/README.md). Este bloque es el tema CLARO (los valores de siempre); el oscuro las
+     redefine bajo html[data-tema="oscuro"] (más abajo). Los nombres anteriores (--fondo, --panel, --suave,
+     --primario, --ok…) siguen vigentes como alias. */
+  color-scheme: light;
+  --fondo-app: #F4F6FB;
+  --fondo-tarjeta: #FFFFFF;
+  --fondo-elevado: #FFFFFF; /* modales, listas desplegables, tooltips */
+  --fondo-hover: #F8FAFE;
+  --suave-fondo: #EEF2FA;
+  --campo-fondo: #FFFFFF; /* inputs, selects y celdas editables */
+  --boton-fondo: #FFFFFF; /* botón secundario y botones de icono */
+  --texto: #0E1A33;
+  --texto-suave: #5C6B86;
+  --texto-tenue: #66748F;
+  --borde: #D5DDEC;
+  --borde-fuerte: #B7C3DC;
+  --borde-fila: #E4EAF4;
+  --borde-campo: #8FA0BE;
+  --borde-campo-suave: #C9D3E8;
+  --placeholder-login: #8B97AD;
+  --encabezado-tabla: #EEF2F8;
+  --fila-par: #F3F6FB;
+  --fila-hover: #E4EBF8;
+  --fila-total: #E7EDF8;
+  --fila-edicion: #FBFCFF;
+  --resaltada-fondo: #FFF8DC;
+  --filtro-activo-fondo: #F4F7FD;
+  --amarillo-suave: #FFF4C2;
+  --sobre-relleno: #FFFFFF; /* texto sobre un relleno de marca o de peligro */
+  --foco: #F8C800;
+  --fondo-activo: var(--primario-suave); /* ítem activo del menú lateral */
+  --sombra-suave: 0 1px 2px rgb(15 23 42 / 6%);
+  --sombra-pop: 0 10px 28px rgba(14, 26, 51, 0.18);
+  --sombra-barra-fija: 0 -4px 12px rgba(15, 23, 42, 0.08);
+  --velo-modal: rgba(14, 26, 51, 0.45);
+  --velo-menu: rgba(14, 26, 51, 0.25);
+  --hover-sutil: rgba(14, 26, 51, 0.06);
+  /* Marca: --marca-texto para texto, enlaces, bordes e iconos activos; --marca para rellenos (botón primario). */
+  --marca-texto: var(--acento);
+  --marca: var(--acento);
+  --marca-hover: var(--acento-hover);
+  --marca-borde: var(--marca);
+  --marca-suave: var(--acento-suave);
+  --marca-suave-hover: var(--acento-suave-hover);
+  --exito: #147A4A;
+  --alerta: #6A5200;
+  --peligro-texto: #B91C1C;
+  --peligro-borde: #F0B4B2;
+  --peligro-deshabilitado: #B00000;
+  --peligro-relleno: #D80808;
+  --peligro-relleno-borde: #D80808;
+  --peligro-relleno-hover: #B00607;
+  --ok-borde: #A9D9BE;
+  --vencida-fondo: #FFF6F6;
+  --chip-digitado-fondo: #F3E8FF; --chip-digitado-texto: #5B2EA6;
+  --chip-referencia-fondo: #E0F2FE; --chip-referencia-texto: #075985;
+  --chip-inactiva-fondo: #ECEFF4; --chip-inactiva-texto: #3D4A63;
+  --chip-origen-fondo: #E3ECFB; --chip-origen-texto: #1B3F8B;
+  --chip-credito-fondo: #FEF3C7; --chip-credito-texto: #92400E;
+  --tramo-al-dia: #2E9E5B; --tramo-d1-30: #E0B400; --tramo-d31-60: #E07B00; --tramo-d61-90: #D64545; --tramo-mas-90: #8E1B1B;
+  --esqueleto-a: #EEF2F8; --esqueleto-b: #F7F9FC;
+  /* Alias de los nombres anteriores. */
+  --fondo: var(--fondo-app);
+  --panel: var(--fondo-tarjeta);
+  --suave: var(--texto-suave);
   /* S-70: color de acento de la marca, elegible por el usuario entre 6 paletas
      (src/preferencias/paletas.json, todas con contraste AA). Estos son los valores por defecto (azul);
      --primario y --primario-hover los siguen. */
-  --acento: #CC1111;
-  --acento-hover: #A80D0D;
-  --acento-suave: #FDECEC;
-  --acento-suave-hover: #FADADA;
+  --acento: #001870;
+  --acento-hover: #002894;
+  --acento-suave: #E4EBFA;
+  --acento-suave-hover: #D9E4F8;
   --acento-texto-sobre-acento: #FFFFFF;
-  --primario: var(--acento);
+  --primario: var(--marca-texto);
   --primario-hover: var(--acento-hover);
+  --primario-relleno: var(--marca);
+  --primario-relleno-hover: var(--marca-hover);
+  --primario-suave: var(--marca-suave);
+  --primario-suave-hover: var(--marca-suave-hover);
   /* Amarillo de la marca (anillos de foco, avatar, filas resaltadas): no cambia con el acento. */
-  --resalte: #F5C400;
-  /* Azul del rótulo del logo: títulos y cifras. NO cambia con la paleta. */
-  --titulo: #0A1B66;
-  --titulo-oscuro: #06124A;
-  --alto-barra: 59px; /* barra de 56 px + línea amarilla de 3 px */
-  --radio-control: 6px;
-  --radio-boton: 7px;
+  --resalte: var(--foco);
   /* S-70: densidad. Cómoda = estos valores; compacta los reduce ~25-30 %. */
-  --espacio-fila: 9px;
+  --espacio-fila: 11px;
   --espacio-campo: 8px;
   --espacio-tarjeta: 18px;
-  --peligro: #B3090B;
-  --peligro-hover: #8F0709;
-  --ok: #157A4B;
-  --ok-fondo: #E4F5EC;
+  --peligro: #D80808;
+  --peligro-hover: #B00607;
+  --ok: var(--exito);
+  --ok-fondo: #E5F6EC;
   --error-fondo: #FDE8E7;
   --aviso-fondo: #FFF6CC;
-  --aviso: #6A5200;
+  --aviso: var(--alerta);
   --radio: 12px;
   /* RF-23: gráficos. Azul y naranja (Okabe-Ito) se distinguen con daltonismo; además las series
      llevan rayado o trazo distinto y el valor escrito. */
-  --grafico-contado: #0A1B66;
-  --grafico-credito: #D01818;
-  --grafico-barra: #0A1B66;
-  --grafico-barra-activa: #06124A;
+  --grafico-contado: #0072B2;
+  --grafico-credito: #E69F00;
+  --grafico-barra: #0072B2;
+  --grafico-barra-activa: #004F7C;
+  --grafico-a: #001870; /* S-147: período A del comparativo (azul marino de la marca) */
+  --grafico-b: #7A8DAE; /* período B: gris azulado, con rayas además del color */
   --grafico-alerta: #D55E00;
-  --grafico-rejilla: #ECECF1;
-  --sombra-barra: 0 1px 2px rgba(20, 26, 51, 0.06), 0 1px 3px rgba(20, 26, 51, 0.04);
-  --fuente: 'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif;
-  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
+  --grafico-rejilla: #E4EAF4;
+  --sombra-barra: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
+  --fuente: 'Segoe UI', sans-serif;
+  /* S-142: nombre principal de una fila, tarjeta o celda (no títulos, modales ni encabezados de columna). */
+  --fuente-nombre: var(--fuente);
+  --peso-nombre: 600;
+  --interlineado-nombre: 1.35;
+  /* Nombre del producto de una categoría (ALTERNADOR, ARRANQUE…): pastilla azul marino de la marca sobre azul muy claro; sigue el acento elegido (todas las paletas cumplen AA). */
+  --chip-producto-texto: var(--acento);
+  --chip-producto-fondo: var(--primario-suave);
   font-family: var(--fuente);
   /* S-70: tamaño de letra (normal 100 %, grande 112,5 %, muy grande 125 %). Todo lo demás va en rem. */
   font-size: calc(15px * var(--escala-letra, 1));
@@ -59,6 +119,88 @@
   background: var(--fondo);
 }
 
+/* S-151: TEMA OSCURO (contable, mostrador y logística; ver src/tema/tema.ts). Grises azulados, sin negro ni blanco
+   puros; la elevación se ve por el tono (tarjeta más clara que la app) y por bordes sutiles, no por sombras.
+   La marca (azul marino) se aclara para texto y bordes (--marca-texto) y se usa una variante media para rellenos
+   (--marca) con texto blanco; ambas siguen la paleta de acento elegida (S-70) vía color-mix. */
+html[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo-app: #0E1422;
+  --fondo-tarjeta: #161E31;
+  --fondo-elevado: #1D2740;
+  --fondo-hover: #1B2540;
+  --suave-fondo: #1F2A46;
+  --campo-fondo: #0F1729;
+  --boton-fondo: #1F2A46;
+  --texto: #E8ECF4;
+  --texto-suave: #AAB5CB;
+  --texto-tenue: #A2AEC6;
+  --borde: #2C3957;
+  --borde-fuerte: #64759F;
+  --borde-fila: #26324F;
+  --borde-campo: #5B6B92;
+  --borde-campo-suave: #4A5A80;
+  --placeholder-login: #98A4BD;
+  --encabezado-tabla: #1F2A46;
+  --fila-par: #19223A;
+  --fila-hover: #2A3A5E;
+  --fila-total: #263458;
+  --fila-edicion: #1A2540;
+  --resaltada-fondo: #3A3314;
+  --filtro-activo-fondo: #1F2D52;
+  --amarillo-suave: #3A3314;
+  --sobre-relleno: #FFFFFF;
+  --foco: #F8C800;
+  --sombra-suave: none;
+  --sombra-pop: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --sombra-barra-fija: 0 -4px 12px rgba(0, 0, 0, 0.35);
+  --velo-modal: rgba(4, 8, 16, 0.7);
+  --velo-menu: rgba(4, 8, 16, 0.55);
+  --hover-sutil: rgba(255, 255, 255, 0.08);
+  --sombra-barra: 0 0 0 1px var(--borde);
+  --marca-texto: color-mix(in srgb, var(--acento) 38%, #FFFFFF);
+  --marca-fondo-oscuro: color-mix(in srgb, var(--acento-hover) 86%, #FFFFFF); /* relleno del botón primario: más vivo que el acento, con texto blanco ≥ 4,5:1 */
+  --marca: var(--marca-fondo-oscuro);
+  --marca-hover: color-mix(in srgb, var(--acento-hover) 94%, #FFFFFF);
+  --fondo-activo: color-mix(in srgb, var(--acento) 42%, var(--fondo-app));
+  --campo-deshabilitado-fondo: #121A2B;
+  --marca-borde: var(--marca-texto); /* el relleno es oscuro para el texto blanco: el borde, claro, es el que se distingue del fondo */
+  --marca-suave: color-mix(in srgb, var(--acento) 38%, var(--fondo-tarjeta));
+  --marca-suave-hover: color-mix(in srgb, var(--acento) 48%, var(--fondo-tarjeta));
+  --primario-hover: var(--marca-texto);
+  --exito: #5CD695;
+  --alerta: #F2CB5A;
+  --peligro: #FF8F8F;
+  --peligro-hover: #FFB0B0;
+  --peligro-texto: #FF9A9A;
+  --peligro-borde: #7A3A3C;
+  --peligro-deshabilitado: #FFA3A3;
+  --peligro-relleno: #CB2D2D;
+  --peligro-relleno-borde: #FF8F8F;
+  --peligro-relleno-hover: #AD2222;
+  --ok-borde: #2F6B4C;
+  --ok-fondo: #12301F;
+  --error-fondo: #3B1A1E;
+  --aviso-fondo: #3A3112;
+  --vencida-fondo: #2E1A22;
+  --chip-digitado-fondo: #3A2A63; --chip-digitado-texto: #D9C8FF;
+  --chip-referencia-fondo: #12374D; --chip-referencia-texto: #9AD8F7;
+  --chip-inactiva-fondo: #2A3350; --chip-inactiva-texto: #C3CCDF;
+  --chip-origen-fondo: #1E3A6E; --chip-origen-texto: #BBD0FF;
+  --chip-credito-fondo: #433512; --chip-credito-texto: #F6D98A;
+  --tramo-al-dia: #4CC283; --tramo-d1-30: #E8C531; --tramo-d31-60: #F09A33; --tramo-d61-90: #F27070; --tramo-mas-90: #FF9A9A;
+  --esqueleto-a: #1B2540; --esqueleto-b: #24314F;
+  /* Gráficos: A y B siguen siendo distinguibles por color Y por trazo (B lleva rayas / punteado). */
+  --grafico-contado: #4DB3F0;
+  --grafico-credito: #F2B233;
+  --grafico-barra: #4DB3F0;
+  --grafico-barra-activa: #8AD0FA;
+  --grafico-a: #A9C2FF;
+  --grafico-b: #D98425;
+  --grafico-alerta: #FF9355;
+  --grafico-rejilla: #2A3654;
+  --chip-producto-texto: var(--marca-texto);
+}
 * { box-sizing: border-box; }
 body, button, input, select, textarea { font-family: var(--fuente); }
 body { margin: 0; background: var(--fondo); color: var(--texto); }
@@ -67,7 +209,6 @@ h2 { font-size: 1.15rem; font-weight: 600; margin: 0; }
 h3 { font-size: 1rem; margin: 18px 0 8px; }
 p { margin: 0; }
 small, .suave { color: var(--suave); }
-small { font-size: max(0.8rem, 0.85em); }
 a { color: var(--primario); }
 a:hover { color: var(--primario-hover); }
 /* Foco de teclado: botones, enlaces y casillas con el contorno amarillo; los campos de texto,
@@ -75,7 +216,7 @@ a:hover { color: var(--primario-hover); }
    una tarjeta como el contorno con offset). */
 button:focus-visible, a:focus-visible,
 input[type='checkbox']:focus-visible, input[type='radio']:focus-visible {
-  outline: 2px solid var(--titulo);
+  outline: 2px solid var(--resalte);
   outline-offset: 2px;
 }
 input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-visible, textarea:focus-visible {
@@ -85,11 +226,13 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 .mono { font-family: var(--fuente); }
 .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inventario: descripción y proveedor, máximo dos líneas con puntos suspensivos (el texto completo va en el title). */
+.tabla-rejilla .dos-lineas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
 
 /* Barra y menú, al estilo del cascarón claro: tarjeta flotante, rótulos en mayúsculas. */
 .marco { min-height: 100vh; background: var(--fondo); }
 .barra-superior {
-  height: var(--alto-barra);
+  height: 4rem;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -100,8 +243,10 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   top: 0;
   z-index: 30;
 }
-.logo-empresa { height: 3.25rem; width: auto; display: block; object-fit: contain; }
-.logo-enlace { display: block; border-radius: 8px; }
+.logo-empresa { height: 3.25rem; width: auto; max-width: 100%; display: block; object-fit: contain; }
+/* Logo oscuro: horizontal (1280×280, 4,57:1) con su propia placa; solo se fija la altura (2,9 rem ≈ 44 px en una cabecera de 4 rem). */
+img.logo-oscuro.logo-empresa { height: 2.9rem; }
+.logo-enlace { display: block; border-radius: 8px; min-width: 0; max-width: 100%; }
 .barra-espacio { flex: 1; }
 .icono-boton {
   width: 2.4rem; height: 2.4rem; padding: 0; display: grid; place-items: center;
@@ -109,7 +254,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   line-height: 0;
 }
 .icono-boton svg { display: block; }
-.icono-boton:hover { background: var(--acento-suave); color: var(--primario); }
+.icono-boton:hover { background: var(--suave-fondo); }
 /* Menú de usuario: avatar con iniciales; en escritorio, nombre, rol y chevron. */
 .menu-usuario { position: relative; }
 .menu-usuario-boton {
@@ -119,25 +264,25 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   color: var(--texto); font: inherit; cursor: pointer; text-align: left;
 }
 .menu-usuario-boton:hover { background: var(--suave-fondo); }
-.menu-usuario-boton:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
+.menu-usuario-boton:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 .menu-usuario-boton.abierto { background: var(--suave-fondo); border-color: var(--borde); }
 .avatar {
   flex: none; width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center;
-  background: var(--primario); color: #fff; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.02em;
+  background: var(--primario-relleno); color: var(--sobre-relleno); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.02em;
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--resalte);
 }
 .avatar.grande { width: 48px; height: 48px; font-size: 1.05rem; }
 .menu-usuario-texto { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; max-width: 180px; }
 .menu-usuario-nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-usuario-rol { font-size: 0.8rem; color: var(--suave); }
+.menu-usuario-rol { font-size: 0.75rem; color: var(--suave); }
 .menu-usuario-chevron { display: grid; color: var(--suave); transition: transform 150ms ease-out; }
 .menu-usuario-boton.abierto .menu-usuario-chevron { transform: rotate(180deg); }
 .menu-usuario-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 35;
   width: 280px; padding: 6px; box-sizing: border-box;
-  background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio);
-  box-shadow: 0 10px 28px rgba(14, 26, 51, 0.16), 0 1px 3px rgba(14, 26, 51, 0.08);
+  background: var(--fondo-elevado); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra-pop);
   animation: menu-usuario-entrada 140ms ease-out;
 }
 @keyframes menu-usuario-entrada { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -165,7 +310,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 @media (max-width: 479px) {
   /* El panel ocupa el ancho de la pantalla menos 16 px por lado, bajo la barra. */
-  .menu-usuario-panel { position: fixed; left: 16px; right: 16px; top: calc(var(--alto-barra) + 8px); width: auto; }
+  .menu-usuario-panel { position: fixed; left: 16px; right: 16px; top: calc(4rem + 8px); width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-usuario-panel { animation: none; }
@@ -173,27 +318,24 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 .ayuda { margin: 0; color: var(--suave); font-size: 0.85rem; }
 
-.cuerpo { display: flex; align-items: flex-start; gap: 0; padding: 0; min-height: calc(100vh - var(--alto-barra)); }
+.cuerpo { --relleno-cuerpo: 20px; display: flex; align-items: flex-start; gap: 20px; padding: var(--relleno-cuerpo); }
 .menu {
-  width: 18.5rem; flex: none; min-width: 0;
+  width: 17rem; flex: none; min-width: 0;
   background: var(--panel);
-  border-radius: 0;
+  border-radius: var(--radio);
   position: sticky;
-  top: var(--alto-barra);
-  align-self: flex-start;
-  height: calc(100vh - var(--alto-barra));
+  top: calc(4rem + 20px);
   overflow: clip;
-  box-shadow: 0 0.125rem 0.375rem rgba(161, 172, 184, 0.18);
 }
 .menu-interior {
-  width: 18.5rem;
-  padding: 0.75rem 0.75rem 1.25rem;
-  max-height: calc(100vh - var(--alto-barra));
+  width: 17rem;
+  padding: 8px 8px 16px;
+  max-height: calc(100vh - 4rem - 40px);
   overflow: auto;
 }
 .menu-grupo {
   margin: 14px 10px 4px;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -201,18 +343,12 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 .menu a {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 12px; border-radius: 0.375rem;
-  color: var(--suave); text-decoration: none; font-weight: 500;
-  white-space: nowrap;
+  padding: 9px 12px; border-radius: 8px;
+  color: var(--texto); text-decoration: none; font-weight: 500;
 }
-.menu a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.menu a svg { flex: none; width: 1.35rem; height: 1.35rem; }
-.menu a:hover { background: color-mix(in srgb, var(--primario) 8%, transparent); color: var(--primario); }
-.menu a.active {
-  background: color-mix(in srgb, var(--primario) 14%, #fff);
-  color: var(--primario);
-  font-weight: 600;
-}
+.menu a svg { flex: none; }
+.menu a:hover { background: var(--suave-fondo); color: var(--texto); }
+.menu a.active { color: var(--primario); font-weight: 700; }
 .contenido { --relleno-cuerpo: 1.25rem; flex: 1; min-width: 0; padding: var(--relleno-cuerpo); padding-bottom: calc(var(--relleno-cuerpo) + 72px); /* S-120: la campana no tapa las acciones del fondo */ }
 @media (min-width: 961px) { .contenido { --relleno-cuerpo: 1.5rem; } }
 .velo { display: none; }
@@ -222,6 +358,26 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 
 .medidas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
 .resumen { margin-bottom: 16px; }
+/* Inventario (S-121): las cinco tarjetas del resumen, de ancho igual y de la MISMA estructura y altura: etiqueta / número y el icono
+   arriba a la derecha (ya no llevan pie). Etiqueta y número de una línea, recortados con puntos suspensivos si no caben (nunca se
+   parten). Solo Inventario: la regla genérica `.medida` no cambia para las demás pantallas. */
+.pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.pagina-inventario .medidas .medida {
+  grid-column: auto; min-width: 0; box-sizing: border-box; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+  column-gap: 12px; align-content: start;
+}
+/* El <div> interior solo agrupaba: sus hijos pasan a ser celdas de la rejilla de la tarjeta. */
+.pagina-inventario .medida > div { display: contents; }
+.pagina-inventario .medida-etiqueta { grid-column: 1; grid-row: 1; margin-bottom: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pagina-inventario .medida-numero { grid-column: 1; grid-row: 2; min-width: 0; font-size: 1.6rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
+.pagina-inventario .medida-icono { grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 2.5rem; height: 2.5rem; }
+/* La barra de controles es la primera fila de la tarjeta: menos relleno arriba y debajo para que la tabla gane altura. */
+.pagina-inventario > .tarjeta-tabla { padding-top: 10px; padding-bottom: 8px; }
+.pagina-inventario > .tarjeta-tabla > .barra-inventario { margin-bottom: 8px; }
+@media (max-width: 1100px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .pagina-inventario .resumen.abierto .medidas { grid-template-columns: minmax(0, 1fr); } }
 .resumen-barra {
   width: 100%;
   display: flex;
@@ -237,10 +393,10 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   text-align: left;
   cursor: pointer;
 }
-.resumen-barra:hover { background: var(--panel-2); }
+.resumen-barra:hover { background: var(--fondo-hover); }
 .resumen-titulo {
   flex: none;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -291,8 +447,8 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   width: 2.5rem; height: 2.5rem; border-radius: 10px;
   display: grid; place-items: center; flex: none;
 }
-.medida-icono.azul { background: var(--suave-fondo); color: var(--primario); }
-.medida-icono.amarillo { background: #FFF4C2; color: var(--primario); }
+.medida-icono.azul { background: var(--primario-suave); color: var(--primario); }
+.medida-icono.amarillo { background: var(--amarillo-suave); color: var(--primario); }
 .medida-icono.rojo { background: var(--error-fondo); color: var(--peligro); }
 .medida-icono.verde { background: var(--ok-fondo); color: var(--ok); }
 
@@ -305,8 +461,8 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 .fila-titulo-inicio { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fila-titulo-inicio .icono-boton {
   border: 1px solid var(--borde);
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+  background: var(--fondo-tarjeta);
+  box-shadow: var(--sombra-suave);
 }
 .fila-titulo-inicio .icono-boton:hover {
   border-color: color-mix(in srgb, var(--primario) 40%, var(--borde));
@@ -331,27 +487,17 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 }
 
 button, .boton {
-  font: inherit; font-weight: 500; letter-spacing: 0.01em;
-  padding: 8px 16px; border-radius: 0.375rem;
-  border: 1px solid var(--borde); background: #fff; color: var(--texto);
+  font: inherit; padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--borde); background: var(--boton-fondo); color: var(--texto);
   cursor: pointer; text-decoration: none;
 }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-.primario {
-  background: var(--primario); border-color: var(--primario); color: var(--acento-texto-sobre-acento);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--primario) 34%, transparent);
-}
-.primario:hover:not(:disabled) {
-  background: var(--primario-hover); border-color: var(--primario-hover);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--primario) 38%, transparent);
-}
-.secundario { background: #fff; border-color: var(--primario); color: var(--primario); font-weight: 600; }
-.secundario:hover:not(:disabled) { background: var(--acento-suave); }
-.peligro {
-  background: var(--peligro); border-color: var(--peligro); color: #fff;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--peligro) 32%, transparent);
-}
-.peligro:hover:not(:disabled) { background: var(--peligro-hover); border-color: var(--peligro-hover); }
+.primario { background: var(--primario-relleno); border-color: var(--marca-borde); color: var(--acento-texto-sobre-acento); }
+.primario:hover:not(:disabled) { background: var(--primario-relleno-hover); border-color: var(--marca-borde); }
+.secundario { background: var(--boton-fondo); border-color: var(--primario); color: var(--primario); }
+.secundario:hover:not(:disabled) { background: var(--suave-fondo); }
+.peligro { background: var(--peligro-relleno); border-color: var(--peligro-relleno-borde); color: var(--sobre-relleno); }
+.peligro:hover:not(:disabled) { background: var(--peligro-relleno-hover); border-color: var(--peligro-relleno-borde); }
 /*
  * S-96: botones principales legibles en todos los estados. Deshabilitado: fondo claro del acento,
  * texto en el acento y borde visible (contraste ≥ 4,5:1, lo comprueba test:contraste), sin bajar la
@@ -359,21 +505,20 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
  * no toma el color de `a:hover` ni de `a:visited`, y no se parte ni se corta.
  */
 button.primario:disabled, .primario[aria-disabled='true'] {
-  opacity: 1; background: var(--acento-suave); border-color: color-mix(in srgb, var(--primario) 45%, #fff); color: var(--primario);
-  box-shadow: none;
+  opacity: 1; background: var(--primario-suave); border-color: color-mix(in srgb, var(--primario) 45%, var(--campo-fondo)); color: var(--primario);
 }
 button.peligro:disabled, .peligro[aria-disabled='true'] {
-  opacity: 1; background: var(--error-fondo); border-color: color-mix(in srgb, var(--peligro) 45%, #fff); color: #B00000;
+  opacity: 1; background: var(--error-fondo); border-color: color-mix(in srgb, var(--peligro) 45%, var(--campo-fondo)); color: var(--peligro-deshabilitado);
 }
 a.boton.primario, a.boton.primario:visited, a.boton.primario:hover { color: var(--acento-texto-sobre-acento); text-decoration: none; }
-a.boton.primario:hover { background: var(--primario-hover); border-color: var(--primario-hover); }
+a.boton.primario:hover { background: var(--primario-relleno-hover); border-color: var(--marca-borde); }
 a.boton { min-height: 44px; white-space: nowrap; box-sizing: border-box; }
 .primario:active:not(:disabled), .peligro:active:not(:disabled) { transform: translateY(1px); }
 .enlace { border: none; background: none; padding: 0; color: var(--primario); text-decoration: underline; cursor: pointer; font: inherit; }
 .enlace:hover { color: var(--primario-hover); }
 
 input, select, textarea {
-  font: inherit; padding: var(--espacio-campo) 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; min-width: 0; color: var(--texto);
+  font: inherit; padding: var(--espacio-campo) 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--campo-fondo); min-width: 0; color: var(--texto);
 }
 textarea { min-height: 80px; width: 100%; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--suave); }
@@ -403,7 +548,7 @@ label.check { flex-direction: row; align-items: center; }
   overflow: hidden;
   background: var(--panel);
 }
-.tabla-viva.actualizando { opacity: 0.72; }
+.tabla-scroll.actualizando { opacity: 0.72; }
 .tabla-rejilla {
   display: grid;
   /* Las columnas (--cols) las fija el listado según el ancho de la tarjeta: solo la descripción
@@ -419,7 +564,7 @@ label.check { flex-direction: row; align-items: center; }
 .tabla-cabeza {
   position: sticky; top: 0; z-index: 1;
   background: var(--panel);
-  color: var(--suave); font-size: 0.8rem; font-weight: 700;
+  color: var(--suave); font-size: 0.78rem; font-weight: 700;
   letter-spacing: 0.03em; text-transform: uppercase;
   height: 44px; border-bottom: 1px solid var(--borde);
 }
@@ -436,38 +581,38 @@ label.check { flex-direction: row; align-items: center; }
 .tabla-contenedor.filas-compactas button.icono-accion svg { width: 15px; height: 15px; }
 .tabla-fila { border-bottom: 1px solid var(--borde); background: var(--panel); }
 .tabla-fila-editable { cursor: pointer; }
-.tabla-fila:hover { background: var(--panel-2); }
-.tabla-fila.resaltada { background: #FFF8DC; box-shadow: inset 3px 0 0 var(--resalte); }
+.tabla-fila:hover { background: var(--fondo-hover); }
+.tabla-fila.resaltada { background: var(--resaltada-fondo); box-shadow: inset 3px 0 0 var(--resalte); }
 a.icono-accion, button.icono-accion {
   width: 2.25rem; height: 2.25rem;
   display: grid; place-items: center;
   padding: 0; flex: none;
-  border: 0; border-radius: 0.375rem;
-  background: var(--suave-fondo); color: var(--suave);
+  border: 1px solid var(--borde); border-radius: 8px;
+  background: var(--boton-fondo); color: var(--suave);
   cursor: pointer; text-decoration: none;
-  box-shadow: none;
 }
 a.icono-accion:hover, button.icono-accion:hover {
-  background: var(--acento-suave);
+  background: var(--suave-fondo);
+  border-color: var(--borde-fuerte);
   color: var(--primario);
 }
-button.icono-accion.peligro { color: var(--peligro); background: var(--error-fondo); }
-button.icono-accion.ok { color: var(--ok); background: var(--ok-fondo); }
-button.icono-accion.editar { color: var(--primario); background: var(--acento-suave); }
-button.icono-accion.peligro:hover { color: #fff; background: var(--peligro); }
-button.icono-accion.ok:hover { color: #fff; background: var(--ok); }
-button.icono-accion.editar:hover { color: var(--acento-texto-sobre-acento); background: var(--primario); }
+button.icono-accion.peligro { color: var(--peligro); border-color: var(--peligro-borde); }
+button.icono-accion.ok { color: var(--ok); border-color: var(--ok-borde); }
+button.icono-accion.editar { color: var(--primario); border-color: var(--borde-fuerte); }
+button.icono-accion.peligro:hover { color: var(--peligro); border-color: var(--peligro); background: var(--error-fondo); }
+button.icono-accion.ok:hover { color: var(--ok); border-color: var(--ok); background: var(--ok-fondo); }
+button.icono-accion.editar:hover { color: var(--primario-hover); border-color: var(--primario); background: var(--suave-fondo); }
 a.icono-accion:focus-visible, button.icono-accion:focus-visible {
-  outline: 2px solid var(--titulo);
+  outline: 2px solid var(--resalte);
   outline-offset: 1px;
 }
 a.icono-accion svg, button.icono-accion svg { width: 18px; height: 18px; }
 
 table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-th, td { text-align: left; padding: var(--espacio-fila) 14px; border-bottom: 1px solid #E4EAF4; vertical-align: middle; }
+th, td { text-align: left; padding: var(--espacio-fila) 14px; border-bottom: 1px solid var(--borde-fila); vertical-align: middle; }
 thead th {
-  background: #EEF2F8;
-  font-size: 0.8rem;
+  background: var(--encabezado-tabla);
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--suave);
   text-transform: uppercase;
@@ -475,9 +620,9 @@ thead th {
   white-space: nowrap;
 }
 /* Cebra al estilo Sakai: fila par un tono más oscura que la impar, hover por encima. */
-table:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: #F3F6FB; }
-table:not(.tabla-marcos) tbody tr:hover:not(.fila-error):not(.fila-edicion) td { background: #E4EBF8; }
-table:not(.tabla-marcos) tbody tr.fila-total td { background: #E7EDF8; }
+table:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: var(--fila-par); }
+table:not(.tabla-marcos) tbody tr:hover:not(.fila-error):not(.fila-edicion) td { background: var(--fila-hover); }
+table:not(.tabla-marcos) tbody tr.fila-total td { background: var(--fila-total); }
 tr.reversado td { color: var(--suave); text-decoration: line-through; }
 tr.reversado td:last-child,
 tr.reversado td:has(.icono-accion) { text-decoration: none; }
@@ -486,12 +631,12 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .antes { color: var(--peligro); }
 .despues { color: var(--ok); }
 
-.chip { display: inline-block; font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; background: var(--suave-fondo); color: var(--suave); }
+.chip { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--suave-fondo); color: var(--suave); }
 .chip.abierta, .chip.borrador { background: var(--aviso-fondo); color: var(--aviso); }
 .chip.cerrada, .chip.confirmado { background: var(--ok-fondo); color: var(--ok); }
-.chip.digitado { background: #F3E8FF; color: #5B2EA6; }
+.chip.digitado { background: var(--chip-digitado-fondo); color: var(--chip-digitado-texto); }
 /* S-31: unidad vendida con el código del proveedor (el sistema la eligió). El texto lo dice. */
-.chip.por-referencia { background: #E0F2FE; color: #075985; font-weight: 600; white-space: nowrap; }
+.chip.por-referencia { background: var(--chip-referencia-fondo); color: var(--chip-referencia-texto); font-weight: 600; white-space: nowrap; }
 .opciones-referencia { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .opcion-referencia {
   width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -510,34 +655,61 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .chip.calidad { font-weight: 600; } /* S-23: fino / genérico */
 .chip.sin-precio, .chip.credito { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
 
-/* Avisos que se quedan en su sitio (estado de carga, error de una pantalla): el resto va al centro de alertas. */
+/* Un aviso a la vez, fuera del flujo: no empuja la tabla. Lo pinta Avisos. */
+/* Avisos dentro de la página (formularios, diálogos, aviso de crédito). El merge con legri los había
+   quitado al pasar los avisos generales a .aviso-flotante; las pantallas de cesar los siguen usando. */
 .aviso { padding: 10px 12px; border-radius: 8px; margin: 8px 0; font-weight: 600; }
 .aviso.ok { background: var(--ok-fondo); color: var(--ok); }
 .aviso.error { background: var(--error-fondo); color: var(--peligro); }
 .aviso.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+/* S-128: salida suave de la alerta que se retira sola. */
+.aviso.aviso-saliendo { opacity: 0; transition: opacity 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .aviso.aviso-saliendo { transition: none; } }
+.aviso-flotante {
+  z-index: 80; right: 24px; bottom: 24px;
+  width: min(420px, calc(100% - 32px));
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 10px 12px 14px; border-radius: 12px;
+  font-weight: 600; box-shadow: var(--sombra-pop);
+  animation: aviso-entra 180ms ease-out;
+  position: fixed; overflow: hidden;
+}
 .aviso-icono {
   flex: none; width: 1.5rem; height: 1.5rem; margin-top: 1px; border-radius: 999px;
   display: grid; place-items: center; font-size: 0.85rem; font-weight: 800;
 }
+.aviso-flotante .aviso-icono { background: color-mix(in srgb, currentColor 16%, transparent); }
+.aviso-rotulo { display: block; font-size: 0.8rem; letter-spacing: 0.02em; opacity: 0.85; }
 .aviso-progreso {
   position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
   background: currentColor; opacity: 0.35; transform-origin: left;
   animation-name: aviso-cuenta; animation-timing-function: linear; animation-fill-mode: forwards;
 }
 @keyframes aviso-cuenta { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Banner dentro de la página que se va solo (AvisoPagina). */
+.aviso.temporal { position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 8px; animation: aviso-entra 180ms ease-out; }
+.aviso.temporal > .aviso-temporal-texto { flex: 1; min-width: 0; }
+.aviso.temporal .aviso-cerrar { width: 1.75rem; height: 1.75rem; margin: -4px -6px -4px 0; }
+.aviso.temporal.error .aviso-progreso, .aviso.temporal.ok .aviso-progreso, .aviso.temporal.atencion .aviso-progreso { opacity: 0.3; }
+.aviso-flotante.ok { background: var(--ok-fondo); color: var(--ok); }
+.aviso-flotante.error { background: var(--error-fondo); color: var(--peligro); }
+.aviso-flotante.atencion { background: var(--aviso-fondo); color: var(--aviso); }
+.aviso-flotante-texto { flex: 1; min-width: 0; }
+.aviso-flotante-texto p { margin: 0; }
+.aviso-flotante-texto a { color: inherit; font-weight: 700; }
 .aviso-cerrar {
   flex: none; width: 2rem; height: 2rem; padding: 0;
   display: grid; place-items: center;
   border: 0; border-radius: 8px; background: transparent; color: inherit;
 }
-.aviso-cerrar:hover { background: rgba(14, 26, 51, 0.06); }
+.aviso-cerrar:hover { background: var(--hover-sutil); }
 @keyframes aviso-entra {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.solo-lectores {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap; border: 0;
+@media (prefers-reduced-motion: reduce) {
+  .aviso-flotante, .aviso.temporal { animation: none; }
+  .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
 
 /* Centro de alertas (S-120): botón fijo abajo a la derecha y panel con todas las alertas vivas. */
@@ -637,7 +809,6 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
   .centro-alertas.abierto .centro-panel, .centro-vista { animation: none; }
   .centro-contador.late { animation: none; box-shadow: 0 0 0 3px var(--resalte); }
   .centro-boton { transition: none; }
-  .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
 @media print { .centro-alertas { display: none; } }
 
@@ -647,7 +818,7 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .paginacion button:hover:not(:disabled) { background: var(--suave-fondo); }
 .pagina-actual {
   min-width: 2.1rem; height: 2.1rem; display: grid; place-items: center;
-  border-radius: 999px; background: var(--acento-suave); color: var(--primario); font-weight: 700;
+  border-radius: 999px; background: var(--primario-suave); color: var(--primario); font-weight: 700;
 }
 
 .pila { display: flex; flex-direction: column; gap: 16px; }
@@ -671,38 +842,29 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
   background: var(--suave-fondo); border: 1px solid var(--borde); border-radius: 10px;
 }
 .totales > div { display: flex; flex-direction: column; gap: 2px; min-width: 7.5rem; }
-.totales span { color: var(--suave); font-size: 0.8rem; }
+.totales span { color: var(--suave); font-size: 0.75rem; }
 .totales strong { font-weight: 600; }
 .totales .totales-total { margin-left: auto; }
 .totales .totales-total strong { font-size: 1.15rem; color: var(--texto); }
-/* Compacto (pantalla de compra): una fila sobre el lector; en pantallas angostas vuelve a envolver. */
-.totales.compacto {
-  flex-wrap: nowrap; gap: 4px 14px; align-items: flex-end;
-  margin: 0; padding: 6px 10px; font-size: 0.8rem;
-  overflow-x: auto;
-}
-.totales.compacto > div { min-width: 0; flex: 0 0 auto; white-space: nowrap; gap: 0; }
-.totales.compacto span { font-size: 0.8rem; }
-.totales.compacto strong { font-size: 0.8rem; }
-.totales.compacto .totales-total strong { font-size: 1rem; }
-@media (max-width: 960px) {
-  .totales.compacto { flex-wrap: wrap; overflow-x: visible; }
-  .totales.compacto .totales-total { margin-left: 0; }
-}
 
 /* Registro de una compra: el lector y los totales quedan fijos; solo la tabla se desplaza. */
+/* Borrador, corrección y documento confirmado comparten este contenedor: título arriba, tarjeta que ocupa el alto
+   que queda de la ventana (sin alturas en píxeles) y, dentro, SOLO la tabla con scroll propio; el pie queda siempre
+   abajo. En pantallas angostas o muy bajas la página es la que se desplaza (ver el final del bloque). */
 .detalle-compra {
-  height: calc(100dvh - var(--alto-barra) - 2 * var(--relleno-cuerpo, 20px));
+  height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px));
   min-height: 0;
   overflow: hidden;
+  gap: 12px;
 }
-/* S-96: la tarjeta mide su contenido (sin hueco bajo la tabla) y se encoge hasta el alto libre. */
+.detalle-compra > .pagina-encabezado { margin-bottom: 0; }
 .detalle-compra > .panel {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding-bottom: 0; /* el pie (barra o botones) llega hasta el borde de la tarjeta */
 }
 .detalle-compra > .panel-correccion { overflow: hidden; }
 /* Un panel oculto (el de solo lectura mientras se corrige, RF-28) no se muestra: el display:flex de
@@ -712,16 +874,15 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
    encabezado, la tarjeta del descuento y el lector toman su alto; la tabla crece (mín. 12 rem) y la
    barra va en el flujo, debajo, sin tapar filas. En móvil o ventana baja la página vuelve a desplazarse. */
 .detalle-compra.corrigiendo > .panel-correccion { flex: 1 1 auto; min-height: 0; }
-.panel-correccion > .ingreso-tabla { flex: 1 1 auto; min-height: 12rem; overflow: auto; }
-.panel-correccion > .ingreso-barra { position: static; box-shadow: none; margin-top: 0; }
+.detalle-compra .panel-correccion > .ingreso-tabla { flex: 1 1 auto; }
 /* El historial de correcciones bajo el documento: alto propio y su propio scroll. */
-.detalle-compra > .panel.historial-correcciones-panel { flex: 0 1 auto; max-height: 35%; overflow: auto; display: block; }
 /* Todo lo que queda sobre la tabla conserva su alto; solo la tabla absorbe el espacio y se desplaza. */
 .detalle-compra > .panel > * { flex: none; }
 .detalle-compra .tabla-desplazable {
-  flex: 0 1 auto;
-  min-height: 6rem; /* listas cortas no dejan un vacío grande (las que llenan la página suben a 14 rem, S-91) */
+  flex: 0 1 auto;   /* mide su contenido y, si no cabe, se encoge y se desplaza por dentro */
+  min-height: 7rem;
   overflow: auto;
+  margin-bottom: 12px; /* aire entre la tabla (con su borde completo) y el pie */
 }
 .detalle-compra .tabla-lineas { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 /* El borrador tiene 8 columnas. Ancho fijo: al editar, el input no reacomoda la tabla ni estira la fila. */
@@ -740,17 +901,24 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .detalle-compra .tabla-lineas.confirmado th:nth-child(6) { width: 15%; }
 .detalle-compra .tabla-lineas.confirmado th:nth-child(7) { width: 15%; }
 .detalle-compra .tabla-lineas thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: inset 0 -1px 0 var(--borde); }
-.detalle-compra .acciones { margin-top: 12px; flex: none; }
-.detalle-compra .ingreso-barra { flex: none; }
+/* La descripción va en una sola línea (el texto completo, en el tooltip): más filas a la vista. */
+.detalle-compra .tabla-lineas td.celda-referencia { max-width: 0; }
+.detalle-compra .tabla-lineas td.celda-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detalle-compra .tabla-lineas tbody tr { scroll-margin-top: 2.75rem; scroll-margin-bottom: 0.5rem; } /* al saltar a una línea, no queda bajo el encabezado fijo */
+/* El pie: confirmado, sus botones; borrador y corrección, la barra con el contador. Siempre abajo de la tarjeta. */
+.detalle-compra > .panel > .acciones { margin-top: auto; padding: 12px 0 var(--espacio-tarjeta); flex: none; }
+.detalle-compra .ingreso-barra { flex: none; position: static; box-shadow: none; margin: auto -18px 0; }
 @media (max-width: 960px) {
-  .detalle-compra { height: calc(100dvh - var(--alto-barra) - 24px); }
+  .detalle-compra { height: calc(100dvh - 4rem - 24px); }
 }
-/* Móvil o ventana baja: el alto fijo dejaría la tabla aplastada; la página hace scroll una sola vez (va después de las reglas base). */
+/* Móvil o ventana muy baja: el alto fijo dejaría la tabla aplastada; la página hace scroll una sola vez (va después
+   de las reglas base) y el pie se pega al borde inferior de la ventana. */
 @media (max-width: 768px), (max-height: 600px) {
   .detalle-compra { height: auto; overflow: visible; }
   .detalle-compra > .panel, .detalle-compra > .panel-correccion { overflow: visible; }
   .detalle-compra .tabla-desplazable { overflow-x: auto; overflow-y: visible; min-height: 0; }
-  .panel-correccion > .ingreso-tabla { min-height: 0; }
+  .detalle-compra .panel-correccion > .ingreso-tabla { min-height: 0; }
+  .detalle-compra .ingreso-barra { position: sticky; bottom: 0; margin-top: 12px; box-shadow: var(--sombra-barra-fija); }
 }
 @media (max-width: 720px) {
   .totales .totales-total { margin-left: 0; }
@@ -760,12 +928,12 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .total-grande { font-size: 2.4rem; font-weight: 700; }
 .total-grande span { font-size: 1rem; color: var(--suave); font-weight: 400; }
 .tarjetas { display: flex; gap: 10px; flex-wrap: wrap; }
-.tarjeta { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; min-width: 120px; background: #fff; }
+.tarjeta { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; min-width: 120px; background: var(--fondo-tarjeta); }
 .tarjeta strong { font-size: 1.6rem; }
 .tarjeta.agotado strong { color: var(--peligro); }
 
-.modal { position: fixed; inset: 0; background: rgba(14, 26, 51, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 64px 16px; z-index: 40; overflow-y: auto; }
-.modal-caja { background: #fff; border-radius: var(--radio); padding: 22px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 10px; }
+.modal { position: fixed; inset: 0; background: var(--velo-modal); display: flex; align-items: flex-start; justify-content: center; padding: 64px 16px; z-index: 40; overflow-y: auto; }
+.modal-caja { background: var(--fondo-elevado); border-radius: var(--radio); padding: 22px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 10px; }
 .modal-caja.ancha { max-width: 800px; }
 .modal.confirmar { z-index: 60; align-items: center; padding-top: 12vh; }
 .modal.confirmar .modal-caja { max-width: 420px; }
@@ -774,6 +942,12 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .cuenta-modal { max-width: 560px; padding: 0; gap: 0; overflow: hidden; }
 .cuenta-modal.dialogo-ancho { max-width: 800px; }
 .modal.confirmar .cuenta-modal { max-width: 420px; }
+/* S-144: diálogos «cuenta» y «ancha»: la ventana no hace scroll; cabecera y pie fijos y el cuerpo desplaza dentro de la caja. */
+.modal.modal-cuenta { align-items: center; padding: 16px; overflow: hidden; }
+.modal-cuenta .cuenta-modal { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.modal-cuenta .cuenta-modal .modal-cabeza, .modal-cuenta .cuenta-modal .modal-pie { position: sticky; z-index: 1; }
+.modal-cuenta .cuenta-modal .modal-cabeza { top: 0; }
+.modal-cuenta .cuenta-modal .modal-pie { bottom: 0; }
 .modal-ficha { align-items: center; padding: 32px 16px; }
 .ficha-modal { max-width: 640px; max-height: min(760px, calc(100dvh - 48px)); overflow: auto; }
 .ficha-modal .modal-cabeza,
@@ -793,14 +967,14 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .avatar {
   width: 2.75rem; height: 2.75rem; flex: none; border-radius: 999px;
   display: grid; place-items: center;
-  background: var(--primario); color: var(--resalte); font-weight: 700; font-size: 1.15rem;
+  background: var(--primario-relleno); color: var(--resalte); font-weight: 700; font-size: 1.15rem;
 }
 .modal-cerrar { color: var(--suave); flex: none; align-self: flex-start; }
 /* Títulos largos: saltan de línea dentro de su columna y nunca pisan la X. */
 .modal-cabeza-texto h2 { overflow-wrap: break-word; }
 .modal-seccion { display: flex; flex-direction: column; gap: 10px; padding: var(--espacio-tarjeta) 22px; }
 .modal-seccion + .modal-seccion { border-top: 1px solid var(--borde); }
-.modal-seccion h3 { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+.modal-seccion h3 { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
 .modal-seccion input { padding: 10px 12px; }
 .campos-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-pie {
@@ -841,7 +1015,7 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
   flex-direction: column;
   gap: 14px;
   border-radius: 30px;
-  background: #fff;
+  background: var(--fondo-tarjeta);
 }
 .login-cabeza {
   display: flex;
@@ -852,6 +1026,7 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .login-logo {
   width: min(100%, 300px);
+  max-width: 100%;
   max-height: 132px;
   height: auto;
   object-fit: contain;
@@ -859,7 +1034,7 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .login h1 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -871,10 +1046,10 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
   width: 100%;
   padding: 12px 14px;
   border-radius: 10px;
-  border-color: #c9d3e8;
-  background: #fff;
+  border-color: var(--borde-campo-suave);
+  background: var(--campo-fondo);
 }
-.login input::placeholder { color: #8b97ad; }
+.login input::placeholder { color: var(--placeholder-login); }
 .login input:focus-visible { border-color: var(--primario); }
 .login .primario {
   width: 100%;
@@ -914,11 +1089,11 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 .eleccion-estado { margin: 4px 0; color: var(--suave); }
 .eleccion-fila, .eleccion-alta, .eleccion-elegida {
   width: 100%; text-align: left; font: inherit; color: var(--texto);
-  border: 1px solid var(--borde); border-radius: 10px; background: #fff;
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-tarjeta);
   padding: 10px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
 }
 button.eleccion-fila { cursor: pointer; }
-button.eleccion-fila:hover, .eleccion-alta:hover { border-color: var(--primario); background: var(--panel-2); }
+button.eleccion-fila:hover, .eleccion-alta:hover { border-color: var(--primario); background: var(--fondo-hover); }
 .eleccion-fila strong { font-weight: 700; }
 .eleccion-fila small, .eleccion-meta { color: var(--suave); font-size: 0.85rem; font-weight: 500; }
 .eleccion-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -937,7 +1112,7 @@ button.eleccion-fila:hover, .eleccion-alta:hover { border-color: var(--primario)
 .cliente-selector { display: flex; flex-direction: column; gap: 8px; }
 .cliente-lista:empty { display: none; }
 .cliente-opcion { cursor: pointer; }
-.cliente-opcion-activa { border-color: var(--primario); background: var(--acento-suave); }
+.cliente-opcion-activa { border-color: var(--primario); background: var(--primario-suave); }
 .cliente-coincidencia { background: transparent; color: inherit; font-weight: 800; text-decoration: underline; text-decoration-color: var(--resalte); text-decoration-thickness: 2px; text-underline-offset: 2px; }
 .cliente-crear { width: 100%; }
 .cliente-crear-discreta {
@@ -992,23 +1167,45 @@ button.pestana.activa { color: var(--primario); border-bottom-color: var(--prima
   border-radius: 999px;
   background: var(--suave-fondo);
   color: var(--suave);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
   display: inline-grid;
   place-items: center;
 }
-button.pestana.activa .pestana-cuenta { background: var(--acento-suave); color: var(--primario); }
+button.pestana.activa .pestana-cuenta { background: var(--primario-suave); color: var(--primario); }
 .catalogo-barra {
+  --alto-control: 44px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   /* Espacio para el halo de foco: .catalogo tiene overflow hidden y no se quita. */
-  padding: 16px 18px 6px;
+  padding: 16px 18px 10px;
 }
-.catalogo-barra .formulario { margin: 0; flex: 1; min-width: 260px; }
-.catalogo-barra .busca input, .catalogo-barra .boton-alta { min-height: 44px; box-sizing: border-box; font-size: 1rem; }
+/* Buscador a la izquierda (todo el ancho libre, mínimo 320 px) y botón de alta a la derecha, de la misma altura. */
+.catalogo-barra .busca { flex: 1 1 320px; min-width: 320px; }
+.catalogo-barra .busca input { flex: 1; width: 100%; min-width: 0; }
+.catalogo-barra .busca input, .catalogo-barra .boton-alta {
+  min-height: var(--alto-control); height: var(--alto-control); box-sizing: border-box; font-size: 1rem; border-radius: 10px; margin: 0;
+}
+.catalogo-barra .boton-alta { flex: none; margin-left: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+/* Panel de cada pestaña: columna que se encoge; solo la tabla hace scroll (S-91, S-112) y la paginación queda al pie. */
+.pagina-tabla-fija > .tarjeta-tabla > .catalogo-panel { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.catalogo-panel > * { flex: 0 0 auto; }
+.catalogo-panel > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
+.catalogo-panel > .paginacion { margin: 0; padding: 8px 18px 0; }
+.catalogo-tabla .tabla-marcos tbody td { height: 56px; box-sizing: border-box; }
+.catalogo-tabla .tabla-marcos tbody tr.tabla-marcos-vacia td { height: auto; }
+@media (max-width: 699px) {
+  .catalogo-barra { flex-direction: column; }
+  .catalogo-barra .busca { flex: none; width: 100%; min-width: 0; }
+  .catalogo-barra .boton-alta { width: 100%; margin-left: 0; }
+}
+/* Modal de categoría (S-138): un campo por fila, a todo el ancho y de 44 px. */
+.dialogo-apilado .campo-modal { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
+.dialogo-apilado .campo-modal input:not([type='checkbox']) { width: 100%; min-height: 44px; box-sizing: border-box; }
+.dialogo-apilado .campo-casilla { min-height: 44px; }
 .catalogo-aviso { margin: 12px 18px 0; }
 .tabla-marcos-scroll { overflow-x: auto; padding: 0 12px 8px; }
 .tabla-marcos {
@@ -1047,7 +1244,7 @@ button.pestana.activa .pestana-cuenta { background: var(--acento-suave); color: 
   border-right: 1px solid var(--borde);
   border-radius: 10px;
 }
-.tabla-marcos tbody tr:hover td { background: var(--panel-2); border-color: var(--borde-campo); }
+.tabla-marcos tbody tr:hover td { background: var(--fondo-hover); border-color: var(--borde-fuerte); }
 .tabla-marcos .col-accion { width: 1%; white-space: nowrap; text-align: right; font-weight: 500; }
 .tabla-marcos-vacia td {
   border: 0 !important;
@@ -1084,14 +1281,14 @@ td.col-accion .icono-accion { display: inline-grid; vertical-align: middle; }
 @media (max-width: 960px) {
   .menu {
     position: fixed; z-index: 25;
-    top: var(--alto-barra); left: 0; height: calc(100vh - var(--alto-barra));
-    border-radius: 0;
-    transform: translateX(-105%);
+    top: calc(4rem + 12px); left: 12px;
+    transform: translateX(-120%);
     transition: transform 160ms ease;
-    box-shadow: 0 0.25rem 1rem rgba(67, 89, 113, 0.18);
+    box-shadow: var(--sombra-barra);
   }
   .menu-abierto .menu { transform: none; }
-  .menu-abierto .velo { display: block; position: fixed; inset: var(--alto-barra) 0 0 0; border: 0; background: rgba(67, 89, 113, 0.4); z-index: 20; }
+  .menu-abierto .velo { display: block; position: fixed; inset: 4rem 0 0 0; border: 0; background: var(--velo-menu); z-index: 20; }
+  .cuerpo { --relleno-cuerpo: 12px; }
   .medida, .columnas > * { grid-column: span 12; }
 }
 @media (max-width: 800px) {
@@ -1128,7 +1325,7 @@ td.col-accion .icono-accion { display: inline-grid; vertical-align: middle; }
   overflow-x: auto;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--fondo-tarjeta);
 }
 .tabla-desplazable table { margin-top: 0; }
 
@@ -1174,22 +1371,27 @@ td.col-accion .icono-accion { display: inline-grid; vertical-align: middle; }
 /* Control segmentado (radiogroup): la opción elegida lleva ✓, borde y negrita, no solo color. */
 .campo-segmentado { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .segmentado { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--borde); border-radius: 10px; background: var(--suave-fondo); }
+/* Seleccionar no cambia el tamaño: etiqueta en una línea, peso fijo y una ranura fija para el ✓ / icono (16 px). */
 button.segmento {
-  flex: 1 1 0; min-width: 0; min-height: 40px;
+  flex: 1 1 auto; min-width: max-content; min-height: 40px; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 6px 10px; border: 1px solid transparent; border-radius: 8px;
-  background: transparent; color: var(--suave); font-weight: 500;
+  background: transparent; color: var(--suave); font-weight: 600; white-space: nowrap;
 }
+button.segmento .segmento-marca { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+button.segmento .segmento-marca svg { width: 16px; height: 16px; }
 button.segmento:hover { color: var(--texto); }
-button.segmento.elegido { background: #fff; border-color: var(--primario); color: var(--primario); font-weight: 700; box-shadow: var(--sombra-barra); }
+button.segmento:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+button.segmento.elegido { background: var(--fondo-elevado); border-color: var(--primario); color: var(--primario); box-shadow: var(--sombra-barra); }
+.segmentado { overflow-x: auto; scrollbar-width: thin; }
 /* S-92: variante a todo el ancho (ControlSegmentado ancho="completo"), p. ej. las secciones de Movimientos.
    Opciones iguales; el texto se parte entre palabras (nunca dentro de una) y el icono no se separa. */
 .campo-segmentado.completo { container-type: inline-size; }
 .campo-segmentado.completo .segmentado { width: 100%; box-sizing: border-box; }
 .campo-segmentado.completo button.segmento {
-  flex: 1 1 0; min-width: 0; min-height: 44px; gap: 8px;
+  flex: 1 1 auto; min-width: max-content; height: 44px; min-height: 44px; gap: 8px;
   justify-content: center; text-align: center; line-height: 1.2;
-  white-space: normal; overflow-wrap: normal; word-break: normal;
+  white-space: nowrap; overflow-wrap: normal; word-break: normal;
 }
 .campo-segmentado.completo button.segmento svg { flex: none; }
 /* Angosto (móvil, o 768 px con letra muy grande): las opciones bajan a otra fila, al ancho de su
@@ -1197,8 +1399,8 @@ button.segmento.elegido { background: #fff; border-color: var(--primario); color
    Cada opción necesita ~6,2em de texto (la palabra más larga, en negrita) + ~66px fijos (✓, icono,
    espacios y relleno): con 5 opciones, 31em + 346px. */
 @container (max-width: calc(31em + 346px)) {
-  .campo-segmentado.completo .segmentado { flex-wrap: wrap; }
-  .campo-segmentado.completo button.segmento { flex: 1 1 auto; white-space: nowrap; }
+  /* Sin ancho para todas: el selector se desplaza en horizontal (misma altura en todos los estados), sin partir textos. */
+  .campo-segmentado.completo .segmentado { flex-wrap: nowrap; overflow-x: auto; }
 }
 
 @media (max-width: 639px) {
@@ -1223,13 +1425,13 @@ button.segmento.elegido { background: #fff; border-color: var(--primario); color
   max-width: 100%;
   min-height: 38px;
   padding: 6px 10px 6px 12px;
-  background: #fff;
+  background: var(--campo-fondo);
   color: var(--texto);
   font-weight: 500;
   text-align: left;
 }
-.filtro-proveedor:hover { background: var(--panel-2); }
-.filtro-proveedor.activo { border-color: var(--primario); background: #F4F7FD; color: var(--primario); }
+.filtro-proveedor:hover { background: var(--fondo-hover); }
+.filtro-proveedor.activo { border-color: var(--primario); background: var(--filtro-activo-fondo); color: var(--primario); }
 .filtro-proveedor-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filtro-proveedor-chevron { display: grid; margin-left: auto; color: var(--suave); flex: none; }
 .filtro-proveedor.activo .filtro-proveedor-chevron { color: var(--primario); }
@@ -1256,7 +1458,7 @@ button.segmento.elegido { background: #fff; border-color: var(--primario); color
   margin: 0;
   border: 1px solid var(--borde);
   border-radius: 10px;
-  background: #fff;
+  background: var(--fondo-elevado);
   overflow: auto;
   min-height: 220px;
   flex: 1 1 auto;
@@ -1278,26 +1480,26 @@ button.selector-opcion {
 }
 button.selector-opcion:hover { background: var(--suave-fondo); }
 button.selector-opcion.elegido {
-  background: var(--acento-suave);
+  background: var(--primario-suave);
   color: var(--primario);
   font-weight: 700;
   box-shadow: inset 3px 0 0 var(--resalte);
 }
-button.selector-opcion.elegido:hover { background: var(--acento-suave-hover); }
+button.selector-opcion.elegido:hover { background: var(--primario-suave-hover); }
 button.selector-opcion.fijo {
   position: sticky;
   top: 0;
   z-index: 1;
   border-radius: 9px 9px 0 0;
-  background: #fff;
+  background: var(--fondo-tarjeta);
   box-shadow: 0 1px 0 var(--borde);
 }
 button.selector-opcion.fijo:hover { background: var(--suave-fondo); }
 button.selector-opcion.fijo.elegido {
-  background: var(--acento-suave);
+  background: var(--primario-suave);
   box-shadow: inset 3px 0 0 var(--resalte), 0 1px 0 var(--borde);
 }
-button.selector-opcion.fijo.elegido:hover { background: #D9E4F8; }
+button.selector-opcion.fijo.elegido:hover { background: var(--primario-suave-hover); }
 .selector-avatar {
   width: 2rem;
   height: 2rem;
@@ -1311,10 +1513,10 @@ button.selector-opcion.fijo.elegido:hover { background: #D9E4F8; }
   font-size: 0.85rem;
 }
 .selector-avatar svg { width: 16px; height: 16px; }
-button.selector-opcion.elegido .selector-avatar { background: var(--primario); color: var(--resalte); }
+button.selector-opcion.elegido .selector-avatar { background: var(--primario-relleno); color: var(--resalte); }
 .selector-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .selector-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
-.selector-texto small { color: var(--suave); font-size: 0.8rem; font-weight: 500; }
+.selector-texto small { color: var(--suave); font-size: 0.78rem; font-weight: 500; }
 .selector-marca { flex: none; color: var(--primario); }
 
 @media (max-width: 720px) {
@@ -1338,17 +1540,19 @@ button.selector-limpiar:hover { background: var(--suave-fondo); color: var(--tex
 .selector.filtro { width: 240px; }
 .selector-lista {
   z-index: 60; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
-  background: #fff; border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 10px 28px rgba(14, 26, 51, 0.18);
+  background: var(--fondo-elevado); border: 1px solid var(--borde); border-radius: 10px; box-shadow: var(--sombra-pop);
 }
 .selector-lista ul { list-style: none; margin: 0; padding: 0; }
 .selector-opcion {
   display: flex; flex-direction: column; justify-content: center; gap: 1px;
   min-height: 40px; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--texto);
 }
-.selector-opcion small { color: var(--suave); font-size: 0.8rem; }
+.selector-opcion small { color: var(--suave); font-size: 0.78rem; }
 .selector-opcion.activa { background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--primario); }
 .selector-opcion.elegida > span { font-weight: 700; }
 .selector-nota { padding: 8px 10px; color: var(--suave); font-size: 0.85rem; }
+/* Filtro de categoría (Inventario): el nombre largo se recorta con puntos suspensivos (el title trae el completo). */
+.selector-lista-categorias .selector-opcion > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 639px), (pointer: coarse) {
   .selector-opcion { min-height: 44px; }
   .selector.filtro { width: 100%; }
@@ -1360,7 +1564,7 @@ button.selector-limpiar:hover { background: var(--suave-fondo); color: var(--tex
 /* RF-20: datos fijos del diálogo "Crear referencia" (no son campos: no se enfocan ni se editan). */
 .datos-fijos { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--suave-fondo); }
 .datos-fijos > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.datos-fijos dt { font-size: 0.8rem; color: var(--suave); }
+.datos-fijos dt { font-size: 0.78rem; color: var(--suave); }
 .datos-fijos dd { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--texto); font-weight: 600; overflow-wrap: anywhere; cursor: default; }
 .datos-fijos .candado { flex: none; color: var(--suave); }
 
@@ -1369,11 +1573,11 @@ button.celda-editable {
   display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;
   min-width: 3.2rem; min-height: 28px; padding: 2px 8px; font: inherit; font-variant-numeric: tabular-nums;
   color: var(--texto); text-align: right; cursor: text;
-  background: #fff; border: 1px solid var(--borde); border-radius: 6px;
+  background: var(--campo-fondo); border: 1px solid var(--borde); border-radius: 6px;
 }
 button.celda-editable:hover, button.celda-editable:focus-visible { border-color: var(--primario); }
 /* Costo pendiente: marco y texto de atención, icono y la palabra "Costo" (no solo color). */
-button.celda-editable.pendiente { min-width: 5.5rem; justify-content: center; border-color: var(--aviso); color: var(--aviso); font-weight: 600; background: #fff; }
+button.celda-editable.pendiente { min-width: 5.5rem; justify-content: center; border-color: var(--aviso); color: var(--aviso); font-weight: 600; background: var(--campo-fondo); }
 button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-visible { border-color: var(--aviso); }
 .tabla-lineas td.acciones-linea { white-space: nowrap; text-align: right; }
 .acciones-linea, .confirmar-quitar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -1381,13 +1585,13 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 .tabla-lineas td.acciones-linea > * + * { margin-left: 6px; }
 .acciones-linea button.primario, .acciones-linea button.secundario, .confirmar-quitar button { padding: 4px 10px; font-size: 0.85rem; }
 .acciones-linea .icono-accion { display: inline-grid; vertical-align: middle; }
-.fila-edicion td { vertical-align: middle; background: #FBFCFF; }
+.fila-edicion td { vertical-align: middle; background: var(--fila-edicion); }
 .campo-linea { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
 .detalle-compra .tabla-lineas:not(.tabla-correccion) .campo-linea input,
 .detalle-compra .tabla-lineas:not(.tabla-correccion) .campo-linea select {
-  width: 100%; min-width: 0; max-width: 100%; padding: 4px 8px; background-color: #fff; border: 1px solid #8FA0BE;
+  width: 100%; min-width: 0; max-width: 100%; padding: 4px 8px; background-color: var(--campo-fondo); border: 1px solid var(--borde-campo);
 }
-.campo-linea input, .campo-linea select { width: 104px; padding: 4px 8px; background-color: #fff; border: 1px solid #8FA0BE; }
+.campo-linea input, .campo-linea select { width: 104px; padding: 4px 8px; background-color: var(--campo-fondo); border: 1px solid var(--borde-campo); }
 .campo-linea .ayuda { max-width: 100%; white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea { white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea button { padding: 4px 8px; }
@@ -1415,8 +1619,8 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
   border: 0; border-bottom: 10px solid var(--panel); border-radius: 10px;
   background: var(--panel); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--borde);
 }
-.listado-tarjetas .tabla-fila:hover { background: var(--panel-2); }
-.listado-tarjetas .tabla-fila.resaltada { background: #FFF8DC; box-shadow: inset 0 0 0 2px var(--resalte); }
+.listado-tarjetas .tabla-fila:hover { background: var(--fondo-hover); }
+.listado-tarjetas .tabla-fila.resaltada { background: var(--resaltada-fondo); box-shadow: inset 0 0 0 2px var(--resalte); }
 .listado-tarjetas .celda-referencia { font-size: 1rem; padding-bottom: 2px; }
 .listado-tarjetas [data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
 .listado-tarjetas [data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; font-weight: 400; text-align: left; }
@@ -1429,11 +1633,11 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
  * filas conservan el mismo alto (la lista sigue virtualizada).
  */
 /* RF-02: copia fija del universal desplegado, justo bajo la cabecera de la tabla (alto y margen en línea). */
-.universal-fijo { position: sticky; top: 44px; z-index: 1; cursor: pointer; background: var(--panel); box-shadow: 0 2px 6px rgb(0 0 0 / 0.12); }
+.universal-fijo { position: sticky; top: 44px; z-index: 1; cursor: pointer; background: var(--panel); box-shadow: var(--sombra-suave); }
 .tabla-contenedor.filas-compactas .universal-fijo { top: 36px; }
 .tabla-fila.fila-universal { cursor: pointer; background: var(--suave-fondo); }
-.tabla-fila.fila-universal:hover { background: var(--acento-suave); }
-.tabla-fila.fila-universal.resaltada { background: #FFF8DC; box-shadow: inset 3px 0 0 var(--resalte); }
+.tabla-fila.fila-universal:hover { background: var(--primario-suave); }
+.tabla-fila.fila-universal.resaltada { background: var(--resaltada-fondo); box-shadow: inset 3px 0 0 var(--resalte); }
 .tabla-rejilla .celda-universal { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; gap: 4px; }
 .tabla-rejilla .celda-universal > strong { flex: 0 1 auto; }
 .tabla-rejilla .celda-universal > .chip-universal { flex: none; }
@@ -1444,68 +1648,66 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 }
 .flecha-universal svg { transition: transform 150ms ease; }
 .flecha-universal.abierta svg { transform: rotate(90deg); }
-.flecha-universal:hover { background: var(--acento-suave); }
-.flecha-universal:focus-visible { outline: 2px solid var(--titulo); outline-offset: 0; }
+.flecha-universal:hover { background: var(--primario-suave); }
+.flecha-universal:focus-visible { outline: 2px solid var(--resalte); outline-offset: 0; }
 @media (prefers-reduced-motion: reduce) { .flecha-universal svg { transition: none; } }
-.chip.chip-universal { background: var(--acento-suave); color: var(--acento); font-weight: 600; white-space: nowrap; }
+.chip.chip-producto { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; line-height: 15px; color: var(--chip-producto-texto); background: var(--chip-producto-fondo); max-width: 100%; overflow-wrap: anywhere; } /* misma altura que «Admite»; no transforma el dato ni lo corta */
+.chip.chip-universal { background: var(--primario-suave); color: var(--primario); font-weight: 600; white-space: nowrap; }
 /* Bloque del grupo desplegado: barra continua y fondo claro en las hijas; la última cierra el bloque. */
 .tabla-fila.fila-universal.desplegada::after,
 .tabla-fila.fila-hija::after {
-  content: ''; position: absolute; left: 0; top: 0; bottom: -1px; width: 3px; background: var(--acento); pointer-events: none;
+  content: ''; position: absolute; left: 0; top: 0; bottom: -1px; width: 3px; background: var(--primario); pointer-events: none;
 }
 .tabla-fila.fila-hija { background: var(--panel); }
-.tabla-fila.fila-hija.ultima { border-bottom: 2px solid var(--acento-suave); }
+.tabla-fila.fila-hija.ultima { border-bottom: 2px solid var(--primario-suave); }
 .tabla-fila.fila-hija.ultima::after { bottom: -2px; }
 .tabla-fila.fila-hija.resaltada::after { background: var(--resalte); }
 .tabla-fila.fila-hija > .celda-referencia { padding-left: 34px; position: relative; }
 .tabla-fila.fila-hija > .celda-referencia::before {
-  content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: var(--acento-suave);
+  content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: var(--primario-suave);
 }
 .tabla-fila.fila-hija.ultima > .celda-referencia::before { bottom: 50%; }
 /* Agotadas e inactivas al final del grupo, atenuadas (la existencia 0 sigue en rojo y la inactiva con su chip). */
 .tabla-fila.fila-hija.agotada > [role='cell']:not(.celda-existencia):not(.acciones-fila) { color: var(--suave); }
-.desplegar-todos { font-weight: 600; }
-.listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija { margin-left: 18px; width: calc(100% - 18px); box-sizing: border-box; box-shadow: inset 3px 0 0 var(--acento), inset 0 0 0 1px var(--borde); }
+.listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija { margin-left: 18px; width: calc(100% - 18px); box-sizing: border-box; box-shadow: inset 3px 0 0 var(--primario), inset 0 0 0 1px var(--borde); }
 .listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija.ultima { border-bottom-width: 10px; border-bottom-color: var(--panel); }
 .listado-tarjetas .tabla-fila.fila-hija::after,
 .listado-tarjetas .tabla-fila.fila-universal.desplegada::after { display: none; }
 .listado-tarjetas .tabla-fila.fila-hija > .celda-referencia { padding-left: 0; }
 .listado-tarjetas .tabla-fila.fila-hija > .celda-referencia::before { display: none; }
-.listado-tarjetas .tabla-rejilla.tabla-fila.fila-universal { box-shadow: inset 0 0 0 1px var(--acento-suave); }
-.listado-tarjetas .tabla-rejilla.tabla-fila.fila-universal.desplegada { box-shadow: inset 3px 0 0 var(--acento), inset 0 0 0 1px var(--acento-suave); }
+.listado-tarjetas .tabla-rejilla.tabla-fila.fila-universal { box-shadow: inset 0 0 0 1px var(--primario-suave); }
+.listado-tarjetas .tabla-rejilla.tabla-fila.fila-universal.desplegada { box-shadow: inset 3px 0 0 var(--primario), inset 0 0 0 1px var(--primario-suave); }
 /* Modal del universal: botón de peligro secundario y confirmación en línea. */
 button.texto-peligro { color: var(--peligro); border-color: var(--peligro); margin-right: auto; }
 .confirmar-en-linea { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; color: var(--peligro); font-weight: 600; }
 
-/* Productos: un solo campo para escanear y buscar, con lupa y botón para limpiar; proveedor al lado. */
-.barra-busqueda { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
-/* S-82: con "Nuevo universal" y "Nueva referencia" el campo conserva un ancho útil; si no cabe, los controles bajan. */
-.barra-busqueda > .campo-unico { flex: 1 1 320px; }
-.barra-busqueda .selector.filtro { width: 240px; flex: none; }
-.barra-busqueda .selector.filtro input { min-height: 50px; }
-/* Inventario (S-91): el buscador toma el ancho que sobra y los filtros (categoría, proveedor, ver inactivas) y las acciones de
-   gestión quedan en su misma línea, a su altura (50 px). `display: contents` deja cada grupo como hijo directo de la barra:
-   si no cabe todo, baja primero el grupo de acciones y no los filtros junto con ellas. */
-.barra-busqueda > .campo-unico { flex: 1 1 200px; }
-.barra-busqueda .controles-listado { display: contents; }
-.barra-busqueda .controles-filtros, .barra-busqueda .controles-acciones { margin-bottom: 8px; flex: 0 1 auto; }
-.barra-busqueda .controles-filtros select.filtro { width: 190px; min-height: 50px; }
-.barra-busqueda .controles-filtros .selector.filtro { width: 200px; }
-@media (max-width: 639px) {
-  .barra-busqueda .controles-filtros select.filtro, .barra-busqueda .controles-filtros .selector.filtro { width: 100%; }
-}
+/* Inventario (S-91, S-70): buscador, Categoría, Proveedor, Inactivos y botones en UNA sola fila, todos de --alto-control. */
+.barra-busqueda { --alto-control: 48px; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+@media (pointer: coarse) { .barra-busqueda { --alto-control: 44px; } }
+.barra-busqueda > .campo-unico { flex: 1 1 280px; min-width: 240px; }
+.barra-busqueda > * { min-height: var(--alto-control); box-sizing: border-box; }
+.barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro { width: 200px; flex: 0 1 200px; min-width: 0; }
+.barra-busqueda > select.filtro { text-overflow: ellipsis; padding-top: 0; padding-bottom: 0; }
+.barra-busqueda .selector.filtro input { min-height: var(--alto-control); height: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.barra-busqueda .boton-barra { flex: none; white-space: nowrap; padding-top: 0; padding-bottom: 0; }
+.barra-busqueda > .ver-inactivas { flex: none; padding: 0 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--boton-fondo); font-size: 0.95rem; }
+.barra-busqueda > .ver-inactivas:focus-within { border-color: var(--primario); }
 .campo-unico { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
 .campo-unico > svg { position: absolute; left: 14px; color: var(--suave); pointer-events: none; }
 .campo-unico .escaner { margin-bottom: 8px; padding-left: 44px; padding-right: 46px; text-overflow: ellipsis; }
+.barra-busqueda .campo-unico .escaner { margin-bottom: 0; height: 100%; min-height: var(--alto-control); box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .campo-unico > svg, .campo-unico .busca-limpiar { top: 50%; transform: translateY(calc(-50% - 4px)); }
+.barra-busqueda .campo-unico > svg, .barra-busqueda .campo-unico .busca-limpiar { transform: translateY(-50%); }
 button.busca-limpiar {
   position: absolute; right: 8px; width: 34px; height: 34px; padding: 0;
   display: grid; place-items: center; border: none; border-radius: 8px; background: transparent; color: var(--suave);
 }
 button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto); }
 @media (max-width: 639px) {
-  .barra-busqueda { flex-direction: column; align-items: stretch; gap: 0; }
-  .barra-busqueda .selector.filtro { width: 100%; margin-bottom: 8px; }
+  .barra-busqueda { flex-direction: column; align-items: stretch; gap: 8px; --alto-control: 44px; }
+  .barra-busqueda > .campo-unico { flex: none; min-width: 0; }
+  .barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro { width: 100%; flex: none; }
+  .barra-busqueda > .ver-inactivas, .barra-busqueda .boton-barra { width: 100%; }
   .campo-unico .escaner { font-size: 1rem; padding-left: 38px; padding-right: 40px; }
   .campo-unico > svg { left: 11px; }
 }
@@ -1529,10 +1731,28 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* Campo con una acción al lado (p. ej. «+ Crear categoría», S-24). */
 .campo-con-accion { display: flex; flex-direction: column; gap: 4px; }
+/* S-130: Precio de venta y Costo neto en la misma fila (cada uno con su ayuda debajo); en pantallas angostas, uno bajo el otro. */
+.campos-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.campo-con-ayuda { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo-con-ayuda > .ayuda { margin: 0; }
+@media (max-width: 560px) { .campos-par { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+/* S-123: Descripción con el nombre del producto de la categoría como chip fijo a la izquierda del input. */
+.campo-descripcion { display: flex; flex-direction: column; gap: 4px; }
+.campo-descripcion > label { font-size: 0.85rem; color: var(--suave); }
+.campo-prefijo { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.campo-prefijo > input { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.chip-prefijo {
+  flex: none; display: inline-flex; align-items: center; max-width: 55%; padding: 0 12px; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); color: var(--texto);
+  font-weight: 700; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none;
+}
+/* El mismo dato (nombre del producto) como prefijo de la descripción: mismos colores y tipografía que la pastilla de Categorías; la geometría del campo no cambia. */
+.chip-prefijo { background: var(--chip-producto-fondo); color: var(--chip-producto-texto); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; border-color: transparent; }
+.campo-descripcion > .ayuda { margin: 0; }
 .campo-con-accion .accion-campo { align-self: flex-end; font-size: 0.85rem; min-height: 32px; }
 
 /* S-25: código de barras del producto, texto secundario bajo la referencia. */
-.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: 0.8rem; line-height: 1.1; }
+.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: 0.74rem; line-height: 1.1; }
 /* S-25: elegir entre referencias cuando un código escaneado es ambiguo. */
 .eleccion-codigo p { margin: 0 0 8px; }
 .opciones-codigo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1546,20 +1766,14 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 
 /* S-26: controles del listado (proveedor, ver inactivas, nueva referencia), filas inactivas y
    confirmación/errores flotando sobre la fila (la fila tiene alto fijo por la virtualización). */
-/* Inventario (S-91): los filtros (categoría, proveedor, ver inactivas) a la izquierda y las acciones (Nuevo universal, Nueva
-   referencia) a la derecha; si no caben en una fila, cada grupo envuelve por separado. */
-.controles-listado { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; flex: 1 1 auto; }
-.controles-filtros, .controles-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.controles-acciones { margin-left: auto; }
-.controles-listado .primario { min-height: 50px; }
 .ver-inactivas { white-space: nowrap; color: var(--texto); font-size: 0.9rem; gap: 6px; }
 .tabla-fila { position: relative; }
 .tabla-fila.inactiva > [role='cell']:not(.acciones-fila) { opacity: 0.55; }
-.chip.inactiva { background: #ECEFF4; color: #3D4A63; font-weight: 600; border: 1px dashed #8C99B3; }
+.chip.inactiva { background: var(--chip-inactiva-fondo); color: var(--chip-inactiva-texto); font-weight: 600; border: 1px dashed var(--borde-campo); }
 .fila-flotante {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 2;
   display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px);
-  padding: 6px 8px 6px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--borde); box-shadow: 0 6px 18px rgba(14, 26, 51, 0.16);
+  padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--fondo-elevado); border: 1px solid var(--borde); box-shadow: var(--sombra-pop);
 }
 .fila-flotante span { font-size: 0.88rem; min-width: 0; }
 .fila-flotante button { padding: 4px 12px; font-size: 0.85rem; flex: none; }
@@ -1567,10 +1781,10 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .listado-tarjetas .fila-flotante { top: auto; bottom: 18px; transform: none; left: 10px; right: 10px; flex-wrap: wrap; }
 .listado-tarjetas .fila-flotante button { min-height: 44px; flex: 1; }
 .listado-tarjetas .acciones-fila .icono-accion { width: 44px; height: 44px; }
-@media (max-width: 639px) {
-  .controles-listado, .controles-filtros, .controles-acciones { width: 100%; }
-  .controles-listado .selector.filtro, .controles-filtros select.filtro { width: 100%; }
-  .controles-listado .primario, .controles-acciones .secundario { flex: 1; min-height: 44px; }
+/* Inventario: bajo ~1100 px la fila envuelve; el buscador ocupa la primera línea y el resto se reparte la segunda. */
+@media (max-width: 1099px) and (min-width: 640px) {
+  .barra-busqueda > .campo-unico { flex: 1 1 100%; }
+  .barra-busqueda > select.filtro, .barra-busqueda > .selector.filtro, .barra-busqueda > .ver-inactivas, .barra-busqueda .boton-barra { flex: 1 1 0; width: auto; }
 }
 
 
@@ -1603,8 +1817,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .filtros-ajustes label { flex: 1 1 140px; min-width: 0; }
   .filtros-ajustes select, .filtros-ajustes input { width: 100%; box-sizing: border-box; }
   /* Apilada, la tabla es una lista de tarjetas: el marco del contenedor sobra. */
-  .tabla-desplazable:has(> .tabla-apilable),
-  .tabla-viva:has(> .tabla-apilable) { border: 0; background: transparent; overflow: visible; max-height: none; }
+  .tabla-desplazable:has(> .tabla-apilable) { border: 0; background: transparent; overflow: visible; }
   .tabla-apilable thead { display: none; }
   .tabla-apilable, .tabla-apilable tbody, .tabla-apilable tr, .tabla-apilable td { display: block; width: 100%; box-sizing: border-box; }
   .tabla-apilable tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
@@ -1651,17 +1864,16 @@ tr.fila-con-error td { background: var(--error-fondo); }
 }
 
 /* Auditoría: siete columnas visibles en 1366 px; scroll horizontal propio si no caben. */
-.tabla-auditoria-scroll { overflow-x: auto; max-width: 100%; margin-top: 12px; }
-.tabla-auditoria { table-layout: fixed; width: 100%; min-width: 760px; margin-top: 0; }
-.tabla-auditoria .col-fecha { width: 150px; }
-.tabla-auditoria .col-usuario { width: 110px; }
-.tabla-auditoria .col-tabla { width: 130px; }
-.tabla-auditoria .col-registro { width: 76px; }
-.tabla-auditoria .col-campo { width: 150px; }
+.tabla-auditoria-scroll { max-width: 100%; margin-top: 12px; }
+.tabla-auditoria { table-layout: fixed; width: 100%; min-width: 1100px; margin-top: 0; }
+.tabla-auditoria .col-fecha { width: 175px; }
+.tabla-auditoria .col-usuario { width: 120px; }
+.tabla-auditoria .col-tabla { width: 140px; }
+.tabla-auditoria .col-registro { width: 90px; }
+.tabla-auditoria .col-campo { width: 180px; }
 .tabla-auditoria td { overflow-wrap: anywhere; }
 /* Antes y Después se reparten el resto, con salto de línea y alto acotado para textos largos. */
 .tabla-auditoria .valor-auditoria { word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
-.tabla-auditoria .valor-auditoria:not(:empty) { max-width: 360px; }
 @media (max-width: 767px) {
   .tabla-auditoria { min-width: 0; table-layout: auto; }
   .tabla-auditoria colgroup, .tabla-auditoria thead { display: none; }
@@ -1687,7 +1899,6 @@ small.asesor { display: block; color: var(--suave); font-size: 0.8rem; }
   .tabla-proveedores td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; }
   .tabla-proveedores td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; }
   .tabla-proveedores td.col-accion button { width: 100%; min-height: 44px; }
-  .catalogo-barra .boton-alta { width: 100%; }
 }
 input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visible, select[aria-invalid='true']:focus-visible, textarea[aria-invalid='true']:focus-visible {
   border-color: var(--peligro);
@@ -1704,14 +1915,14 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* Nada se parte por palabras: nombre y monto en una línea; la fuente baja con el ancho en vez de partir. */
 .cartera-antiguedad-rangos li strong { font-size: clamp(0.8rem, 1.5vw, 0.95rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .cartera-antiguedad-rangos li:not(.con-valor) strong { color: var(--suave); font-weight: 500; }
-.rango-nombre { font-size: 0.8rem; color: var(--suave); white-space: nowrap; }
+.rango-nombre { font-size: clamp(0.7rem, 1.3vw, 0.78rem); color: var(--suave); white-space: nowrap; }
 .cartera-antiguedad-rangos li { position: relative; padding-left: 22px; }
 .cartera-antiguedad-rangos .punto { position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; }
-.tramo.al_dia, .punto.al_dia { background: #2E9E5B; }
-.tramo.d1_30, .punto.d1_30 { background: #E0B400; }
-.tramo.d31_60, .punto.d31_60 { background: #E07B00; }
-.tramo.d61_90, .punto.d61_90 { background: #D64545; }
-.tramo.mas_90, .punto.mas_90 { background: #8E1B1B; }
+.tramo.al_dia, .punto.al_dia { background: var(--tramo-al-dia); }
+.tramo.d1_30, .punto.d1_30 { background: var(--tramo-d1-30); }
+.tramo.d31_60, .punto.d31_60 { background: var(--tramo-d31-60); }
+.tramo.d61_90, .punto.d61_90 { background: var(--tramo-d61-90); }
+.tramo.mas_90, .punto.mas_90 { background: var(--tramo-mas-90); }
 /* Detalle de cartera: filtros de "Ventas a crédito" (S-30). */
 .filtros-ventas-cartera { align-items: flex-start; }
 .filtros-ventas-cartera select, .filtros-ventas-cartera input, .filtros-ventas-cartera .busca input { min-height: 44px; box-sizing: border-box; }
@@ -1743,7 +1954,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 .henry-opcion small { color: var(--suave); }
 .henry-elegido { margin: 0; }
 /* Origen del recaudo en Movimientos (SAS = documento de Contapyme; Henry = abono de un cliente del sistema). */
-.chip-origen { margin-left: 4px; font-size: 0.8rem; padding: 1px 7px; vertical-align: middle; }
+.chip-origen { margin-left: 4px; font-size: 0.7rem; padding: 1px 7px; vertical-align: middle; }
 .desglose-dirigido, .aplicado-a { color: var(--suave); }
 .dialogo-apilado select { min-height: 44px; } /* táctil: igual que los campos de texto del diálogo */
 /* S-34: devoluciones con código de proveedor: elegir la venta. */
@@ -1799,7 +2010,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* S-41: tabla de la venta corta: proveedor, captura, usuario y hora en una segunda línea. */
 .tabla-venta { width: 100%; }
 .celda-referencia-venta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fila-detalle-venta { color: var(--suave); font-size: 0.8rem; }
+.fila-detalle-venta { color: var(--suave); font-size: 0.78rem; }
 /* S-42: en Venta la cantidad va en la misma línea y con la misma altura que el escáner. */
 /* Doble clase: pesa más que las reglas genéricas de .lector-con-cantidad, que van después. */
 .lector-con-cantidad.venta-lector { flex-direction: row; align-items: center; flex-wrap: nowrap; }
@@ -1839,6 +2050,7 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 .modal.modal-cierre { align-items: center; padding: 16px; }
 .cierre-modal { max-width: 720px; max-height: 80dvh; display: flex; flex-direction: column; }
 .cierre-modal .modal-cabeza-texto .cierre-subtitulo { white-space: normal; }
+.cierre-modal.dialogo-historial { max-width: 840px; max-height: 88dvh; }
 .cierre-cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
 .tabla-cierre { width: 100%; }
 .cierre-pie { display: flex; flex-direction: column; gap: 10px; width: 100%; }
@@ -1978,14 +2190,13 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .cierre-dia { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--borde); display: grid; gap: 10px; }
 .caja-historial { margin-top: 12px; color: var(--suave); }
 .caja-historial ul { padding-left: 18px; margin: 8px 0 0; }
-/* Scroll propio (como .tabla-viva): el mes largo no empuja las billeteras y el encabezado y los totales quedan fijos. */
-.tabla-mes-scroll { overflow: auto; max-height: calc(100dvh - 18rem); min-height: 14rem; }
+.tabla-mes-scroll { overflow-x: auto; }
 .tabla-mes th, .tabla-mes td { white-space: nowrap; }
 .tabla-mes td.col-observacion { white-space: normal; min-width: 12rem; max-width: 20rem; }
 .tabla-mes td.boton-fila-columna, .tabla-mes th.boton-fila-columna { text-align: left; }
-.tabla-mes thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--borde); }
-.tabla-mes tr.sin-cerrar td:nth-child(2) .chip { margin-left: 6px; }
-.tabla-mes tfoot td { font-weight: 700; background: #E7EDF8; position: sticky; bottom: 0; z-index: 1; box-shadow: inset 0 1px 0 var(--borde); }
+.tabla-mes thead th { position: sticky; top: 0; z-index: 1; }
+.tabla-mes tr.sin-cerrar td:first-child .chip { margin-left: 6px; }
+.tabla-mes tfoot td { font-weight: 700; background: var(--fila-total); }
 .alta-en-linea { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .alta-en-linea label { flex: 1 1 160px; }
 .alta-en-linea input, .alta-en-linea select { width: 100%; box-sizing: border-box; }
@@ -2005,16 +2216,92 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 /* RF-28: corrección de ingresos confirmados. */
 .chip.corregida { margin-left: 6px; background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
 .casilla { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.panel-correccion { display: flex; flex-direction: column; gap: 12px; }
+.panel-correccion { display: flex; flex-direction: column; gap: 8px; }
 .encabezado-correccion label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tabla-correccion td { vertical-align: top; }
+/* Corrección (RF-28): filas más bajas. Inputs y selector de 36 px, relleno vertical menor (fila ≈ 52–56 px), todo centrado
+   verticalmente y el código de la referencia en una sola línea. Solo esta tabla; el resto de la pantalla no cambia. */
+.tabla-correccion td { vertical-align: middle; padding-top: 8px; padding-bottom: 8px; }
+.tabla-lineas.tabla-correccion input.celda-numero, .tabla-lineas.tabla-correccion select { min-height: 36px; height: 36px; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; }
+.tabla-correccion td.celda-referencia button.boton-referencia { white-space: nowrap; }
+.tabla-correccion td.celda-referencia button.boton-referencia small { white-space: normal; }
+/* «Quitar» compacto (32 px, 13 px) y siempre en estilo contorno de peligro: con el cursor o el foco solo se tiñe el fondo, no se llena de rojo. */
+.tabla-correccion .acciones-linea .boton.boton-fila { min-height: 32px; height: 32px; padding: 0 10px; font-size: 13px; gap: 4px; box-sizing: border-box; }
+.tabla-correccion .acciones-linea .boton.boton-fila svg { width: 13px; height: 13px; }
+.tabla-correccion .acciones-linea .boton.boton-fila-anular:hover:not(:disabled), .tabla-correccion .acciones-linea .boton.boton-fila-anular:focus-visible, .tabla-correccion tr:hover .acciones-linea .boton.boton-fila-anular {
+  background: var(--error-fondo); color: var(--peligro); border-color: var(--peligro); box-shadow: inset 0 0 0 1px var(--peligro);
+}
 .tabla-correccion .celda-numero { width: 100%; max-width: 120px; text-align: right; }
 .tabla-correccion select { max-width: 90px; }
+/* Corrección: el nombre completo del producto. Referencia es la columna flexible (toma todo lo que sobra, mínimo ≈ 320 px) y
+   Cant., Costo e IVA son angostos; la descripción hace salto de línea (hasta 2 líneas, sin puntos suspensivos) y su `title` la trae completa. */
+@media (min-width: 721px) {
+  .detalle-compra .tabla-lineas.tabla-correccion { width: 100%; }
+  .tabla-correccion th, .tabla-correccion td { padding-left: 10px; padding-right: 10px; }
+  .tabla-correccion th:nth-child(2) { width: 100px; }
+  .tabla-correccion th:nth-child(3) { width: 140px; }
+  .tabla-correccion th:nth-child(4) { width: 140px; }
+  .tabla-correccion th:nth-child(5) { width: 116px; }
+  .tabla-correccion th:nth-child(6) { width: 130px; }
+  .tabla-correccion th:nth-child(7) { width: 110px; }
+  .tabla-correccion td:nth-child(2) .celda-numero { width: 80px; max-width: 80px; }
+  .tabla-correccion td:nth-child(3) .celda-numero { width: 120px; max-width: 120px; }
+  .tabla-correccion td:nth-child(5) select { width: 96px; max-width: 96px; }
+}
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { max-width: none; min-width: 320px; }
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia { font-weight: 600; }
+.detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia > button.boton-referencia small {
+  display: block; font-weight: 400; white-space: normal; overflow: hidden; text-overflow: clip;
+  line-height: 1.3; max-height: 2.6em; overflow-wrap: anywhere;
+}
+@media (min-width: 721px) and (max-width: 1100px) { .detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { min-width: 240px; } }
+@media (max-width: 720px) { .detalle-compra .tabla-lineas.tabla-correccion td.celda-referencia { min-width: 0; } }
 .lista-cambios { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 .detalle-correccion { display: flex; flex-direction: column; gap: 8px; }
-.historial-correcciones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.historial-correcciones > li { border-top: 1px solid var(--borde); padding-top: 10px; }
-.historial-correcciones > li:first-child { border-top: none; padding-top: 0; }
+/* RF-28: historial de correcciones de un ingreso: una tarjeta por corrección (modal «Correcciones de Factura …»). */
+.historial-correcciones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.correccion-tarjeta { border: 1px solid var(--borde); border-radius: var(--radio, 12px); background: var(--panel); overflow: hidden; }
+.correccion-cabeza {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
+  padding: 14px 16px; background: var(--suave-fondo); border-bottom: 1px solid var(--borde);
+}
+.correccion-quien { flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.correccion-numero { color: var(--suave); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.correccion-motivo { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--texto); overflow-wrap: anywhere; }
+.correccion-meta { margin: 2px 0 0; display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; color: var(--suave); font-size: 0.88rem; }
+.correccion-usuario { display: inline-flex; align-items: center; gap: 6px; }
+.avatar.pequeno { width: 22px; height: 22px; font-size: 0.72rem; box-shadow: none; background: var(--primario-relleno); color: var(--sobre-relleno); }
+.correccion-resumen { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
+.correccion-etiquetas { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.correccion-etiqueta { padding: 2px 8px; border: 1px solid var(--borde); border-radius: 999px; background: var(--panel); color: var(--texto); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.correccion-total { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; padding: 3px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; cursor: help; }
+.correccion-total.baja { background: var(--ok-fondo); color: var(--ok); }
+.correccion-total.sube { background: var(--aviso-fondo); color: var(--aviso); }
+.correccion-total.igual { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); }
+.correccion-total:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.correccion-sentido { font-size: 0.8rem; font-weight: 700; }
+.correccion-cuerpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+.correccion-tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.correccion-tabla th, .correccion-tabla td { padding: 7px 10px; border-bottom: 1px solid var(--borde); text-align: left; }
+.correccion-tabla thead th { color: var(--suave); font-size: 0.8rem; font-weight: 600; }
+.correccion-tabla tbody th { font-weight: 600; width: 40%; }
+.correccion-tabla tbody tr:last-child th, .correccion-tabla tbody tr:last-child td { border-bottom: 0; }
+.correccion-tabla .col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.correccion-antes { color: var(--suave); text-decoration: line-through; }
+.correccion-despues { font-weight: 700; color: var(--texto); }
+.correccion-items h4 { margin: 0 0 8px; font-size: 0.95rem; }
+.correccion-items ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.correccion-items li { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.correccion-ref { font-size: 0.95rem; overflow-wrap: anywhere; }
+.correccion-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.correccion-lado { display: block; color: var(--suave); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.correccion-linea-partes { display: flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+.correccion-linea-vacia { color: var(--suave); }
+mark.correccion-cambio { background: var(--aviso-fondo); color: var(--aviso); font-weight: 700; padding: 0 4px; border-radius: 4px; }
+@media (max-width: 560px) {
+  .correccion-resumen { align-items: flex-start; }
+  .correccion-etiquetas, .correccion-total { justify-content: flex-start; }
+  .correccion-par { grid-template-columns: minmax(0, 1fr); }
+}
 .tabla-correcciones .col-numero { text-align: right; white-space: nowrap; }
 .filtros-correcciones { margin-bottom: 12px; }
 .filtros-correcciones label { display: flex; flex-direction: column; gap: 2px; }
@@ -2030,13 +2317,17 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
   font-size: 0.85rem; line-height: 1.2; white-space: nowrap; text-decoration: none; vertical-align: middle;
 }
 .boton.boton-fila svg { width: 16px; height: 16px; flex: none; }
-.boton.boton-fila:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
+.boton.boton-fila:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 .boton.boton-fila.boton-fila-compacto { min-height: 28px; padding: 2px 10px; font-size: 0.8rem; gap: 4px; }
 .boton.boton-fila.boton-fila-compacto svg { width: 14px; height: 14px; }
 th.boton-fila-columna, td.boton-fila-columna { width: 140px; text-align: right; white-space: nowrap; }
 th.boton-fila-columna.boton-fila-icono, td.boton-fila-columna.boton-fila-icono { width: 3.25rem; padding-left: 0; padding-right: 10px; }
 th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble { width: 200px; }
 .boton-fila-acciones { display: inline-flex; gap: 8px; justify-content: flex-end; align-items: center; }
+th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple { width: 360px; }
+.boton-fila-acciones > .boton-fila { min-width: 104px; } /* mismo ancho mínimo en una fila de acciones */
+.formulario-cliente { margin-top: 8px; } /* aire bajo el título «Nuevo cliente» */
+.formulario-cliente > label { display: flex; flex-direction: column; gap: 4px; }
 /* En una tarjeta (columna flex), el botón compacto conserva su ancho y va bajo el texto. */
 .boton.boton-fila.boton-fila-compacto { align-self: flex-start; margin-top: 4px; }
 @media (max-width: 639px), (pointer: coarse) {
@@ -2059,7 +2350,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 .boton.boton-fila.boton-fila-anular:hover:not(:disabled) { background: var(--peligro); color: var(--panel); }
 
 /* S-79: pagos y abonos dirigidos. "Abonado" bajo el valor del documento; resumen del documento en el diálogo. */
-.abonado-documento { display: block; color: var(--suave); font-size: 0.8rem; font-weight: 400; white-space: nowrap; }
+.abonado-documento { display: block; color: var(--suave); font-size: 0.78rem; font-weight: 400; white-space: nowrap; }
 .documento-a-pagar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--suave-fondo); color: var(--suave); }
 .documento-a-pagar strong { color: var(--texto); font-variant-numeric: tabular-nums; }
 /* Botón de la cabecera con su motivo cuando está deshabilitado (p. ej. sin facturas con saldo). */
@@ -2070,7 +2361,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
   .accion-encabezado > .primario { width: 100%; }
 }
 /* S-79: tarjetas de antigüedad: "Saldo" resaltado; más de 30 días con valor, en advertencia. */
-.antiguedad .antiguedad-saldo { border-width: 2px; border-color: var(--acento); }
+.antiguedad .antiguedad-saldo { border-width: 2px; border-color: var(--primario); }
 .antiguedad .antiguedad-saldo strong { font-size: 1.1rem; }
 .antiguedad .antiguedad-alerta { border-color: var(--aviso); background: var(--aviso-fondo); }
 .antiguedad .antiguedad-alerta span, .antiguedad .antiguedad-alerta strong { color: var(--aviso); }
@@ -2098,7 +2389,7 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 }
 
 /* RF-25 / RF-26: caja del día en una pantalla (solo presentación). Escritorio (>= 1100 px): la vista
-   del mostrador ocupa el alto útil (100vh − barra superior (--alto-barra) − relleno 2 × 20 px) y cada columna
+   del mostrador ocupa el alto útil (100vh − barra superior 4rem − relleno 2 × 20 px) y cada columna
    desplaza su propio contenido; por debajo, todo se apila y la página se desplaza normal. */
 .caja-vista { display: flex; flex-direction: column; gap: 12px; }
 .caja-encabezado { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
@@ -2110,9 +2401,9 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 .caja-apertura-texto { display: inline-flex; align-items: baseline; gap: 4px 6px; flex-wrap: wrap; min-width: 0; color: var(--suave); }
 .caja-apertura-texto strong { color: var(--texto); font-variant-numeric: tabular-nums; }
 .caja-apertura-detalle { position: relative; }
-.caja-apertura-detalle > summary { cursor: pointer; color: var(--acento); text-decoration: underline; text-underline-offset: 2px; list-style: none; }
+.caja-apertura-detalle > summary { cursor: pointer; color: var(--primario); text-decoration: underline; text-underline-offset: 2px; list-style: none; }
 .caja-apertura-detalle > summary::-webkit-details-marker { display: none; }
-.caja-apertura-detalle > summary:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; border-radius: 4px; }
+.caja-apertura-detalle > summary:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; border-radius: 4px; }
 .caja-apertura-popover {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 240px; max-width: min(340px, 80vw);
   padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto);
@@ -2120,8 +2411,8 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 }
 .caja-apertura-popover p { margin: 0 0 4px; }
 .caja-apertura-popover p:last-child { margin-bottom: 0; color: var(--suave); }
-.caja-abrir, .caja-aviso-dias { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.caja-abrir > span, .caja-aviso-dias > span { flex: 1 1 240px; min-width: 0; }
+.caja-abrir { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.caja-abrir > span { flex: 1 1 240px; min-width: 0; }
 .caja-sin-apertura { margin: 0 0 8px; }
 .apertura-usar-cierre { align-self: flex-start; margin: 2px 0 6px; }
 /* Cuadre mensual: origen de la apertura (↻ del cierre anterior, ✎ cambiada a mano). */
@@ -2174,13 +2465,13 @@ th.boton-fila-columna.boton-fila-doble, td.boton-fila-columna.boton-fila-doble {
 .empleado-total-prestamos td.col-numero { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
 .empleado-total-abonos td.col-numero { color: var(--ok); }
 .empleado-total-nomina { font-weight: 400; color: var(--suave); }
-.empleado-nomina { font-size: 0.8rem; padding: 1px 8px; }
+.empleado-nomina { font-size: 0.75rem; padding: 1px 8px; }
 td.empleado-valor-nomina { color: var(--suave); }
 /* S-81: select de empleado (con su saldo) y de cuenta de pago: 44 px, borde, radio y flecha propios. */
 select.empleado-select {
   width: 100%; min-height: 44px; box-sizing: border-box; padding-right: 34px; cursor: pointer;
   appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%235C6B86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  background: var(--campo-fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%235C6B86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
 }
 select.empleado-select:disabled { background-color: var(--suave-fondo); cursor: not-allowed; }
 .empleado-saldo { min-height: 1.2em; font-weight: 600; color: var(--texto); }
@@ -2227,7 +2518,7 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .caja-quitar-observacion { flex: none; display: inline-flex; align-items: center; gap: 6px; }
 .caja-boton-cerrar { width: 100%; margin-top: 6px; }
 @media (min-width: 1100px) {
-  .caja-vista-pantalla { height: calc(100vh - var(--alto-barra) - 40px); min-height: 540px; }
+  .caja-vista-pantalla { height: calc(100vh - 4rem - 40px); min-height: 540px; }
   .caja-vista-pantalla > .caja-trabajo { flex: 1; min-height: 0; }
   .caja-vista-pantalla .caja-zona { flex: 1; min-height: 280px; grid-template-rows: minmax(0, 1fr); }
 }
@@ -2277,7 +2568,7 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
   background: none; font-family: inherit; cursor: pointer; text-align: left;
 }
 .menu-grupo-boton:hover { color: var(--texto); }
-.menu-grupo-boton:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
+.menu-grupo-boton:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
 .menu-grupo-boton svg { width: 14px; height: 14px; flex: none; transition: transform 0.15s ease; }
 .menu-grupo-boton[aria-expanded="false"] svg { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .menu-grupo-boton svg { transition: none; } }
@@ -2290,7 +2581,7 @@ button.preferencias-color {
   display: inline-grid; place-items: center; box-shadow: 0 0 0 1px var(--borde);
 }
 button.preferencias-color.elegido { border-color: var(--panel); box-shadow: 0 0 0 3px var(--texto); }
-button.preferencias-color:focus-visible { outline: 2px solid var(--titulo); outline-offset: 3px; }
+button.preferencias-color:focus-visible { outline: 2px solid var(--resalte); outline-offset: 3px; }
 .preferencias-interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--texto); font-size: 0.9rem; }
 button.preferencias-switch {
   position: relative; flex: none; width: 44px; height: 26px; padding: 0; border-radius: 999px;
@@ -2300,7 +2591,7 @@ button.preferencias-switch span {
   position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 2px rgba(14, 26, 51, 0.3); transition: transform 0.15s ease;
 }
-button.preferencias-switch[aria-checked="true"] { background: var(--acento); border-color: var(--acento); }
+button.preferencias-switch[aria-checked="true"] { background: var(--primario-relleno); border-color: var(--primario-relleno); }
 button.preferencias-switch[aria-checked="true"] span { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { button.preferencias-switch span { transition: none; } }
 .modal-pie .preferencias-restablecer { margin-right: auto; }
@@ -2316,16 +2607,55 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 /* S-96: el lector va fijo sobre la tabla por el flujo (sin sticky anidado). */
 .panel-correccion .ingreso-lector { position: static; }
 .ingreso-lector .escaner { margin-bottom: 4px; height: 3rem; font-size: 1.05rem; }
+.ingreso-lector-fila { display: flex; align-items: center; gap: 8px; }
+/* S-134: el lector sugiere referencias del proveedor debajo del input (combobox). No cambia el input ni el escáner. */
+.buscador-ref { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; }
+.buscador-ref .escaner { width: 100%; box-sizing: border-box; }
+.buscador-ref-lista {
+  position: absolute; left: 0; top: calc(100% + 2px); width: 100%; box-sizing: border-box; z-index: 30;
+  max-height: min(24rem, 60vh); overflow-y: auto;
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: var(--sombra-pop);
+}
+.buscador-ref-lista ul { list-style: none; margin: 0; padding: 4px; }
+.buscador-ref-lista li {
+  display: grid; grid-template-columns: minmax(7rem, 11rem) auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.92rem;
+}
+.buscador-ref-lista li.activa { background: var(--suave-fondo); outline: 2px solid var(--primario); outline-offset: -2px; }
+.buscador-ref-codigo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buscador-ref-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); }
+.buscador-ref-existencia { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--suave); white-space: nowrap; }
+.buscador-ref-vacio { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.buscador-ref-vacio p { margin: 0; color: var(--suave); }
+.buscador-ref-vacio button.activa { outline: 2px solid var(--primario); outline-offset: 1px; }
+@media (max-width: 719px) {
+  .buscador-ref-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+  .buscador-ref-lista li .chip { justify-self: start; }
+  .buscador-ref-desc { grid-column: 1 / -1; }
+}
+/* S-134: el input vive dentro de .buscador-ref (que es el que crece en la fila), así que ocupa todo su ancho; este bloque va después de .buscador-ref y por eso antes lo dejaba con width:auto (~260 px). */
+.ingreso-lector-fila .escaner { flex: 1 1 0; width: 100%; min-width: 0; margin-bottom: 0; }
 .ultima-lectura {
   min-height: 1.25rem; margin: 0; font-size: 0.85rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.ayuda-lector { margin: 2px 0 0; }
-.ayuda-lector summary { cursor: pointer; color: var(--suave); font-size: 0.8rem; }
-.ayuda-lector .ayuda { margin: 4px 0 0; }
-.desglose-compra { margin: 8px 0 0; }
-.desglose-compra > summary { cursor: pointer; color: var(--suave); font-size: 0.85rem; font-weight: 600; }
-.desglose-compra .totales { margin-top: 8px; }
+.ayuda-lector { position: relative; flex: none; }
+button.ayuda-lector-boton {
+  width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; border-radius: 50%; line-height: 1;
+  border: 1px solid var(--borde); background: var(--panel); color: var(--primario); font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+button.ayuda-lector-boton:hover, button.ayuda-lector-boton[aria-expanded='true'] { background: var(--suave-fondo); border-color: var(--primario); }
+button.ayuda-lector-boton:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.ayuda-lector-globo {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(22rem, 80vw);
+  padding: 12px 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); color: var(--texto);
+  box-shadow: var(--sombra-pop); font-size: 0.88rem; line-height: 1.4;
+}
+.ayuda-lector-globo p { margin: 6px 0 0; color: var(--suave); }
+/* RF-09: el resumen de totales del borrador queda fijo sobre el lector (en móvil o ventana baja, donde la página
+   hace scroll, se pega bajo la barra superior) y el Total va destacado a la derecha. */
+.ingreso-fijo > .resumen-totales { margin: 0 0 6px; }
+.ingreso-fijo { position: sticky; top: 4rem; z-index: 4; background: var(--panel); padding-bottom: 4px; }
 .tabla-etiquetas tbody tr { content-visibility: auto; contain-intrinsic-size: auto 2.5rem; }
 .ingreso-lector .aviso { margin: 4px 0; }
 .panel-correccion .ingreso-tabla thead th {
@@ -2337,7 +2667,7 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
   display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
   margin: 12px -18px calc(4px - var(--espacio-tarjeta)); padding: 10px 18px;
   background: var(--panel); border-top: 1px solid var(--borde);
-  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--sombra-barra-fija);
   border-radius: 0 0 var(--radio) var(--radio);
 }
 .celda-bloqueada { color: var(--suave); cursor: not-allowed; padding: 2px 4px; }
@@ -2347,7 +2677,9 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .ingreso-barra-acciones { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; min-width: 0; }
 .ingreso-barra-motivo { color: var(--aviso); font-weight: 600; }
 /* Al enfocar una celda, el navegador la deja visible entre lo fijo de arriba y la barra de abajo. */
-html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); scroll-padding-bottom: 96px; }
+html:has(.ingreso-barra) { scroll-padding-top: calc(4rem + 120px); scroll-padding-bottom: 96px; }
+/* Los avisos flotantes suben para no tapar los botones de la barra. */
+body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 @media (max-width: 720px) {
   .ingreso-barra { margin-left: -18px; margin-right: -18px; }
   .ingreso-barra-acciones { width: 100%; }
@@ -2411,7 +2743,7 @@ html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); 
 .pagina-tabla-fija {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--alto-barra) - 2 * var(--relleno-cuerpo, 20px));
+  height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px));
   min-height: 0;
 }
 .pagina-tabla-fija > * { flex: 0 0 auto; }
@@ -2454,28 +2786,69 @@ html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); 
   .barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
 }
 
-/* Compras (S-91, presentación): desde 769 px las columnas tienen un ancho fijo que suma todo el ancho útil, sin huecos: el
-   sobrante va a las columnas de texto (Documento, Proveedor, Usuario). Por debajo de 768 px queda como antes (ancho automático y
-   scroll horizontal dentro de la caja). El mínimo está en rem: con letra «muy grande» la tabla crece y se desplaza dentro de su caja. */
+/* Compras (S-91, S-129, S-131; presentación). La tabla ocupa SIEMPRE el 100 % de su caja, sin un mínimo que la supere: con espacio
+   suficiente no hay barra horizontal y «Acciones» se ve completa. Anchos en porcentaje con table-layout fixed y la columna PROVEEDOR
+   flexible (toma lo que queda; su texto va con puntos suspensivos). Los umbrales miden el ancho REAL de la caja de la tabla
+   (consulta de contenedor), no el de la ventana: el menú lateral le quita unos 270 px. Con 1400 px o más de caja (ventana de 1920):
+   Fecha 9 %, Creado 9 %, Tipo 7 %, Documento 15 %, Unidades 8 %, Estado 10 %, Usuario 8 %, Acciones 10 % y Proveedor ~24 %. Con
+   900 a 1399 px (ventana de 1366 y similares) las columnas cortas llevan algo más de porcentaje para que la fecha («2026-12-01») y
+   el botón «Abrir» quepan con relleno de 10 px. Con menos de 900 px la caja se desplaza en horizontal con «Acciones» fija a la
+   derecha (sticky). Con ventana de menos de 769 px queda como antes (ancho automático). */
+.tabla-compras-caja { container: compras / inline-size; }
 @media (min-width: 769px) {
-  .tabla-compras { table-layout: fixed; min-width: 60rem; }
-  .tabla-compras col.c-id { width: 6%; }
-  .tabla-compras col.c-fecha { width: 11%; }
-  .tabla-compras col.c-tipo { width: 8%; }
-  .tabla-compras col.c-documento { width: 15%; }
-  .tabla-compras col.c-proveedor { width: 20%; }
-  .tabla-compras col.c-unidades { width: 11%; }
-  .tabla-compras col.c-estado { width: 10%; }
-  .tabla-compras col.c-usuario { width: 14%; }
-  .tabla-compras col.c-accion { width: 3.5rem; }
+  .tabla-compras { table-layout: fixed; width: 100%; }
+  @container compras (min-width: 900px) {
+    .tabla-compras { min-width: 0; }
+    .tabla-compras col.c-fecha { width: 9.5%; }
+    .tabla-compras col.c-creado { width: 9.5%; }
+    .tabla-compras col.c-tipo { width: 8%; }
+    .tabla-compras col.c-documento { width: 15%; }
+    .tabla-compras col.c-proveedor { width: auto; }
+    .tabla-compras col.c-unidades { width: 9%; }
+    .tabla-compras col.c-estado { width: 10.5%; }
+    .tabla-compras col.c-usuario { width: 8.5%; }
+    .tabla-compras col.c-accion { width: 11%; }
+    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: 0.9rem; }
+  }
+  @container compras (min-width: 1400px) {
+    .tabla-compras col.c-fecha { width: 9%; }
+    .tabla-compras col.c-creado { width: 9%; }
+    .tabla-compras col.c-tipo { width: 7%; }
+    .tabla-compras col.c-unidades { width: 8%; }
+    .tabla-compras col.c-estado { width: 10%; }
+    .tabla-compras col.c-usuario { width: 8%; }
+    .tabla-compras col.c-accion { width: 10%; }
+    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: inherit; }
+  }
+  @container compras (max-width: 899px) {
+    /* Angosto: anchos en px y un mínimo para que nada se apriete; la caja se desplaza en horizontal. */
+    .tabla-compras { min-width: 72rem; }
+    .tabla-compras col.c-fecha { width: 112px; }
+    .tabla-compras col.c-creado { width: 112px; }
+    .tabla-compras col.c-tipo { width: 92px; }
+    .tabla-compras col.c-documento { width: 176px; }
+    .tabla-compras col.c-proveedor { width: auto; }
+    .tabla-compras col.c-unidades { width: 92px; }
+    .tabla-compras col.c-estado { width: 124px; }
+    .tabla-compras col.c-usuario { width: 124px; }
+    .tabla-compras col.c-accion { width: 124px; }
+  }
+}
+/* «Acciones» fija a la derecha mientras la tabla se desplaza (caja angosta o ventana pequeña); con fondo propio para que no se vea lo
+   que pasa por debajo. */
+@container compras (max-width: 899px) {
+  .tabla-compras th.col-acciones, .tabla-compras td.col-acciones { position: sticky; right: 0; z-index: 2; background: var(--panel); box-shadow: -1px 0 0 var(--borde); }
 }
 @media (max-width: 768px) {
+  .tabla-compras th.col-acciones, .tabla-compras td.col-acciones { position: sticky; right: 0; z-index: 2; background: var(--panel); box-shadow: -1px 0 0 var(--borde); }
   .tabla-compras .col-documento { width: 22%; }
   .tabla-compras .col-proveedor { width: 30%; }
   .tabla-compras .col-fecha { width: 7.5rem; }
 }
 /* La fecha va junto al número y nunca se parte ni se corta (aaaa-mm-dd). */
-.tabla-compras .col-fecha { white-space: nowrap; }
+.tabla-compras .col-fecha, .tabla-compras .col-creado, .tabla-compras .col-tipo, .tabla-compras .col-documento, .tabla-compras .col-estado { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* S-125: la última columna lleva su encabezado «Acciones» y un botón «Abrir» con icono. */
+.tabla-compras th.col-acciones, .tabla-compras td.col-acciones { width: auto; text-align: center; }
 
 /*
  * S-95: corrección de un ingreso (RF-28). Encabezado en rejilla de 4 columnas iguales (2 en 768 px,
@@ -2483,8 +2856,10 @@ html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); 
  * (máx. ~520 px, opciones iguales que no parten su texto), contenido de la condición con alto mínimo
  * (sin saltos) y la confirmación de un cambio en línea, con borde de atención.
  */
-.encabezado-correccion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }
-.encabezado-correccion > label { margin: 0; }
+.encabezado-correccion { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+/* Una sola fila: Número un poco más ancho; Fecha, Forma de pago y Vence el de 170 a 200 px; se envuelve en pantallas angostas. */
+.encabezado-correccion > label { margin: 0; flex: 0 1 190px; min-width: 170px; max-width: 200px; }
+.encabezado-correccion > label.campo-numero { flex: 1 1 220px; max-width: 280px; }
 .encabezado-correccion input, .encabezado-correccion select { min-height: 44px; height: 44px; box-sizing: border-box; margin: 0; width: 100%; }
 
 /* S-96: una sola fila (~96 px en 1366 px): título y chip, control (máx. 520 px) y contenido. */
@@ -2504,7 +2879,7 @@ html:has(.ingreso-barra) { scroll-padding-top: calc(var(--alto-barra) + 120px); 
 .control-condicion { margin: 0; }
 .control-condicion .segmentado { max-width: 520px; box-sizing: border-box; }
 .control-condicion button.segmento { flex: 1 1 0; min-height: 44px; white-space: nowrap; }
-button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto); background: #fff; }
+button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto); background: var(--campo-fondo); }
 .tarjeta-descuento-contenido { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .tarjeta-descuento-contenido .campo-con-unidad input, .tarjeta-descuento-contenido .campo-con-unidad select { min-height: 44px; }
 .tarjeta-descuento-contenido > label { margin: 0; max-width: 420px; }
@@ -2517,17 +2892,20 @@ button.segmento.pendiente { border: 1px dashed var(--aviso); color: var(--texto)
 .confirmar-condicion-botones { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .confirmar-condicion-botones button { min-height: 44px; }
 .condicion-descuento-lectura { margin: 0 0 6px; }
+/* La corrección gana alto para la tabla: la tarjeta de descuento es más baja. */
+.panel-correccion .tarjeta-descuento { padding: 6px 14px; gap: 4px 16px; }
+.panel-correccion .tarjeta-descuento .control-condicion button.segmento { min-height: 40px; }
+.tabla-correccion th.col-numero, .tabla-correccion td.col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* "Desc. %" de solo lectura: el valor en texto, a la derecha y atenuado ("—" si no aplica). */
 .celda-solo-lectura { display: block; text-align: right; color: var(--suave); padding: 2px 4px; }
 @media (max-width: 960px) {
   .tarjeta-descuento { grid-template-columns: minmax(0, 1fr); }
-  .encabezado-correccion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .control-condicion .segmentado { max-width: none; }
   .confirmar-condicion { flex-direction: column; align-items: stretch; }
   .confirmar-condicion-botones button { flex: 1 1 0; }
 }
 @media (max-width: 540px) {
-  .encabezado-correccion { grid-template-columns: minmax(0, 1fr); }
+  .encabezado-correccion > label, .encabezado-correccion > label.campo-numero { flex: 1 1 100%; max-width: none; }
   .control-condicion .segmentado { flex-wrap: wrap; }
   .control-condicion button.segmento { flex: 1 1 auto; }
 }
@@ -2610,7 +2988,7 @@ select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 36px;
-  background-color: #fff;
+  background-color: var(--campo-fondo);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235C6B86' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
@@ -2639,11 +3017,11 @@ td > input[type='checkbox'] { display: block; }
 .tamanos { border: 0; padding: 0; gap: 8px 10px; margin: 12px 0; }
 .tamanos legend { padding: 0 0 6px; font-size: 0.85rem; color: var(--suave); }
 .tamanos label {
-  padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: #fff;
+  padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--campo-fondo);
 }
 .tamanos label:hover { border-color: color-mix(in srgb, var(--primario) 45%, var(--borde)); }
-.tamanos label:has(input:checked) { border-color: var(--primario); background: var(--acento-suave); font-weight: 600; }
-.tamanos label:has(input:focus-visible) { outline: 2px solid var(--titulo); outline-offset: 2px; }
+.tamanos label:has(input:checked) { border-color: var(--primario); background: var(--primario-suave); font-weight: 600; }
+.tamanos label:has(input:focus-visible) { outline: 2px solid var(--resalte); outline-offset: 2px; }
 
 /* Tablas: todas con el mismo marco (borde, radio y fondo) y cifras alineadas. */
 .tabla-viva, .tabla-desplazable {
@@ -2653,18 +3031,19 @@ td > input[type='checkbox'] { display: block; }
 .tabla-viva tbody tr:last-child td { border-bottom: 0; }
 td, th { font-variant-numeric: tabular-nums; }
 /* Por debajo de 769 px la tabla conserva lo de antes: cifras a la derecha y el nombre del proveedor se parte. */
-.tabla-compras .col-id, .tabla-compras .col-unidades { text-align: right; }
+.tabla-compras .col-unidades { text-align: right; }
 .tabla-compras td.col-proveedor { white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 769px) {
-  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; #, Unidades y Estado centrados; la acción, a la derecha. */
-  .tabla-compras .col-id, .tabla-compras .col-unidades, .tabla-compras .col-estado { text-align: center; }
+  /* Encabezado y celda de cada columna comparten alineación: textos a la izquierda; Unidades y Estado centrados; la acción, a la derecha. */
+  .tabla-compras .col-estado { text-align: center; }
   /* Filas de la misma altura con o sin «Asesor» o chip «Corregida»; todo centrado en vertical. */
   .tabla-compras tbody td { height: 4rem; vertical-align: middle; }
   .tabla-compras th { overflow: hidden; text-overflow: ellipsis; }
-  /* Texto largo: de una línea, con puntos suspensivos (el texto completo va en el title); el nombre del proveedor, hasta dos líneas. */
+  /* Texto largo: de una línea, con puntos suspensivos (el texto completo va en el title); el proveedor también (S-131), con el asesor en la segunda línea. */
   .tabla-compras .celda-recorte { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tabla-compras .celda-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tabla-compras .celda-nombre { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabla-compras td.col-proveedor { white-space: nowrap; overflow: hidden; }
+  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .tabla-compras .celda-documento .celda-recorte { flex: 0 1 auto; }
   .tabla-compras .celda-documento .chip { flex: none; }
 }
@@ -2675,10 +3054,6 @@ td, th { font-variant-numeric: tabular-nums; }
 /* Chips y estados de las tablas con marco (Compras, Movimientos, Agotados, Cartera): algo más grandes para leerse a distancia. */
 .tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
 
-/* Totales compactos del detalle de compra: mismas cifras, legibles. */
-.totales.compacto span { font-size: 0.8rem; }
-.totales.compacto strong { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.totales.compacto .totales-total strong { font-size: 1.1rem; }
 
 /* Estado vacío con más presencia (solo donde lleva `vacio-recuadro`: Compras, Movimientos, Agotados, Cartera). */
 p.vacio.vacio-recuadro {
@@ -2705,25 +3080,26 @@ p.vacio.vacio-recuadro {
   width: 100%; min-height: var(--alto-control-tabla); box-sizing: border-box; min-width: 0;
   font-variant-numeric: tabular-nums;
 }
-.tabla-lineas button.celda-editable:focus-visible { outline: 2px solid var(--titulo); outline-offset: 1px; }
+.tabla-lineas button.celda-editable:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
 @media (min-width: 721px) {
   .detalle-compra .tabla-lineas:not(.tabla-correccion) { table-layout: fixed; min-width: 860px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(2) { width: 96px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(3) { width: 140px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(4) { width: 108px; }
   .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(5) { width: 120px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(6) { width: 120px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(7) { width: 110px; }
-  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 190px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(6) { width: 108px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(7) { width: 100px; }
+  .detalle-compra .tabla-lineas:not(.tabla-correccion) th:nth-child(8) { width: 128px; } /* dos botones de icono: el ancho que sobra es para la descripción */
 }
 
-/* Tablas con marco: la acción de abajo respira. */
+/* Tablas con marco: el alto mínimo no deja un vacío grande en listas cortas y la acción de abajo respira. */
+.tabla-viva { min-height: 6rem; }
 .tabla-viva + .acciones, .tabla-desplazable + .acciones { margin-top: 12px; }
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
-.tabla-compras th, .tabla-compras td { padding-left: 10px; padding-right: 10px; }
+.tabla-compras th, .tabla-compras td { padding: 12px 10px; }
 .tabla-compras .col-unidades, .tabla-compras .col-estado, .tabla-compras td .chip { white-space: nowrap; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
-.titulo-con-medida .medida-icono.rojo { background: var(--acento-suave); color: var(--primario); }
+.titulo-con-medida .medida-icono.rojo { background: var(--primario-suave); color: var(--primario); }
 
 /* Agotados, Bajo mínimo y pantallas del contable (S-91): una sola lista; la tabla toma el alto libre y solo ella hace scroll. */
 :is(.pagina-agotados, .pagina-compacta) .tarjeta-tabla { padding: 10px 12px; }
@@ -2733,207 +3109,565 @@ p.vacio.vacio-recuadro {
 .pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }
 
 /*
- * Informes (contable): barra uniforme. Cuadrícula de columnas iguales (mín. 12 rem): el buscador ocupa dos,
- * cada campo llena su celda a 44 px (incluidos el selector de proveedor y el de cliente) y "Limpiar filtros"
- * va al final. En pantallas angostas, una columna.
+ * Informes (contable): barra uniforme, en una fila que se envuelve y SIEMPRE llena el ancho de la tarjeta, de borde a
+ * borde y alineada con las pestañas de arriba y la tabla de abajo. Todos los campos crecen (flex-grow) para repartirse el
+ * sobrante: Buscar y los de texto largo (`barra-campo-grande`: Proveedor, Cliente) pesan más; Período, Desde, Hasta, Forma de
+ * pago, Estado… pesan menos; Tipo de documento (`barra-campo-fijo`) conserva su ancho y queda de último, a la derecha.
+ * Mismo alto (44 px) y misma separación en todos. Si no caben en una línea pasan a la siguiente, que también se llena.
+ * Angosto: dos columnas (el buscador y «Limpiar filtros» ocupan el ancho). Es la misma barra de las cuatro pestañas.
  */
-.barra-filtros.barra-uniforme { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: end; gap: 10px 14px; }
-.barra-uniforme > .barra-filtros-busqueda { grid-column: span 2; flex: none; }
-.barra-uniforme > .barra-filtros-campo { min-width: 0; width: 100%; }
+.barra-filtros.barra-uniforme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; width: 100%; box-sizing: border-box; }
+.barra-uniforme > .barra-filtros-campo { flex: 1 1 9rem; width: auto; min-width: 0; }
+.barra-uniforme > .barra-filtros-campo.barra-filtros-busqueda { flex: 3 1 17rem; min-width: 17rem; } /* cabe «Número de factura o de venta» */
+.barra-uniforme.barra-recuperada > .barra-filtros-campo.barra-filtros-busqueda { flex: 4 1 28rem; } /* su texto de ejemplo es el más largo */
+.barra-uniforme > .barra-filtros-campo.barra-campo-grande { flex: 3 1 14rem; }
+.barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 0 0 12rem; width: 12rem; }
 .barra-uniforme .barra-filtros-campo > input, .barra-uniforme .barra-filtros-campo > select,
 .barra-uniforme .barra-filtros-campo .selector, .barra-uniforme .barra-filtros-campo .selector.filtro,
 .barra-uniforme .barra-filtros-campo .selector input, .barra-uniforme .filtro-elegido { width: 100%; box-sizing: border-box; min-height: 44px; }
+.barra-uniforme .barra-filtros-busqueda .campo-unico, .barra-uniforme .barra-filtros-busqueda input { width: 100%; box-sizing: border-box; }
 .barra-uniforme .filtro-cliente { min-width: 0; }
-.barra-uniforme > .barra-filtros-limpiar { grid-column: -2 / -1; margin-left: 0; justify-self: end; }
-@media (max-width: 560px) {
-  .barra-uniforme > .barra-filtros-busqueda { grid-column: auto; }
-  .barra-uniforme > .barra-filtros-limpiar { grid-column: auto; justify-self: stretch; }
+.barra-uniforme > .barra-filtros-limpiar { flex: none; margin-left: auto; }
+@media (max-width: 700px) {
+  .barra-uniforme > .barra-filtros-campo.barra-filtros-busqueda, .barra-uniforme > .barra-filtros-limpiar { flex: 1 1 100%; margin-left: 0; min-width: 0; }
+  .barra-uniforme > .barra-filtros-campo, .barra-uniforme > .barra-filtros-campo.barra-campo-grande, .barra-uniforme > .barra-filtros-campo.barra-campo-fijo { flex: 1 1 calc(50% - 7px); width: auto; min-width: 0; }
 }
 
-/* ==========================================================================
-   Rediseño (S-70): sistema visual de la maqueta aprobada (logo: blanco, azul del rótulo, rojo y
-   amarillo). Solo presentación; va al final para ganar a las reglas anteriores sin tocarlas.
-   Tokens nuevos: --titulo (azul, no cambia con la paleta), --fuente-titulo, --alto-barra.
-   Foco: contorno azul --titulo (el amarillo no se ve sobre blanco).
-   ========================================================================== */
-body { font-size: 0.93rem; line-height: 1.45; }
-h1, h2, .modal-cabeza-texto h2 { font-family: var(--fuente-titulo); color: var(--titulo); letter-spacing: 0.005em; }
-h1 { font-size: 1.85rem; font-weight: 700; line-height: 1.1; margin: 0 0 4px; }
-h2 { font-size: 1.2rem; font-weight: 600; }
-h3 { color: var(--titulo); font-weight: 600; }
-:where(.medida-numero, .total-grande, .tarjeta strong, .caja-medidas .medida-numero) {
-  font-family: var(--fuente-titulo); font-weight: 700; color: var(--titulo); letter-spacing: 0.01em;
+/*
+ * S-128: «Nueva referencia» / «Editar referencia» en una grilla de 2 columnas que cabe en 1920×1080 sin scroll
+ * (con espacio para un campo más, p. ej. el costo neto). Cabecera y pie fijos (ficha-modal), 90vh de respaldo con
+ * scroll interno. Por debajo de 720 px vuelve a una columna.
+ */
+.ficha-modal.referencia-modal { max-width: 760px; max-height: 92vh; padding: 12px 20px; gap: 6px; }
+.referencia-modal .modal-seccion { gap: 0; }
+/* Cabecera y pie compactos (S-132): ganan alto para que la modal quepa sin scroll también con el código universal. */
+.referencia-modal .modal-cabeza { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.referencia-modal .modal-cabeza h2 { font-size: 1.1rem; }
+.referencia-modal .modal-pie { padding-top: 8px; padding-bottom: 8px; }
+.referencia-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-items: start; }
+.referencia-grilla > .referencia-ancho { grid-column: 1 / -1; }
+.referencia-grilla > .referencia-ancho:empty { display: none; }
+/* S-133: con una categoría que admite código universal el bloque ocupaba tres filas (selector, enlace, ayuda) y la modal pasaba de la
+   altura de una pantalla de 1366×768. Aquí el selector queda a la izquierda y, a su derecha, el enlace «Crear código universal» con su
+   ayuda: una sola fila. Solo dentro de la modal de referencia (el selector se usa también en otras pantallas). */
+.referencia-modal .selector-universal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; row-gap: 2px; align-items: end; }
+.referencia-modal .selector-universal > label { grid-column: 1; grid-row: 1 / span 2; }
+.referencia-modal .selector-universal > button.enlace { grid-column: 2; grid-row: 1; align-self: end; justify-self: start; min-height: 0; padding: 0; }
+.referencia-modal .selector-universal > .ayuda { grid-column: 2; grid-row: 2; align-self: start; }
+.referencia-modal .selector-universal > .fila-crear-universal { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.referencia-modal .selector-universal > .ayuda.error { grid-column: 1 / -1; grid-row: 3; }
+.referencia-grilla label { gap: 2px; font-size: 0.82rem; }
+.referencia-grilla input, .referencia-grilla select { min-height: 40px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
+.referencia-grilla .ayuda { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.25; }
+.referencia-grilla .campo-descripcion { min-width: 0; }
+.referencia-grilla .campo-descripcion > label { margin-bottom: 2px; }
+/* «+ Crear categoría» en la misma línea que la etiqueta. */
+.referencia-grilla .campo-con-accion { position: relative; min-width: 0; }
+.referencia-grilla .campo-con-accion .accion-campo { position: absolute; right: 0; top: -2px; min-height: 0; line-height: 1.2; font-size: 0.8rem; }
+@media (max-width: 719px) {
+  .ficha-modal.referencia-modal { padding: 12px 14px; }
+  .referencia-grilla { grid-template-columns: 1fr; }
 }
-table, .tabla-rejilla, .medida-numero, .total-grande { font-variant-numeric: tabular-nums; }
-.pagina-encabezado p { color: var(--suave); }
 
-/* Barra superior delgada: logo pequeño, línea amarilla de 3 px y filo rojo de 2 px. */
-.barra-superior {
-  height: var(--alto-barra); box-sizing: border-box; gap: 14px; padding: 0 18px;
-  border-bottom: 3px solid var(--resalte);
-  box-shadow: 0 2px 0 var(--acento);
+/* S-122: franja de días sin cerrar (solo aviso), arriba de Caja, Venta y Cartera y al iniciar sesión. */
+.franja-caja {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; margin-bottom: 12px; padding: 4px 8px 4px 14px;
+  border-radius: 10px; background: var(--aviso-fondo); color: var(--aviso); font-weight: 600;
 }
-.logo-empresa { height: 38px; width: auto; }
-.icono-boton { width: 2.25rem; height: 2.25rem; border-radius: var(--radio-boton); color: var(--titulo); }
-.barra-superior > .icono-boton { border: 1px solid var(--borde); background: var(--panel); }
-.icono-boton:hover { background: var(--suave-fondo); color: var(--titulo); }
-.menu-usuario-boton { border-color: var(--borde); background: var(--panel); min-height: 40px; }
-.menu-usuario-boton:hover, .menu-usuario-boton.abierto { background: var(--suave-fondo); }
-.menu-usuario-nombre { color: var(--titulo); font-size: 0.87rem; }
-.avatar {
-  background: var(--resalte); color: var(--texto-sobre-resalte); border: 2px solid var(--titulo); box-shadow: none;
-  font-family: var(--fuente-titulo); font-weight: 700;
-}
-.menu-usuario-boton .avatar { width: 32px; height: 32px; font-size: 0.9rem; }
-.menu-usuario-panel { border-radius: var(--radio); box-shadow: 0 10px 28px rgba(20, 26, 51, 0.16), 0 1px 3px rgba(20, 26, 51, 0.08); }
-.menu-usuario-item { border-radius: var(--radio-control); }
-.selector-avatar { background: var(--suave-fondo); }
-button.selector-opcion.elegido .selector-avatar { background: var(--titulo); color: #fff; }
+.franja-caja-texto { flex: 1 1 18rem; min-width: 0; }
+.franja-caja-texto small { display: block; font-weight: 500; }
+.franja-caja .boton { flex: none; }
+.franja-caja .icono-boton { flex: none; color: inherit; }
+/* Las pantallas de alto fijo ceden el alto de la franja para que la ventana no haga scroll. */
+.contenido:has(> .franja-caja) .detalle-compra { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+.contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
 
-/* Menú lateral claro: blanco, borde derecho, grupos en mayúsculas pequeñas, ítem activo rojo suave. */
-.menu { width: 15.75rem; background: var(--panel); border-right: 1px solid var(--borde); box-shadow: none; }
-.menu-interior { width: 15.75rem; padding: 0.5rem 0.65rem 1.25rem; }
-.menu-grupo { margin: 14px 10px 5px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; color: var(--suave); }
-.menu-grupo-boton:hover { color: var(--titulo); }
-.menu a {
-  position: relative; gap: 11px; padding: 8px 12px; border-radius: 9px; font-weight: 500;
-  color: var(--texto-menu); transition: background 120ms, color 120ms;
+/* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
+.encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
+.encabezado-volver > div { min-width: 0; }
+/* Detalle de ingreso: título en peso 600 y un poco menor; segunda línea con el proveedor destacado, la fecha y el asesor del mismo tamaño. */
+.ingreso-titulo h1 { font-size: 1.4rem; line-height: 1.2; font-weight: 600; color: var(--texto); margin: 0; }
+.ingreso-titulo-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.ingreso-titulo-fila .estado-ingreso { font-weight: 600; }
+.ingreso-subtitulo { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.2; color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.ingreso-subtitulo strong { font-weight: 600; color: var(--texto); }
+.ingreso-subtitulo .dato-ingreso { display: inline-flex; align-items: center; gap: 6px; }
+.ingreso-subtitulo .dato-ingreso svg { width: 16px; height: 16px; flex: none; color: var(--suave); }
+.ingreso-subtitulo .asesor-etiqueta { color: var(--texto-tenue); }
+.ingreso-subtitulo .asesor-nombre { color: var(--suave); }
+
+a.boton-volver, button.boton-volver {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--borde); border-radius: 8px; background: var(--boton-fondo); color: var(--texto); text-decoration: none; font-weight: 600; font-size: 0.9rem;
 }
-.menu a svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.7; }
-.menu a:hover { background: var(--suave-fondo); color: var(--titulo); }
-.menu a.active { background: var(--acento-suave); color: var(--acento-hover); font-weight: 600; }
-.menu a.active::before {
-  content: ''; position: absolute; left: -0.65rem; top: 8px; bottom: 8px; width: 4px;
-  background: var(--acento); border-radius: 0 4px 4px 0;
+a.boton-volver:hover, button.boton-volver:hover { background: var(--suave-fondo); border-color: var(--primario); }
+a.boton-volver:focus-visible, button.boton-volver:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+button.boton-volver { cursor: pointer; font-family: inherit; }
+/* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
+a.boton-volver, button.boton-volver { min-height: 40px; }
+@media (max-width: 899px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
+/* Botón «Regresar» en la línea de la franja «Resumen». */
+.resumen-fila { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+.resumen-fila > .resumen { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+:is(.pagina-agotados, .pagina-compacta) .resumen-fila { margin-bottom: 8px; }
+
+/* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
+   Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
+   toma las tres filas de la cuadrícula (etiqueta / valor / línea secundaria): los valores de todas las columnas quedan
+   a la misma altura aunque una etiqueta ocupe dos líneas, y la línea secundaria reserva su lugar aunque esté vacía. */
+.resumen-totales {
+  flex: none; display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr);
+  grid-template-rows: repeat(var(--filas, 3), auto);
+  padding: 8px 0; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; overflow: hidden;
 }
-.menu a:focus-visible { outline: 2px solid var(--titulo); outline-offset: -2px; }
-.menu-contador {
-  margin-left: auto; flex: none; font-size: 0.8rem; font-weight: 600; font-style: normal;
-  background: var(--acento); color: var(--acento-texto-sobre-acento); border-radius: 999px; padding: 1px 8px;
-}
+.resumen-totales-concepto { display: contents; }
+.resumen-totales-concepto > span,
+.resumen-totales-concepto > strong,
+.resumen-totales-concepto > small { grid-column: var(--col); min-width: 0; padding: 0 8px; text-align: center; }
+.resumen-totales-concepto:not(:first-child) > * { border-left: 1px solid var(--borde); }
+.resumen-totales-concepto > span { grid-row: 1; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; color: var(--suave); font-size: 0.72rem; line-height: 1.2; overflow-wrap: anywhere; }
+.resumen-totales-concepto > strong { grid-row: 2; align-self: stretch; display: flex; align-items: center; justify-content: center; font-size: 0.92rem; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resumen-totales-concepto > small { grid-row: 3; align-self: stretch; font-size: 0.7rem; line-height: 1.25; }
+.resumen-totales-sec .nw, .resumen-totales-dif { white-space: nowrap; }
+.resumen-totales-sec { color: var(--suave); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* En cero: gris más claro (sin esconderlo) para que el ojo vaya primero a los que tienen valor. */
+.resumen-totales-concepto.es-cero > strong { color: var(--suave); opacity: 0.55; font-weight: 600; }
+/* Diferencia con la corrección: baja en verde, sube en ámbar; el signo (− / +) va siempre, así no depende solo del color. */
+.resumen-totales-dif { font-weight: 700; }
+.resumen-totales-dif.baja { color: var(--ok); }
+.resumen-totales-dif.sube { color: var(--aviso); }
+.resumen-totales-total > * { background: var(--suave-fondo); border-left: 2px solid var(--primario) !important; }
+.resumen-totales-total > strong { font-size: 1.2rem; color: var(--primario); }
+.resumen-totales-total.es-cero > strong { color: var(--suave); }
+.detalle-compra > .panel > .resumen-totales { margin-bottom: 12px; }
 @media (max-width: 960px) {
-  .menu { box-shadow: 0 0.25rem 1rem rgba(20, 26, 51, 0.18); }
-  .menu-abierto .velo { background: rgba(20, 26, 51, 0.4); }
+  /* Angosto: cuatro columnas y una segunda fila (el Total ocupa dos columnas); cada concepto es un bloque con su etiqueta,
+     su valor y su línea secundaria. */
+  .resumen-totales { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; padding: 0; }
+  .resumen-totales-concepto { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 6px 4px; min-width: 0; }
+  .resumen-totales-concepto > span, .resumen-totales-concepto > strong, .resumen-totales-concepto > small { display: block; align-self: auto; grid-column: auto; grid-row: auto; border-left: 0 !important; padding: 0 4px; width: 100%; background: none; }
+  .resumen-totales-concepto > strong { white-space: normal; overflow-wrap: anywhere; }
+  .resumen-totales-concepto:not(:first-child) { border-left: 1px solid var(--borde); }
+  .resumen-totales-concepto:nth-child(4n + 1) { border-left: 0; }
+  .resumen-totales-concepto:nth-child(n + 5) { border-top: 1px solid var(--borde); }
+  .resumen-totales-total { grid-column: span 2; background: var(--suave-fondo); border-left: 2px solid var(--primario) !important; }
+}
+@media (max-width: 520px) {
+  .resumen-totales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen-totales-concepto:nth-child(4n + 1) { border-left: 1px solid var(--borde); }
+  .resumen-totales-concepto:nth-child(odd) { border-left: 0; }
+  .resumen-totales-concepto:nth-child(n + 3) { border-top: 1px solid var(--borde); }
+  .resumen-totales-total { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--borde); }
 }
 
-/* Tarjetas y paneles: 12 px de radio, borde fino y sombra suave. */
-.tarjeta-pagina, .panel, .tarjeta { border-radius: var(--radio); }
-.tarjeta-pagina, .panel { border: 1px solid var(--borde); box-shadow: var(--sombra-barra); }
-
-/* Botones: 36 px (sm 28), radio 7, peso 600. Primario rojo, secundario contorno con texto azul, fantasma rojo. */
-button, .boton {
-  min-height: 36px; padding: 6px 15px; border-radius: var(--radio-boton); font-weight: 600; font-size: 0.9rem;
-  letter-spacing: 0; box-sizing: border-box; transition: background 120ms, border-color 120ms;
+/* RF-09 / RF-28: la referencia de una fila de ítems es un botón (abre la ventana de la referencia). Se ve como texto de
+   la tabla; al pasar el cursor o enfocarla se subraya el código. */
+button.boton-referencia {
+  display: inline-block; max-width: 100%; margin: -2px -4px; padding: 2px 4px; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-/* :where(): especificidad 0, para no pisar hovers de botones con clase propia. */
-:where(button:hover:not(:disabled):not(.primario):not(.peligro):not(.icono-accion):not(.icono-boton):not(.secundario)) { background: var(--suave-fondo); }
-.primario, .peligro { box-shadow: none; }
-.primario:hover:not(:disabled) { box-shadow: none; }
-.secundario { background: var(--panel); border-color: var(--borde-campo); color: var(--titulo); }
-.secundario:hover:not(:disabled) { background: var(--suave-fondo); border-color: var(--borde-campo-hover); }
-.boton.sm, button.sm, .boton-chico { min-height: 28px; padding: 3px 10px; font-size: 0.8rem; }
-.fantasma, button.fantasma { background: transparent; border-color: transparent; color: var(--acento-hover); }
-.fantasma:hover:not(:disabled) { background: var(--acento-suave); }
-button:focus-visible, a:focus-visible, input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
-a { color: var(--acento-hover); }
-a:hover { color: var(--titulo); }
-.enlace { color: var(--acento-hover); }
-.menu a, .logo-enlace { text-decoration: none; }
+button.boton-referencia:hover, button.boton-referencia:focus-visible { background: var(--suave-fondo); color: var(--primario); }
+button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+/* En la tabla del borrador y del confirmado la descripción queda en una línea bajo el código, con puntos suspensivos. */
+.detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia { display: block; width: calc(100% + 8px); }
+.detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-movimientos-referencia { width: 100%; font-size: 0.88rem; }
+.modal-pie .pie-izquierda { margin-right: auto; align-self: center; }
+.tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
+.tabla-movimientos-referencia td .chip { white-space: nowrap; }
+/* Modal de producto (RF-02, S-87): la ventana no hace scroll; cabecera y pie fijos, «Datos» de alto fijo y la tabla de movimientos es lo único que se desplaza. */
+.cuerpo-producto { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cuerpo-producto > .modal-seccion { flex: 0 0 auto; }
+.cuerpo-producto > .modal-seccion:last-child { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tabla-movimientos-scroll { flex: 1 1 auto; min-height: 7.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.tabla-movimientos-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.tabla-movimientos-referencia tbody td { padding-top: 10px; padding-bottom: 10px; font-variant-numeric: tabular-nums; }
+.tabla-movimientos-referencia td.col-numero { text-align: right; }
+.boton-con-icono { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
+.boton-con-icono svg { width: 18px; height: 18px; flex: none; }
 
-/* Campos: 6 px de radio, foco azul visible. */
-input, select, textarea { border-radius: var(--radio-control); border-color: var(--borde-campo); }
-:where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']), select) { border-radius: var(--radio-control); }
-input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-visible, textarea:focus-visible {
-  border-color: var(--titulo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--titulo) 22%, transparent);
-}
-input[type='checkbox'], input[type='radio'] { accent-color: var(--acento); }
-label { font-weight: 500; }
-.segmentado { border-radius: 9px; background: var(--panel); }
-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6180' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
-/* Tablas densas: cabecera con borde inferior amarillo de 2 px, sin cebra, hover amarillo muy suave. */
-th, td { padding: var(--espacio-fila) 10px; border-bottom: 1px solid var(--suave-fondo); }
-thead th {
-  background: var(--panel); color: var(--suave); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em;
-  border-bottom: 2px solid var(--resalte);
+/* S-135: el lote de Salidas está en una página de formulario (escáner, motivo y confirmación debajo): su tabla reserva más alto de cromo para que esos controles queden a la vista, sin bajar de 12 rem. */
+.tabla-viva.tabla-lote-viva { --alto-cromo: 46rem; min-height: 12rem; }
+/*
+ * S-127: una sola altura para todos los controles de una barra de filtros (`.barra-filtros`: Agotados, Compras, Cartera,
+ * Informes), la de --alto-control (44 px): selector segmentado, select, campo de texto, selector de proveedor y buscador, con
+ * el mismo radio (8 px), tamaño de letra (1 rem) y sin relleno vertical que los infle. El segmentado medía 48 px (40 de segmento
+ * + 3 de relleno + 1 de borde por lado) y la lupa y el botón de limpiar del buscador quedaban 4 px más arriba (compensaban un
+ * margen inferior que en la barra no existe). Inventario (`.barra-busqueda`) conserva sus 48 px a propósito (S-91).
+ */
+.barra-filtros { --alto-filtro: var(--alto-control); }
+.barra-filtros .segmentado { box-sizing: border-box; height: var(--alto-filtro); align-items: stretch; padding: 2px; border: 1px solid var(--borde); border-radius: 8px; }
+.barra-filtros button.segmento { box-sizing: border-box; height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 1rem; line-height: 1.2; border-radius: 6px; }
+.barra-filtros .barra-filtros-campo > input, .barra-filtros .barra-filtros-campo > select,
+.barra-filtros .barra-filtros-campo .selector input, .barra-filtros .barra-filtros-busqueda .campo-unico input {
+  box-sizing: border-box; height: var(--alto-filtro); min-height: var(--alto-filtro); margin-bottom: 0;
+  padding-top: 0; padding-bottom: 0; border-radius: 8px; font-size: 1rem; line-height: 1.2;
 }
-table:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: transparent; }
-table:not(.tabla-marcos) tbody tr:hover:not(.fila-error):not(.fila-edicion) td { background: var(--hover-fila); }
-table:not(.tabla-marcos) tbody tr.fila-total td { background: var(--suave-fondo); font-weight: 600; }
-.detalle-compra .tabla-lineas thead th { background: var(--panel); box-shadow: none; }
-.tabla-cabeza { background: var(--panel); border-bottom: 2px solid var(--resalte); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; }
-.tabla-fila { border-bottom-color: var(--suave-fondo); }
-.tabla-fila:hover { background: var(--hover-fila); }
-.tabla-fila.resaltada, .tabla-fila.fila-universal.resaltada, .listado-tarjetas .tabla-fila.resaltada { background: var(--hover-fila); }
-a.icono-accion, button.icono-accion { border-radius: var(--radio-control); }
+.barra-filtros .campo-unico > svg, .barra-filtros .campo-unico .busca-limpiar { transform: translateY(-50%); }
+.barra-filtros .campo-unico .busca-limpiar { height: calc(var(--alto-filtro) - 10px); }
 
-/* Login: tarjeta blanca con la línea amarilla y el filo rojo de la marca arriba. */
-.login { background: var(--fondo); }
-.login-marco {
-  position: relative; padding: 6px 0 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--borde);
-  box-shadow: 0 18px 40px rgba(20, 26, 51, 0.10);
-  overflow: hidden; /* la franja queda recortada por las esquinas redondeadas */
-}
-.login-marco::before {
-  content: ''; position: absolute; inset: 0 0 auto 0; height: 6px;
-  background: linear-gradient(to bottom, var(--acento) 0 2px, var(--resalte) 2px 6px);
-}
-.login .panel { border: 0; border-radius: 0; box-shadow: none; }
-.login h1 { font-family: var(--fuente); color: var(--suave); }
-.login input { border-radius: var(--radio-control); border-color: var(--borde-campo); }
-.login .primario { border-radius: var(--radio-boton); font-weight: 600; }
+/* S-137: «Crear referencia» desde un ingreso en la grilla de 2 columnas: los dos códigos van en una fila y los datos fijos en dos columnas. */
+.referencia-modal .datos-fijos { grid-template-columns: 1fr 1fr; padding: 6px 12px; }
+.referencia-modal .codigos-referencia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
+.referencia-modal .codigos-referencia > .ayuda { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 719px) { .referencia-modal .datos-fijos, .referencia-modal .codigos-referencia { grid-template-columns: 1fr; } }
 
-/* Barras de filtros (Compras, Inventario, Costos, informes): mismo alto (44 px) y misma tipografía en
-   buscador, selects y selectores de proveedor. Los objetivos táctiles del mostrador no se tocan. */
-:root { --alto-filtro: 44px; --letra-filtro: 0.95rem; }
-:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador, .filtros-ventas-cartera) :is(input:not([type='checkbox']):not([type='radio']), select) {
-  min-height: var(--alto-filtro); height: var(--alto-filtro); box-sizing: border-box;
-  padding-top: 0; padding-bottom: 0;
-  font-size: var(--letra-filtro); font-weight: 400; line-height: 1.2; color: var(--texto);
+/*
+ * S-133 (ajuste, presentación; sin cambio de datos, reglas ni permisos): en «Crear referencia» y «Nueva referencia» todos los controles
+ * miden lo mismo (--alto-ref, 40 px: campos, selects, datos fijos con candado, chip del nombre del producto y botones de «Crear código
+ * universal») y las etiquetas tienen la misma letra y separación, así los campos de una fila quedan alineados arriba y abajo.
+ * Mientras se crea un código universal se oculta su ayuda (el placeholder ya da el ejemplo) para que no se monte sobre el campo.
+ */
+.referencia-modal { --alto-ref: 40px; }
+.referencia-grilla input, .referencia-grilla select, .referencia-grilla .valor-fijo, .referencia-grilla .chip-prefijo,
+.referencia-grilla .fila-crear-universal button {
+  height: var(--alto-ref); min-height: var(--alto-ref); box-sizing: border-box; margin: 0;
 }
-:is(.barra-filtros, .barra-busqueda, .costos-filtros, .costos-buscador, .filtros-ventas-cartera) input::placeholder { color: var(--suave); opacity: 1; }
-.barra-filtros .selector.filtro, .costos-filtros .selector.filtro { min-width: min(15rem, 100%); }
-/* Cartera de un cliente: la columna de acciones cabe sin recortar «Ver venta» a 1280 px. */
-@media (min-width: 769px) {
-  .tabla-cartera-ventas { font-size: 0.85rem; }
-  .tabla-cartera-ventas th, .tabla-cartera-ventas td { padding-left: 6px; padding-right: 6px; }
-  .tabla-cartera-ventas td .chip { white-space: normal; }
-  .tabla-cartera-ventas th.boton-fila-doble, .tabla-cartera-ventas td.boton-fila-doble { width: auto; white-space: nowrap; }
+.referencia-grilla .valor-fijo, .referencia-grilla .chip-prefijo { padding-top: 0; padding-bottom: 0; line-height: 1.2; }
+.referencia-grilla label, .referencia-grilla .etiqueta-campo, .referencia-grilla .campo-descripcion > label {
+  font-size: 0.82rem; line-height: 1.3; margin: 0;
 }
-/* ≤ 639 px: buscador y selects de las barras de filtros a todo el ancho, sin alturas heredadas del reparto en fila. */
-@media (max-width: 639px) {
-  .barra-busqueda > .campo-unico { flex: 0 0 auto; width: 100%; }
-  .barra-filtros-busqueda, .barra-filtros-busqueda .campo-unico { width: 100%; }
-  .barra-filtros-campo > select, .barra-filtros-campo .selector.filtro { width: 100%; }
+.referencia-grilla .campo-descripcion, .referencia-grilla .codigo-fijo { gap: 2px; }
+.referencia-grilla .campo-prefijo { align-items: stretch; gap: 6px; }
+.referencia-modal .fila-crear-universal { flex-wrap: nowrap; gap: 6px; align-items: stretch; }
+.referencia-modal .fila-crear-universal input { flex: 1 1 0; min-width: 0; }
+.referencia-modal .fila-crear-universal button { flex: none; padding-top: 0; padding-bottom: 0; padding-left: 12px; padding-right: 12px; line-height: 1; white-space: nowrap; }
+.referencia-modal .selector-universal.creando > .ayuda:not(.error) { display: none; }
+
+/* S-139: «Pagado a proveedores»: la barra proporcional del mes usa la misma barra simple de la franja por cuenta. */
+.recuperado-cuenta-barra.barra-mes { width: 100%; min-width: 80px; }
+
+/* S-141: «Registrar abono» (recibo repartido en facturas) y «Aplicar saldo a favor»: modal ancha, cabecera y pie
+   fijos y UN solo scroll (la lista de facturas). */
+.dialogo-apilado.dialogo-amplio { max-width: 920px; max-height: calc(100dvh - 32px); }
+.dialogo-amplio .dialogo-apilado-cuerpo { display: flex; flex-direction: column; overflow: hidden; }
+.dialogo-amplio .modal-pie { display: block; flex: none; }
+/* S-144: la ventana no hace scroll con la modal abierta (ni el fondo ni la caja); solo la tabla de facturas. */
+.modal.modal-amplio { overflow: hidden; padding: 16px; }
+.dialogo-apilado.dialogo-amplio { overflow: hidden; }
+.dialogo-amplio .modal-cabeza { flex: none; }
+.recibo-cuerpo { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.recibo-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.recibo-datos label, .recibo-nota { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.recibo-datos input, .recibo-datos select { min-height: var(--alto-control); height: var(--alto-control); box-sizing: border-box; width: 100%; }
+.recibo-nota textarea { resize: none; min-height: var(--alto-control); max-height: 4.2rem; field-sizing: content; width: 100%; box-sizing: border-box; }
+.recibo-facturas { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.atajos-reparto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.atajos-reparto .etiqueta-campo { flex: 1 1 auto; margin: 0; }
+.atajos-reparto button, .aplicaciones-barra select, .aplicaciones-busca input { min-height: var(--alto-control); }
+.aplicaciones { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.aplicaciones-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.aplicaciones-busca { flex: 1 1 14rem; }
+.modal-seccion .aplicaciones-busca input, .dialogo-amplio .aplicaciones-busca input { padding-left: 34px; } /* la lupa no tapa el texto (la regla de .modal-seccion input lo pisaba) */
+.aplicaciones-orden { margin-left: auto; }
+.aplicaciones-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--borde); border-radius: 10px; }
+.aplicaciones-lista.varias { min-height: 7.5rem; } /* al menos 2 filas visibles */
+.aplicaciones-lista:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-left: auto; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden .etiqueta-campo { flex: none; margin: 0; }
+.dialogo-amplio .atajos-reparto .aplicaciones-orden select { width: auto; min-width: 12rem; }
+.tabla-aplicaciones { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tabla-aplicaciones thead th { position: sticky; top: 0; z-index: 1; background: var(--fila-par); text-align: left; font-size: 0.8rem; padding: 8px; white-space: nowrap; }
+.tabla-aplicaciones td { padding: 4px 8px; height: 48px; border-top: 1px solid var(--borde); vertical-align: middle; overflow: hidden; }
+.tabla-aplicaciones .col-marca { width: 44px; text-align: center; }
+.tabla-aplicaciones .col-marca input { width: 20px; height: 20px; min-height: 0; margin: 0; cursor: pointer; }
+.tabla-aplicaciones .col-fecha { width: 7.5rem; }
+.tabla-aplicaciones .col-vence { width: 7rem; }
+.tabla-aplicaciones .col-vence.vencida { color: var(--peligro-texto); font-weight: 600; }
+.tabla-aplicaciones .col-numero { text-align: right; width: 8.5rem; font-variant-numeric: tabular-nums; }
+.tabla-aplicaciones .col-aplicar { width: 11rem; }
+.tabla-aplicaciones .col-aplicar input { min-height: var(--alto-control); height: var(--alto-control); width: 100%; box-sizing: border-box; text-align: right; }
+.tabla-aplicaciones .col-documento { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-aplicaciones .col-documento strong { font-weight: 600; }
+.tabla-aplicaciones tr.fila-aplicada td { background: color-mix(in srgb, var(--primario, #2563eb) 8%, transparent); }
+.tabla-aplicaciones .solo-estrecho { display: none; }
+.pie-recibo { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.resumen-recibo { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+.resumen-recibo > div { display: flex; flex-direction: column; }
+.resumen-recibo dt { font-size: 0.78rem; color: var(--suave); }
+.resumen-recibo dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumen-recibo .a-favor dd { color: var(--primario, #1d4ed8); }
+.resumen-recibo .por-aplicar.error dd { color: var(--peligro-texto); }
+.pie-recibo .a-favor-frase { margin: 0; }
+.pie-recibo-botones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.pie-recibo-botones .motivo-bloqueo { margin-right: auto; }
+.pie-recibo-botones button { min-height: var(--alto-control); }
+.aplicaciones-recibo summary { cursor: pointer; }
+.aplicaciones-recibo ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 719px) {
+  .dialogo-apilado.dialogo-amplio { max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .recibo-datos { grid-template-columns: minmax(0, 1fr); }
+  .tabla-aplicaciones thead { display: none; }
+  .tabla-aplicaciones, .tabla-aplicaciones tbody { display: block; }
+  /* Cada factura en dos líneas: casilla, documento y pendiente; abajo fecha, vence y el campo «Aplicar». */
+  .tabla-aplicaciones tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--borde); }
+  .tabla-aplicaciones td { display: block; height: auto; padding: 0; border: 0; width: auto; text-align: left; }
+  .tabla-aplicaciones tr.fila-aplicada td { background: none; }
+  .tabla-aplicaciones tr.fila-aplicada { background: color-mix(in srgb, var(--primario, #2563eb) 8%, transparent); }
+  .tabla-aplicaciones .col-marca { grid-row: 1 / span 3; width: auto; }
+  .tabla-aplicaciones .col-documento { grid-column: 2; grid-row: 1; }
+  .tabla-aplicaciones .col-pendiente { grid-column: 3; grid-row: 1; text-align: right; width: auto; }
+  .tabla-aplicaciones .col-fecha { grid-column: 2; grid-row: 2; width: auto; font-size: 0.85rem; }
+  .tabla-aplicaciones .col-vence { grid-column: 2; grid-row: 3; width: auto; font-size: 0.85rem; }
+  .tabla-aplicaciones .col-aplicar { grid-column: 3; grid-row: 2 / span 2; width: 9.5rem; }
+  .tabla-aplicaciones .solo-estrecho { display: inline; }
+  .pie-recibo-botones button { flex: 1; }
 }
 
-/* S-70 (QA 3): objetivos táctiles de 44 px en móvil y pantallas táctiles; con ratón a 1280 px se conserva la densidad. */
-@media (max-width: 760px), (pointer: coarse) {
-  .icono-boton { width: 44px; height: 44px; }
-  .menu a { min-height: 44px; }
-  .paginacion button { min-width: 44px; height: 44px; }
-  .modal-pie button, .modal-pie .boton { min-height: 44px; }
-  td .enlace, td button.enlace, li > .enlace, .reciente-linea > .enlace { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
-  .logo-enlace { display: flex; align-items: center; min-height: 44px; }
-  .menu-usuario-boton { min-height: 44px; }
-  .enlace-costo, .panel-medida-enlace, .resumen-barra, .pestana { display: inline-flex; align-items: center; min-height: 44px; }
-  .resumen-barra, .pestana { display: flex; }
-  .menu-grupo, button.segmento, button.accion, a.icono-accion, button.icono-accion, .filtro-proveedor { min-height: 44px; }
-  a.icono-accion, button.icono-accion { min-width: 44px; }
-  select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']) { min-height: 44px; }
-  td a:not(.icono-accion), .fila-detalle a { display: inline-flex; align-items: center; min-height: 44px; }
-  label:where(:has(> input[type='checkbox']), :has(> input[type='radio']), .casilla) { min-width: 44px; }
-  td > input[type='checkbox'] { position: relative; }
-  td > input[type='checkbox']::after { content: ''; position: absolute; inset: -13px; }
+/* S-142: nombre principal de fila (Proveedores, Categorías, Clientes, Empleados, Cartera, Inventario, Costos…):
+   la fuente de cuerpo en semi-negrita (600), sin mayúsculas ni espaciado de letras; no afecta títulos, modales,
+   encabezados de columna ni cifras (totales y saldos conservan su negrita funcional). */
+.nombre-fila { font-family: var(--fuente-nombre); font-weight: var(--peso-nombre); line-height: var(--interlineado-nombre); letter-spacing: normal; text-transform: none; color: var(--texto); overflow-wrap: anywhere; }
+/* Asesor del proveedor (S-29): gris medio como «No» de Categorías, peso normal; el guion vacío, más claro. Sin cortar: salta de línea. */
+.asesor-fila { font-weight: 400; overflow-wrap: anywhere; }
+.asesor-vacio { opacity: 0.6; }
+
+/* S-145 (presentación): reglas de celda comunes a todas las tablas. Fechas, ids, códigos, cifras y
+   encabezados en una sola línea; el texto largo se acota a 3 líneas con su valor completo en `title`. */
+.celda-fecha, .celda-codigo, td.col-fecha, td.col-numero, td.cifra, td.col-codigo, td.col-referencia-id,
+td[data-etiqueta="Fecha"], td[data-label="Fecha"], td[data-etiqueta="Registro"], td[data-etiqueta="Vence"],
+td.costos-col-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.col-numero, td.cifra { text-align: right; }
+.tabla-viva thead th, .tabla-desplazable thead th, .tabla-auditoria thead th, .tabla-datos thead th { white-space: nowrap; }
+.texto-acotado { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
+.tabla-auditoria .celda-fecha, .tabla-auditoria .celda-codigo { overflow-wrap: normal; }
+.tabla-auditoria td[data-etiqueta="Campo"] { overflow-wrap: break-word; }
+.tabla-viva:focus-visible, .tabla-desplazable:focus-visible { outline: 2px solid var(--resalte); outline-offset: -2px; }
+@media (max-width: 767px) { .tabla-auditoria .texto-acotado { display: block; -webkit-line-clamp: unset; } }
+/* S-146: «Recaudo de cartera»: pastillas de origen y documentos de un recibo. El abono es real (azul suave); el recaudo SAS es una anotación (ámbar suave). */
+.chip.origen-abono { background: var(--chip-origen-fondo); color: var(--chip-origen-texto); font-weight: 600; }
+.chip.origen-sas { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
+.recaudo-documentos > summary { cursor: pointer; }
+.recaudo-documentos ul { margin: 4px 0 0; padding-left: 16px; }
+.fila-subtotal td { font-weight: 400; color: var(--suave); }
+/* S-146: los seis filtros de «Recaudo de cartera» caben en una fila a 1366 px; pastilla de origen y documento sin partirse. */
+.barra-uniforme.barra-recaudo > .barra-filtros-campo { flex: 1 1 8rem; }
+.barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-filtros-busqueda { flex: 2 1 12rem; min-width: 12rem; }
+.barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-campo-grande { flex: 2 1 11rem; }
+.chip[class*='origen-'] { white-space: nowrap; }
+.tabla-recaudo-cartera td:nth-child(4) { white-space: nowrap; }
+/* Botón que despliega algo (BotonFila con `expandido`): el chevron gira al abrir. */
+.boton-fila-chevron { display: inline-flex; margin-left: 2px; transition: transform 0.15s; }
+.boton-fila-chevron svg { width: 16px; height: 16px; }
+.boton[aria-expanded='true'] .boton-fila-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .boton-fila-chevron { transition: none; } }
+/* Insignia del menú (Vencimientos y otros con contador). Vivía en cartera.css, que solo carga con esas pantallas: el menú la perdía. */
+.menu-contador { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--peligro-relleno); color: var(--sobre-relleno); font-size: 0.75rem; font-weight: 700; text-align: center; }
+/* RF-06: botones de nueva venta de la cabecera: contado (primario), crédito (secundario) y «Buscar sin escáner» (discreto). Mismo alto y espacio; el texto no se parte. */
+.boton-nueva-venta { white-space: nowrap; }
+.boton-nueva-venta.boton-discreto { color: var(--suave); border-color: var(--borde); }
+.boton-nueva-venta.boton-discreto:hover:not(:disabled) { color: var(--primario); border-color: var(--primario); }
+/* RF-06: franja de ventas abiertas: encabezado con conteo y «Ver todas», y fichas con scroll horizontal. */
+.ventas-abiertas { gap: 12px; margin: 12px 0 14px; }
+.ventas-abiertas-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ventas-abiertas-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--texto); font-weight: 600; }
+.ventas-abiertas-conteo { font-weight: 700; }
+.ficha-venta { border: 1px solid var(--borde); background: var(--panel); transition: border-color 0.15s, background 0.15s; }
+.ficha-venta:hover { border-color: var(--primario); background: var(--suave-fondo); }
+.ficha-venta:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.ficha-venta.activa { border: 2px solid var(--primario); }
+.ficha-check { color: var(--primario); margin-right: 4px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .ficha-venta { transition: none; } }
+/* Sin imán de desplazamiento: al cargar la venta activa (primera ficha) la franja se re-imantaba a la segunda y la ocultaba. */
+.ventas-abiertas-fichas { scroll-snap-type: none; }
+
+/* S-151: interruptor de tema del menú del usuario (Claro / Oscuro / Sistema). */
+.menu-tema { padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.menu-tema-titulo { font-size: 0.8rem; color: var(--texto-suave); font-weight: 600; padding: 0 6px; }
+.menu-tema-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; border: 1px solid var(--borde); border-radius: 10px; background: var(--suave-fondo); }
+.menu-tema-opcion {
+  min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--texto);
+  font: inherit; font-size: 0.78rem; font-weight: 500; cursor: pointer;
+}
+.menu-tema-opcion svg { width: 18px; height: 18px; }
+.menu-tema-opcion:hover { background: var(--fondo-hover); }
+.menu-tema-opcion:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+.menu-tema-opcion[aria-checked='true'] { background: var(--fondo-elevado); border-color: var(--primario); color: var(--primario); font-weight: 700; box-shadow: var(--sombra-barra); }
+
+/* S-151: ajustes del tema oscuro que no salen de las variables. */
+/* Logo: se alternan las dos variantes según el tema (componente Logo); en oscuro, la de texto claro, sin placa. */
+img.logo-oscuro { display: none; }
+html[data-tema='oscuro'] img.logo-claro { display: none; }
+html[data-tema='oscuro'] img.logo-oscuro { display: block; }
+html[data-tema='oscuro'] select.empleado-select,
+html[data-tema='oscuro'] select.costos-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%23AAB5CB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+html[data-tema='oscuro'] select:not(.empleado-select):not(.costos-select) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23AAB5CB' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Autorrelleno del navegador: sin el fondo claro/amarillo propio. */
+html[data-tema='oscuro'] input:-webkit-autofill,
+html[data-tema='oscuro'] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--texto);
+  box-shadow: 0 0 0 1000px var(--campo-fondo) inset;
+  caret-color: var(--texto);
+}
+html[data-tema='oscuro'] option, html[data-tema='oscuro'] optgroup { background: var(--fondo-elevado); color: var(--texto); }
+
+/* Tema oscuro: ítem activo del menú lateral (fondo, texto de marca y barra de 3 px; no solo la negrilla). */
+html[data-tema='oscuro'] .menu a.active, html[data-tema='oscuro'] .menu a[aria-current='page'] {
+  background: var(--fondo-activo); color: var(--marca-texto); box-shadow: inset 3px 0 0 var(--marca-texto);
+}
+html[data-tema='oscuro'] .menu a.active:hover { background: color-mix(in srgb, var(--fondo-activo) 80%, var(--marca-texto)); }
+/* Tema oscuro: campos deshabilitados legibles pero claramente inactivos (fondo más hundido, borde punteado, texto suave sin bajar la opacidad). */
+html[data-tema='oscuro'] input:disabled, html[data-tema='oscuro'] select:disabled, html[data-tema='oscuro'] textarea:disabled,
+html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='oscuro'] .campo-bloqueable:disabled {
+  background-color: var(--campo-deshabilitado-fondo); color: var(--texto-suave); -webkit-text-fill-color: var(--texto-suave);
+  border: 1px dashed var(--borde-fuerte); opacity: 1;
 }
 
-/* Botones de texto con fondo propio (Editar en Catálogos): retroalimentación al pasar el cursor. */
-button.accion:hover:not(:disabled) { background: var(--suave-fondo); border-color: var(--borde-campo-hover); }
 
-/* Encabezado de Reabastecer primero: «Cobertura» cabe sin desplazamiento interno. */
-.panel-reponer thead th { letter-spacing: 0.03em; }
+/* S-152: «¿Quitar CÓDIGO nombre? Sí · No» en la misma fila de una venta abierta (sin modal ni motivo). */
+.quitar-confirmar { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.quitar-pregunta { font-size: 0.8rem; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quitar-pregunta small { color: var(--texto-suave); }
+.quitar-confirmar button { min-height: 28px; padding: 2px 12px; font-size: 0.8rem; }
+@media (max-width: 720px) { .quitar-confirmar button { min-height: 44px; min-width: 44px; } .quitar-pregunta { max-width: none; white-space: normal; } }
 
-/* Retroalimentación al pasar el cursor en botones con fondo o color propios (QA 3). */
-.ficha-venta:not(.activa):hover { background: var(--suave-fondo); border-color: var(--borde-campo-hover); }
-.enlace:hover:not(:disabled) { color: var(--titulo); text-decoration-thickness: 2px; }
-.panel-ref > button.enlace:hover:not(:disabled) { color: var(--p-rojo); }
+/*
+ * S-153 (RF-06): en la venta de mostrador la ventana NO hace scroll (escritorio). La página ocupa el alto libre
+ * (ventana − barra superior − relleno del cuerpo, igual que Compras, S-91); arriba quedan fijos el título, las
+ * acciones, la tira de ventas abiertas y el escáner con la cantidad; abajo, el pie con el total y «Cerrar venta».
+ * Solo la tabla de ítems (encabezado fijo) y la lista de ventas cerradas recientes hacen scroll por dentro.
+ */
+.pagina-venta { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); min-height: 0; overflow: hidden; }
+.contenido:has(> .franja-caja) .pagina-venta { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+.pagina-venta > .pagina-encabezado { flex: none; }
+.pagina-venta > .venta { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.pagina-venta .venta > .panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.pagina-venta .venta > .panel > * { flex: none; }
+.pagina-venta .venta > .panel > .venta-cuerpo { flex: 1 1 auto; min-height: 0; }
+.pagina-venta .venta-cuerpo > .tabla-venta-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.pagina-venta .venta-cuerpo > .barra-total { flex: none; }
+.pagina-venta .venta-reversos { max-height: 7rem; overflow-y: auto; }
+.pagina-venta .venta > .lateral { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.pagina-venta .venta > .lateral > * { flex: none; }
+.pagina-venta .lista-recientes { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+/* Encabezado de la tabla fijo mientras se desplazan los ítems. */
+.tabla-venta thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-tarjeta); }
+/* Tableta o móvil, o ventana muy baja: flujo normal, sin alturas fijas. */
+@media (max-width: 899px), (max-height: 600px) {
+  .pagina-venta { height: auto; overflow: visible; }
+  .pagina-venta > .venta { grid-template-rows: none; }
+  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { overflow: visible; }
+  .pagina-venta .venta-cuerpo > .tabla-venta-scroll { overflow-x: auto; overflow-y: visible; }
+  .pagina-venta .venta-reversos { max-height: none; overflow: visible; }
+  .pagina-venta .lista-recientes { max-height: 26rem; }
+}
+
+/* S-153: fila agrupada (chevron, Cantidad, resalte al subir) y unidades expandidas. */
+.chevron-fila { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; margin-right: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer; vertical-align: middle; }
+.chevron-fila:hover { background: var(--fondo-hover); color: var(--texto); }
+.chevron-fila:focus-visible { outline: 2px solid var(--resalte); outline-offset: 1px; }
+.chevron-fila svg { width: 16px; height: 16px; transition: transform 0.15s; transform: rotate(-90deg); }
+.chevron-fila.abierto svg { transform: rotate(0); }
+@media (prefers-reduced-motion: reduce) { .chevron-fila svg { transition: none; } }
+.fila-grupo { transition: background-color 0.4s; }
+.fila-grupo.fila-resaltada td { background: color-mix(in srgb, var(--acento, #F8C800) 28%, transparent); }
+.fila-unidad td { background: var(--suave-fondo); font-size: 0.85rem; }
+.fila-unidad td:first-child { padding-left: 2.4rem; }
+.tabla-venta td.celda-accion .boton + .boton { margin-left: 4px; }
+@media (max-width: 899px) { .fila-unidad td:first-child { padding-left: 12px; } }
+
+/*
+ * S-154 (RF-06): tabla compacta de la venta abierta (solo presentación). Anchos fijos de escritorio (los números
+ * se encogen con la ventana para que Referencia conserve el espacio), una línea por texto con puntos suspensivos
+ * y su `title`, filas de ≈ 48 px y confirmación de «Quitar» sobre la misma fila (rojo solo ahí).
+ */
+@media (min-width: 900px) {
+  .tabla-venta-grupos { table-layout: fixed; width: 100%; }
+  .tabla-venta-grupos col.col-codigo, .tabla-venta-grupos col.col-precio, .tabla-venta-grupos col.col-sub { width: clamp(96px, 7.5vw, 120px); }
+  .tabla-venta-grupos col.col-cant { width: clamp(56px, 5vw, 80px); }
+  /* Acciones: ancho fijo para sus dos estados (botones y confirmación «¿Quitar N? Sí No»), sin tapar otra columna. */
+  .tabla-venta-grupos col.col-acc { width: 180px; }
+  .tabla-venta-grupos td[data-etiqueta='Referencia'], .tabla-venta-grupos td[data-etiqueta='Código'] { overflow: hidden; }
+}
+/* Confirmación de «Quitar» DENTRO de la celda de Acciones, en el flujo de la tabla: no cubre ninguna otra celda. */
+.tabla-venta-grupos .quitar-confirmar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.tabla-venta-grupos .quitar-pregunta { max-width: none; overflow: visible; color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; }
+.tabla-venta-grupos .quitar-confirmar button { min-height: 28px; padding: 2px 10px; font-size: 0.8rem; }
+/* La fila que se quitaría: fondo rojo suave y borde izquierdo rojo (sombra interior: no mueve ninguna columna). */
+.tabla-venta-grupos tr.fila-quitando td { background: color-mix(in srgb, var(--peligro-texto) 10%, var(--fondo-tarjeta)); }
+.tabla-venta-grupos tr.fila-quitando td:first-child { box-shadow: inset 3px 0 0 var(--peligro-texto); }
+/* Encabezados completos: «Precio unit.» con «IVA incl.» debajo, sin cortes. */
+.tabla-venta-grupos thead th { white-space: nowrap; overflow: visible; }
+.tabla-venta-grupos thead th small { display: block; font-weight: 400; font-size: 0.7rem; color: var(--texto-suave); text-transform: none; letter-spacing: 0; }
+.tabla-venta-grupos th, .tabla-venta-grupos td { padding: 8px 10px; vertical-align: middle; }
+.tabla-venta-grupos td.col-numero, .tabla-venta-grupos th.col-numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-venta-grupos td.col-centro, .tabla-venta-grupos th.col-centro { text-align: center; font-variant-numeric: tabular-nums; }
+.tabla-venta-grupos .celda-referencia-venta { gap: 1px; min-width: 0; }
+.tabla-venta-grupos .ref-linea1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-venta-grupos .ref-linea2 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.codigo-gris { color: var(--texto-suave); }
+.tabla-venta-grupos .codigo-unidad { white-space: nowrap; }
+.boton.boton-fila.boton-neutro { color: var(--texto); border-color: var(--borde-fuerte); background: var(--boton-fondo); }
+.boton.boton-fila.boton-neutro:hover:not(:disabled) { background: var(--fondo-hover); }
+.tabla-venta .icono-accion { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--boton-fondo); color: var(--texto-suave); cursor: pointer; }
+.tabla-venta .icono-accion:hover { color: var(--texto); background: var(--fondo-hover); }
+.tabla-venta .icono-accion:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.tabla-venta .icono-accion svg { width: 15px; height: 15px; }
+.acciones-grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+
+/*
+ * S-154 (RF-06): la tarjeta de la venta CRECE con su contenido hasta el alto disponible (max-height, no height): con pocos
+ * ítems queda compacta y el pie «Total / Cerrar venta» queda justo bajo la tabla; con muchos, solo la tabla hace scroll
+ * y el pie sigue visible. La ventana no hace scroll. Además, encabezado y escáner más compactos (mismos textos y botones).
+ */
+@media (min-width: 900px) and (min-height: 601px) {
+  .pagina-venta, .contenido:has(> .franja-caja) .pagina-venta { height: auto; }
+  .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); }
+  .contenido:has(> .franja-caja) .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+  .pagina-venta > .venta { flex: 0 1 auto; align-items: start; }
+  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { max-height: 100%; }
+}
+.pagina-venta > .pagina-encabezado { margin-bottom: 8px; }
+.pagina-venta > .pagina-encabezado p { margin: 2px 0 0; }
+.pagina-venta .fila-titulo { margin-bottom: 6px; }
+.pagina-venta .ventas-abiertas { gap: 4px; margin: 4px 0 8px; }
+.pagina-venta .ventas-abiertas-fichas { padding-bottom: 2px; }
+.pagina-venta .ficha-venta { min-height: 38px; padding: 4px 10px; gap: 0; }
+.pagina-venta .ventas-abiertas-cabeza { flex-wrap: nowrap; }
+.pagina-venta .venta-lector { margin-bottom: 8px; }
+.pagina-venta .venta-lector .escaner { height: 48px; margin: 0; }
+.pagina-venta .venta-lector .stepper button, .pagina-venta .venta-lector .stepper input { height: 48px; }
+
+/* S-154 (RF-06): «Ventas cerradas recientes» más angosto (260–300 px), con textos truncados; con < 1280 px se colapsa a «Recientes». */
+.venta { grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 300px); }
+.venta.venta-consulta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); }
+.lista-recientes li > .reciente-detalle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-recientes .reciente-cliente { max-width: 100%; }
+@media (max-width: 899px) { .venta, .venta.venta-sin-recientes { grid-template-columns: minmax(0, 1fr); } }
+.recientes-limite { margin: -4px 0 6px; font-size: 0.78rem; color: var(--texto-suave); }
+.recientes-vacio { margin: 8px 0 0; font-size: 0.85rem; }
+
+/* S-156: «Descartar» las ventas vacías, junto a la ficha «Vacías (N)»; la confirmación ocupa su mismo sitio (sin superponerse). */
+.ficha-vacias { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.ficha-vacias-descartar { display: inline-flex; align-items: center; white-space: nowrap; }
+.ficha-vacias-descartar .quitar-confirmar { flex-wrap: nowrap; }
+.ficha-vacias-descartar .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; overflow: visible; }
+.ficha-vacias-descartar button { min-height: 32px; }
+
+/* S-157: barra de «Ingreso rápido» de la caja (cuadre por registro). Va en el flujo, sin superponerse a nada. */
+.ingreso-rapido { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; flex: 0 0 auto; }
+.ingreso-rapido-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.ingreso-rapido-monto { flex: 0 1 180px; min-width: 130px; }
+.ingreso-rapido-nota { flex: 1 1 200px; min-width: 140px; }
+.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-cuenta { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
+.chip-cuenta.activa { background: var(--boton-fondo, #1d4ed8); border-color: var(--boton-fondo, #1d4ed8); color: #fff; font-weight: 600; }
+.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ingreso-rapido-lista { margin: 0; padding: 0; list-style: none; max-height: 9.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.ingreso-rapido-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--borde-suave, var(--borde-fuerte)); }
+.ingreso-rapido-lista li.anulado .ingreso-rapido-texto { text-decoration: line-through; color: var(--texto-suave); }
+.ingreso-rapido-lista li.anulado small { text-decoration: none; display: block; }
+.ingreso-rapido-lista .quitar-confirmar { flex-wrap: nowrap; white-space: nowrap; }
+.ingreso-rapido-lista .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; }
+
+/* S-157: «Resultado del día» y comparativo informativo del cierre (cuadre por registro). */
+.caja-resultado { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde-fuerte); }
+.caja-resultado h3, .caja-comparativo h4 { margin: 0; }
+.caja-comparativo { display: flex; flex-direction: column; gap: 4px; }
