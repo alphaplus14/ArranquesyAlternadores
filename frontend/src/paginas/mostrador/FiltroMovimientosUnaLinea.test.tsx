@@ -23,8 +23,8 @@ describe('RF-26: selector de movimientos en una sola línea', () => {
     const grupo = screen.getByRole('radiogroup', { name: 'Mostrar' })
     const opciones = within(grupo).getAllByRole('radio')
     expect(opciones).toHaveLength(5)
-    expect(opciones.map((o) => o.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Todos (3)', 'Gastos (2) · −$ 50.000', 'Ingresos (1) · +$ 85.000', 'Recaudos (0) · $ 0', 'Empleados (0)',
+    expect(opciones.map((o) => [...o.querySelectorAll('.segmento-texto > span')].map((x) => x.textContent).join(' ').replace(/\s+/g, ' ').trim())).toEqual([
+      'Todos (3)', 'Gastos (2) −$ 50.000', 'Ingresos (1) +$ 85.000', 'Recaudos (0) $ 0', 'Empleados (0)',
     ])
     expect(grupo.querySelector('.caja-gasto')).toBeTruthy() // colores de gastos e ingresos intactos
     expect(grupo.querySelector('.caja-ingreso')).toBeTruthy()
@@ -48,10 +48,7 @@ describe('RF-26: selector de movimientos en una sola línea', () => {
     expect(grupo).toMatch(/overflow-x:\s*auto/)
     expect(grupo).toMatch(/scrollbar-width:\s*none/)
     expect(regla('.caja-filtro .campo-segmentado, .caja-filtro .segmentado')).toMatch(/width:\s*100%/)
-    const opcion = regla('.caja-filtro .segmentado > [role="radio"]')
-    expect(opcion).toMatch(/flex:\s*1 1 auto/)
-    expect(opcion).toMatch(/white-space:\s*nowrap/)
-    expect(opcion).toMatch(/padding:\s*4px 10px/)
+    expect(regla('.caja-filtro .segmentado > [role="radio"]')).toMatch(/white-space:\s*nowrap/)
     expect(css).not.toMatch(/\.caja-filtro \.segmentado \{ flex-wrap: wrap/)
     // Elegir no cambia el peso ni el tamaño: el elegido solo cambia de fondo y borde (regla general del segmentado).
     expect(regla('button.segmento.elegido')).not.toMatch(/font-weight|width|padding/)

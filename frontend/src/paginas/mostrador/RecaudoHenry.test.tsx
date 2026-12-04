@@ -198,16 +198,16 @@ function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0] & Parameter
 }
 
 describe('S-105: botones de la Caja', () => {
-  it('Empleados, Recaudo de cartera SAS, Recaudo de cartera Henry y Agregar movimiento, en ese orden', () => {
+  it('Empleados, Recaudo SAS, Recaudo Henry, Registrar ingreso y Agregar movimiento, con el texto largo en el title', () => {
     panel()
     const nombres = screen.getAllByRole('button').map((b) => b.textContent ?? '')
-    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo de cartera SAS', 'Recaudo de cartera Henry', 'Agregar movimiento'])
+    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', 'Agregar movimiento'])
   })
 
   it('con el día cerrado o en otra fecha, los recaudos se ven deshabilitados con su motivo', () => {
     panel({ motivoRecaudo: 'El día está cerrado', motivoHenry: 'Los abonos se registran con la fecha de hoy' })
-    const sas = screen.getByRole('button', { name: /Recaudo de cartera SAS/ }) as HTMLButtonElement
-    const henry = screen.getByRole('button', { name: /Recaudo de cartera Henry/ }) as HTMLButtonElement
+    const sas = screen.getByRole('button', { name: /Recaudo SAS/ }) as HTMLButtonElement
+    const henry = screen.getByRole('button', { name: /Recaudo Henry/ }) as HTMLButtonElement
     expect(sas.disabled).toBe(true)
     expect(sas.title).toBe('El día está cerrado')
     expect(henry.disabled).toBe(true)
@@ -216,15 +216,15 @@ describe('S-105: botones de la Caja', () => {
 
   it('habilitados, cada botón abre lo suyo', async () => {
     const { usuario, props } = panel()
-    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera SAS' }))
-    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera Henry' }))
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo SAS' }))
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo Henry' }))
     expect(props.onRecaudo).toHaveBeenCalledTimes(1)
     expect(props.onHenry).toHaveBeenCalledTimes(1)
   })
 
   it('sin los manejadores (admin, solo consulta) no hay botones de recaudo', () => {
     panel({ onAgregar: undefined, onRecaudo: undefined, onHenry: undefined, onEmpleados: undefined, onAnular: undefined, onAnularRecaudo: undefined, onAnularAbono: undefined })
-    expect(screen.queryByRole('button', { name: /Recaudo de cartera/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Recaudo (SAS|Henry)/ })).toBeNull()
   })
 })
 

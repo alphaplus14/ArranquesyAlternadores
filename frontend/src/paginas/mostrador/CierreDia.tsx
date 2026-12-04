@@ -113,22 +113,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         )}
       </header>
 
-      {d && r && (
-        <BarraAccionesCaja
-          onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
-          onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
-          // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
-          // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
-          onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
-          motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
-          onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
-          motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
-          // RF-27: préstamos y abonos de empleados entran siempre a la caja de hoy (S-56): solo en el
-          // día de hoy, con apertura y sin cerrar. Solo el mostrador (el admin ve la caja en consulta).
-          onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
-        />
-      )}
-
       {dia.isLoading && <p className="cargando">Cargando la caja…</p>}
       {dia.isError && <div className="aviso error">{mensajeError(dia.error)}</div>}
 
@@ -164,6 +148,20 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
             </section>
 
             <div className="caja-zona">
+              <div className="caja-columna-izquierda">
+                <BarraAccionesCaja
+                  onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
+                  onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
+                  // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
+                  // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
+                  onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
+                  motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
+                  onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
+                  motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
+                  // RF-27: préstamos y abonos de empleados entran siempre a la caja de hoy (S-56): solo en el
+                  // día de hoy, con apertura y sin cerrar. Solo el mostrador (el admin ve la caja en consulta).
+                  onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
+                />
               <PanelMovimientos
                 resumen={r}
                 movimientos={d.movimientos}
@@ -175,6 +173,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 onAnularRecaudo={puedeEscribir ? setAnulandoRecaudo : undefined}
                 onAnularAbono={puedeEscribir ? setAnulandoAbono : undefined}
               />
+              </div>
 
               <section className="tarjeta-pagina caja-panel caja-panel-cierre" aria-labelledby="caja-titulo-cierre">
                 <h2 id="caja-titulo-cierre">{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</h2>
@@ -331,13 +330,13 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
     <div className="caja-acciones" role="group" aria-label="Acciones de la caja">
       {onEmpleados && <button type="button" className="secundario boton-44" onClick={onEmpleados}>Empleados</button>}
       {onRecaudo && (
-        <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo} onClick={onRecaudo}>
-          Recaudo de cartera SAS{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
+        <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo ?? 'Recaudo de cartera SAS'} onClick={onRecaudo}>
+          Recaudo SAS{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
         </button>
       )}
       {onHenry && (
-        <button type="button" className="secundario boton-44" disabled={!!motivoHenry} title={motivoHenry} onClick={onHenry}>
-          Recaudo de cartera Henry{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
+        <button type="button" className="secundario boton-44" disabled={!!motivoHenry} title={motivoHenry ?? 'Recaudo de cartera Henry'} onClick={onHenry}>
+          Recaudo Henry{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
         </button>
       )}
       {onIngreso && <button type="button" className="primario boton-44" onClick={onIngreso}>+ Registrar ingreso</button>}

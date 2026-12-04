@@ -3675,3 +3675,21 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .cuadre-plegable > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
 .cuadre-plegable-cuerpo { padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
 .cuadre-plegable-cuerpo h4 { margin: 4px 0 0; font-size: 0.9rem; }
+
+/* RF-26: reparto de ancho de la Caja. Izquierda: barra de acciones + Movimientos; derecha: «Cuadre y cierre» de ancho fijo (400 px,
+   440 px desde 1700 px, nunca más), alineado arriba con la barra. Bajo 1100 px: una columna, el cierre debajo de Movimientos. */
+.caja-columna-izquierda { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (min-width: 1100px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
+}
+@media (min-width: 1700px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr) 440px; }
+}
+.caja-panel-cierre { min-width: 0; box-sizing: border-box; }
+/* Filtros de Movimientos: cinco segmentos iguales (flex 1, min-width 0); conteo en la primera línea y monto, más pequeño, en la segunda. */
+.caja-filtro .segmentado { overflow: hidden; }
+.caja-filtro .segmentado > [role="radio"] { flex: 1 1 0; min-width: 0; height: auto; min-height: 44px; padding: 3px 4px; gap: 0; }
+.caja-filtro .segmento-marca { display: none; }
+.caja-filtro .segmento-texto { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; line-height: 1.2; }
+.caja-filtro .caja-filtro-conteo, .caja-filtro .caja-filtro-monto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-filtro .caja-filtro-monto { font-size: 0.75rem; font-weight: 500; }

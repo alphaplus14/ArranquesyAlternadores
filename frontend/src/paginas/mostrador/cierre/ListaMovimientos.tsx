@@ -101,11 +101,11 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
           valor={filtro}
           onCambio={setFiltro}
           opciones={[
-            { valor: 'todos', texto: `Todos (${gastos.cantidad + ingresos.cantidad + totalRecaudos.cantidad + cantidadEmpleados})` },
-            { valor: 'gastos', texto: <>Gastos ({gastos.cantidad}) · <span className="caja-gasto">{conSigno('−', gastos.total)}</span></> },
-            { valor: 'ingresos', texto: <>Ingresos ({ingresos.cantidad}) · <span className="caja-ingreso">{conSigno('+', ingresos.total)}</span></> },
-            { valor: 'recaudos', texto: <>Recaudos ({totalRecaudos.cantidad}) · <span className="caja-ingreso">{conSigno('+', totalRecaudos.total)}</span></> },
-            { valor: 'empleados', texto: `Empleados (${cantidadEmpleados})` },
+            { valor: 'todos', texto: <span className="caja-filtro-conteo">{`Todos (${gastos.cantidad + ingresos.cantidad + totalRecaudos.cantidad + cantidadEmpleados})`}</span> },
+            { valor: 'gastos', texto: <><span className="caja-filtro-conteo">Gastos ({gastos.cantidad})</span><span className="caja-filtro-monto caja-gasto">{conSigno('−', gastos.total)}</span></> },
+            { valor: 'ingresos', texto: <><span className="caja-filtro-conteo">Ingresos ({ingresos.cantidad})</span><span className="caja-filtro-monto caja-ingreso">{conSigno('+', ingresos.total)}</span></> },
+            { valor: 'recaudos', texto: <><span className="caja-filtro-conteo">Recaudos ({totalRecaudos.cantidad})</span><span className="caja-filtro-monto caja-ingreso">{conSigno('+', totalRecaudos.total)}</span></> },
+            { valor: 'empleados', texto: <span className="caja-filtro-conteo">{`Empleados (${cantidadEmpleados})`}</span> },
           ]}
         />
       </div>

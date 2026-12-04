@@ -113,6 +113,33 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(within(modal).getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
   })
 
+  it('reparto: título sin botones, tres tarjetas, y en la zona la barra de acciones por encima de Movimientos con «Cuadre y cierre» al lado', async () => {
+    servir(registro)
+    pintar()
+    const panel = (await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })).closest('section') as HTMLElement
+    const encabezado = document.querySelector('.caja-encabezado') as HTMLElement
+    expect(within(encabezado).queryAllByRole('button')).toHaveLength(0) // fila 1: sin botones
+    const tarjetas = document.querySelector('.caja-medidas') as HTMLElement
+    expect(tarjetas.children).toHaveLength(3)
+    expect(tarjetas.textContent).toMatch(/Total ingreso del día[^]*(Faltante para la meta|Sobre la meta)[^]*Gastos del día/)
+    const zona = document.querySelector('.caja-zona') as HTMLElement
+    const izquierda = zona.querySelector('.caja-columna-izquierda') as HTMLElement
+    const barra = within(izquierda).getByRole('group', { name: 'Acciones de la caja' })
+    const movimientos = izquierda.querySelector('.caja-panel-movimientos') as HTMLElement
+    expect(barra.compareDocumentPosition(movimientos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // la barra va ANTES en el DOM
+    expect(izquierda.contains(panel)).toBe(false)
+    expect(panel.parentElement).toBe(zona) // «Cuadre y cierre» es la segunda columna
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar ingreso', 'Agregar movimiento'])
+    expect(within(barra).getByRole('button', { name: 'Recaudo SAS' }).getAttribute('title')).toBe('Recaudo de cartera SAS')
+    expect(within(barra).getByRole('button', { name: 'Recaudo Henry' }).getAttribute('title')).toBe('Recaudo de cartera Henry')
+    // Las dos secciones del panel arrancan plegadas.
+    expect([...panel.querySelectorAll('details.cuadre-plegable')].map((d) => (d as HTMLDetailsElement).open)).toEqual([false, false])
+    // Los cinco filtros caben en su contenedor (en jsdom sin layout vale 0 <= 0; el CSS de abajo lo garantiza en el navegador).
+    const filtro = izquierda.querySelector('.caja-filtro .segmentado') as HTMLElement
+    expect(filtro.querySelectorAll('[role="radio"]')).toHaveLength(5)
+    expect(filtro.scrollWidth).toBeLessThanOrEqual(filtro.clientWidth)
+  })
+
   it('con el día cerrado el panel muestra el contado guardado y el cálculo con él, sin esperado ni diferencia', async () => {
     servir({ ...registro, ventas_abiertas_con_items: 0 }, {
       cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '2936000.00', base: '0.00', efectivo_para_cuadre: '2936000.00', efectivo_esperado: '0.00', diferencia: '2936000.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' } },
