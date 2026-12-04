@@ -20,6 +20,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
@@ -103,6 +104,7 @@ export default function Informes() {
     placeholderData: (previo, consultaPrevia) => (consultaPrevia?.queryKey[1] === informe && consultaPrevia?.queryKey[2] === vista ? previo : undefined),
   })
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver de una cuenta, el informe queda donde estaba
   // Ni el informe ni la vista cuentan como filtro activo; en remisiones tampoco el período por defecto.
   const fueraDeFiltro = (informe === 'compras' ? 0 : 1) + (vista === 'detalle' ? 0 : 1)
     + (informe === 'remisiones-pendientes' ? Number(f.desde !== mes.desde) + Number(f.hasta !== mes.hasta) : 0)
@@ -341,7 +343,7 @@ export default function Informes() {
         </BarraFiltros>
         {info && !(devol && vista === 'analisis') && <TextoResultados mostrando={(data as Pagina<unknown>).data.length} total={info.total} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className={devol && vista === 'analisis' ? 'analisis-devoluciones' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
+        <div ref={refScroll} className={devol && vista === 'analisis' ? 'analisis-devoluciones' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && recuperada && vista === 'detalle' && <TablaRecuperadoDetalle datos={data as PaginaInforme<FilaAbonoRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && recuperada && vista === 'por_cliente' && <TablaRecuperadoClientes datos={data as PaginaInforme<FilaClienteRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}

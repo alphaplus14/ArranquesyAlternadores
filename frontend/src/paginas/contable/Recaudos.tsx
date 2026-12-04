@@ -15,6 +15,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -46,6 +47,7 @@ export default function Recaudos() {
   })
   const t = data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver, la tabla queda donde estaba
   // S-99: el motivo completo de una anulación se lee en un diálogo (Escape cierra; el foco vuelve al botón).
   const [viendo, setViendo] = useState<RecaudoDocumento | null>(null)
 
@@ -96,7 +98,7 @@ export default function Recaudos() {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="recaudos" />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
+        <div ref={refScroll} className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && (
             <table className="recaudo-tabla">

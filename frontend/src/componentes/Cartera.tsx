@@ -1,3 +1,4 @@
+import BotonCancelar from './BotonCancelar'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../api/cliente'
@@ -165,10 +166,11 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
       descripcion={`${titular} · ${documento.nombre}`}
       onCerrar={onCerrar}
       pendiente={guardar.isPending}
+      textoSalir={{ titulo: 'Tienes un pago sin registrar. ¿Salir?', descripcion: 'Si sale ahora, el pago no se registra y se pierde lo digitado.' }}
       onEnviar={() => guardar.mutate()}
       pie={(
         <>
-          <button type="button" className="secundario" disabled={guardar.isPending} onClick={onCerrar}>Cancelar</button>
+          <BotonCancelar />
           <button type="submit" className="primario" disabled={guardar.isPending || numero === null || errorValor !== null || cuentaElegida === ''}>
             {guardar.isPending ? 'Guardando…' : 'Registrar'}
           </button>

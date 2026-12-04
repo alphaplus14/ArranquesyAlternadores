@@ -13,6 +13,7 @@ import { hoy } from '../../componentes/fechas'
 import { infoPagina } from '../../api/tipos'
 import { pesos } from '../../componentes/numeros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { guardarVolver } from './cartera'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -104,6 +105,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   })
   const totales = data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver de una cuenta, la tabla queda donde estaba
   const pctVencido = totales && Number(totales.saldo) > 0 ? Math.round((Number(totales.vencido) / Number(totales.saldo)) * 100) : 0
   // La miga de la cuenta vuelve a esta lista con sus filtros.
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
@@ -179,7 +181,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
