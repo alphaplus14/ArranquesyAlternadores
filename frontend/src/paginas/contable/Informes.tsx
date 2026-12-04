@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -420,7 +421,7 @@ function TablaCompras({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fil
         <tr key={f.id}>
           <td>{fechaCorta(f.fecha)}</td>
           <td>{f.tipo === 'factura' ? 'Factura' : 'Remisión'} {f.numero_documento}</td>
-          <td>{f.proveedor.nombre}</td>
+          <td><NombreTitular nombre={f.proveedor.nombre} /></td>
           <td>{f.forma_pago === 'credito' ? <span className="chip credito">Crédito</span> : 'Contado'}</td>
           <td className="cifra">{pesos(f.subtotal)}</td>
           <td className="cifra">{pesos(f.descuento)}</td>
@@ -450,7 +451,7 @@ function TablaVentas({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fila
           </td>
           <td>{fechaCorta(f.fecha)}</td>
           <td>{f.vence_el ? fechaCorta(f.vence_el) : '—'}</td>
-          <td>{f.cliente.nombre}</td>
+          <td><NombreTitular nombre={f.cliente.nombre} /></td>
           <td className="cifra">{f.base === null ? '—' : pesos(f.base)}</td>
           <td className="cifra">{f.iva === null ? '—' : pesos(f.iva)}</td>
           <td className="cifra"><strong>{pesos(f.total)}</strong></td>
@@ -472,7 +473,7 @@ function TablaRemisiones({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<
       filas={datos.data.map((f) => (
         <tr key={f.id}>
           <td>{f.numero_documento}</td>
-          <td>{f.proveedor.nombre}</td>
+          <td><NombreTitular nombre={f.proveedor.nombre} /></td>
           <td>{fechaCorta(f.fecha)}</td>
           <td className="cifra">{f.dias}</td>
           <td>{f.factura_borrador?.numero_documento ?? '—'}</td>
@@ -529,7 +530,7 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
       filas={datos.data.map((a) => (
         <tr key={a.id} className={a.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(a.fecha)}</td>
-          <td>{a.cliente?.nombre ?? '—'}{a.cliente?.documento && <small className="bloque">{a.cliente.documento}</small>}</td>
+          <td><NombreTitular nombre={a.cliente?.nombre ?? '—'} />{a.cliente?.documento && <small className="bloque">{a.cliente.documento}</small>}</td>
           <td>{a.documento ? `${a.documento.tipo ? NOMBRE_TIPO_DOC[a.documento.tipo] : 'Venta'} ${a.documento.numero ?? `#${a.documento.venta_id}`}` : 'General'}</td>
           <td>{a.cuenta?.nombre ?? 'Sin cuenta (anterior)'}</td>
           <td>{a.referencia ?? '—'}{a.nota && <small className="bloque">{a.nota}</small>}</td>
@@ -570,7 +571,7 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
       cabeza={<><th>Cliente</th><th className="cifra">Abonos</th><th className="cifra">Total recuperado</th><th>Último abono</th><th className="cifra">Saldo actual</th><th className="boton-fila-columna">Acciones</th></>}
       filas={datos.data.map((c) => (
         <tr key={c.cliente.id}>
-          <td>{c.cliente.nombre}{c.cliente.documento && <small className="bloque">{c.cliente.documento}</small>}</td>
+          <td><NombreTitular nombre={c.cliente.nombre} />{c.cliente.documento && <small className="bloque">{c.cliente.documento}</small>}</td>
           <td className="cifra">{c.abonos}</td>
           <td className="cifra"><strong>{pesos(c.recuperado)}</strong></td>
           <td>{fechaCorta(c.ultimo_abono)}</td>
@@ -643,7 +644,7 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
       filas={datos.data.map((p) => (
         <tr key={p.id} className={p.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(p.fecha)}</td>
-          <td>{p.proveedor?.nombre ?? '—'}{p.proveedor?.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
+          <td><NombreTitular nombre={p.proveedor?.nombre ?? '—'} />{p.proveedor?.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
           <td>{p.documento ? `${NOMBRE_TIPO_DOC[p.documento.tipo]} ${p.documento.numero}` : 'Sin documento (anterior)'}</td>
           <td>{p.cuenta?.nombre ?? 'Sin cuenta (anterior)'}</td>
           <td>{p.referencia ?? '—'}{p.nota && <small className="bloque">{p.nota}</small>}</td>
@@ -728,7 +729,7 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
       cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo pendiente</th><th className="boton-fila-columna">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.proveedor.id}>
-          <td>{p.proveedor.nombre}{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
+          <td><NombreTitular nombre={p.proveedor.nombre} />{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
           <td className="cifra">{p.pagos}</td>
           <td className="cifra"><strong>{pesos(p.pagado)}</strong></td>
           <td>{p.ultimo_pago ? fechaCorta(p.ultimo_pago) : '—'}</td>

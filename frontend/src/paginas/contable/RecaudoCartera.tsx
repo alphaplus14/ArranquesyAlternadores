@@ -1,4 +1,5 @@
 import { VacioFiltros } from '../../componentes/BarraFiltros'
+import NombreTitular from '../../componentes/NombreTitular'
 import Medida from '../../componentes/Medida'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
@@ -60,7 +61,7 @@ export function TablaRecaudoCartera({ datos, filtrado, onLimpiar }: { datos: Pag
               <span className={`chip origen-${f.origen}`}>{NOMBRE_ORIGEN[f.origen]}</span>
               {f.anulado && <small className="bloque">Anulado{f.motivo_anulacion ? `: «${f.motivo_anulacion}»` : ''}</small>}
             </td>
-            <td>{f.cliente ? <>{f.cliente.nombre}{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}</> : '—'}</td>
+            <td>{f.cliente ? <><NombreTitular nombre={f.cliente.nombre} />{f.cliente.documento && <small className="bloque">{f.cliente.documento}</small>}</> : '—'}</td>
             <td>{documentos(f)}</td>
             <td>{f.cuenta?.nombre ?? '—'}</td>
             <td>{f.referencia ?? '—'}{f.nota && <small className="bloque">{f.nota}</small>}</td>
