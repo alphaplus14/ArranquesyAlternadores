@@ -15,7 +15,6 @@ import { TituloOculto } from '../componentes/TituloOculto'
 import BotonRegresar from '../componentes/BotonRegresar'
 import { AvisoPagina } from '../componentes/AvisoPagina'
 import { Alerta } from '../componentes/CentroAlertas'
-import { MAX_ESPERA } from '../hooks/useAutoCierre'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
@@ -80,7 +79,7 @@ export default function Productos() {
   const [desplegados, setDesplegados] = useState<Set<number>>(() => new Set(universalParam ? [Number(universalParam)] : []))
   const [aviso, setAviso] = useState<Aviso | null>(null)
   // S-158: el resultado va al centro de alertas. S-128: solo el «ok» se va solo (5 s); el error y la atención siguen hasta
-  // la siguiente lectura o hasta cerrarlos a mano. Cada aviso nuevo es otro objeto y vuelve a montar la alerta aunque
+  // la siguiente lectura, que los reemplaza. Cada aviso nuevo es otro objeto y vuelve a montar la alerta aunque
   // repita el texto: se ve, se anuncia y reinicia su cuenta otra vez.
   const serieAviso = useRef(0)
   const claveAviso = useMemo(() => (aviso ? ++serieAviso.current : 0), [aviso])
@@ -453,8 +452,8 @@ export default function Productos() {
         )}
         {aviso && (aviso.tipo === 'ok'
           ? <AvisoPagina key={claveAviso} tono="ok" espera={AVISO_OK_MS}>{aviso.texto}</AvisoPagina>
-          // Con `alCerrar` la alerta lleva su botón de cierre; la espera máxima evita que se cierre sola (S-128).
-          : <Alerta key={claveAviso} tono={aviso.tipo} alCerrar={() => setAviso(null)} espera={MAX_ESPERA}>{aviso.texto}</Alerta>)}
+          // S-128: el error y la atención se quedan hasta la siguiente lectura (sin `alCerrar`, la alerta es persistente).
+          : <Alerta key={claveAviso} tono={aviso.tipo}>{aviso.texto}</Alerta>)}
 
         <div className="tabla-contenedor">
         <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>

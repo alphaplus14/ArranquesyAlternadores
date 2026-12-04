@@ -529,26 +529,30 @@ describe('S-158: Inventario manda el resultado de la lectura al centro de alerta
     expect(centro().querySelector('.alerta.ok')).toBeNull()
   })
 
-  it('S-158: «Sin resultados» es un error que sigue en el centro pasado el tiempo del ok (y del error) hasta cerrarlo a mano', async () => {
+  it('S-158: «Sin resultados» es un error persistente que sigue en el centro a los 60 s, hasta la siguiente lectura, que lo reemplaza', async () => {
     montarConCentro()
     await screen.findByText('ARR-12V')
     await leer('ZZ-999')
     const texto = await screen.findByText('Sin resultados para ZZ-999.')
     expect(texto.closest('[data-centro-alertas]')).toBe(centro())
     expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
+    const alerta = centro().querySelector('.alerta.error') as HTMLElement
+    expect(alerta.classList.contains('temporal')).toBe(false)
 
     await pasar(60_000)
-    const alerta = centro().querySelector('.alerta.error') as HTMLElement
-    expect(alerta.textContent).toContain('Sin resultados para ZZ-999.')
-    await usuario().click(within(alerta).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(centro().querySelector('.alerta.error')?.textContent).toContain('Sin resultados para ZZ-999.')
+
+    await leer('ARR-12V')
+    await waitFor(() => expect(centro().querySelector('.alerta.ok')?.textContent).toMatch(/(Escaneado|Digitado) · ARR-12V/))
     expect(centro().querySelector('.alerta.error')).toBeNull()
   })
 
-  it('S-158: «Unidad vendida» es una atención que sigue en el centro hasta la siguiente lectura, que la reemplaza', async () => {
+  it('S-158: «Unidad vendida» es una atención persistente que sigue en el centro a los 60 s, hasta la siguiente lectura, que la reemplaza', async () => {
     montarConCentro()
     await screen.findByText('ARR-12V')
     await leer('X1')
     await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Unidad vendida · (Escaneado|Digitado) · X1 → ARR-12V/))
+    expect(centro().querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
 
     await pasar(60_000)
     expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Unidad vendida/)
