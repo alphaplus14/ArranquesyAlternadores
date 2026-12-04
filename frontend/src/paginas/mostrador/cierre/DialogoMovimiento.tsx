@@ -39,10 +39,11 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
   const n = leerNumero(valor)
   const valorMalo = valor.trim() !== '' && (n === null || Number.isNaN(n) || n <= 0)
   const listo = categoria !== '' && (grupo === 'fijo' ? concepto.trim() === '' || concepto.trim().length >= 2 : concepto.trim().length >= 2) && n !== null && !Number.isNaN(n) && n > 0 && cuentaElegida !== ''
-  // S-143 (ajusta S-98): un egreso en efectivo que deje el esperado por debajo de 0 solo avisa; no bloquea.
+  // S-143 (ajusta S-98): un egreso en efectivo que deje el esperado por debajo de 0 solo avisa; no bloquea. Con el cuadre por
+  // registro (RF-25) el sistema no sabe cuánto efectivo hay en el cajón: no se calcula ni se avisa nada.
   const enEfectivo = (cuentas.data ?? []).find((c) => c.id === cuentaElegida)?.tipo === 'efectivo'
   const esSalida = grupo === 'vario' || grupo === 'fijo' || grupo === 'financiero'
-  const usaBase = esperado !== null && enEfectivo && esSalida && n !== null && !Number.isNaN(n) && n > 0 && Number(esperado) - n < 0
+  const usaBase = !porRegistro && esperado !== null && enEfectivo && esSalida && n !== null && !Number.isNaN(n) && n > 0 && Number(esperado) - n < 0
 
   const guardar = useMutation({
     mutationFn: async () => (await api.post<{ aviso_base?: boolean }>('/caja/movimientos', {
@@ -108,7 +109,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
           <span className="etiqueta-campo">Referencia (opcional)</span>
           <input maxLength={60} placeholder="Ej: FVE-1234" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja {porRegistro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0: revise el valor.</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
         {general && <AvisoPagina tono="error">{general}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>

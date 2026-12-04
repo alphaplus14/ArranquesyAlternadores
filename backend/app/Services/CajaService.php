@@ -133,6 +133,12 @@ class CajaService
      */
     public function usaBase(string $fecha): bool
     {
+        // RF-25: con el cuadre por registro el sistema no sabe cuánto efectivo hay en el cajón (las ventas en efectivo no se
+        // registran y se cuenta al cerrar): no hay «efectivo esperado» que avisar. El aviso es solo del modo anterior.
+        if ($this->cuadrePorRegistro($fecha)) {
+            return false;
+        }
+
         $esperado = $this->resumenDia($fecha)['efectivo_esperado'];
 
         return $esperado !== null && bccomp($esperado, '0', 2) < 0;

@@ -224,7 +224,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           esperado={r?.efectivo_esperado ?? null}
           porRegistro={r?.cuadre_por_registro === true}
           onCerrar={() => setAgregando(false)}
-          onGuardado={(avisoNegativo) => { setAgregando(false); refrescar(); if (avisoNegativo) avisos.mostrar('atencion', r?.cuadre_por_registro ? 'El movimiento deja el efectivo del cajón por debajo de $ 0: revise la caja.' : 'El movimiento deja el efectivo esperado del día por debajo de $ 0: revise la caja.') }}
+          onGuardado={(avisoNegativo) => { setAgregando(false); refrescar(); if (avisoNegativo && !r?.cuadre_por_registro) avisos.mostrar('atencion', 'El movimiento deja el efectivo esperado del día por debajo de $ 0: revise la caja.') }}
         />
       )}
       {recaudando && <DialogoRecaudo fecha={fecha} onCerrar={() => setRecaudando(false)} onGuardado={() => { setRecaudando(false); refrescar() }} />}
@@ -235,7 +235,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           onCerrar={() => setConEmpleados(false)}
           onGuardado={(aviso, avisoNegativo) => {
             setConEmpleados(false); refrescar(); qc.invalidateQueries({ queryKey: ['empleados'] })
-            if (avisoNegativo) avisos.mostrar('atencion', `${aviso} Deja ${r?.cuadre_por_registro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0.`)
+            if (avisoNegativo && !r?.cuadre_por_registro) avisos.mostrar('atencion', `${aviso} Deja el efectivo esperado por debajo de $ 0.`)
             else avisos.mostrar('ok', aviso, undefined, 5000)
           }}
         />

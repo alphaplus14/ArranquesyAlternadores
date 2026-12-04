@@ -88,3 +88,19 @@ it('RF-26 / S-160: un movimiento otro_ingreso existente sigue consultable y se a
     $this->getJson('/api/caja/dias/'.now()->toDateString())->assertOk();
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'Error de digitación'])->assertSuccessful();
 });
+
+it('RF-25: con el cuadre por registro un gasto en efectivo mayor que todo lo previo se registra y no avisa; el modo anterior conserva el aviso', function () {
+    Illuminate\Support\Carbon::setTestNow('2026-12-10 15:00:00');
+    actuarComo(Rol::Admin);
+    $this->putJson('/api/configuracion/cuadre-por-registro', ['desde' => '2026-12-10'])->assertOk();
+    actuarComo(Rol::Mostrador);
+    $gasto = DB::table('categorias_caja')->where('grupo', 'vario')->where('activa', true)->value('nombre');
+
+    // Modo nuevo: sin cajón conocido, ni siquiera un gasto de 5 millones bloquea ni avisa.
+    movimientoCaja($gasto, 700000)->assertCreated()->assertJsonPath('aviso_base', false);
+    movimientoCaja($gasto, 5000000)->assertCreated()->assertJsonPath('aviso_base', false);
+
+    // Modo anterior (día antes de la vigencia): el aviso informativo sigue como antes.
+    $r = movimientoCaja($gasto, 700000, null, ['fecha' => '2026-12-09'])->assertCreated();
+    expect($r->json('aviso_base'))->toBeTrue();
+});

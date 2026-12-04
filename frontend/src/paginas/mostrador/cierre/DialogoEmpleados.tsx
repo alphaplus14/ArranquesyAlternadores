@@ -59,7 +59,8 @@ export function DialogoEmpleados({ esperado = null, porRegistro = false, onCerra
   const listo = !!elegido && valorValido && !supera && (tipo === 'prestamo' || cuentaElegida !== '')
 
   // S-143 (ajusta S-98): el préstamo sale de Efectivo; si deja el esperado de hoy por debajo de 0, solo avisa.
-  const usaBase = tipo === 'prestamo' && esperado !== null && valorValido && Number(esperado) - (n ?? 0) < 0
+  // Con el cuadre por registro (RF-25) no se sabe cuánto efectivo hay en el cajón: no se avisa.
+  const usaBase = !porRegistro && tipo === 'prestamo' && esperado !== null && valorValido && Number(esperado) - (n ?? 0) < 0
 
   const guardar = useMutation({
     mutationFn: async () => (await api.post<{ aviso_base?: boolean }>(`/empleados/${empleadoId}/${tipo === 'prestamo' ? 'prestamos' : 'abonos'}`, {
@@ -186,7 +187,7 @@ export function DialogoEmpleados({ esperado = null, porRegistro = false, onCerra
           <input maxLength={255} autoComplete="off" value={nota} aria-invalid={!!errores.nota} onChange={(e) => setNota(e.target.value)} />
           {errores.nota && <small className="ayuda error">{errores.nota}</small>}
         </label>
-        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja {porRegistro ? 'el efectivo del cajón' : 'el efectivo esperado'} por debajo de $ 0: revise el valor.</div>}
+        {usaBase && <div className="aviso atencion" role="status">Este movimiento deja el efectivo esperado por debajo de $ 0: revise el valor.</div>}
         {(general || errores.forma) && <AvisoPagina tono="error">{general ?? errores.forma}</AvisoPagina>}
       </DialogoSeccion>
     </Dialogo>
