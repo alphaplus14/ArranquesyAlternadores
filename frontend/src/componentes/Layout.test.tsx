@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
@@ -88,6 +88,27 @@ describe('menú por rol (I2)', () => {
     expect(items).toEqual(expect.arrayContaining(['Panel', 'Usuarios', 'Historial de movimientos', 'Compras']))
     expect(items).not.toContain('Venta')
     expect(items).not.toContain('Etiquetas')
+  })
+})
+
+describe('S-159: enlaces legales en el menú lateral', () => {
+  it('en todos los roles van al final del menú, fuera de los grupos, de la cabecera y del menú del usuario', () => {
+    for (const r of ['mostrador', 'logistica', 'contable', 'admin']) {
+      menu(r)
+      const modulos = screen.getByRole('navigation', { name: 'Módulos' })
+      const pie = within(modulos).getByRole('navigation', { name: 'Información legal' })
+      expect(pie.parentElement?.lastElementChild, r).toBe(pie)
+      expect(pie.closest('[id^="menu-grupo-"]'), r).toBeNull()
+      expect(document.querySelector('.barra-superior')?.contains(pie), r).toBe(false)
+      const enlaces = within(pie).getAllByRole('link')
+      expect(enlaces.map((a) => a.getAttribute('href')), r).toEqual(['/politica-de-datos', '/terminos', '/cookies'])
+      // No se ven como un módulo: sin la clase ni el estado del ítem activo.
+      expect(enlaces.some((a) => a.classList.contains('active') || a.hasAttribute('aria-current')), r).toBe(false)
+      // La cabecera conserva el logo y el menú del usuario.
+      expect(screen.getByRole('link', { name: 'Ir al inicio' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Menú de usuario' })).toBeTruthy()
+      cleanup()
+    }
   })
 })
 

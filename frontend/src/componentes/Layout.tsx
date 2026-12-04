@@ -216,6 +216,7 @@ export default function Layout() {
               </div>
               )
             })}
+            {/* S-159: textos legales al final del menú, pequeños y tras una línea (no compiten con los módulos). */}
             <EnlacesLegales />
           </div>
         </nav>

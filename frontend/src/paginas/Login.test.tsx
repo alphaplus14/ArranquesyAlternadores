@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { AxiosError, type AxiosResponse } from 'axios'
@@ -24,5 +24,16 @@ describe('Login', () => {
     expect(error.closest('form')).not.toBeNull()
     expect(document.querySelectorAll('.centro-lista > li')).toHaveLength(0)
     await waitFor(() => expect(screen.getByLabelText('Usuario').getAttribute('aria-describedby')).toContain('login-error'))
+  })
+
+  it('S-159: debajo del formulario están los enlaces a la política de datos, los términos y las cookies', () => {
+    render(<MemoryRouter><AvisosProvider><Login /></AvisosProvider></MemoryRouter>)
+    const pie = screen.getByRole('navigation', { name: 'Información legal' })
+    expect(pie.closest('form')).toBeNull()
+    expect(within(pie).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Política de datos', '/politica-de-datos'],
+      ['Términos y condiciones', '/terminos'],
+      ['Política de cookies', '/cookies'],
+    ])
   })
 })

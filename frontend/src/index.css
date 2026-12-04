@@ -1081,30 +1081,38 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .cargando { padding: 40px; text-align: center; color: var(--suave); }
 
-/* Textos legales (docs/legal/): enlaces discretos en el pie y páginas públicas de lectura. */
-.pie-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 0.78rem; }
-.pie-legal a { color: var(--suave); text-decoration: underline; text-underline-offset: 2px; }
-.pie-legal a:hover, .pie-legal a[aria-current='page'] { color: var(--primario); }
-.menu .pie-legal { justify-content: flex-start; padding: 14px 12px 0; border-top: 1px solid var(--borde); margin-top: 14px; }
-.menu .pie-legal a { display: inline; padding: 0; font-weight: 400; color: var(--suave); background: none; }
-.legal { min-height: 100vh; display: flex; flex-direction: column; background: var(--fondo); }
-.legal-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; max-width: 820px; width: 100%; margin: 0 auto; }
-.legal-logo { height: 48px; width: auto; display: block; }
-.legal-cuerpo { flex: 1; padding: 0 16px 24px; }
-.legal-texto { max-width: 820px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 36px); line-height: 1.55; overflow-wrap: anywhere; }
-.legal-texto h1 { margin-bottom: 12px; }
-.legal-texto h2 { margin-top: 24px; margin-bottom: 8px; }
+/* S-159: textos legales (docs/legal/). Enlaces discretos en el pie del Login, al final del menú lateral y en el pie de
+   las páginas públicas de lectura. Solo variables de S-151 (definidas para claro y oscuro): sin colores a mano. */
+.pie-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; font-size: 0.8rem; }
+.pie-legal a { display: inline-flex; align-items: center; min-height: 24px; color: var(--texto-suave); text-decoration: underline; text-underline-offset: 2px; }
+.pie-legal a:hover { color: var(--marca-texto); }
+.pie-legal a[aria-current='page'] { color: var(--marca-texto); font-weight: 600; text-decoration-thickness: 2px; }
+/* En el menú lateral: al final, tras una línea, sin el aspecto de un ítem del menú (no compite con los módulos). */
+.menu .pie-legal { justify-content: flex-start; gap: 0 12px; margin: 16px 4px 0; padding: 8px 8px 0; border-top: 1px solid var(--borde); font-size: 0.75rem; }
+.menu .pie-legal a { display: inline-flex; padding: 0; border-radius: 4px; font-weight: 400; background: none; color: var(--texto-suave); }
+.menu .pie-legal a:hover { background: none; color: var(--marca-texto); }
+.legal { min-height: 100vh; display: flex; flex-direction: column; background: var(--fondo-app); color: var(--texto); }
+/* Cabecera como la barra superior de la aplicación: el mismo Logo (claro u oscuro) y «Regresar». */
+.legal-cabeza { position: sticky; top: 0; z-index: 30; background: var(--fondo-tarjeta); box-shadow: var(--sombra-barra); }
+.legal-cabeza-interior { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 4rem; max-width: 820px; margin: 0 auto; padding: 0 16px; }
+.legal-cuerpo { flex: 1; padding: 20px 16px 8px; }
+.legal-texto { max-width: 820px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 36px); line-height: 1.6; overflow-wrap: break-word; color: var(--texto); }
+.legal-texto h1 { margin: 0 0 12px; }
+.legal-texto h2 { margin: 28px 0 8px; }
+.legal-texto h3 { margin: 20px 0 6px; }
 .legal-texto p, .legal-texto ul, .legal-texto ol, .legal-texto .legal-tabla { margin: 0 0 12px; }
 .legal-texto ul, .legal-texto ol { padding-left: 1.4rem; }
 .legal-texto li { margin-bottom: 4px; }
-.legal-texto blockquote { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--resalte); background: var(--aviso-fondo); color: var(--aviso); border-radius: 0 8px 8px 0; }
-.legal-texto code { background: var(--suave-fondo); padding: 1px 5px; border-radius: 4px; }
+.legal-texto li > ul, .legal-texto li > ol { margin: 4px 0 0; }
+/* El aviso de borrador (cita del Markdown): fondo y texto de alerta, con el borde del mismo tono. */
+.legal-texto blockquote { margin: 0 0 16px; padding: 10px 14px; border-left: 4px solid var(--alerta); border-radius: 0 8px 8px 0; background: var(--aviso-fondo); color: var(--alerta); }
+.legal-texto code { padding: 1px 5px; border-radius: 4px; background: var(--suave-fondo); color: var(--texto); }
 .legal-tabla { overflow-x: auto; }
-.legal-texto table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-.legal-texto th, .legal-texto td { border: 1px solid var(--borde); padding: 8px 10px; text-align: left; vertical-align: top; }
-.legal-texto th { background: var(--suave-fondo); }
-.legal-pendiente { background: var(--aviso-fondo); color: var(--aviso); padding: 0 3px; border-radius: 3px; }
-.legal-pie { padding: 12px 16px 24px; }
+.legal-texto table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.legal-texto th, .legal-texto td { padding: 8px 10px; border: 1px solid var(--borde); text-align: left; vertical-align: top; }
+.legal-texto th { background: var(--encabezado-tabla); color: var(--texto); }
+.legal-pendiente { padding: 0 3px; border-radius: 3px; background: var(--aviso-fondo); color: var(--alerta); }
+.legal-pie { padding: 8px 16px 24px; }
 .lista { list-style: none; padding: 0; margin: 0; }
 .lista li { padding: 6px 0; border-bottom: 1px solid var(--borde); }
 
