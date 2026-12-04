@@ -12,24 +12,24 @@ Este sistema de inventario, ventas, caja y cartera es una herramienta **interna*
 
 - Cada persona recibe un **usuario personal** que crea el administrador. No se comparte ni se presta.
 - Los roles definen lo que cada quien puede hacer:
-  - **Administrador:** configura el sistema, usuarios, catálogos, clientes y caja; consulta todo y puede reversar con motivo.
-  - **Logística:** compras, ingresos, etiquetas, ajustes y consulta de inventario y costos.
-  - **Mostrador:** ventas, cartera y abonos, caja diaria y cuenta de empleados.
-  - **Contable:** pagos a proveedores, informes, saldos y vencimientos; no opera ventas ni usuarios.
+  - **Administrador:** configura el sistema, usuarios, catálogos, clientes, cuentas de pago y caja; consulta todo, reabre la caja y puede reversar con motivo.
+  - **Logística:** compras, etiquetas, movimientos de inventario, proveedores y categorías, y consulta de inventario, agotados y costos.
+  - **Mostrador:** ventas, cartera y recibos de abono, caja diaria y cuenta de empleados.
+  - **Contable:** pagos a proveedores, informes, saldos, vencimientos y recaudos de cartera; no opera ventas ni usuarios.
 - Quien tenga una cuenta solo debe usar las funciones de su rol y no debe intentar acceder a otras.
 
 ## 3. Uso permitido
 
 - Usar el sistema solo para las tareas del negocio, con información veraz y completa.
 - Registrar cada operación en el momento y con el valor real; no alterar ni ocultar registros.
-- Entender que las ventas, abonos, pagos, cierres de caja y la auditoría **no se borran**: un error se corrige con un movimiento nuevo, con motivo, y queda registrado quién lo hizo y cuándo.
+- Entender que las ventas, los recibos y abonos, los pagos, los recaudos, los movimientos y cierres de caja y la auditoría **no se borran**: un error se corrige con un movimiento nuevo, con motivo, y queda registrado quién lo hizo y cuándo.
 - No usar el sistema para fines personales, ilegales o que perjudiquen al local o a terceros.
 
 ## 4. Confidencialidad y datos personales
 
 - La información del sistema (clientes, saldos, costos, precios, proveedores, empleados) es **confidencial**. No se copia, fotografía, exporta ni comparte fuera del trabajo, ni durante ni después de la relación laboral o contractual.
-- Los datos de clientes, proveedores y empleados se usan **solo** para la finalidad de la relación comercial (cartera, cobro, soporte) y conforme a la política de tratamiento de datos personales (/politica-de-datos). No se venden ni se usan para publicidad.
-- Para cobrar cartera se deben respetar los horarios y canales de contacto que fija la ley (Ley 2300 de 2023) y la política de datos.
+- Los datos de clientes, proveedores y empleados se usan **solo** para la finalidad de la relación comercial (cartera, cobro, soporte) y conforme a la [política de tratamiento de datos personales](/politica-de-datos). No se venden ni se usan para publicidad.
+- Para cobrar cartera se deben respetar los horarios y canales de contacto que fija la ley (Ley 2300 de 2023) y la [política de datos](/politica-de-datos).
 - Quien detecte un acceso no autorizado, una pérdida de datos o una contraseña expuesta debe avisar de inmediato al administrador.
 
 ## 5. Seguridad de la cuenta

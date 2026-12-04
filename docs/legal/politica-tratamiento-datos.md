@@ -4,6 +4,8 @@
 
 **Vigente desde:** [PENDIENTE: fecha de vigencia]
 
+**Datos revisados contra el sistema:** 3 de diciembre de 2026.
+
 ## 1. Quién es el responsable
 
 | Dato | Información |
@@ -36,20 +38,25 @@ Esta política se hace conforme a:
 
 ## 4. Qué datos se recolectan, de quién y para qué
 
-Solo se piden los datos que el sistema realmente guarda.
+Esta lista corresponde a lo que el sistema realmente guarda.
 
 | Titular | Datos que se guardan | Finalidad |
 | --- | --- | --- |
-| **Clientes** (ventas a crédito y cartera) | Nombre, número de documento (opcional), teléfono (opcional), plazo de pago en días y si está activo. Asociados: las ventas a crédito (valor, tipo y número de la factura o remisión, fecha de vencimiento), los abonos (valor, fecha, cuenta de pago, nota) y los recaudos | Identificar al cliente; llevar la cartera; calcular saldos y vencimientos; cobrar y hacer seguimiento a la deuda; atender soporte, reclamos y garantías; cumplir obligaciones contables y legales |
-| **Proveedores** | Nombre o razón social, NIT (opcional), nombre del asesor o contacto (opcional), plazo de pago, compras y pagos | Registrar compras, cuentas por pagar y pagos; contactar al proveedor |
-| **Empleados** (cuenta de empleados) | Nombre, documento (opcional), préstamos y abonos con fecha, valor, forma de pago y nota | Llevar el control de los préstamos al empleado y sus abonos. No se calcula nómina ni prestaciones |
-| **Usuarios del sistema** | Nombre, nombre de usuario, contraseña (guardada cifrada, nunca en texto), rol, si está activo, preferencias de pantalla (tema, tamaño de letra) y las acciones que realiza (quién vendió, quién cobró, quién modificó) | Controlar el acceso por rol; saber quién hizo cada operación; seguridad y auditoría |
+| **Clientes** (ventas a crédito y cartera) | Nombre, número de documento (opcional), teléfono (opcional), plazo de pago en días y si está activo. Asociados: las ventas a crédito (tipo y número de la factura o remisión, valor total, fechas de cierre y de vencimiento), los recibos de abono (valor, fecha, cuenta de pago, referencia, nota y a qué facturas o remisiones se aplicó), el saldo a favor y sus aplicaciones, y las anulaciones con su motivo | Identificar al cliente; llevar la cartera; calcular saldos y vencimientos; cobrar y hacer seguimiento a la deuda; atender soporte, reclamos y garantías; cumplir obligaciones contables y legales |
+| **Proveedores** | Nombre o razón social, NIT y su dígito de verificación, nombre del asesor (opcional, sin teléfono ni correo), plazo de pago, compras y pagos (valor, fecha, cuenta, referencia y nota) | Registrar compras, cuentas por pagar y pagos; identificar al proveedor |
+| **Empleados** (cuenta de empleados) | Nombre, documento (opcional), si está activo, préstamos y abonos con fecha, valor, forma de pago (caja o descuento de nómina), cuenta y nota | Llevar el control de los préstamos al empleado y sus abonos. No se calcula nómina ni prestaciones |
+| **Dueños de las billeteras digitales** del local | Nombre y si está activo, ligado a las cuentas de billetera (por ejemplo, Nequi o Daviplata) que están a su nombre | Saber a nombre de quién está cada billetera y agrupar sus saldos en los reportes de caja del administrador y del contable. El personal de mostrador no ve dueños ni saldos |
+| **Usuarios del sistema** | Nombre, nombre de usuario, contraseña (guardada de forma irreversible, nunca en texto), rol, si está activo, preferencias de pantalla (tamaño de letra, densidad, color, filas por página y menú plegado) y las acciones que realiza (quién vendió, quién cobró, quién anuló o modificó) | Controlar el acceso por rol; saber quién hizo cada operación; seguridad y auditoría |
 
 Otros datos relacionados:
 
-- **Auditoría.** Cuando alguien edita un cliente, proveedor, empleado o usuario, el sistema guarda qué campo cambió, el valor anterior, el valor nuevo, quién lo hizo y cuándo. Por eso un dato corregido (por ejemplo, un teléfono viejo) sigue apareciendo en el historial.
-- **Sesión.** Para mantener la sesión abierta se usa una cookie (ver la política de cookies, /cookies). Según la configuración del servidor, la sesión puede quedar registrada con la dirección IP y el navegador desde el que se entró. [PENDIENTE: confirmar con quien administra el servidor si las sesiones se guardan en archivo o en base de datos y por cuánto tiempo.]
+- **Recaudo de cartera SAS.** Cuando se cobra una factura emitida en Contapyme que no está en la cartera del sistema, se anota el número de la factura, el valor, la cuenta, una observación opcional, la fecha y quién lo registró. No se guarda el nombre del cliente. El «Recaudo de cartera Henry» es un recibo de abono normal del cliente (ver la tabla).
+- **Caja diaria y notas.** Los movimientos de caja, los ingresos de mostrador, los cierres y las anulaciones o reaperturas guardan un concepto, una referencia, una observación o un motivo escritos a mano. Pueden incluir un nombre si quien registra lo escribe; el personal debe escribir solo lo necesario.
+- **Auditoría.** Cuando alguien edita un cliente, proveedor, empleado, usuario o dueño de billetera, el sistema guarda qué campo cambió, el valor anterior, el valor nuevo, quién lo hizo y cuándo. Por eso un dato corregido (por ejemplo, un teléfono viejo) sigue apareciendo en el historial. El cambio de contraseña queda registrado sin copiar la contraseña.
+- **Sesión.** Para mantener la sesión abierta se usa una cookie (ver la [política de cookies](/cookies)). Según la configuración del servidor, la sesión puede quedar registrada con la dirección IP y el navegador desde el que se entró. [PENDIENTE: confirmar con quien administra el servidor si las sesiones se guardan en archivo o en base de datos y por cuánto tiempo.]
+- **Intentos de inicio de sesión.** Para frenar intentos repetidos, el servidor cuenta durante un minuto los intentos por usuario y dirección IP.
 - **Registro técnico de rendimiento.** El servidor guarda por 30 días la ruta consultada, el tiempo de respuesta y el identificador del usuario. No guarda datos de clientes.
+- **Lo que la pantalla recuerda en su navegador.** El tema claro u oscuro y algunas comodidades de pantalla se guardan en el propio navegador del equipo, no en el servidor (ver la [política de cookies](/cookies)).
 
 **Datos que NO se recolectan:**
 
@@ -108,23 +115,23 @@ El sistema lleva la cartera de clientes (ventas a crédito, abonos y saldos). Po
 2. Dentro de los **2 días hábiles** siguientes a recibir el reclamo completo, el dato queda marcado con la leyenda «reclamo en trámite».
 3. Se responde en máximo **15 días hábiles** desde el día siguiente a la recepción del reclamo completo. Si no es posible, se le informa el motivo y la nueva fecha, que no será mayor a **8 días hábiles** adicionales.
 
-Si no recibe respuesta o no está conforme, puede acudir a la **Superintendencia de Industria y Comercio** (www.sic.gov.co).
+Si no recibe respuesta o no está conforme, puede acudir a la **Superintendencia de Industria y Comercio** ([www.sic.gov.co](https://www.sic.gov.co)).
 
 ## 11. Medidas de seguridad
 
-- Cada persona entra con su **usuario y contraseña**; las contraseñas se guardan cifradas.
+- Cada persona entra con su **usuario y contraseña**; las contraseñas se guardan de forma irreversible (no se pueden leer, ni siquiera desde la base de datos).
 - El acceso por **roles** (administrador, logística, mostrador y contable) limita lo que cada persona ve y hace; cada función se vuelve a validar en el servidor.
-- Los registros importantes **no se pueden borrar ni editar** (ventas, abonos, pagos, cierres de caja, movimientos de empleados y auditoría): un error se corrige con un movimiento nuevo y queda constancia de quién y cuándo.
-- Los cambios a clientes, proveedores, empleados y usuarios quedan en **auditoría**.
+- Los registros importantes **no se pueden borrar ni editar** (ventas, recibos y abonos, pagos, recaudos, movimientos y cierres de caja, movimientos de empleados y auditoría): un error se corrige con un movimiento nuevo y queda constancia de quién y cuándo.
+- Los cambios a clientes, proveedores, empleados, usuarios y dueños de billeteras quedan en **auditoría**.
 - La base de datos es **MySQL en un equipo del local**, accesible solo desde ese mismo equipo (127.0.0.1). [PENDIENTE: confirmar el equipo, sus respaldos y si se cifra el disco.]
-- Los intentos repetidos de ingreso con contraseña errónea se bloquean temporalmente.
-- El personal con acceso debe guardar confidencialidad (ver los términos y condiciones).
+- Los intentos repetidos de ingreso se bloquean temporalmente (más de 5 en un minuto para el mismo usuario y equipo).
+- El personal con acceso debe guardar confidencialidad (ver los [términos y condiciones](/terminos)).
 - Si se detecta un incidente de seguridad que afecte datos personales, se informará a la SIC y a los titulares afectados conforme a la ley.
 
 ## 12. Conservación de los datos y registros inmutables
 
 - Los datos de clientes, proveedores y empleados se conservan **mientras dure la relación comercial o la deuda** y después durante el tiempo en que la ley obligue a guardar los soportes contables y comerciales. [PENDIENTE: el abogado o contador debe confirmar el plazo aplicable (por regla general se habla de 10 años).]
-- Por diseño, el sistema **nunca borra** las ventas, los abonos, los recaudos, los cierres de caja, los movimientos de empleados ni la auditoría. Los clientes, proveedores, empleados y usuarios tampoco se borran: se **desactivan** y dejan de aparecer para el uso diario.
+- Por diseño, el sistema **nunca borra** las ventas, los recibos y abonos, los recaudos, los movimientos y cierres de caja, los movimientos de empleados ni la auditoría. Los clientes, proveedores, empleados, usuarios y dueños de billeteras tampoco se borran: se **desactivan** y dejan de aparecer para el uso diario.
 - Por eso, cuando un titular pide **supresión**, el local: (a) desactiva el registro y deja de usar los datos para cualquier fin distinto de conservar el soporte legal, y (b) explica al titular que, mientras exista el deber legal o contractual, los registros contables ligados no se pueden borrar. Si ya no hay deuda ni obligación de conservación, el local evaluará con quien mantiene el sistema cómo anonimizar o eliminar el dato. [PENDIENTE: decisión del dueño; hoy el sistema no tiene una función de anonimización.]
 
 ## 13. Vigencia y cambios

@@ -12,12 +12,26 @@ Son pequeños archivos que el sitio guarda en su navegador para recordar informa
 
 | Cookie | Para qué sirve | Duración | Tipo |
 | --- | --- | --- | --- |
-| Cookie de sesión (el nombre lo define la configuración del servidor, normalmente derivado de «Inventario la 8va», terminada en `_session`) | Mantiene su sesión abierta después de entrar con usuario y contraseña | Hasta cerrar la sesión o hasta 120 minutos de inactividad | Necesaria, propia |
+| Cookie de sesión (el nombre lo define la configuración del servidor; con la configuración de ejemplo es `inventario-la-8va-session`) | Mantiene su sesión abierta después de entrar con usuario y contraseña | Hasta cerrar la sesión o tras 120 minutos sin actividad | Necesaria, propia |
 | `XSRF-TOKEN` | Protege contra solicitudes falsas (CSRF) en cada operación | La misma de la sesión | Necesaria, propia |
 
 [PENDIENTE: verificar con las herramientas del navegador (Aplicación → Cookies) el nombre exacto y la duración en el servidor de producción.]
 
-Además, la pantalla guarda en el almacenamiento local del navegador, sin enviarlo a ningún servidor, dos preferencias de comodidad: si un resumen está plegado o desplegado, y una marca temporal para recargar la página tras una actualización del sistema. Sus preferencias de pantalla (tema, tamaño de letra) se guardan en su usuario, en la base de datos del local.
+## Lo que la pantalla recuerda en su navegador
+
+Además de las cookies, la pantalla guarda unos pocos datos en el almacenamiento del propio navegador del equipo. **No se envían a ningún servidor**, no sirven para seguirlo ni para publicidad y no incluyen datos de clientes, salvo lo que usted haya escrito en un buscador (última fila). El «almacenamiento local» dura hasta que usted lo cambie o borre los datos del navegador; el «almacenamiento de la sesión» se borra solo al cerrar la pestaña.
+
+| Qué recuerda | Dónde | Cuánto dura |
+| --- | --- | --- |
+| El tema de la pantalla que eligió en este equipo: claro, oscuro o el del sistema (`tema_ui`) | Almacenamiento local | Hasta que lo cambie o borre los datos del navegador |
+| Que la sesión abierta es de un administrador, para mostrar siempre el tema claro y sin parpadeo (`tema_habilitado`) | Almacenamiento local | Hasta cerrar esa sesión o entrar con otro rol |
+| Si el resumen de cada pantalla está abierto o cerrado (una marca por pantalla) | Almacenamiento local | Hasta que lo cambie o borre los datos del navegador |
+| Si la lista «Recientes» de la venta se ve en pantallas angostas (`ventas_recientes_visible`) | Almacenamiento local | Hasta que lo cambie o borre los datos del navegador |
+| Si el panel del centro de alertas quedó abierto (`centro-alertas-abierto`); el contenido de las alertas no se guarda | Almacenamiento de la sesión | Hasta cerrar la pestaña; se borra también al cerrar sesión o cambiar de usuario |
+| La hora de la última recarga automática tras una actualización del sistema, para no recargar sin fin (`recarga-por-paquete`) | Almacenamiento de la sesión | Hasta cerrar la pestaña |
+| La lista, con sus filtros, a la que vuelve «Regresar» en Compras y en el módulo contable (`volver:…`); puede incluir lo escrito en el buscador | Almacenamiento de la sesión | Hasta cerrar la pestaña |
+
+Las demás preferencias de pantalla (tamaño de letra, densidad, color, filas por página y menú plegado) no van en el navegador: se guardan en su usuario, en la base de datos del local.
 
 ## Qué NO usa
 
@@ -28,11 +42,11 @@ Además, la pantalla guarda en el almacenamiento local del navegador, sin enviar
 
 ## Base legal
 
-Por ser cookies estrictamente necesarias para prestar el servicio que usted solicita (iniciar y mantener la sesión), no requieren consentimiento adicional. La información personal que se trate a través del sistema se rige por la política de tratamiento de datos personales (/politica-de-datos).
+Por ser cookies estrictamente necesarias para prestar el servicio que usted solicita (iniciar y mantener la sesión), no requieren consentimiento adicional. Lo mismo aplica a las preferencias de comodidad que se quedan en su navegador. La información personal que se trate a través del sistema se rige por la [política de tratamiento de datos personales](/politica-de-datos).
 
 ## Cómo controlarlas
 
-Puede borrar o bloquear las cookies desde la configuración de su navegador. Si bloquea las cookies necesarias, no podrá iniciar sesión.
+Puede borrar o bloquear las cookies desde la configuración de su navegador. Si bloquea las cookies necesarias, no podrá iniciar sesión. También puede borrar el almacenamiento del navegador (en «Borrar datos de navegación»): la pantalla vuelve a sus valores de siempre y sigue funcionando.
 
 ## Contacto
 

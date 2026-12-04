@@ -2,7 +2,7 @@
 
 > Borrador elaborado con asistencia de IA; debe ser revisado por un abogado antes de publicarse.
 
-**Esto NO es asesoría legal.** Son borradores técnicos basados en lo que el sistema realmente guarda (migraciones, modelos y rutas del código al 26-nov-2026). Toda la redacción, los plazos citados y la aplicabilidad de cada ley **requieren validación jurídica** antes de publicarse o usarse con clientes.
+**Esto NO es asesoría legal.** Son borradores técnicos basados en lo que el sistema realmente guarda (migraciones, modelos y rutas del código; primera versión al 26-nov-2026, inventario revisado al 3-dic-2026, S-159). Toda la redacción, los plazos citados y la aplicabilidad de cada ley **requieren validación jurídica** antes de publicarse o usarse con clientes.
 
 ## Documentos
 
@@ -11,22 +11,36 @@
 | `politica-tratamiento-datos.md` | Política de tratamiento (Ley 1581 de 2012, Decreto 1377 de 2013 hoy en el Decreto 1074 de 2015, Ley 1266 de 2008 si aplica a cartera) | `/politica-de-datos` |
 | `aviso-de-privacidad.md` | Versión corta, para el mostrador | No se publica en pantalla (imprimir o pegar donde atiende) |
 | `autorizacion-tratamiento-datos.md` | Formato de autorización del cliente, con casilla, firma, fecha y documento | No se publica en pantalla (se imprime y se firma) |
-| `politica-cookies.md` | Cookies reales (solo sesión y XSRF-TOKEN, necesarias) | `/cookies` |
+| `politica-cookies.md` | Cookies reales (solo sesión y XSRF-TOKEN, necesarias) y lo que la pantalla recuerda en el navegador (`localStorage` y `sessionStorage`) | `/cookies` |
 | `terminos-y-condiciones.md` | Uso del sistema por personal autorizado | `/terminos` |
 
-El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/`); **editar el Markdown actualiza la pantalla**, no hay una segunda copia. Los enlaces están en el pie de la pantalla de inicio de sesión y de la barra lateral.
+El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/textos.ts`, paquete aparte que el Login no descarga); **editar el Markdown actualiza la pantalla** al volver a compilar, no hay una segunda copia. Las páginas son públicas (con o sin sesión), siguen el tema claro u oscuro guardado en el dispositivo y no aceptan HTML: el texto se muestra tal cual y solo se enlazan rutas internas (`/cookies`) y direcciones `https://`, `mailto:` o `tel:`. Los enlaces están en el pie de la pantalla de inicio de sesión y al final del menú lateral.
 
-## Datos personales reales que guarda el sistema (inventario)
+## Datos personales reales que guarda el sistema (inventario al 3-dic-2026)
 
-- **Clientes** (`clientes`): nombre, documento (opcional, único), teléfono (opcional), plazo en días, activo. Ligados: ventas a crédito (valor, factura/remisión como texto, vencimiento), abonos (valor, nota), recaudos (observación). No hay correo, dirección ni fecha de nacimiento.
-- **Proveedores** (`proveedores`): nombre, NIT, nombre del asesor, plazo.
-- **Empleados** (`empleados`, `movimientos_empleado`): nombre, documento, préstamos y abonos con nota.
-- **Usuarios** (`users`): nombre, usuario, contraseña con hash, rol, activo, preferencias de pantalla (JSON). Ya no hay correo (migración del 22-nov).
-- **Auditoría** (`auditoria`): campo, valor anterior y nuevo, usuario, fecha, de clientes, proveedores, empleados y usuarios. Es inmutable y copia datos personales viejos.
-- **Sesiones**: `SESSION_DRIVER=file` en `.env.example`, pero la migración crea la tabla `sessions` con IP y navegador; depende de la instalación real.
-- **Registro de rendimiento** (`storage/logs/rendimiento.log`, 30 días): ruta, milisegundos, estado y `usuario_id`.
-- Roles con acceso a clientes: la lista de clientes (`GET /api/clientes`) la ven los cuatro roles; crean clientes admin y mostrador; editan solo admin; la cartera y estado de cuenta, admin, mostrador y contable. Revisar si conviene recortar la lista para logística.
-- Terceros: ninguno. Contapyme solo como número de factura en texto. Sin analítica, sin tipografías ni scripts externos. MySQL local en 127.0.0.1:3307.
+- **Clientes** (`clientes`): nombre, documento (opcional, único), teléfono (opcional), plazo en días, activo. No hay correo, dirección ni fecha de nacimiento.
+  - Ventas a crédito (`ventas`): cliente, quién la registró, tipo y número del documento (factura o remisión de Contapyme, como texto), valor total con IVA, fecha de cierre y vencimiento; las anteriores a S-73 también sus productos y precios. Se anulan con motivo (`reversos`).
+  - Recibos de abono (`recibos_abono`, S-140): valor, fecha, cuenta de pago, referencia, nota y quién lo registró; su reparto en facturas o remisiones y el saldo a favor (`abonos_clientes`, que también guarda referencia y nota en los abonos anteriores) y las aplicaciones del saldo a favor (`aplicaciones_saldo_favor`). Las anulaciones guardan motivo y usuario (`recibo_anulaciones`, `abono_anulaciones`).
+  - «Recaudo de cartera Henry» (S-105): es uno de esos recibos de abono; no guarda nada aparte.
+- **Recaudo de cartera SAS** (`recaudos_documento`, S-76 y S-148): número de la factura de Contapyme, valor, cuenta de pago, observación (texto libre), fecha y usuario; anulaciones con motivo. **No guarda cliente.**
+- **Proveedores** (`proveedores`): nombre o razón social, NIT y su dígito de verificación (`dv`, lo calcula el servidor, S-111), nombre del asesor (sin teléfono ni correo, S-29) y plazo. Pagos (`pagos_proveedores`): valor, fecha, cuenta, referencia, nota y usuario; anulaciones con motivo. Si el proveedor es persona natural, su NIT es su número de documento.
+- **Empleados** (`empleados`, `movimientos_empleado`): nombre, documento (opcional) y activo; préstamos y abonos con fecha, valor, forma (caja o nómina), cuenta y nota; anulaciones con motivo. No se enlazan con los usuarios.
+- **Dueños de billeteras** (`propietarios`, S-88): nombre (hasta 60 caracteres) y activo, ligado a las cuentas de pago de tipo billetera (Nequi, Daviplata, Llaves). Lo crea y edita el admin; el reporte de caja agrupa los saldos por dueño para admin y contable, y el cierre del mostrador no muestra dueños ni saldos. No se borra.
+- **Usuarios** (`users`): nombre, usuario, contraseña con hash, rol, activo y preferencias de pantalla (`preferencias`, JSON, S-70: tamaño de letra, densidad, color, filas por página y menú plegado; solo admin, logística y contable). Ya no hay correo (migración del 22-nov). El tema claro u oscuro **no** va aquí: queda en el navegador (S-151). Ventas, recibos, pagos, recaudos, movimientos, cierres y anulaciones guardan el usuario que los hizo.
+- **Caja diaria** (`movimientos_caja`, `cierres_caja`, `cierre_reaperturas`, `aperturas_caja`): concepto y referencia de cada movimiento (también los «Ingresos de mostrador», S-157), observación del cierre y motivos de anulación o reapertura. Son textos libres: pueden contener un nombre si quien registra lo escribe.
+- **Auditoría** (`auditoria`): campo, valor anterior y nuevo, usuario y fecha. Con datos personales audita clientes, proveedores, empleados, usuarios y dueños de billeteras (además cuentas de pago, recaudos SAS, movimientos y aperturas de caja, compras, configuración y catálogos). Es inmutable y copia datos personales viejos. El cambio de contraseña se registra sin copiar su valor ni su hash; las preferencias de pantalla no se auditan.
+- **Sesiones**: `SESSION_DRIVER=file` en `.env.example` (120 minutos sin actividad); la migración crea también la tabla `sessions` con IP y navegador, que solo se usa si la instalación guarda las sesiones en base de datos.
+- **Intentos de inicio de sesión**: 5 por minuto por usuario e IP; el contador dura un minuto en la caché del servidor (`CACHE_STORE=file`).
+- **Registro de rendimiento** (`storage/logs/rendimiento-AAAA-MM-DD.log`, 30 días): ruta, milisegundos, objetivo, estado y `usuario_id`. Sin datos de clientes.
+- **Navegador** (no se envía al servidor): en `localStorage`, el tema (`tema_ui`, `tema_habilitado`), si cada resumen está abierto y si «Recientes» se ve en la venta (`ventas_recientes_visible`); en `sessionStorage`, si el centro de alertas quedó abierto (`centro-alertas-abierto`, se borra al cambiar de usuario o salir), la hora de la última recarga tras una actualización (`recarga-por-paquete`) y la lista a la que vuelve «Regresar» en Compras y en el módulo contable (`volver:…`, que puede llevar lo escrito en el buscador). Las alertas no se guardan. Detalle en `politica-cookies.md`.
+- Roles con acceso a clientes: la lista de clientes (`GET /api/clientes`) la ven los cuatro roles; crean clientes admin y mostrador; editan solo admin; cartera, recibos y saldo a favor, admin y mostrador; estado de cuenta, saldos e informes, también el contable. Revisar si conviene recortar la lista para logística.
+- Terceros: ninguno. Contapyme solo como número de factura en texto. Sin analítica; las tipografías van dentro del paquete (`@fontsource`), sin scripts ni fuentes externas. MySQL local en 127.0.0.1:3307.
+
+### Qué cambió frente al borrador del 26-nov (S-159)
+
+- **Agregado:** dueños de billeteras (S-88); recibos de abono con referencia y nota, saldo a favor y sus aplicaciones (S-140); recaudo SAS como anotación sin cliente y «Henry» como recibo de abono (S-76, S-105, S-148); dígito de verificación del NIT (S-111); pagos a proveedores con referencia y nota; textos libres de la caja, incluido el ingreso de mostrador (S-157); intentos de inicio de sesión; lo que la pantalla guarda en el navegador.
+- **Corregido:** el tema ya no está en las preferencias del usuario sino en el navegador (S-151); los recaudos no se ligan a clientes (el borrador ponía «recaudos (observación)» bajo clientes); el registro de rendimiento es diario (`rendimiento-AAAA-MM-DD.log`); la cookie de sesión de ejemplo termina en `-session`, no en `_session`.
+- **Quitado:** nada que siga existiendo en el código.
 
 ## Pendientes del dueño (marcados como `[PENDIENTE: ...]`)
 
@@ -48,7 +62,8 @@ El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/`); **editar
 - Aplicabilidad de la Ley 1266 de 2008 / Ley 2157 de 2021 a la cartera propia (el local cobra su propio crédito comercial y no reporta a centrales).
 - Horarios, frecuencia y alcance de la Ley 2300 de 2023 para cobrar a clientes personas naturales; no se transcribieron cifras en los textos a propósito.
 - Plazo de conservación (se habla de 10 años; confirmar con contador).
-- Que las cookies de sesión y XSRF se traten como estrictamente necesarias sin consentimiento.
+- Que las cookies de sesión y XSRF se traten como estrictamente necesarias sin consentimiento, y que lo mismo valga para las preferencias que la pantalla guarda en el navegador.
+- Dueños de billeteras (S-88): si son personas naturales distintas del dueño del local, su nombre es dato personal de un tercero; confirmar si basta la relación con el negocio o hace falta autorización.
 - Texto de autorización y su forma de probarla; tratamiento de clientes personas jurídicas.
 - Cláusulas de términos (responsabilidad, propiedad del software, laboral).
 - Procedimiento de supresión frente a la inmutabilidad contable y de auditoría.
@@ -71,7 +86,7 @@ El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/`); **editar
 
 No se implementó porque cambia el flujo de alta y el modelo de datos. Para que el dueño decida.
 
-**S-88 (tentativo; renumerar al integrar, el último real es S-87)** — Autorización de tratamiento de datos del cliente. RF a asignar (el último RF es RF-30; RF-31 y RF-32 no se reutilizan).
+**S-xx (tentativo, sin número)** — Autorización de tratamiento de datos del cliente. El número lo asigna quien lo integre (S-88 ya es el dueño de billeteras; este ajuste de las páginas legales es S-159). RF a asignar (el último RF es RF-30; RF-31 y RF-32 no se reutilizan).
 
 **Campos nuevos en `clientes`:**
 

@@ -6,7 +6,7 @@
 
 De conformidad con la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015), declaro que he sido informado(a) de lo siguiente y **autorizo de manera previa, expresa e informada** el tratamiento de mis datos personales:
 
-1. **Datos que se tratan:** mi nombre, número de documento y teléfono, y la información de mis compras a crédito, abonos, saldos y vencimientos.
+1. **Datos que se tratan:** mi nombre, número de documento y teléfono, y la información de mis compras a crédito, abonos, saldos (incluido el saldo a favor) y vencimientos.
 2. **Finalidades:** registrar y gestionar mi cuenta de crédito (cartera); calcular saldos y vencimientos; contactarme para cobrar, recordar pagos y atender soporte; cumplir las obligaciones contables, tributarias y legales del responsable; y atender mis consultas y reclamos.
 3. **No se usarán** para publicidad, ni se venderán ni compartirán con terceros con fines comerciales. Solo se entregarán a autoridades que los exijan conforme a la ley.
 4. **No estoy obligado(a)** a responder preguntas sobre datos sensibles ni sobre datos de niños, niñas y adolescentes, y el responsable no los recolecta.

@@ -4,7 +4,7 @@
 
 **[PENDIENTE: razón social]** (Arranques y Alternadores la 8va), NIT [PENDIENTE: NIT], con domicilio en [PENDIENTE: dirección], [PENDIENTE: ciudad], es la responsable del tratamiento de sus datos personales.
 
-**Qué datos tratamos.** Si usted compra a crédito: su nombre, documento y teléfono, y los registros de sus compras a crédito, abonos y saldo. Si es proveedor o empleado: los datos de contacto y de las operaciones que tiene con el local. No pedimos datos sensibles ni datos de menores de edad.
+**Qué datos tratamos.** Si usted compra a crédito: su nombre, documento y teléfono, y los registros de sus compras a crédito, abonos, saldo y saldo a favor. Si es proveedor o empleado: su nombre, su NIT o documento y los datos de las operaciones que tiene con el local. No pedimos datos sensibles ni datos de menores de edad.
 
 **Para qué.** Solo para registrar y gestionar la relación comercial: llevar su cuenta (cartera), cobrar, atender su soporte y cumplir obligaciones legales y contables. No vendemos ni compartimos sus datos con terceros para publicidad.
 
