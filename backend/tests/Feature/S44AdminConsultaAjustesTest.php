@@ -20,7 +20,7 @@ it('S-44: el admin recibe 403 en cada operación de ajustes y devoluciones, y en
     $lote = [['codigo' => $codigo, 'metodo_captura' => 'escaneado']];
 
     actuarComo(Rol::Admin);
-    $this->getJson("/api/ajustes/unidad?tipo=baja&codigo={$codigo}")->assertForbidden()->assertJsonPath('message', 'Su rol no tiene acceso a este módulo.');
+    $this->getJson("/api/ajustes/unidad?tipo=baja&codigo={$codigo}")->assertForbidden()->assertJsonPath('message', 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
     $this->getJson('/api/ajustes/referencia?codigo=S44-OP')->assertForbidden();
     $this->postJson('/api/ajustes/salidas', ['motivo' => 'perdida', 'codigos' => $lote])->assertForbidden();
     $this->postJson('/api/ajustes/reintegros', ['motivo' => 'error_de_registro', 'codigos' => $lote])->assertForbidden();

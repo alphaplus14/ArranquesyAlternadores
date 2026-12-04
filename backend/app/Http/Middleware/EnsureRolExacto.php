@@ -19,7 +19,7 @@ class EnsureRolExacto
         $usuario = $request->user();
 
         if (! $usuario || ! in_array($usuario->rol, array_map(Rol::from(...), $roles), true)) {
-            abort(403, 'Su rol no tiene acceso a este módulo.');
+            abort(403, 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
         }
 
         return $next($request);

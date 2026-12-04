@@ -279,7 +279,7 @@ it('S-87 (S-44): mostrador y contable reciben 403', function () {
 
     foreach ([Rol::Mostrador, Rol::Contable] as $rol) {
         actuarComo($rol);
-        $this->getJson(MOV_URL)->assertForbidden()->assertJsonPath('message', 'Su rol no tiene acceso a este módulo.');
+        $this->getJson(MOV_URL)->assertForbidden()->assertJsonPath('message', 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
     }
 });
 

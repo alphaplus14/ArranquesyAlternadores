@@ -21,11 +21,11 @@ class EnsureRol
         if (! $usuario || ! $usuario->activo) {
             Auth::guard('web')->logout();
 
-            abort(401, 'Usuario inactivo o sin sesión.');
+            abort(401, 'Su sesión terminó o su usuario está desactivado. Inicie sesión de nuevo.');
         }
 
         if (! $usuario->tieneRol(...array_map(Rol::from(...), $roles))) {
-            abort(403, 'Su rol no tiene acceso a este módulo.');
+            abort(403, 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
         }
 
         return $next($request);

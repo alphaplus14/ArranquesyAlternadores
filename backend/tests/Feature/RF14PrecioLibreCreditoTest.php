@@ -62,7 +62,7 @@ it('RF-14 (S-43): el admin no cambia precios: solo el mostrador vende (403)', fu
     $item = itemVendido();
 
     actuarComo(Rol::Admin);
-    cambiarPrecio($item, 90000)->assertForbidden()->assertJsonPath('message', 'Su rol no tiene acceso a este módulo.');
+    cambiarPrecio($item, 90000)->assertForbidden()->assertJsonPath('message', 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
     expect($item->fresh()->precio_unitario)->toBe('85000.00');
 });
 

@@ -29,7 +29,7 @@ function ventaDeMostradorS43(): array
 it('S-43: el admin recibe 403 al abrir una venta', function () {
     actuarComo(Rol::Admin);
 
-    $this->postJson('/api/ventas')->assertForbidden()->assertJsonPath('message', 'Su rol no tiene acceso a este módulo.');
+    $this->postJson('/api/ventas')->assertForbidden()->assertJsonPath('message', 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
     $this->postJson('/api/ventas', ['forma_pago' => 'credito', 'cliente_id' => Cliente::factory()->create()->id])->assertForbidden();
 });
 

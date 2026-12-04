@@ -4,6 +4,7 @@ use App\Exceptions\RegistroInmutableException;
 use App\Exceptions\ReglaInventarioException;
 use App\Http\Middleware\EnsureRol;
 use App\Http\Middleware\MedirDuracion;
+use App\Support\NombreModelo;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -15,8 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Lo que ve la pantalla nunca nombra una ruta, una clase ni una consulta.
- * Los mensajes de negocio, ya en español, se dejan igual.
+ * Lo que ve la pantalla nunca nombra una ruta, una clase ni una consulta, ni sale en inglés.
+ * Los mensajes de negocio, ya en español, se dejan igual. S-160: los genéricos dicen qué hacer y,
+ * cuando ayuda a soporte, llevan el código HTTP al final entre paréntesis.
  */
 if (! function_exists('mensajeVisibleApi')) {
 function mensajeVisibleApi(string $mensaje, int $estado): string
@@ -25,8 +27,19 @@ function mensajeVisibleApi(string $mensaje, int $estado): string
         return 'No se encontró '.nombreDeModelo($coincidencia[1]).'.';
     }
 
-    $tecnico = preg_match(
-        '/could not be found|is not supported for route|SQLSTATE|App\\\\|Illuminate\\\\|Symfony\\\\|vendor[\/\\\\]|Stack trace|Unauthenticated\.?$|^Too Many Attempts\.?$|^Server Error\.?$|Target class /',
+    // Un error del sistema (5xx) nunca es una regla de negocio (esas responden 4xx): su texto no se muestra.
+    if ($estado >= 500) {
+        return $estado === 503
+            ? 'El sistema está en mantenimiento. Intente de nuevo en unos minutos. (error 503)'
+            : "Ocurrió un problema en el sistema. Intente de nuevo y, si sigue, avise al administrador. (error {$estado})";
+    }
+
+    $tecnico = trim($mensaje) === '' || preg_match(
+        '/could not be found|is not supported for route|SQLSTATE|App\\\\|Illuminate\\\\|Symfony\\\\|vendor[\/\\\\]|Stack trace|Unauthenticated\.?$|^Too Many Attempts\.?$|^Server Error\.?$|Target class '
+        // Textos en inglés de Laravel y Symfony (sesión, permisos, estados HTTP, validación sin traducir).
+        .'|CSRF token mismatch|This action is unauthorized|Invalid signature|^The given data was invalid'
+        .'|^(Unauthorized|Forbidden|Not Found|Method Not Allowed|Page Expired|Too Many Requests|Service Unavailable|Bad Request|Gone|Payload Too Large|Request Entity Too Large)\.?$'
+        .'|^The [\w .]+ (field|must|has|is|may|does)\b/',
         $mensaje,
     ) === 1;
 
@@ -35,34 +48,19 @@ function mensajeVisibleApi(string $mensaje, int $estado): string
     }
 
     return match ($estado) {
-        401 => 'Debe iniciar sesión.',
-        403 => 'No tiene permiso para esta acción.',
-        404 => 'No se encontró lo que buscaba.',
-        405 => 'Esa acción no está disponible.',
-        429 => 'Demasiados intentos. Espere un momento e intente de nuevo.',
-        default => 'No se pudo completar la operación.',
+        401 => 'Su sesión terminó. Inicie sesión de nuevo.',
+        403 => 'No tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador. (error 403)',
+        404 => 'No se encontró lo que buscaba. Puede que ya no exista. (error 404)',
+        405 => 'Esa acción no está disponible. (error 405)',
+        419 => 'Su sesión venció. Recargue la página e inicie sesión de nuevo.',
+        429 => 'Demasiados intentos. Espere un momento e intente de nuevo. (error 429)',
+        default => 'No se pudo completar la operación. Intente de nuevo y, si sigue, avise al administrador.',
     };
 }
 
 function nombreDeModelo(string $clase): string
 {
-    return match ($clase) {
-        'Ingreso' => 'el ingreso',
-        'IngresoItem' => 'la línea del ingreso',
-        'Referencia' => 'la referencia',
-        'Unidad' => 'la unidad',
-        'Venta' => 'la venta',
-        'VentaItem' => 'el ítem de la venta',
-        'Cliente' => 'el cliente',
-        'Proveedor' => 'el proveedor',
-        'User' => 'el usuario',
-        'CodigoUniversal' => 'el código universal',
-        'Categoria' => 'la categoría',
-        'Reverso', 'ReversoItem' => 'el reverso',
-        'MovimientoInventario' => 'el movimiento',
-        'Auditoria' => 'el registro de auditoría',
-        default => 'el registro',
-    };
+    return NombreModelo::conArticulo($clase);
 }
 }
 
@@ -126,7 +124,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // FK restrict: un catálogo con dependencias no se borra.
         $exceptions->render(function (QueryException $e) {
             if (($e->errorInfo[1] ?? null) === 1451) {
-                return response()->json(['message' => 'El registro tiene datos asociados y no se puede borrar.'], 409);
+                return response()->json(['message' => 'No se puede borrar: ya se usa en otros datos del sistema.'], 409);
             }
         });
     })->create();

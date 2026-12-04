@@ -254,7 +254,7 @@ it('S-46 (9): escaneo y limpieza en cualquier orden: o se descarta o se escanea;
 it('S-46 (10): admin y logística reciben 403 en POST /ventas; la venta es siempre de quien escanea; el guard sigue firme', function () {
     foreach ([Rol::Admin, Rol::Logistica] as $rol) {
         actuarComo($rol);
-        $this->postJson('/api/ventas', escaneoInicial('RN-4410'))->assertForbidden()->assertJsonPath('message', 'Su rol no tiene acceso a este módulo.');
+        $this->postJson('/api/ventas', escaneoInicial('RN-4410'))->assertForbidden()->assertJsonPath('message', 'Su usuario no tiene permiso para hacer esto. Si lo necesita, pídaselo al administrador.');
     }
     expect(Venta::count())->toBe(0);
 

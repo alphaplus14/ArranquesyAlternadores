@@ -60,13 +60,13 @@ class Ingreso extends Model
         // ni vencimiento).
         static::updating(function (Ingreso $ingreso) {
             if ($ingreso->getOriginal('estado') === EstadoIngreso::Confirmado && ! $ingreso->enCorreccion && ! $ingreso->esCambioDeVinculo()) {
-                throw RegistroInmutableException::para($ingreso, 'editar un ingreso confirmado');
+                throw RegistroInmutableException::para($ingreso, 'editar', 'Ya está confirmado: si hay un error, use «Corregir» con un motivo.');
             }
         });
 
         static::deleting(function (Ingreso $ingreso) {
             if ($ingreso->getOriginal('estado') === EstadoIngreso::Confirmado) {
-                throw RegistroInmutableException::para($ingreso, 'borrar un ingreso confirmado');
+                throw RegistroInmutableException::para($ingreso, 'borrar', 'Ya está confirmado: si hay un error, use «Corregir» con un motivo.');
             }
         });
     }
