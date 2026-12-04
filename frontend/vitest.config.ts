@@ -8,5 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
+    // Node 25: el localStorage global de Node tapa al de jsdom (ver el archivo).
+    setupFiles: ['src/configuracionPruebas.ts'],
   },
 })
