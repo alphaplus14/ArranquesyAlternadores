@@ -6,6 +6,7 @@ import ErrorCarga from '../../componentes/ErrorCarga'
 import BarraFiltros, { CampoFiltro, Periodo, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { ATAJOS_VENCIMIENTO } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { DialogoMovimiento } from '../../componentes/Cartera'
 import BotonFila from '../../componentes/BotonFila'
 import Medida from '../../componentes/Medida'
@@ -49,6 +50,7 @@ export default function Vencimientos() {
   // sin filtros que alimenta la insignia del menú (misma clave de caché, sin pedido extra). «Pendiente» sí es de lo filtrado.
   const reales = useVencimientos({}).data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-30: al volver de una cuenta, la tabla queda donde estaba
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
@@ -104,7 +106,7 @@ export default function Vencimientos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
