@@ -136,3 +136,20 @@ it('RF-24 a RF-26: no hay rutas DELETE de caja, cuentas, categorías, cierres ni
 
     expect($borrables->all())->toBe([]);
 });
+
+it('RF-26 / S-158: en un gasto fijo el concepto es opcional (se guarda el nombre de la categoría); en los demás tipos sigue siendo obligatorio', function () {
+    actuarComo(Rol::Mostrador);
+    $fijo = CategoriaCaja::where('grupo', 'fijo')->firstOrFail();
+
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => ''])->assertCreated()->assertJsonPath('concepto', $fijo->nombre)->assertJsonPath('grupo', 'fijo');
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => '   '])->assertCreated()->assertJsonPath('concepto', $fijo->nombre);
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => 'Recibo de noviembre'])->assertCreated()->assertJsonPath('concepto', 'Recibo de noviembre');
+    expect(MovimientoCaja::where('concepto', '')->orWhereNull('concepto')->count())->toBe(0); // nunca una fila sin texto
+
+    // Los demás tipos mantienen su regla: gasto, cuota bancaria, ingreso externo y otro ingreso exigen concepto.
+    foreach (['EMPRESA', 'Banco Agrario', 'CAJA GRAL', 'SERVICIO DE TORNO'] as $categoria) {
+        movimientoCaja($categoria, 1000, extra: ['concepto' => ''])->assertUnprocessable()->assertJsonValidationErrors('concepto');
+    }
+    // Sigue siendo un 422 de validación si el concepto, de venir, es demasiado corto.
+    movimientoCaja($fijo->nombre, 1000, extra: ['concepto' => 'a'])->assertUnprocessable()->assertJsonValidationErrors('concepto');
+});

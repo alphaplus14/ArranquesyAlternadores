@@ -35,10 +35,12 @@ class MovimientoCajaController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        // S-158: el concepto es opcional SOLO en un gasto fijo (se guarda el nombre de la categoría); en los demás tipos sigue siendo obligatorio.
+        $esFijo = CategoriaCaja::query()->whereKey($request->input('categoria_caja_id'))->where('grupo', GrupoCaja::Fijo->value)->exists();
         $datos = $request->validate([
             'fecha' => ['nullable', 'date_format:Y-m-d'],
             'categoria_caja_id' => ['required', 'integer'],
-            'concepto' => ['required', 'string', 'min:2', 'max:150'],
+            'concepto' => [$esFijo ? 'nullable' : 'required', 'string', 'min:2', 'max:150'],
             'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
             'cuenta_pago_id' => ['required', 'integer'],
             'referencia' => ['nullable', 'string', 'max:60'],

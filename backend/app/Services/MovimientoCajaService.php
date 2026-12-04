@@ -30,7 +30,7 @@ class MovimientoCajaService
 {
     public function __construct(private readonly CajaService $caja) {}
 
-    /** @param  array{fecha?: ?string, categoria_caja_id: int, concepto: string, valor: string|int|float, cuenta_pago_id: int, referencia?: ?string}  $datos */
+    /** @param  array{fecha?: ?string, categoria_caja_id: int, concepto?: ?string, valor: string|int|float, cuenta_pago_id: int, referencia?: ?string}  $datos */
     public function registrar(array $datos, User $usuario, bool $esTotalDiario = false): MovimientoCaja
     {
         $fecha = $datos['fecha'] ?? RangoFechas::hoy();
@@ -89,7 +89,8 @@ class MovimientoCajaService
                 'fecha' => $fecha,
                 'categoria_caja_id' => $categoria->id,
                 'grupo' => $categoria->grupo,
-                'concepto' => trim($datos['concepto']),
+                // S-158: sin concepto (solo posible en un gasto fijo) se guarda el nombre de la categoría: ninguna fila queda sin texto.
+                'concepto' => self::textoOpcional($datos['concepto'] ?? null) ?? $categoria->nombre,
                 'valor' => $datos['valor'],
                 'cuenta_pago_id' => $cuenta->id,
                 'referencia' => self::textoOpcional($datos['referencia'] ?? null),

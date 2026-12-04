@@ -270,3 +270,26 @@ it('RF-26 / S-157: las cuentas más usadas salen del servidor (últimos 30 días
     actuarComo(Rol::Logistica);
     $this->getJson('/api/caja/cuentas-mas-usadas')->assertForbidden();
 });
+
+it('RF-25 / RF-26 / S-52 / S-157: el ingreso externo solo en efectivo (422 con otra cuenta); un «otro ingreso» en efectivo no se duplica en las ventas reales y uno por cuenta sí suma', function () {
+    s157Activar();
+    actuarComo(Rol::Mostrador);
+    $banco = cuentaBanco();
+
+    // Ingreso externo (Caja General): solo efectivo.
+    movimientoCaja('CAJA GRAL', 2000000, $banco)->assertStatus(422)->assertJsonPath('campo', 'cuenta_pago_id');
+    movimientoCaja('CAJA GRAL', 2000000)->assertCreated()->assertJsonPath('grupo', 'ingreso_externo');
+
+    // Otro ingreso: en efectivo (ya va dentro del efectivo contado) y por banco (suma a «ventas por bancos y otras cuentas»).
+    movimientoCaja('Cablería', 20000)->assertCreated()->assertJsonPath('grupo', 'otro_ingreso');
+    movimientoCaja('Arreglo de arranque', 30000, $banco)->assertCreated();
+
+    $dia = s157Resumen();
+    expect($dia['otros_ingresos'])->toBe('50000.00')
+        ->and($dia['total_ingreso_dia'])->toBe('50000.00')                                      // ambos suman a la meta
+        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['otros_ingresos'])->toBe('30000.00') // solo el de banco
+        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['total'])->toBe('30000.00')
+        ->and($dia['cuadre_dia']['ingresos_externos'])->toBe('2000000.00');
+    // El de efectivo no está en «otras cuentas»: ya está dentro del efectivo contado, así que las ventas reales no lo cuentan dos veces.
+    expect(bcsub($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['total'], '30000.00', 2))->toBe('0.00');
+});
