@@ -153,7 +153,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <button type="button" className="enlace-boton cuadre-ver-barra" aria-expanded={barra} onClick={() => setBarra((v) => !v)}>
                   {barra ? 'Ocultar el ingreso rápido' : 'Ingreso rápido (opción)'}
                 </button>
-                {barra && <IngresoRapido fecha={fecha} movimientos={d.movimientos} onCambio={refrescar} />}
+                {barra && <IngresoRapido movimientos={d.movimientos} onCambio={refrescar} />}
               </>
             )}
 

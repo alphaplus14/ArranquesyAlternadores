@@ -26,6 +26,14 @@ export const useCuentasPago = (incluirInactivas = false) =>
  */
 export interface CuadrePorRegistro { desde: string | null; activo_hoy: boolean; hoy: string }
 export const CLAVE_CUADRE = ['configuracion', 'cuadre-por-registro'] as const
+/** S-157: ids de las cuentas que no son efectivo, de la más a la menos usada en ingresos de mostrador (30 días; lo calcula el servidor). */
+export const useCuentasMasUsadas = () =>
+  useQuery({
+    queryKey: ['caja', 'cuentas-mas-usadas'],
+    queryFn: async () => (await api.get<{ data: number[] }>('/caja/cuentas-mas-usadas')).data.data,
+    staleTime: 60_000,
+  })
+
 export const useCuadrePorRegistro = () =>
   useQuery({
     queryKey: CLAVE_CUADRE,

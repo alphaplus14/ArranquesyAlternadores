@@ -27,34 +27,35 @@ const cuentas = nombres.map((n, i) => ({ id: i + 1, nombre: n, tipo: i === 0 ? '
 
 beforeEach(() => {
   get.mockReset(); post.mockReset()
-  get.mockImplementation(async (url: string) => (url === '/cuentas-pago' ? { data: { data: cuentas } } : { data: { data: [] } }))
+  get.mockImplementation(async (url: string) => (url === '/cuentas-pago' ? { data: { data: cuentas } } : url === '/caja/cuentas-mas-usadas' ? { data: { data: [2, 3, 4, 5, 6, 7, 8] } } : { data: { data: [] } }))
   post.mockResolvedValue({ data: {} })
 })
 
 describe('S-157: chips de cuenta del ingreso rápido', () => {
-  it('Efectivo primero y preseleccionado + 4 cuentas más usadas como chips; las demás dentro de «Otras ▾»', async () => {
-    render(<QueryClientProvider client={new QueryClient()}><IngresoRapido fecha="2026-12-10" movimientos={[]} onCambio={() => {}} /></QueryClientProvider>)
+  it('sin Efectivo: las 4 cuentas más usadas como chips (la primera seleccionada) y el resto dentro de «Otras ▾»', async () => {
+    render(<QueryClientProvider client={new QueryClient()}><IngresoRapido movimientos={[]} onCambio={() => {}} /></QueryClientProvider>)
     const grupo = await screen.findByRole('radiogroup', { name: 'Cuenta' }, { timeout: 5000 })
-    await screen.findByRole('radio', { name: 'Efectivo' })
+    await screen.findByRole('radio', { name: 'Bancolombia' })
     const chips = within(grupo).getAllByRole('radio').map((c) => c.textContent)
-    expect(chips).toEqual(['Efectivo', 'Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin'])
-    expect(within(grupo).getByRole('radio', { name: 'Efectivo' }).getAttribute('aria-checked')).toBe('true')
+    expect(chips).toEqual(['Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin'])
+    expect(within(grupo).queryByRole('radio', { name: 'Efectivo' })).toBeNull()
+    expect(within(grupo).getByRole('radio', { name: 'Bancolombia' }).getAttribute('aria-checked')).toBe('true')
     const otras = within(grupo).getByRole('button', { name: /Otras/ })
     expect(screen.queryByRole('listbox', { name: 'Otras cuentas' })).toBeNull()
     const u = userEvent.setup()
     await u.click(otras)
     const lista = screen.getByRole('listbox', { name: 'Otras cuentas' })
     expect(within(lista).getAllByRole('option').map((o) => o.textContent)).toEqual(['Nequi', 'Daviplata', 'Llave Dahianna'])
+    expect(within(lista).queryByRole('option', { name: 'Efectivo' })).toBeNull()
     await u.click(within(lista).getByRole('option', { name: 'Nequi' }))
     expect(screen.queryByRole('listbox')).toBeNull()
     expect(within(grupo).getByRole('button', { name: /Nequi/ }).className).toMatch(/activa/) // la elegida se ve en el botón
-    await waitFor(() => expect(within(grupo).getByRole('radio', { name: 'Efectivo' }).getAttribute('aria-checked')).toBe('false'))
+    await waitFor(() => expect(within(grupo).getByRole('radio', { name: 'Bancolombia' }).getAttribute('aria-checked')).toBe('false'))
   })
 
-  it('el CSS mantiene los chips en una sola línea (nowrap, sin partir el texto) y las 3 filas del panel', () => {
+  it('el CSS mantiene los chips en una sola línea (nowrap, sin partir el texto) y las filas del panel', () => {
     expect(regla('.ingreso-rapido-cuentas')).toMatch(/flex-wrap:\s*nowrap/)
     expect(regla('.chip-cuenta')).toMatch(/white-space:\s*nowrap/)
-    expect(regla('.ingreso-rapido-otros')).toMatch(/flex-wrap:\s*nowrap/)
     expect(regla('.ingreso-rapido-nota')).toMatch(/grid-row:\s*2/)
     expect(regla('.ingreso-rapido-cuentas')).toMatch(/grid-row:\s*1/)
   })

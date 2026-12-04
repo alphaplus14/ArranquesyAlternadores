@@ -84,6 +84,12 @@ class MovimientoCajaController extends Controller
             ->response()->setStatusCode(201);
     }
 
+    /** S-157: ids de las cuentas distintas de efectivo, de la más a la menos usada en los últimos 30 días (para los chips del ingreso). */
+    public function cuentasMasUsadas(): JsonResponse
+    {
+        return response()->json(['data' => $this->movimientos->cuentasMasUsadas()]);
+    }
+
     /** S-157 (provisional): «Ventas en efectivo del día (papelito)»: un solo movimiento activo por día; cambiarlo anula el anterior. */
     public function totalDiario(Request $request): JsonResponse
     {

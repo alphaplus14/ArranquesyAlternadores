@@ -310,6 +310,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('medir:800')->prefix('caja')->group(function () {
             Route::get('/movimientos', [MovimientoCajaController::class, 'index'])->name('caja.movimientos');
             Route::get('/categorias', [MovimientoCajaController::class, 'categorias']);
+            Route::get('/cuentas-mas-usadas', [MovimientoCajaController::class, 'cuentasMasUsadas'])->name('caja.cuentas-mas-usadas'); // S-157
             Route::get('/dias-pendientes', [CajaController::class, 'diasPendientes'])->name('caja.dias-pendientes'); // S-122
             Route::get('/dias/{fecha}', [CajaController::class, 'dia'])->name('caja.dia');
 

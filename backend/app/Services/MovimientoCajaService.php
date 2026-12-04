@@ -64,6 +64,11 @@ class MovimientoCajaService
             if ($fecha !== RangoFechas::hoy()) {
                 throw new ReglaInventarioException('Este registro se hace siempre con la fecha de hoy.', 422, ['campo' => 'fecha']);
             }
+            // S-157: el ingreso de mostrador NO admite efectivo: el efectivo se cuenta al cerrar el día. (El papelito va en Efectivo por
+            // su propio método.) Los ingresos antiguos en efectivo se conservan tal cual.
+            if ($categoria->grupo === GrupoCaja::IngresoMostrador && $cuenta->esEfectivo()) {
+                throw new ReglaInventarioException('El efectivo no se registra aquí: se cuenta al cerrar el día.', 422, ['campo' => 'cuenta_pago_id']);
+            }
             if (! $this->caja->cuadrePorRegistro($fecha)) {
                 $desde = $this->caja->cuadrePorRegistroDesde();
                 throw new ReglaInventarioException(
@@ -175,6 +180,27 @@ class MovimientoCajaService
             'valor' => $datos['valor'],
             'cuenta_pago_id' => $datos['cuenta_pago_id'],
         ], $usuario);
+    }
+
+    /**
+     * S-157: cuentas que NO son efectivo, de la más a la menos usada en ingresos de mostrador (últimos 30 días, sin anulados). Sin datos o
+     * con empate, el orden fijo Bancolombia, Caja Social, Datáfono, Llave Evelin y luego las demás. Una consulta agrupada; sin migración.
+     *
+     * @return list<int>
+     */
+    public function cuentasMasUsadas(): array
+    {
+        $desde = now(config('app.zona_local', 'America/Bogota'))->subDays(30)->toDateString();
+        $usos = DB::table('movimientos_caja as m')
+            ->leftJoin('movimiento_caja_anulaciones as x', 'x.movimiento_id', '=', 'm.id')
+            ->where('m.grupo', GrupoCaja::IngresoMostrador->value)->where('m.fecha', '>=', $desde)->whereNull('x.id')
+            ->groupBy('m.cuenta_pago_id')->selectRaw('m.cuenta_pago_id as cuenta, COUNT(*) as n')->pluck('n', 'cuenta');
+        $fijo = ['bancolombia', 'caja social', 'datáfono', 'llave evelin'];
+        $pos = fn ($c) => ($i = array_search(mb_strtolower($c->nombre), $fijo, true)) === false ? 99 : $i;
+        $cuentas = CuentaPago::query()->where('activa', true)->where('tipo', '!=', 'efectivo')->orderBy('id')->get();
+
+        return $cuentas->sort(fn ($a, $b) => [($usos[$b->id] ?? 0), $pos($a), $a->id] <=> [($usos[$a->id] ?? 0), $pos($b), $b->id])
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     /** S-53: solo mientras el día del movimiento no esté cerrado; una sola vez. */

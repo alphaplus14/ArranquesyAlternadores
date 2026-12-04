@@ -21,13 +21,6 @@ const cuentas = [
   { id: 2, nombre: 'Bancolombia', tipo: 'banco', activa: true },
   { id: 3, nombre: 'Datáfono', tipo: 'datafono', activa: true },
 ]
-const categorias = [
-  { id: 10, nombre: 'Ingreso de mostrador', grupo: 'ingreso_mostrador', activa: true },
-  { id: 11, nombre: 'Arreglo de arranque', grupo: 'otro_ingreso', activa: true },
-  { id: 12, nombre: 'Revisión de arranque', grupo: 'otro_ingreso', activa: true },
-  { id: 13, nombre: 'Cablería', grupo: 'otro_ingreso', activa: true },
-  { id: 14, nombre: 'OTROS', grupo: 'otro_ingreso', activa: true },
-]
 const mov = (id: number, valor: string, cuenta = cuentas[0], extra: Partial<MovimientoCaja> = {}) => ({
   id, fecha: '2026-12-10', grupo: 'ingreso_mostrador', grupo_nombre: 'Ingreso de mostrador', categoria: { id: 10, nombre: 'Ingreso de mostrador' },
   concepto: 'Ingreso de mostrador', valor, cuenta, referencia: null, usuario: { id: 2, name: 'Caja' }, created_at: '2026-12-10T15:00:00Z', anulacion: null, ...extra,
@@ -37,7 +30,7 @@ beforeEach(() => {
   get.mockReset(); post.mockReset(); mostrar.mockReset()
   get.mockImplementation(async (url: string) => {
     if (url === '/cuentas-pago') return { data: { data: cuentas } }
-    if (url === '/caja/categorias') return { data: { data: categorias } }
+    if (url === '/caja/cuentas-mas-usadas') return { data: { data: [3, 2] } } // Datáfono primero, luego Bancolombia
     return { data: [] }
   })
   post.mockResolvedValue({ data: {} })
@@ -45,37 +38,57 @@ beforeEach(() => {
 
 function montar(movimientos: MovimientoCaja[] = [], onCambio = vi.fn()) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={qc}><IngresoRapido fecha="2026-12-10" movimientos={movimientos} onCambio={onCambio} /></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><IngresoRapido movimientos={movimientos} onCambio={onCambio} /></QueryClientProvider>)
   return { user: userEvent.setup(), onCambio }
 }
 const campoMonto = () => screen.getByRole('textbox', { name: /Monto/ }) as HTMLInputElement
-const esperarCuentas = () => screen.findByRole('radio', { name: 'Efectivo' }, { timeout: 5000 })
+const esperarCuentas = () => screen.findByRole('radio', { name: 'Datáfono' }, { timeout: 5000 })
 
-describe('S-157: Ingreso rápido', () => {
-  it('siempre trae el monto enfocado, Efectivo preseleccionado y el separador es-CO', async () => {
+describe('S-157: Ingreso rápido (solo cuentas que no son efectivo)', () => {
+  it('no ofrece Efectivo ni «Otros ingresos»: queda seleccionada la cuenta más usada, el monto enfocado y el separador es-CO', async () => {
     const { user } = montar()
-    const efectivo = await esperarCuentas()
-    expect(efectivo.getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByRole('radio', { name: 'Bancolombia' }).getAttribute('aria-checked')).toBe('false')
+    const primera = await esperarCuentas()
+    expect(screen.queryByRole('radio', { name: 'Efectivo' })).toBeNull()
+    expect(screen.queryByText(/Otros ingresos/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Arreglo de arranque' })).toBeNull()
+    expect(primera.textContent).toBe('Datáfono')                 // el servidor la manda primero
+    expect(primera.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+    expect(screen.getByText('Ventas por banco, datáfono, llaves o transferencia. El efectivo se cuenta al cerrar el día.')).toBeTruthy()
     expect(document.activeElement).toBe(campoMonto())
     await user.type(campoMonto(), '85000')
     expect(campoMonto().value).toBe('85.000')
   })
 
-  it('Enter registra el ingreso en la cuenta elegida, devuelve el foco al monto y avisa 5 s', async () => {
+  it('Enter registra en la cuenta elegida, la conserva, limpia el monto, devuelve el foco y avisa 5 s; al reabrir vuelve a la más usada', async () => {
     const { user, onCambio } = montar()
     await esperarCuentas()
-    await user.click(screen.getByRole('radio', { name: 'Datáfono' }))
+    await user.click(screen.getByRole('radio', { name: 'Bancolombia' }))
+    expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(1) // exactamente una
     await user.type(campoMonto(), '120000')
     await user.type(screen.getByRole('textbox', { name: /Nota/ }), 'Regulador Mazda')
     await user.click(campoMonto())
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/ingresos-mostrador', { valor: 120000, cuenta_pago_id: 3, nota: 'Regulador Mazda' }))
-    await waitFor(() => expect(mostrar).toHaveBeenCalledWith('ok', expect.stringContaining('Datáfono'), undefined, 5000))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/ingresos-mostrador', { valor: 120000, cuenta_pago_id: 2, nota: 'Regulador Mazda' }))
+    await waitFor(() => expect(mostrar).toHaveBeenCalledWith('ok', expect.stringContaining('Bancolombia'), undefined, 5000))
     await waitFor(() => expect(document.activeElement).toBe(campoMonto()))
-    expect(campoMonto().value).toBe('') // listo para el siguiente
+    expect(campoMonto().value).toBe('')
     expect((screen.getByRole('textbox', { name: /Nota/ }) as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('radio', { name: 'Bancolombia' }).getAttribute('aria-checked')).toBe('true') // conserva la cuenta
     expect(onCambio).toHaveBeenCalled()
+  })
+
+  it('al cerrar y volver a abrir, la selección vuelve a la cuenta más usada', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const vista = (ver: boolean) => <QueryClientProvider client={qc}>{ver && <IngresoRapido movimientos={[]} onCambio={vi.fn()} />}</QueryClientProvider>
+    const { rerender } = render(vista(true))
+    const user = userEvent.setup()
+    await esperarCuentas()
+    await user.click(screen.getByRole('radio', { name: 'Bancolombia' }))
+    rerender(vista(false))
+    rerender(vista(true))
+    expect((await esperarCuentas()).textContent).toBe('Datáfono')
+    expect(screen.getByRole('radio', { name: 'Datáfono' }).getAttribute('aria-checked')).toBe('true')
   })
 
   it('sin monto o con 0 no registra; el botón queda deshabilitado', async () => {
@@ -87,21 +100,6 @@ describe('S-157: Ingreso rápido', () => {
     expect(boton.disabled).toBe(true)
     await user.keyboard('{Enter}')
     expect(post).not.toHaveBeenCalled()
-  })
-
-  it('«Arreglo de arranque» registra un OTRO ingreso (suma a la meta) con el monto y la cuenta de la barra', async () => {
-    const { user } = montar()
-    await esperarCuentas()
-    await user.click(screen.getByRole('radio', { name: 'Bancolombia' }))
-    await user.type(campoMonto(), '60000')
-    await user.click(screen.getByRole('button', { name: 'Arreglo de arranque' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/movimientos', expect.objectContaining({ categoria_caja_id: 11, valor: 60000, cuenta_pago_id: 2, concepto: 'Arreglo de arranque' })))
-    await user.type(campoMonto(), '15000')
-    await user.click(screen.getByRole('button', { name: 'Cablería' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/movimientos', expect.objectContaining({ categoria_caja_id: 13, valor: 15000 })))
-    await user.type(campoMonto(), '5000')
-    await user.click(screen.getByRole('button', { name: 'Otro' }))
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/movimientos', expect.objectContaining({ categoria_caja_id: 14, valor: 5000 })))
   })
 
   it('un error del servidor se muestra y no borra lo digitado', async () => {
