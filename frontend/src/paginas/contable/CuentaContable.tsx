@@ -17,7 +17,8 @@ import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import EstadoCuenta from './EstadoCuenta'
-import { invalidarCartera, urlVolver } from './cartera'
+import { invalidarCartera, urlVolver, varianteVencimiento } from './cartera'
+import { useVencimientos } from '../../hooks/useVencimientos'
 import '../../componentes/cartera.css'
 import ErrorCarga from '../../componentes/ErrorCarga'
 
@@ -163,6 +164,8 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
     .filter((d) => f.f_estado === 'todas' || (f.f_estado === 'vencidas' ? d.dias_vencido > 0 : d.dias_vencido === 0))
     .filter((d) => q === '' || nombreDocumento(d).toLowerCase().includes(q) || String(d.numero_documento ?? '').toLowerCase().includes(q))
     .sort((a, b) => (a.vence_el ?? a.fecha).localeCompare(b.vence_el ?? b.fecha) || a.id - b.id)
+  // RF-30: el umbral «por vencer» es el de la bandeja (cartera.aviso_dias); no se escribe a mano.
+  const avisoDias = useVencimientos().data?.aviso_dias
   const pendiente = visibles.reduce((s, d) => s + Number(d.pendiente), 0)
 
   return (
@@ -188,13 +191,13 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
             <tbody>
               {visibles.map((d) => (
                 <tr key={d.id}>
-                  <td>{nombreDocumento(d)}</td>
+                  <td className="col-documento">{nombreDocumento(d)}</td>
                   <td>{fechaCorta(d.fecha)}</td>
                   <td>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
                   <td>
-                    {d.dias_vencido > 0
-                      ? <span className="chip vencida">Vencida · {d.dias_vencido} d</span>
-                      : <span className="chip">{d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}</span>}
+                    <span className={`chip ${varianteVencimiento(d, avisoDias)}`}>
+                      {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
+                    </span>
                   </td>
                   <td className="cifra">
                     {pesos(d.valor)}
