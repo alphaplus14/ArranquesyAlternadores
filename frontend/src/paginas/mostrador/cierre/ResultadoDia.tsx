@@ -18,7 +18,6 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
   const c = r.cuadre_dia
   if (!r.cuadre_por_registro || !c) return null
   const v = calcularVentas(r, contado)
-  const recaudos = Number(c.recaudos_efectivo ?? 0)
   const abonosEmpleados = Number(c.abonos_empleados_efectivo ?? 0)
   const prestamosEmpleados = Number(c.prestamos_empleados_efectivo ?? 0)
   const aparte = r.aparte
@@ -30,17 +29,18 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
       <div className="cuadre-resultado" role="group" aria-label="Ventas en efectivo del día (calculado)">
         <span className="cuadre-resultado-etiqueta">Ventas en efectivo del día (calculado)</span>
         <strong className="cuadre-resultado-valor">{v ? pesos(v.efectivo) : '—'}</strong>
+        <small className="cuadre-resultado-nota">Incluye recaudos en efectivo.</small>
       </div>
 
       {/* Zona central con scroll propio: el resultado (arriba) y «Agregar observación» / «Cerrar día» (abajo) no se mueven. */}
       <div className="cuadre-zona-scroll">
       <Plegable titulo="Cómo se calcula">
+        <p className="ayuda">Las ventas en efectivo incluyen los recaudos en efectivo; los recaudos por cuenta van en «Ventas por bancos y otras cuentas».</p>
         <dl className="desglose-efectivo">
           <div><dt>Contado</dt><dd>{v ? pesos(v.contado) : '—'}</dd></div>
           <div><dt>− Base fija</dt><dd>{pesos(c.base)}</dd></div>
           {/* S-162: solo las líneas con movimientos; Contado, Base fija y los resultados siempre. */}
           {Number(c.ingresos_externos) !== 0 && <div><dt>− Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>}
-          {recaudos !== 0 && <div><dt>− Recaudos en efectivo</dt><dd>{pesos(recaudos)}</dd></div>}
           {abonosEmpleados !== 0 && <div><dt>− Abonos de empleados en efectivo</dt><dd>{pesos(abonosEmpleados)}</dd></div>}
           {Number(c.gastos) !== 0 && <div><dt>+ Gastos en efectivo</dt><dd>{pesos(c.gastos)}</dd></div>}
           {prestamosEmpleados !== 0 && <div><dt>+ Préstamos a empleados en efectivo</dt><dd>{pesos(prestamosEmpleados)}</dd></div>}
@@ -60,15 +60,17 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         </dl>
         <p className="ayuda">Puede diferir por precios, crédito, SAS/Henry o ítems aún sin descargar. No bloquea el cierre.</p>
         {aparte && (
-          <div role="group" aria-label="Cobros y pagos (no son ventas)">
-            <h4>Cobros y pagos (no son ventas)</h4>
+          <div role="group" aria-label="Cobros y pagos del día">
+            <h4>Cobros y pagos del día</h4>
             <dl className="desglose-efectivo">
               <div><dt>Recaudos de cartera</dt><dd>{pesos(aparte.recaudos_cartera.total)}</dd></div>
               <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.recaudos_cartera.efectivo)} / {pesos(aparte.recaudos_cartera.otras_cuentas)}</dd></div>
+            </dl>
+            <p className="ayuda">Ya están incluidos en las ventas del día y en la meta.</p>
+            <dl className="desglose-efectivo">
               <div><dt>Pagos a proveedores</dt><dd>{pesos(aparte.pagos_proveedores.total)}</dd></div>
               <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.pagos_proveedores.efectivo)} / {pesos(aparte.pagos_proveedores.otras_cuentas)}</dd></div>
             </dl>
-            <p className="ayuda">No cuentan como venta ni para la meta.</p>
           </div>
         )}
         {abiertas > 0 && (

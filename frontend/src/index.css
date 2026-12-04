@@ -3658,6 +3658,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 /* RF-25: panel «Cuadre y cierre» (modo nuevo): resultado destacado y secciones plegadas. */
 .cuadre-resultado { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); }
 .cuadre-resultado-etiqueta { font-size: 0.85rem; color: var(--texto-suave, inherit); }
+.cuadre-resultado-nota { font-size: 0.78rem; color: var(--texto-suave, inherit); }
 .cuadre-resultado-valor { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .cuadre-plegable { border: 1px solid var(--borde); border-radius: 8px; }
 .cuadre-plegable > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
