@@ -14,6 +14,8 @@ import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
 import BotonRegresar from '../componentes/BotonRegresar'
 import { AvisoPagina } from '../componentes/AvisoPagina'
+import { Alerta } from '../componentes/CentroAlertas'
+import { MAX_ESPERA } from '../hooks/useAutoCierre'
 import { useDebounce } from '../hooks/useDebounce'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
@@ -23,7 +25,7 @@ import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
 import { RUTA_AJUSTES, rutaInicio } from '../rutas'
 import './consulta/costos.css'
-import { POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { AVISO_OK_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
@@ -77,8 +79,9 @@ export default function Productos() {
   /** S-82: universales desplegados (en el cliente; se limpia al cambiar de página o de filtros). */
   const [desplegados, setDesplegados] = useState<Set<number>>(() => new Set(universalParam ? [Number(universalParam)] : []))
   const [aviso, setAviso] = useState<Aviso | null>(null)
-  // S-158: el resultado va al centro de alertas (AvisoPagina se cierra sola). Cada aviso nuevo es otro objeto y vuelve
-  // a montar la alerta aunque repita el texto: se ve, se anuncia y reinicia su cuenta otra vez.
+  // S-158: el resultado va al centro de alertas. S-128: solo el «ok» se va solo (5 s); el error y la atención siguen hasta
+  // la siguiente lectura o hasta cerrarlos a mano. Cada aviso nuevo es otro objeto y vuelve a montar la alerta aunque
+  // repita el texto: se ve, se anuncia y reinicia su cuenta otra vez.
   const serieAviso = useRef(0)
   const claveAviso = useMemo(() => (aviso ? ++serieAviso.current : 0), [aviso])
   const [lectura, setLectura] = useState<Lectura | null>(null)
@@ -448,7 +451,10 @@ export default function Productos() {
             <button type="button" className="enlace" onClick={quitarUniversalParam}>Ver todo el inventario</button>
           </div>
         )}
-        {aviso && <AvisoPagina key={claveAviso} tono={aviso.tipo}>{aviso.texto}</AvisoPagina>}
+        {aviso && (aviso.tipo === 'ok'
+          ? <AvisoPagina key={claveAviso} tono="ok" espera={AVISO_OK_MS}>{aviso.texto}</AvisoPagina>
+          // Con `alCerrar` la alerta lleva su botón de cierre; la espera máxima evita que se cierre sola (S-128).
+          : <Alerta key={claveAviso} tono={aviso.tipo} alCerrar={() => setAviso(null)} espera={MAX_ESPERA}>{aviso.texto}</Alerta>)}
 
         <div className="tabla-contenedor">
         <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>

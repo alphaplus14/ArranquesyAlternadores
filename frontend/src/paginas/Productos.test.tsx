@@ -1,8 +1,8 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosProvider } from '../componentes/Avisos'
 
 // Inventario: sin columna IVA para ningún rol; sin los selectores Orden, Existencia ni Tipo (S-91); la categoría va en la URL y al servidor.
@@ -477,42 +477,84 @@ describe('Inventario: botón «Regresar» (S-124)', () => {
   })
 })
 
-/* ───────────── S-158: el resultado de una lectura va al centro de alertas ───────────── */
+/* ───────────── S-158: el resultado de una lectura va al centro de alertas (S-128: solo el «ok» se va solo) ───────────── */
 
 function montarConCentro() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<MemoryRouter><QueryClientProvider client={qc}><AvisosProvider><Productos /></AvisosProvider></QueryClientProvider></MemoryRouter>)
 }
 const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
-const servirBusqueda = (referencias: unknown[]) => get.mockImplementation(async (url: string) => {
-  if (url === '/inventario') return pagina([referencia])
-  if (url === '/buscar') return { data: { unidad: null, referencias } }
-  return { data: [] }
-})
-
-describe('S-158: Inventario manda el resultado de la lectura al centro de alertas', () => {
-  beforeEach(() => { sessionStorage.clear() })
-
-  it('S-158: «Sin resultados» llega al centro como error y no queda como div.aviso en la tarjeta', async () => {
-    servirBusqueda([])
-    montarConCentro()
-    await screen.findByText('ARR-12V')
-    await userEvent.setup().type(screen.getByLabelText('Escanear o buscar productos'), 'ZZ-999{Enter}')
-    const alerta = await screen.findByText('Sin resultados para ZZ-999.')
-    expect(alerta.closest('[data-centro-alertas]')).toBe(centro())
-    expect(alerta.closest('.alerta')?.getAttribute('data-tono')).toBe('error')
-    expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
+const campoLector = () => screen.getByLabelText('Escanear o buscar productos') as HTMLInputElement
+/** `/buscar`: «X1» es una unidad vendida de ARR-12V; «ARR-12V» la encuentra; cualquier otro código no está en el catálogo. */
+function servirBusqueda() {
+  get.mockImplementation(async (url: string, opciones?: { params?: { q?: string } }) => {
+    if (url === '/inventario') return pagina([referencia])
+    if (url === '/buscar') {
+      const q = opciones?.params?.q
+      if (q === 'X1') return { data: { unidad: { codigo_barras: 'X1', estado: 'vendida', referencia }, referencias: [] } }
+      return { data: { unidad: null, referencias: q === 'ARR-12V' ? [referencia] : [] } }
+    }
+    return { data: [] }
   })
+}
 
-  it('S-158: una lectura encontrada deja su resultado «ok» en el centro, temporal y con su botón de cierre', async () => {
-    servirBusqueda([referencia])
+describe('S-158: Inventario manda el resultado de la lectura al centro de alertas (S-128: solo el «ok» se va solo)', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    // Panel a la vista: una alerta temporal solo cuenta mientras se ve.
+    sessionStorage.setItem('centro-alertas-abierto', '1')
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    servirBusqueda()
+  })
+  afterEach(() => { vi.useRealTimers() })
+  const usuario = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  /** Una lectura nueva en el campo único (lo vacía primero, como el próximo escaneo que reemplaza lo seleccionado). */
+  async function leer(codigo: string) {
+    const u = usuario()
+    await u.clear(campoLector())
+    await u.type(campoLector(), `${codigo}{Enter}`)
+  }
+  const pasar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+  it('S-158: una lectura encontrada deja un «ok» temporal en el centro que se va solo a los 5 s', async () => {
     montarConCentro()
     await screen.findByText('ARR-12V')
-    await userEvent.setup().type(screen.getByLabelText('Escanear o buscar productos'), 'ARR-12V{Enter}')
+    await leer('ARR-12V')
     await waitFor(() => expect(centro().textContent).toMatch(/(Escaneado|Digitado) · ARR-12V · ARRANQUE 12V · Aurora · existencia 3/))
     const alerta = centro().querySelector('.alerta.ok') as HTMLElement
     expect(alerta.classList.contains('temporal')).toBe(true)
-    expect(within(alerta).getByRole('button', { name: 'Cerrar aviso' })).toBeTruthy()
     expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
+
+    await pasar(5100)
+    expect(centro().querySelector('.alerta.ok')).toBeNull()
+  })
+
+  it('S-158: «Sin resultados» es un error que sigue en el centro pasado el tiempo del ok (y del error) hasta cerrarlo a mano', async () => {
+    montarConCentro()
+    await screen.findByText('ARR-12V')
+    await leer('ZZ-999')
+    const texto = await screen.findByText('Sin resultados para ZZ-999.')
+    expect(texto.closest('[data-centro-alertas]')).toBe(centro())
+    expect(document.querySelector('.tarjeta-tabla .aviso')).toBeNull()
+
+    await pasar(60_000)
+    const alerta = centro().querySelector('.alerta.error') as HTMLElement
+    expect(alerta.textContent).toContain('Sin resultados para ZZ-999.')
+    await usuario().click(within(alerta).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(centro().querySelector('.alerta.error')).toBeNull()
+  })
+
+  it('S-158: «Unidad vendida» es una atención que sigue en el centro hasta la siguiente lectura, que la reemplaza', async () => {
+    montarConCentro()
+    await screen.findByText('ARR-12V')
+    await leer('X1')
+    await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Unidad vendida · (Escaneado|Digitado) · X1 → ARR-12V/))
+
+    await pasar(60_000)
+    expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Unidad vendida/)
+
+    await leer('ARR-12V')
+    await waitFor(() => expect(centro().querySelector('.alerta.ok')?.textContent).toMatch(/(Escaneado|Digitado) · ARR-12V/))
+    expect(centro().querySelector('.alerta.atencion')).toBeNull()
   })
 })
