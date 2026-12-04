@@ -72,7 +72,7 @@ export default function Vencimientos() {
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
-        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista">
+        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
           <CampoFiltro etiqueta="Tipo">
             <select value={filtro} onChange={(e) => fijar({ tipo: e.target.value })}>
               <option value="todas">Todo</option>

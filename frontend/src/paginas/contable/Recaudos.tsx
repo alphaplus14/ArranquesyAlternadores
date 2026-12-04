@@ -79,7 +79,7 @@ export default function Recaudos() {
           periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
           activos={activos}
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-contable"
         >
           <CampoFiltro etiqueta="Tipo">
             <select value={f.tipo as FiltroTipo} onChange={(e) => fijar({ tipo: e.target.value })}>

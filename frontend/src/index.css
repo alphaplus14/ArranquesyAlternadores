@@ -2723,6 +2723,17 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 @media (max-width: 899px) {
   .barra-compras > .barra-filtros-busqueda, .barra-lista > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
 }
+/*
+ * RF-29: barras del módulo contable (`.barra-contable` sobre `.barra-lista`). El buscador crece y ocupa todo el espacio libre de la fila (mínimo 15 rem
+ * ≈ 240 px, sin ancho fijo); los filtros conservan su ancho natural y quedan a la derecha. Con menos de 1100 px de ANCHO DE CONTENIDO (el de la tarjeta,
+ * no el de la ventana) los filtros pasan a una segunda fila y el buscador ocupa la suya completa. Un placeholder largo se acorta con puntos, nunca se corta.
+ */
+:has(> .barra-contable) { container-type: inline-size; }
+.barra-contable > .barra-filtros-busqueda { flex: 1 1 15rem; min-width: 15rem; }
+.barra-contable .barra-filtros-busqueda input::placeholder { text-overflow: ellipsis; }
+@container (max-width: 1099px) {
+  .barra-contable > .barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
+}
 
 /* Compras (S-91, S-129, S-131; presentación). La tabla ocupa SIEMPRE el 100 % de su caja, sin un mínimo que la supere: con espacio
    suficiente no hay barra horizontal y «Acciones» se ve completa. Anchos en porcentaje con table-layout fixed y la columna PROVEEDOR
@@ -3144,6 +3155,7 @@ button.boton-volver { cursor: pointer; font-family: inherit; }
 /* RF-29: encabezado del detalle de cliente/proveedor: Regresar y título centrados entre sí, compacto, nombre largo con elipsis. */
 .cuenta-encabezado { align-items: center; margin-bottom: 4px; }
 .cuenta-encabezado a.boton-volver, .cuenta-encabezado button.boton-volver { min-height: 36px; font-weight: 500; }
+.cuenta-encabezado .cuenta-icono { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primario-suave); color: var(--primario); }
 .cuenta-encabezado h1 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cuenta-encabezado .cuenta-datos { margin: 2px 0 0; font-size: 0.9rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
@@ -3155,7 +3167,6 @@ a.boton-volver, button.boton-volver { min-height: 40px; }
 :is(.pagina-agotados, .pagina-compacta) .resumen-fila { margin-bottom: 8px; }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
-.cuenta-encabezado .cuenta-icono { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primario-suave); color: var(--primario); }
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
    toma las tres filas de la cuadrícula (etiqueta / valor / línea secundaria): los valores de todas las columnas quedan
    a la misma altura aunque una etiqueta ocupe dos líneas, y la línea secundaria reserva su lugar aunque esté vacía. */

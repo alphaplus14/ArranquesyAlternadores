@@ -134,7 +134,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
           busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: t.buscar }}
           activos={activos}
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-contable"
         >
           <CampoFiltro etiqueta="Corte">
             <select value={atajo} onChange={(e) => elegirAtajo(e.target.value as AtajoCorte)}>

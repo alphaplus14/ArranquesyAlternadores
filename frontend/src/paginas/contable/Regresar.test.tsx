@@ -102,6 +102,30 @@ describe('estado de las listas en la URL', () => {
   })
 })
 
+describe('barras de búsqueda y filtros (RF-29)', () => {
+  it('las barras de la cuenta y de las listas llevan la clase que da al buscador el espacio libre; escribir actualiza la URL', async () => {
+    const { container } = render(<div />)
+    container.remove()
+    abrir(['/contable/proveedores/3'])
+    await screen.findByText('Factura F-100')
+    const barra = () => document.querySelector('.barra-filtros') as HTMLElement
+    expect(barra().className).toContain('barra-contable')
+    const usuario = userEvent.setup()
+    await usuario.type(screen.getByRole('searchbox'), 'F-1')
+    await waitFor(() => expect(ubicacion()).toBe('/contable/proveedores/3?f_q=F-1'))
+    await usuario.click(screen.getByRole('tab', { name: 'Historial de pagos' }))
+    await waitFor(() => expect(screen.getByPlaceholderText('Referencia, nota o n.º de documento')).toBeTruthy())
+    expect(barra().className).toContain('barra-contable')
+  })
+
+  it('al recargar con la búsqueda en la URL el campo la muestra', async () => {
+    abrir(['/contable/cuentas-por-pagar?q=uno'])
+    await screen.findByText('Proveedor Uno')
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('uno')
+    expect(document.querySelector('.barra-filtros')?.className).toContain('barra-contable')
+  })
+})
+
 describe('«Regresar»', () => {
   it('desde la cuenta vuelve a la lista con sus filtros y su página', async () => {
     abrir(['/contable/cuentas-por-pagar?estado=con_vencido&pagina=2'])
