@@ -3582,17 +3582,27 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ingreso-rapido-form .primario { min-height: 40px; }
 .ingreso-rapido-monto { flex: 0 0 180px; min-width: 130px; }
 .ingreso-rapido-nota { flex: 1 1 200px; min-width: 140px; }
-/* Fila 1 en una sola fila lógica: Monto | chips de cuenta (si no caben, bajan dentro de su propio bloque) | Nota | Registrar. */
-@media (min-width: 1100px) {
-  .ingreso-rapido-form { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(160px, 220px) auto; align-items: center; gap: 8px; }
-  .ingreso-rapido-form > label { min-width: 0; }
-  .ingreso-rapido-monto, .ingreso-rapido-nota { flex: none; }
-  .chip-cuenta { padding: 4px 10px; }
+/* Fila 1 = Monto | chips (una sola línea, con «Otras ▾»); fila 2 = Nota (flexible) | Registrar; fila 3 = otros ingresos. */
+.ingreso-rapido-form { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.ingreso-rapido-form > label { min-width: 0; }
+.ingreso-rapido-monto { grid-column: 1; grid-row: 1; flex: none; }
+.ingreso-rapido-cuentas { grid-column: 2 / -1; grid-row: 1; }
+.ingreso-rapido-nota { grid-column: 1 / 3; grid-row: 2; flex: none; }
+.ingreso-rapido-form > .primario { grid-column: 3; grid-row: 2; }
+@media (max-width: 639px) {
+  .ingreso-rapido-form { grid-template-columns: minmax(0, 1fr); }
+  .ingreso-rapido-monto, .ingreso-rapido-cuentas, .ingreso-rapido-nota, .ingreso-rapido-form > .primario { grid-column: 1; grid-row: auto; }
 }
-.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip-cuenta { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
+.ingreso-rapido-cuentas { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.chip-otras { position: relative; flex: none; }
+.chip-otras-lista { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 12rem; margin: 0; padding: 4px; list-style: none; background: var(--fondo-elevado, var(--fondo-tarjeta)); border: 1px solid var(--borde-fuerte); border-radius: 8px; box-shadow: var(--sombra-barra); }
+.chip-otras-lista button { width: 100%; text-align: left; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.chip-otras-lista button:hover, .chip-otras-lista button[aria-selected='true'] { background: var(--suave-fondo); font-weight: 600; }
+.chip-cuenta { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 40px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
 .chip-cuenta.activa { background: var(--boton-fondo, #1d4ed8); border-color: var(--boton-fondo, #1d4ed8); color: #fff; font-weight: 600; }
-.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ingreso-rapido-otros { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.ingreso-rapido-otros::-webkit-scrollbar { display: none; }
+.ingreso-rapido-otros > * { flex: none; white-space: nowrap; }
 .ingreso-rapido-lista { margin: 0; padding: 0; list-style: none; max-height: 9.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .ingreso-rapido-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--borde-suave, var(--borde-fuerte)); }
 .ingreso-rapido-lista li.anulado .ingreso-rapido-texto { text-decoration: line-through; color: var(--texto-suave); }
@@ -3626,3 +3636,28 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-aparte { display: flex; flex-direction: column; gap: 4px; }
 .caja-aparte h4 { margin: 0; }
 .caja-aparte-detalle dt, .caja-aparte-detalle dd { color: var(--suave); font-size: 0.9em; }
+
+/* RF-26: «Por cuenta» sin scroll horizontal (ancho fijo, desglose desplegable) y lista de movimientos que se ajusta al panel. */
+.caja-panel-cuerpo { overflow-x: hidden; }
+.tabla-por-cuenta { table-layout: fixed; width: 100%; }
+.tabla-por-cuenta col.col-cuenta { width: 40%; }
+.tabla-por-cuenta col.col-valor { width: 20%; }
+.tabla-por-cuenta th, .tabla-por-cuenta td { padding: 8px 8px; overflow: hidden; }
+.tabla-por-cuenta .celda-cuenta { display: table-cell; text-align: left; font-weight: 600; }
+.tabla-por-cuenta .texto-cuenta { display: inline-block; max-width: calc(100% - 2.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.tabla-por-cuenta small.texto-cuenta { display: block; max-width: 100%; padding-left: 2rem; }
+.tabla-por-cuenta .boton-despliegue { width: 28px; height: 28px; margin-right: 4px; padding: 0; vertical-align: middle; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-tarjeta); color: inherit; cursor: pointer; }
+.tabla-por-cuenta .boton-despliegue:disabled { opacity: 0.4; cursor: default; }
+.tabla-por-cuenta .boton-despliegue svg { transition: transform 150ms ease-out; }
+.tabla-por-cuenta .boton-despliegue[aria-expanded='true'] svg { transform: rotate(180deg); }
+.tabla-por-cuenta .fila-desglose td { background: var(--suave-fondo); font-size: 0.9em; padding-top: 5px; padding-bottom: 5px; }
+.tabla-por-cuenta .fila-desglose td:first-child { padding-left: 2.6rem; }
+.tabla-por-cuenta td.col-numero { overflow: visible; }
+.caja-tabla-movimientos { table-layout: fixed; width: 100%; }
+.caja-tabla-movimientos th:nth-child(1) { width: 20%; }
+.caja-tabla-movimientos th:nth-child(2) { width: 38%; }
+.caja-tabla-movimientos th:nth-child(3) { width: 17%; }
+.caja-tabla-movimientos th:nth-child(4) { width: 17%; }
+.caja-tabla-movimientos th:nth-child(5) { width: 8%; }
+.caja-tabla-movimientos td, .caja-tabla-movimientos th { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .tabla-por-cuenta .boton-despliegue svg { transition: none; } }

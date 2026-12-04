@@ -1,11 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
-import { type ResumenCaja } from '../../../api/tipos'
+import { type FilaCuentaCaja, type ResumenCaja } from '../../../api/tipos'
 import { useAuth } from '../../../auth/AuthProvider'
 import Icono from '../../../componentes/Icono'
 import { pesos } from '../../../componentes/numeros'
 import TablaBilleteras from '../../../componentes/caja/TablaBilleteras'
 
-const CAMPOS_CUENTA = ['ventas', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
+const CAMPOS_CUENTA = ['ventas', 'ventas_papelito', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
 
 /**
  * Resumen por cuenta: por defecto solo las cuentas con algún valor distinto de 0. La aclaración de
@@ -30,31 +30,13 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
         <span className="caja-credito">Crédito del día <strong>{pesos(r.ventas_credito)}</strong></span>
       </div>
       {filas.length === 0 ? <p className="vacio caja-vacio">Sin movimiento por cuenta</p> : (
-        <table className="tabla-caja">
+        <table className="tabla-caja tabla-por-cuenta">
           <caption className="solo-lector">Movimiento del día por cuenta</caption>
+          <colgroup><col className="col-cuenta" /><col className="col-valor" /><col className="col-valor" /><col className="col-valor" /></colgroup>
           <thead>
-            <tr>
-              <th>Cuenta</th><th className="col-numero">Ventas</th><th className="col-numero">Recaudo cartera</th><th className="col-numero">Otros ingresos</th><th className="col-numero">Ingresos de mostrador</th>
-              <th className="col-numero">Ingresos externos</th><th className="col-numero">Pagos a proveedores</th><th className="col-numero">Egresos</th>
-              <th className="col-numero">Devoluciones</th><th className="col-numero">Neto</th>
-            </tr>
+            <tr><th scope="col">Cuenta</th><th scope="col" className="col-numero">Entradas</th><th scope="col" className="col-numero">Salidas</th><th scope="col" className="col-numero">Neto</th></tr>
           </thead>
-          <tbody>
-            {filas.map((c) => (
-              <tr key={c.cuenta_pago_id ?? 'sin'}>
-                <td>{c.nombre}{verDueno && c.propietario && <small className="bloque">{c.propietario}</small>}{c.ventas_sin_detalle && Number(c.ventas_sin_detalle) > 0 && <small className="bloque">Incluye {pesos(c.ventas_sin_detalle)} de ventas sin detalle de pago</small>}</td>
-                <td className="col-numero">{pesos(c.ventas)}</td>
-                <td className="col-numero">{pesos(c.recaudo)}</td>
-                <td className="col-numero">{pesos(c.otros_ingresos)}</td>
-                <td className="col-numero">{pesos(c.ingresos_mostrador ?? 0)}</td>
-                <td className="col-numero">{pesos(c.ingresos_externos)}</td>
-                <td className="col-numero">{pesos(c.pagos_proveedores)}</td>
-                <td className="col-numero">{pesos(c.egresos)}</td>
-                <td className="col-numero">{pesos(c.devoluciones)}</td>
-                <td className="col-numero"><strong>{pesos(c.neto)}</strong></td>
-              </tr>
-            ))}
-          </tbody>
+          {filas.map((c) => <FilaCuenta key={c.cuenta_pago_id ?? 'sin'} c={c} verDueno={verDueno} />)}
         </table>
       )}
       {conValor.length < r.cuentas.length && (
@@ -62,6 +44,52 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
       )}
       {verDueno && <TablaBilleteras grupos={r.billeteras ?? []} etiquetaNeto="Movimiento del día" />}
     </div>
+  )
+}
+
+/** Tipos de movimiento de una cuenta, con su signo: los que no tienen valor no se muestran en el desglose. */
+const ENTRADAS: Array<[keyof FilaCuentaCaja, string]> = [
+  ['ventas', 'Ventas'], ['ventas_papelito', 'Ventas en efectivo (papelito)'], ['ingresos_mostrador', 'Ingresos de mostrador'], ['otros_ingresos', 'Otros ingresos'],
+  ['ingresos_externos', 'Ingresos externos'], ['recaudo', 'Recaudo de cartera'], ['abonos_empleados', 'Abonos de empleados'],
+]
+const SALIDAS: Array<[keyof FilaCuentaCaja, string]> = [
+  ['egresos', 'Gastos'], ['pagos_proveedores', 'Pagos a proveedores'], ['devoluciones', 'Devoluciones'], ['prestamos_empleados', 'Préstamos a empleados'],
+]
+const valorDe = (c: FilaCuentaCaja, k: keyof FilaCuentaCaja) => Number(c[k] ?? 0)
+
+/**
+ * RF-26: una cuenta = una fila con Entradas, Salidas y Neto; el chevron despliega, debajo, el desglose por tipo de movimiento
+ * (solo los que tienen valor). Tabla de ancho fijo: sin scroll horizontal; los nombres largos llevan «…» y title.
+ */
+function FilaCuenta({ c, verDueno }: { c: FilaCuentaCaja; verDueno: boolean }) {
+  const [abierta, setAbierta] = useState(false)
+  const id = useId()
+  const entradas = ENTRADAS.reduce((t, [k]) => t + valorDe(c, k), 0)
+  const salidas = SALIDAS.reduce((t, [k]) => t + valorDe(c, k), 0)
+  const detalle = [...ENTRADAS.map(([k, n]) => ({ k, n, signo: '+' })), ...SALIDAS.map(([k, n]) => ({ k, n, signo: '−' }))].filter((f) => valorDe(c, f.k) !== 0)
+  return (
+    <tbody>
+      <tr>
+        <th scope="row" className="celda-cuenta">
+          <button type="button" className="boton-despliegue" aria-expanded={abierta} aria-controls={id} aria-label={`${abierta ? 'Ocultar' : 'Ver'} el desglose de ${c.nombre}`} disabled={detalle.length === 0} onClick={() => setAbierta((v) => !v)}>
+            <Icono nombre="chevron" />
+          </button>
+          <span className="texto-cuenta" title={c.nombre}>{c.nombre}</span>
+          {verDueno && c.propietario && <small className="bloque texto-cuenta" title={c.propietario}>{c.propietario}</small>}
+        </th>
+        <td className="col-numero">{pesos(entradas)}</td>
+        <td className="col-numero">{pesos(salidas)}</td>
+        <td className="col-numero"><strong>{pesos(c.neto)}</strong></td>
+      </tr>
+      {abierta && detalle.map((f, i) => (
+        <tr key={f.k} className="fila-desglose" id={i === 0 ? id : undefined}>
+          <td className="texto-cuenta" title={f.n}>{f.n}</td>
+          <td className="col-numero">{f.signo === '+' ? pesos(valorDe(c, f.k)) : ''}</td>
+          <td className="col-numero">{f.signo === '−' ? pesos(valorDe(c, f.k)) : ''}</td>
+          <td />
+        </tr>
+      ))}
+    </tbody>
   )
 }
 
@@ -89,6 +117,22 @@ function InfoCaja({ etiqueta, children }: { etiqueta: string; children: ReactNod
 /** S-101: «Ver detalle» es un botón secundario con flecha que gira; el desglose se abre debajo. */
 export function DesgloseEfectivo({ resumen: r }: { resumen: ResumenCaja }) {
   const [detalle, setDetalle] = useState(false)
+  const c = r.cuadre_dia
+  // S-157: con el cuadre por registro no hay «efectivo esperado» ni «neto del día»: papelito + efectivo externo − gastos = saldo en caja.
+  if (r.cuadre_por_registro && c) {
+    return (
+      <dl className="desglose-efectivo caja-desglose caja-saldo">
+        <div><dt>Ventas en efectivo (papelito)</dt><dd>{pesos(c.papelito)}</dd></div>
+        {Number(c.ingresos_mostrador_efectivo) !== 0 && <div><dt>+ Ingresos de mostrador en efectivo</dt><dd>{pesos(c.ingresos_mostrador_efectivo)}</dd></div>}
+        <div><dt>+ Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
+        <div><dt>− Gastos del día</dt><dd>{pesos(c.gastos)}</dd></div>
+        {Number(c.empleados_neto) !== 0 && <div><dt>+/− Empleados (efectivo)</dt><dd>{pesos(c.empleados_neto)}</dd></div>}
+        <div className="subtotal"><dt>= Saldo en caja</dt><dd>{pesos(c.saldo_en_caja)}</dd></div>
+        <div className="caja-base"><dt>+ Base fija</dt><dd>{pesos(c.base)}</dd></div>
+        <div className="total caja-cajon"><dt>En el cajón debe haber</dt><dd>{pesos(c.efectivo_esperado)}</dd></div>
+      </dl>
+    )
+  }
   return (
     <>
       <dl className="desglose-efectivo caja-desglose">
@@ -117,21 +161,5 @@ export function DesgloseEfectivo({ resumen: r }: { resumen: ResumenCaja }) {
         </dl>
       )}
     </>
-  const c = r.cuadre_dia
-  // S-157: con el cuadre por registro no hay «efectivo esperado» ni «neto del día»: papelito + efectivo externo − gastos = saldo en caja.
-  if (r.cuadre_por_registro && c) {
-    return (
-      <dl className="desglose-efectivo caja-desglose caja-saldo">
-        <div><dt>Ventas en efectivo (papelito)</dt><dd>{pesos(c.papelito)}</dd></div>
-        {Number(c.ingresos_mostrador_efectivo) !== 0 && <div><dt>+ Ingresos de mostrador en efectivo</dt><dd>{pesos(c.ingresos_mostrador_efectivo)}</dd></div>}
-        <div><dt>+ Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
-        <div><dt>− Gastos del día</dt><dd>{pesos(c.gastos)}</dd></div>
-        {Number(c.empleados_neto) !== 0 && <div><dt>+/− Empleados (efectivo)</dt><dd>{pesos(c.empleados_neto)}</dd></div>}
-        <div className="subtotal"><dt>= Saldo en caja</dt><dd>{pesos(c.saldo_en_caja)}</dd></div>
-        <div className="caja-base"><dt>+ Base fija</dt><dd>{pesos(c.base)}</dd></div>
-        <div className="total caja-cajon"><dt>En el cajón debe haber</dt><dd>{pesos(c.efectivo_esperado)}</dd></div>
-      </dl>
-    )
-  }
   )
 }

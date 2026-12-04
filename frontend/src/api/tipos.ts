@@ -1246,6 +1246,8 @@ export interface FilaCuentaCaja {
   otros_ingresos: string
   ingresos_externos: string
   ingresos_mostrador?: string
+  /** S-157: total en efectivo del día (papelito); solo en Efectivo. */
+  ventas_papelito?: string
   egresos: string
   devoluciones: string
   /** RF-27: abonos y préstamos de empleados por cuenta. */

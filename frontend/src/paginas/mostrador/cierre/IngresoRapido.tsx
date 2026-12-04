@@ -18,6 +18,10 @@ const OTROS = [
 
 const MOTIVO_ANULAR = 'Ingreso registrado por error'
 
+/** Orden fijo de las cuentas «más usadas» (sin campo nuevo en la base: no se calcula por uso). Efectivo va siempre primero. */
+const MAS_USADAS = ['Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin']
+const norm = (t: string) => t.trim().toLowerCase()
+
 /**
  * RF-26 (S-157, provisional): barra de «Ingreso rápido» de la caja del día. Monto (separador es-CO), chips de cuenta
  * (Efectivo preseleccionado), nota opcional (máx. 120) y Enter registra un «Ingreso de mostrador» y devuelve el foco al
@@ -33,9 +37,15 @@ export function IngresoRapido({ fecha, movimientos, onCambio }: { fecha: string;
   const [valor, setValor] = useState('')
   const [nota, setNota] = useState('')
   const [cuentaId, setCuentaId] = useState<number | null>(null)
+  const [verOtras, setVerOtras] = useState(false)
   const [anulando, setAnulando] = useState<number | null>(null)
 
   const lista = cuentas.data ?? []
+  // Chips: Efectivo + las 4 más usadas en una sola línea; el resto, en el desplegable «Otras».
+  const efectivoCuenta = lista.find((c) => c.tipo === 'efectivo')
+  const frecuentes = MAS_USADAS.map((n) => lista.find((c) => norm(c.nombre) === norm(n))).filter((c): c is NonNullable<typeof c> => !!c)
+  const chips = [...(efectivoCuenta ? [efectivoCuenta] : []), ...frecuentes]
+  const otras = lista.filter((c) => !chips.some((x) => x.id === c.id))
   const efectivo = lista.find((c) => c.tipo === 'efectivo')?.id ?? null
   const cuenta = cuentaId !== null && lista.some((c) => c.id === cuentaId) ? cuentaId : efectivo
   const n = leerNumero(valor)
@@ -93,7 +103,7 @@ export function IngresoRapido({ fecha, movimientos, onCambio }: { fecha: string;
           />
         </label>
         <div className="ingreso-rapido-cuentas" role="radiogroup" aria-label="Cuenta">
-          {lista.map((c) => (
+          {chips.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -101,9 +111,30 @@ export function IngresoRapido({ fecha, movimientos, onCambio }: { fecha: string;
               aria-checked={c.id === cuenta}
               className={c.id === cuenta ? 'chip-cuenta activa' : 'chip-cuenta'}
               title={etiquetaCuenta(c)}
-              onClick={() => setCuentaId(c.id)}
+              onClick={() => { setCuentaId(c.id); setVerOtras(false) }}
             >{c.nombre}</button>
           ))}
+          {otras.length > 0 && (
+            <div className="chip-otras">
+              <button
+                type="button"
+                className={otras.some((c) => c.id === cuenta) ? 'chip-cuenta activa' : 'chip-cuenta'}
+                aria-haspopup="listbox"
+                aria-expanded={verOtras}
+                onClick={() => setVerOtras((v) => !v)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setVerOtras(false) }}
+              >{otras.find((c) => c.id === cuenta)?.nombre ?? 'Otras'} ▾</button>
+              {verOtras && (
+                <ul className="chip-otras-lista" role="listbox" aria-label="Otras cuentas">
+                  {otras.map((c) => (
+                    <li key={c.id} role="none">
+                      <button type="button" role="option" aria-selected={c.id === cuenta} title={etiquetaCuenta(c)} onClick={() => { setCuentaId(c.id); setVerOtras(false) }}>{c.nombre}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
         <label className="ingreso-rapido-nota">
           <span className="etiqueta-campo">Nota (opcional)</span>
