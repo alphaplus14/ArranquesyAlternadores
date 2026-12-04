@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQueryClient } from '@tanstack/react-query'
 import { infoPagina, type FilaVencimiento, type TipoVencimiento } from '../../api/tipos'
@@ -124,7 +125,7 @@ export default function Vencimientos() {
                       : <InsigniaEstado variante="por-vencer">{f.dias_para_vencer === 0 ? 'Vence hoy' : f.dias_para_vencer === 1 ? 'Vence mañana' : `En ${f.dias_para_vencer} días`}</InsigniaEstado>}
                   </td>
                   <td>{f.tipo === 'por_pagar' ? 'Por pagar' : 'Por cobrar'}</td>
-                  <td>{f.titular.nombre}</td>
+                  <td><NombreTitular nombre={f.titular.nombre} /></td>
                   <td>{f.documento}</td>
                   <td>{fechaCorta(f.vence_el)}</td>
                   <td className="cifra">{pesos(f.valor)}</td>
