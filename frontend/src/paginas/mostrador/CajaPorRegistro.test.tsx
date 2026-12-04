@@ -63,7 +63,7 @@ function pintar(soloConsulta = false) {
 beforeEach(() => { get.mockReset(); post.mockReset(); rol.actual = 'mostrador' })
 
 describe('S-157: Caja del día del mostrador con el cuadre por registro', () => {
-  it('panel «Cuadre y cierre»: contado → ventas en efectivo calculadas; «Ver cálculo» y «Comparativo y aparte» plegados; sin papelito, saldo en caja ni esperado', async () => {
+  it('panel «Cuadre y cierre»: contado → ventas en efectivo calculadas; «Cómo se calcula» y «Para revisar» plegados; sin papelito, saldo en caja ni esperado', async () => {
     servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
     const u = pintar()
     await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })
@@ -82,23 +82,26 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(resultado.textContent).toMatch(/Ventas en efectivo del día \(calculado\)—/) // vacío: «—»
 
     // Plegados por defecto.
-    const verCalculo = within(panel).getByText('Ver cálculo').closest('details') as HTMLDetailsElement
-    const comparativo = within(panel).getByText('Comparativo y aparte').closest('details') as HTMLDetailsElement
+    const verCalculo = within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement
+    const comparativo = within(panel).getByText('Para revisar').closest('details') as HTMLDetailsElement
     expect(verCalculo.open).toBe(false)
     expect(comparativo.open).toBe(false)
 
     // contado 2.936.000 − base 135.000 − externo 0 + gastos 52.600 = 2.853.600
     await u.type(campo, '2936000')
     expect(resultado.textContent).toMatch(/2\.853\.600/)
-    await u.click(within(panel).getByText('Ver cálculo'))
+    await u.click(within(panel).getByText('Cómo se calcula'))
     expect(verCalculo.open).toBe(true)
     expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo \(Caja General\)[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
-    await u.click(within(panel).getByText('Comparativo y aparte'))
+    await u.click(within(panel).getByText('Para revisar'))
     expect(comparativo.open).toBe(true)
-    expect(comparativo.textContent).toMatch(/Ventas escaneadas en el sistema \(contado \+ crédito\)[^]*900\.000/)
-    expect(comparativo.textContent).toMatch(/Diferencia \(escaneadas − reales\)[^]*2\.153\.600/)
+    expect(comparativo.textContent).toMatch(/Ventas descargadas en el sistema \(contado \+ crédito\)[^]*900\.000/)
+    expect(comparativo.textContent).toMatch(/Diferencia \(descargadas − reales\)[^]*2\.153\.600/)
     expect(comparativo.textContent).toMatch(/Puede diferir por precios, crédito, SAS\/Henry o ítems aún sin descargar\. No bloquea el cierre\./)
-    const aparte = within(comparativo).getByRole('group', { name: /Aparte \(no entra al cuadre del cajón\)/ })
+    const aparte = within(comparativo).getByRole('group', { name: 'Fuera del cajón' })
+    expect(comparativo.textContent).toMatch(/No afecta el cierre/)
+    expect(comparativo.textContent).toMatch(/Ventas del sistema vs\. reales/)
+    expect(document.body.textContent).not.toMatch(/Ver cálculo|Comparativo y aparte|Aparte|escaneadas/)
     expect(aparte.textContent).toMatch(/Recaudos de cartera[^]*Pagos a proveedores/)
     expect(aparte.textContent).toMatch(/en efectivo \/ otras cuentas/)
     expect(within(comparativo).getByRole('status').textContent).toMatch(/2 ventas abiertas con ítems/)

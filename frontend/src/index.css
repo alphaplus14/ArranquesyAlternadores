@@ -3751,3 +3751,5 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 @media (max-width: 1279px) {
   .caja-columna-izquierda .caja-medidas .medida-icono { display: none; }
 }
+.cuadre-plegable > summary { gap: 8px; }
+.cuadre-plegable-sub { font-weight: 400; font-size: 0.75rem; color: var(--suave); }

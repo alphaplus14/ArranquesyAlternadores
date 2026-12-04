@@ -3,17 +3,17 @@ import { type ResumenCaja } from '../../../api/tipos'
 import { calcularVentas } from './calculoVentas'
 import { pesos } from '../../../componentes/numeros'
 
-function Plegable({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Plegable({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
   const id = useId()
   return (
     <details className="cuadre-plegable" id={id}>
-      <summary>{titulo}</summary>
+      <summary>{titulo}{subtitulo && <small className="cuadre-plegable-sub">{subtitulo}</small>}</summary>
       <div className="cuadre-plegable-cuerpo">{children}</div>
     </details>
   )
 }
 
-/** Resultado destacado y las dos secciones plegadas («Ver cálculo» y «Comparativo y aparte»), solo informativas. */
+/** Resultado destacado y las dos secciones plegadas («Cómo se calcula» y «Para revisar»), solo informativas. */
 export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen: ResumenCaja; contado: number | null; ventasAbiertas?: number }) {
   const c = r.cuadre_dia
   if (!r.cuadre_por_registro || !c) return null
@@ -31,7 +31,7 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
 
       {/* Zona central con scroll propio: el resultado (arriba) y «Agregar observación» / «Cerrar día» (abajo) no se mueven. */}
       <div className="cuadre-zona-scroll">
-      <Plegable titulo="Ver cálculo">
+      <Plegable titulo="Cómo se calcula">
         <dl className="desglose-efectivo">
           <div><dt>Contado</dt><dd>{v ? pesos(v.contado) : '—'}</dd></div>
           <div><dt>− Base fija</dt><dd>{pesos(c.base)}</dd></div>
@@ -44,16 +44,17 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         </dl>
       </Plegable>
 
-      <Plegable titulo="Comparativo y aparte">
+      <Plegable titulo="Para revisar" subtitulo="No afecta el cierre">
+        <h4>Ventas del sistema vs. reales</h4>
         <dl className="desglose-efectivo">
-          <div><dt>Ventas escaneadas en el sistema (contado + crédito)</dt><dd>{escaneadas !== null ? pesos(escaneadas) : '—'}</dd></div>
+          <div><dt>Ventas descargadas en el sistema (contado + crédito)</dt><dd>{escaneadas !== null ? pesos(escaneadas) : '—'}</dd></div>
           <div><dt>Ventas reales</dt><dd>{v ? pesos(v.reales) : '—'}</dd></div>
-          <div className="subtotal"><dt>Diferencia (escaneadas − reales)</dt><dd>{v && escaneadas !== null ? pesos(escaneadas - v.reales) : '—'}</dd></div>
+          <div className="subtotal"><dt>Diferencia (descargadas − reales)</dt><dd>{v && escaneadas !== null ? pesos(escaneadas - v.reales) : '—'}</dd></div>
         </dl>
         <p className="ayuda">Puede diferir por precios, crédito, SAS/Henry o ítems aún sin descargar. No bloquea el cierre.</p>
         {aparte && (
-          <div role="group" aria-label="Aparte (no entra al cuadre del cajón)">
-            <h4>Aparte (no entra al cuadre del cajón)</h4>
+          <div role="group" aria-label="Fuera del cajón">
+            <h4>Fuera del cajón</h4>
             <dl className="desglose-efectivo">
               <div><dt>Recaudos de cartera</dt><dd>{pesos(aparte.recaudos_cartera.total)}</dd></div>
               <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.recaudos_cartera.efectivo)} / {pesos(aparte.recaudos_cartera.otras_cuentas)}</dd></div>
@@ -64,7 +65,7 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         )}
         {abiertas > 0 && (
           <p className="aviso atencion" role="status">
-            Hay {abiertas} {abiertas === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero todavía no cuenta en las ventas escaneadas.
+            Hay {abiertas} {abiertas === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero todavía no cuenta en las ventas descargadas.
           </p>
         )}
       </Plegable>

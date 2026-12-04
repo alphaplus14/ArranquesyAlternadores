@@ -71,7 +71,7 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     expect(css).toMatch(/@media \(min-width: 1100px\) and \(min-height: 601px\)/)
   })
 
-  it('las zonas centrales tienen overflow-y auto (tabla de movimientos y «Ver cálculo»); los pies no', () => {
+  it('las zonas centrales tienen overflow-y auto (tabla de movimientos y «Cómo se calcula»); los pies no', () => {
     expect(regla('.caja-tabla-scroll')).toMatch(/overflow-y:\s*auto/)
     expect(regla('.caja-tabla-scroll')).toMatch(/overflow-x:\s*hidden/)
     expect(regla('.caja-tabla-scroll thead th')).toMatch(/position:\s*sticky/)

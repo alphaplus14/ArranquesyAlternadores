@@ -180,7 +180,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <div className="caja-panel-cuerpo">
                   {r.cuadre_por_registro !== true && <DesgloseEfectivo resumen={r} />}
                   {cerrado && <CierreGuardado cierre={d.cierre!} porRegistro={r.cuadre_por_registro === true} />}
-                  {r.cuadre_por_registro === true && !puedeCerrar && <CuadreVentas resumen={r} contado={cerrado ? Number(d.cierre!.efectivo_contado) : null} ventasAbiertas={d.ventas_abiertas.length} />}
+                  {r.cuadre_por_registro === true && !puedeCerrar && <CuadreVentas key={fecha} resumen={r} contado={cerrado ? Number(d.cierre!.efectivo_contado) : null} ventasAbiertas={d.ventas_abiertas.length} />}
                   {cerrado && soloConsulta && (
                     <div className="acciones acciones-izquierda">
                       <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
