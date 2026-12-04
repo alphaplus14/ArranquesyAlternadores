@@ -2,29 +2,65 @@ import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 /**
- * Convierte el Markdown de docs/legal/ en elementos de React sin dependencias ni HTML crudo.
- * Admite lo que esos textos usan: títulos, párrafos, listas, citas, tablas, **negrita**, `código`,
- * enlaces y los marcadores [PENDIENTE: ...] (resaltados para que no pasen inadvertidos).
+ * S-159: convierte el Markdown de docs/legal/ en elementos de React, sin dependencias y SIN HTML crudo: no usa
+ * dangerouslySetInnerHTML; todo texto va como hijo de un elemento y React lo escapa (un `<script>` escrito en el
+ * Markdown se ve como texto). Admite lo que usan esos textos: títulos, párrafos, listas (con un nivel de anidación),
+ * citas, tablas, **negrita**, `código`, enlaces y los marcadores [PENDIENTE: ...] (resaltados).
+ * Enlaces: solo rutas internas («/terminos») y http(s), mailto: o tel:; con cualquier otro esquema (javascript:,
+ * data:, «//otro-sitio») se muestra solo el texto del enlace.
  */
-const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[PENDIENTE:[^\]]*\]|\[[^\]]+\]\([^)]+\))/g
+const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[PENDIENTE:[^\]]*\]|\[[^\]]+\]\([^)\s]+\))/g
+const ENLACE = /^\[([^\]]+)\]\(([^)\s]+)\)$/
+const RUTA_INTERNA = /^\/(?!\/)/
+const ESQUEMA_EXTERNO = /^(https?:\/\/|mailto:|tel:)/i
+const ITEM = /^(\s*)(-|\*|\d+\.)\s+(.*)$/
+const TITULO = /^(#{1,6})\s+(.*)$/
 
 function enLinea(texto: string): ReactNode[] {
   return texto.split(INLINE).map((trozo, i) => {
-    if (trozo.startsWith('**')) return <strong key={i}>{trozo.slice(2, -2)}</strong>
-    if (trozo.startsWith('`')) return <code key={i}>{trozo.slice(1, -1)}</code>
+    if (trozo === '') return null
+    if (trozo.startsWith('**') && trozo.endsWith('**') && trozo.length > 4) return <strong key={i}>{enLinea(trozo.slice(2, -2))}</strong>
+    if (trozo.startsWith('`') && trozo.endsWith('`') && trozo.length > 2) return <code key={i}>{trozo.slice(1, -1)}</code>
     if (trozo.startsWith('[PENDIENTE:')) return <mark key={i} className="legal-pendiente">{trozo}</mark>
-    const enlace = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(trozo)
+    const enlace = ENLACE.exec(trozo)
     if (enlace) {
-      return enlace[2].startsWith('/')
-        ? <Link key={i} to={enlace[2]}>{enlace[1]}</Link>
-        : <a key={i} href={enlace[2]} target="_blank" rel="noopener noreferrer">{enlace[1]}</a>
+      const [, etiqueta, destino] = enlace
+      if (RUTA_INTERNA.test(destino)) return <Link key={i} to={destino}>{etiqueta}</Link>
+      if (ESQUEMA_EXTERNO.test(destino)) return <a key={i} href={destino} target="_blank" rel="noopener noreferrer">{etiqueta}</a>
+      return <Fragment key={i}>{etiqueta}</Fragment>
     }
     return <Fragment key={i}>{trozo}</Fragment>
   })
 }
 
+interface ListaMd { ordenada: boolean; inicio: number; items: { texto: string; sub?: ListaMd }[] }
+
+const nuevaLista = (marca: string): ListaMd => ({ ordenada: /\d/.test(marca), inicio: Number.parseInt(marca, 10) || 1, items: [] })
+
+/** Lee una lista desde `desde`: los ítems con sangría de 2 o más espacios cuelgan del ítem anterior (un nivel). */
+function leerLista(lineas: string[], desde: number): [ListaMd, number] {
+  const lista = nuevaLista(ITEM.exec(lineas[desde])![2])
+  let i = desde
+  for (let m = ITEM.exec(lineas[i]); m; m = i < lineas.length ? ITEM.exec(lineas[i]) : null) {
+    const padre = lista.items[lista.items.length - 1]
+    if (m[1].length >= 2 && padre) {
+      padre.sub ??= nuevaLista(m[2])
+      padre.sub.items.push({ texto: m[3] })
+    } else {
+      lista.items.push({ texto: m[3] })
+    }
+    i++
+  }
+  return [lista, i]
+}
+
+function Lista({ lista }: { lista: ListaMd }) {
+  const items = lista.items.map((item, j) => <li key={j}>{enLinea(item.texto)}{item.sub && <Lista lista={item.sub} />}</li>)
+  return lista.ordenada ? <ol start={lista.inicio !== 1 ? lista.inicio : undefined}>{items}</ol> : <ul>{items}</ul>
+}
+
 const celdas = (fila: string) => fila.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
-const esItem = (l: string) => /^(-|\d+\.)\s/.test(l)
+const iniciaBloque = (l: string) => /^(#{1,6}\s|>|\|)/.test(l) || ITEM.test(l)
 
 export default function Markdown({ texto }: { texto: string }) {
   const lineas = texto.replace(/\r/g, '').split('\n')
@@ -34,9 +70,9 @@ export default function Markdown({ texto }: { texto: string }) {
     const l = lineas[i]
     const clave = salida.length
     if (l.trim() === '') { i++; continue }
-    const titulo = /^(#{1,3})\s+(.*)$/.exec(l)
+    const titulo = TITULO.exec(l)
     if (titulo) {
-      const Etiqueta = `h${titulo[1].length}` as 'h1' | 'h2' | 'h3'
+      const Etiqueta = `h${titulo[1].length}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
       salida.push(<Etiqueta key={clave}>{enLinea(titulo[2])}</Etiqueta>)
       i++
     } else if (l.startsWith('>')) {
@@ -50,6 +86,7 @@ export default function Markdown({ texto }: { texto: string }) {
         i++
       }
       const [cabeza, ...cuerpo] = filas
+      if (!cabeza) continue
       salida.push(
         <div key={clave} className="legal-tabla">
           <table>
@@ -58,18 +95,13 @@ export default function Markdown({ texto }: { texto: string }) {
           </table>
         </div>,
       )
-    } else if (esItem(l)) {
-      const ordenada = /^\d/.test(l)
-      const items: string[] = []
-      while (i < lineas.length && lineas[i].trim() !== '' && esItem(lineas[i])) {
-        items.push(lineas[i].replace(/^(-|\d+\.)\s+/, ''))
-        i++
-      }
-      const Lista = ordenada ? 'ol' : 'ul'
-      salida.push(<Lista key={clave}>{items.map((t, j) => <li key={j}>{enLinea(t)}</li>)}</Lista>)
+    } else if (ITEM.test(l)) {
+      const [lista, siguiente] = leerLista(lineas, i)
+      salida.push(<Lista key={clave} lista={lista} />)
+      i = siguiente
     } else {
       const partes: string[] = []
-      while (i < lineas.length && lineas[i].trim() !== '' && !/^(#|>|\|)/.test(lineas[i]) && !esItem(lineas[i])) partes.push(lineas[i++])
+      while (i < lineas.length && lineas[i].trim() !== '' && (partes.length === 0 || !iniciaBloque(lineas[i]))) partes.push(lineas[i++].trim())
       salida.push(<p key={clave}>{enLinea(partes.join(' '))}</p>)
     }
   }
