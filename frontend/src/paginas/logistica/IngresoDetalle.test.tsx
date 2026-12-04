@@ -8,6 +8,13 @@ import { AvisosProvider } from '../../componentes/Avisos'
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
 vi.mock('../../api/cliente', async (original) => ({ ...(await original<typeof import('../../api/cliente')>()), api: http }))
+// S-158: el resultado de una corrección (RF-28) se prueba con un doble del panel (el panel real tiene sus propias pruebas):
+// al pulsarlo entrega lo que entregaría el panel al guardar.
+const correccion = vi.hoisted(() => ({ resultado: null as unknown }))
+vi.mock('./PanelCorreccion', () => ({
+  PanelCorreccion: ({ onCorregido }: { onCorregido: (r: unknown) => void }) => <button type="button" onClick={() => onCorregido(correccion.resultado)}>Guardar corrección (doble)</button>,
+  DialogoCorrecciones: () => null,
+}))
 
 import IngresoDetalle, { CifrasIngreso } from './IngresoDetalle'
 
@@ -203,5 +210,49 @@ describe('RF-09: resumen fijo del borrador (Subtotal … Total) sobre el lector'
     const despues = screen.getByLabelText('Totales del documento').textContent
     expect(despues).toBe(antes)
     expect(document.querySelector('.ingreso-fijo')).toBeNull() // confirmado: ya no hay lector ni bloque fijo
+  })
+})
+
+/* ───────────── S-158: corrección y descuentos del documento en el centro de alertas ───────────── */
+
+describe('S-158: la corrección guardada y los descuentos del documento llegan al centro de alertas', () => {
+  beforeEach(() => { Object.values(http).forEach((f) => f.mockReset()); sessionStorage.clear() })
+  const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+
+  it('S-158: «Corrección guardada» va al centro, persistente y con su enlace a las etiquetas pendientes', async () => {
+    const confirmado = documento({ estado: 'confirmado', total: '238000.00', confirmado_at: '2026-11-30T10:00:00-05:00', items: [linea()], totales: T1 })
+    correccion.resultado = {
+      ingreso: confirmado,
+      correccion: { id: 1, created_at: '2026-12-01T10:00:00-05:00', motivo: 'Faltaba una unidad', unidades_creadas: 1, unidades_retiradas: 0, total_anterior: '238000.00', total_nuevo: '238000.00' },
+    }
+    http.get.mockResolvedValue({ data: confirmado })
+    montar()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Corregir' }))
+    await u.click(await screen.findByRole('button', { name: 'Guardar corrección (doble)' }))
+
+    await waitFor(() => expect(centro().textContent).toMatch(/Corrección guardada: 1 unidad\(es\) creada\(s\) y 0 retirada\(s\)\. Total \$\s?238\.000\./))
+    const alerta = centro().querySelector('.alerta.ok') as HTMLElement
+    expect(alerta.classList.contains('temporal')).toBe(false)
+    expect(within(alerta).getByRole('link', { name: 'Imprimir etiquetas pendientes' }).getAttribute('href')).toBe('/logistica/etiquetas?ingreso=7&pendientes=1')
+    expect(document.querySelector('.detalle-compra .aviso')).toBeNull()
+  })
+
+  it('S-158: el descuento guardado sin ítems va al centro como información', async () => {
+    http.get.mockResolvedValue({ data: documento({ descuento_documento: '50000.00', totales: { ...CERO, descuento_documento: '50000.00' } }) })
+    montar()
+    await waitFor(() => expect(centro().querySelector('.alerta.info')?.textContent).toMatch(/El descuento de \$\s?50\.000 se guardó y se aplicará cuando agregue los ítems\./))
+    expect(document.querySelector('.detalle-compra .aviso')).toBeNull()
+  })
+
+  it('S-158: un descuento mayor que el subtotal va al centro como atención', async () => {
+    http.get.mockResolvedValue({ data: documento({
+      items: [linea()], descuento_documento: '300000.00',
+      totales: { ...T1, descuento_documento: '300000.00', descuento_aplicado: '200000.00', descuento_pendiente: '100000.00' },
+    }) })
+    montar()
+    await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent)
+      .toMatch(/El descuento \(\$\s?300\.000\) es mayor que el subtotal de los ítems \(\$\s?200\.000\): faltan \$\s?100\.000 por aplicar\./))
+    expect(document.querySelector('.detalle-compra .aviso')).toBeNull()
   })
 })

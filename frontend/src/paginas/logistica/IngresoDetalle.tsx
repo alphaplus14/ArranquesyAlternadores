@@ -7,6 +7,7 @@ const RUTA_INGRESOS = '/logistica/ingresos'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import { useAviso, useAvisoTexto } from '../../componentes/Avisos'
+import { Alerta } from '../../componentes/CentroAlertas'
 import type { CorreccionIngreso, Ingreso, IngresoItem } from '../../api/tipos'
 import { fechaCorta } from '../../componentes/fechas'
 import { NOMBRE_CONDICION, condicionDe } from '../../componentes/ingresos/condicionDescuento'
@@ -312,10 +313,10 @@ export default function IngresoDetalle() {
         </div>
       </div>
       {corregido && !corrigiendo && (
-        <div className="aviso ok" role="status">
+        <Alerta tono="ok">
           Corrección guardada: {corregido.unidades_creadas} unidad(es) creada(s) y {corregido.unidades_retiradas} retirada(s). Total {pesos(corregido.total_nuevo)}.
           {corregido.unidades_creadas > 0 && <> <Link to={`/logistica/etiquetas?ingreso=${i.id}&pendientes=1`}>Imprimir etiquetas pendientes</Link></>}
-        </div>
+        </Alerta>
       )}
       {corrigiendo && (
         <Suspense fallback={<div className="panel">Cargando…</div>}>
@@ -389,15 +390,15 @@ export default function IngresoDetalle() {
           </div>
         )}
         {borrador && i.totales && i.items.length === 0 && descuentoDoc > 0 && (
-          <p className="aviso info" role="status">
+          <Alerta tono="info">
             El descuento de {pesos(i.totales.descuento_documento)} se guardó y se aplicará cuando agregue los ítems.
-          </p>
+          </Alerta>
         )}
         {borrador && i.totales && i.items.length > 0 && pendiente > 0 && (
-          <p className="aviso atencion" role="status">
+          <Alerta tono="atencion">
             El descuento ({pesos(i.totales.descuento_documento)}) es mayor que el subtotal de los ítems ({pesos(i.totales.subtotal_neto)}):
             faltan {pesos(i.totales.descuento_pendiente)} por aplicar. Agregue ítems o corrija el descuento antes de confirmar.
-          </p>
+          </Alerta>
         )}
         <div role="region" aria-label="Líneas del ingreso (desplazable)" tabIndex={0} className="tabla-desplazable ingreso-tabla">
         {/* S-96: la columna de acciones solo existe en el borrador ("Quitar"); confirmado no hay acciones por fila. */}
