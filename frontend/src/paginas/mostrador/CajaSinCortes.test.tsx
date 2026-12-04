@@ -15,12 +15,14 @@ describe('RF-26: barra de acciones y tabla de movimientos sin cortes', () => {
     const r = regla('.caja-acciones')
     expect(r).toMatch(/flex-wrap:\s*wrap/)
     expect(r).not.toMatch(/overflow/)
-    // RF-26: cinco botones iguales (flex 1 1 0, mismo alto) que llenan el ancho; texto con ellipsis dentro de un span.
+    // RF-26: cinco botones del mismo alto que llenan el ancho (flex 1 1 auto) y nunca más angostos que su texto (sin ellipsis).
     const b = regla('.caja-acciones > button')
-    expect(b).toMatch(/flex:\s*1 1 0/)
+    expect(b).toMatch(/flex:\s*1 1 auto/)
+    expect(b).toMatch(/min-width:\s*max-content/)
     expect(b).toMatch(/height:\s*44px/)
     expect(regla('.caja-acciones')).toMatch(/width:\s*100%/)
-    expect(regla('.caja-acciones .caja-accion-texto')).toMatch(/text-overflow:\s*ellipsis/)
+    expect(regla('.caja-acciones .caja-accion-texto')).not.toMatch(/ellipsis|overflow:\s*hidden/)
+    expect(regla('.caja-acciones .caja-accion-texto')).toMatch(/white-space:\s*nowrap/)
     // La barra vieja (dentro de la tarjeta, con scroll horizontal) ya no existe.
     expect(css).not.toMatch(/\.caja-panel-movimientos \.recaudo-acciones/)
   })
@@ -105,5 +107,19 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     expect(new Set(botones.map((x) => x.offsetWidth)).size).toBe(1) // jsdom: todos 0; en el navegador flex 1 1 0 los iguala
     expect(botones.reduce((a, x) => a + x.offsetWidth, 0)).toBeLessThanOrEqual(barra.clientWidth + botones.length * 0)
     expect(botones.every((x) => x.querySelector('.caja-accion-texto') && x.getAttribute('title'))).toBe(true)
+  })
+
+  it('tarjetas: tres partes iguales en la columna izquierda, con ellipsis, icono oculto bajo 1280 px; botones sin truncar', () => {
+    expect(regla('.caja-columna-izquierda > .caja-medidas')).toMatch(/repeat\(3, minmax\(0, 1fr\)\)/)
+    expect(regla('.caja-columna-izquierda .caja-medidas .medida-pie,')).toBeDefined()
+    expect(css).toMatch(/@media \(max-width: 1279px\) \{\s*\.caja-columna-izquierda \.caja-medidas \.medida-icono \{ display: none; \}/)
+    expect(css).toMatch(/\.caja-columna-izquierda \.caja-medidas \.medida-pie \{ display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis/)
+    // «Cuadre y cierre» no cambia de ancho (400 px / 440 px).
+    expect(css).toMatch(/\.caja-zona \{ grid-template-columns: minmax\(0, 1fr\) 400px;/)
+  })
+
+  it('ningún botón de la barra está truncado (scrollWidth <= clientWidth)', () => {
+    render(<BarraAccionesCaja onEmpleados={() => {}} onRecaudo={() => {}} onHenry={() => {}} onIngreso={() => {}} onAgregar={() => {}} />)
+    for (const b of within(screen.getByRole('group', { name: 'Acciones de la caja' })).getAllByRole('button')) expect(b.scrollWidth).toBeLessThanOrEqual(b.clientWidth)
   })
 })

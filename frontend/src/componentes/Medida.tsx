@@ -14,7 +14,7 @@ export default function Medida({ etiqueta, valor, pie, tono, icono, codigo = fal
       <div>
         <span className="medida-etiqueta">{etiqueta}</span>
         <strong className={codigo ? 'medida-numero medida-codigo' : 'medida-numero'}>{valor}</strong>
-        {pie && <span className="medida-pie">{pie}</span>}
+        {pie && <span className="medida-pie" title={pie}>{pie}</span>}
       </div>
       <span className={`medida-icono ${tono}`}><Icono nombre={icono} /></span>
     </article>

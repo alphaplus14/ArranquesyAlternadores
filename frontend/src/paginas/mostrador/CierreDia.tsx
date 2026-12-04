@@ -119,36 +119,36 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
       {d && r && (
         <>
           <div className="caja-trabajo">
-            <section className="medidas caja-medidas">
-              <Medida etiqueta="Total ingreso del día" valor={pesos(r.total_ingreso_dia)} pie={`Meta ${pesos(r.meta_venta_diaria)}`} tono="azul" icono="panel" />
-              <Medida
-                etiqueta={Number(r.faltante_meta) > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
-                valor={pesos(Math.abs(Number(r.faltante_meta)))}
-                tono={Number(r.faltante_meta) > 0 ? 'amarillo' : 'verde'}
-                icono="agotados"
-              />
-              {/* S-157: con el cuadre por registro no hay «efectivo esperado»: la tarjeta es «Gastos del día» (los gastos son solo en efectivo, S-52). */}
-              {r.cuadre_por_registro && r.cuadre_dia ? (
-                <Medida
-                  etiqueta="Gastos del día"
-                  valor={pesos(r.cuadre_dia.gastos)}
-                  pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
-                  tono="amarillo"
-                  icono="agotados"
-                />
-              ) : (
-                <Medida
-                  etiqueta="Efectivo esperado"
-                  valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
-                  pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
-                  tono="verde"
-                  icono="billetera"
-                />
-              )}
-            </section>
 
             <div className="caja-zona">
               <div className="caja-columna-izquierda">
+              <section className="medidas caja-medidas">
+                <Medida etiqueta="Total ingreso del día" valor={pesos(r.total_ingreso_dia)} pie={`Meta ${pesos(r.meta_venta_diaria)}`} tono="azul" icono="panel" />
+                <Medida
+                  etiqueta={Number(r.faltante_meta) > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
+                  valor={pesos(Math.abs(Number(r.faltante_meta)))}
+                  tono={Number(r.faltante_meta) > 0 ? 'amarillo' : 'verde'}
+                  icono="agotados"
+                />
+                {/* S-157: con el cuadre por registro no hay «efectivo esperado»: la tarjeta es «Gastos del día» (los gastos son solo en efectivo, S-52). */}
+                {r.cuadre_por_registro && r.cuadre_dia ? (
+                  <Medida
+                    etiqueta="Gastos del día"
+                    valor={pesos(r.cuadre_dia.gastos)}
+                    pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
+                    tono="amarillo"
+                    icono="agotados"
+                  />
+                ) : (
+                  <Medida
+                    etiqueta="Efectivo esperado"
+                    valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
+                    pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
+                    tono="verde"
+                    icono="billetera"
+                  />
+                )}
+              </section>
                 <BarraAccionesCaja
                   onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
                   onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}

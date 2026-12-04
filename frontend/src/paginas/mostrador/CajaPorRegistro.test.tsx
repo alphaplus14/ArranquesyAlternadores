@@ -121,6 +121,11 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(within(encabezado).queryAllByRole('button')).toHaveLength(0) // fila 1: sin botones
     const tarjetas = document.querySelector('.caja-medidas') as HTMLElement
     expect(tarjetas.children).toHaveLength(3)
+    // Las tres tarjetas son lo primero de la columna izquierda (misma fila superior del grid que «Cuadre y cierre»), antes de la barra y de Movimientos.
+    expect((document.querySelector('.caja-columna-izquierda') as HTMLElement).firstElementChild).toBe(tarjetas)
+    expect(document.querySelector('.caja-zona')?.contains(tarjetas)).toBe(true)
+    expect(document.querySelector('.caja-trabajo')?.firstElementChild).toBe(document.querySelector('.caja-zona'))
+    expect(tarjetas.scrollWidth).toBeLessThanOrEqual(tarjetas.clientWidth) // sin overflow
     expect(tarjetas.textContent).toMatch(/Total ingreso del día[^]*(Faltante para la meta|Sobre la meta)[^]*Gastos del día/)
     const zona = document.querySelector('.caja-zona') as HTMLElement
     const izquierda = zona.querySelector('.caja-columna-izquierda') as HTMLElement

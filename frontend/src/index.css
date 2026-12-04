@@ -3697,8 +3697,8 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 /* RF-26: botones de acciones a todo el ancho de la columna (5 iguales, flex 1 1 0, mismo alto). Si la columna es angosta pasan a
    dos filas y cada fila sigue llenando el ancho. El texto se centra y, si no cabe, termina en puntos suspensivos (title con el texto). */
 .caja-acciones { justify-content: stretch; width: 100%; box-sizing: border-box; }
-.caja-acciones > button { flex: 1 1 0; min-width: 8.5rem; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-inline: 10px; }
-.caja-acciones .caja-accion-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-acciones > button { flex: 1 1 auto; min-width: max-content; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-inline: 10px; }
+.caja-acciones .caja-accion-texto { white-space: nowrap; }
 /* Movimientos: columnas con <colgroup> (la tabla y la de totales alinean igual); los totales viven fuera de la zona con scroll. */
 .caja-tabla-movimientos col:nth-child(1) { width: 20%; }
 .caja-tabla-movimientos col:nth-child(2) { width: 38%; }
@@ -3737,4 +3737,17 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo:has(> .cuadre-zona-scroll) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .caja-vista-pantalla .caja-panel-cierre .caja-form-cierre { flex: 1 1 auto; min-height: 0; }
   .caja-vista-pantalla .cuadre-zona-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}
+
+/* RF-26: las tres tarjetas viven en la columna izquierda (partes iguales, más angostas) y «Cuadre y cierre» sube hasta su altura. */
+.caja-columna-izquierda > .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.caja-columna-izquierda .caja-medidas .medida { padding: 6px 10px; gap: 8px; min-width: 0; overflow: hidden; }
+.caja-columna-izquierda .caja-medidas .medida > div { min-width: 0; flex: 1 1 auto; }
+.caja-columna-izquierda .caja-medidas .medida-etiqueta,
+.caja-columna-izquierda .caja-medidas .medida-numero,
+.caja-columna-izquierda .caja-medidas .medida-pie { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-columna-izquierda .caja-medidas .medida-numero { font-size: 1.2rem; }
+.caja-columna-izquierda .caja-medidas .medida-icono { flex: none; width: 1.75rem; height: 1.75rem; }
+@media (max-width: 1279px) {
+  .caja-columna-izquierda .caja-medidas .medida-icono { display: none; }
 }
