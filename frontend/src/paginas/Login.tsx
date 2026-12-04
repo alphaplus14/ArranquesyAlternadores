@@ -47,7 +47,7 @@ export default function Login() {
 
   const errores: Record<Campo, string | null> = {
     usuario: errorUsuario(usuario),
-    password: password === '' ? 'Escribe tu contraseña.' : null,
+    password: password === '' ? 'Escriba su contraseña.' : null,
   }
   const invalido = errores.usuario !== null || errores.password !== null
   const mostrar = (c: Campo) => (tocado[c] ? errores[c] : null)
@@ -110,7 +110,7 @@ export default function Login() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Tu usuario"
+            placeholder="Su usuario"
             value={usuario}
             onChange={(e) => {
               setUsuario(normalizarUsuario(e.target.value))
@@ -130,7 +130,7 @@ export default function Login() {
               name="password"
               type={verClave ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Tu contraseña"
+              placeholder="Su contraseña"
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value)

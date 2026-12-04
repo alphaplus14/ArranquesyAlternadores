@@ -36,7 +36,7 @@ export default function Layout() {
   // 401/419 = sesión ya vencida (nada que avisar); sin respuesta = el servidor no se enteró del cierre.
   const cerrarSesion = () => {
     void salir().catch((e: unknown) => {
-      if (isAxiosError(e) && !e.response) aviso.mostrar('atencion', 'No se pudo cerrar la sesión en el servidor; cierre el navegador si el equipo es compartido.')
+      if (isAxiosError(e) && !e.response) aviso.mostrar('atencion', 'No se pudo cerrar la sesión en el sistema. Si el equipo es compartido, cierre el navegador.')
     })
   }
   const ubicacion = useLocation()
@@ -176,7 +176,7 @@ export default function Layout() {
       </header>
 
       <div className="cuerpo">
-        <nav className="menu" aria-label="Módulos">
+        <nav className="menu" aria-label="Menú principal">
           <div className="menu-interior">
             {grupos.map((grupo) => {
               // Cada grupo se pliega y despliega con un clic en su título. Por defecto están desplegados;

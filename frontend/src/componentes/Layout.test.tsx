@@ -34,7 +34,7 @@ function menu(r: string) {
   rol.actual = r
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={qc}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
-  const nav = screen.getByRole('navigation', { name: 'Módulos' })
+  const nav = screen.getByRole('navigation', { name: 'Menú principal' })
   return Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim() ?? '')
 }
 
@@ -95,7 +95,7 @@ describe('S-159: enlaces legales en el menú lateral', () => {
   it('en todos los roles van al final del menú, fuera de los grupos, de la cabecera y del menú del usuario', () => {
     for (const r of ['mostrador', 'logistica', 'contable', 'admin']) {
       menu(r)
-      const modulos = screen.getByRole('navigation', { name: 'Módulos' })
+      const modulos = screen.getByRole('navigation', { name: 'Menú principal' })
       const pie = within(modulos).getByRole('navigation', { name: 'Información legal' })
       expect(pie.parentElement?.lastElementChild, r).toBe(pie)
       expect(pie.closest('[id^="menu-grupo-"]'), r).toBeNull()
@@ -119,7 +119,7 @@ describe('cerrar sesión', () => {
     const u = userEvent.setup()
     await u.click(screen.getByRole('button', { name: 'Menú de usuario' }))
     await u.click(await screen.findByRole('menuitem', { name: /Salir/ }))
-    expect(await screen.findByText(/No se pudo cerrar la sesión en el servidor/)).toBeTruthy()
+    expect(await screen.findByText('No se pudo cerrar la sesión en el sistema. Si el equipo es compartido, cierre el navegador.')).toBeTruthy()
     rol.salir = undefined
   })
 
