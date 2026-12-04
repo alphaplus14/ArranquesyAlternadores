@@ -23,6 +23,7 @@ import { useDebounce } from '../../hooks/useDebounce'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useScrollLista } from '../../hooks/useScrollLista'
 import '../../componentes/cartera.css'
+import './informe-pagado.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
 import { AnalisisDevoluciones, ResumenDevoluciones, TablaDevoluciones } from './Devoluciones'
@@ -576,7 +577,7 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
 function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | null; filtrado: boolean }) {
   const maximo = Math.max(1, ...(t?.por_cuenta ?? []).map((c) => Number(c.total)))
   return (
-    <div className="resumen-recuperado">
+    <div className="resumen-recuperado resumen-pagado">
       <Resumen
         clave="resumen-pagos-proveedores"
         compacto={t ? `${filtrado ? 'Pagado (lo filtrado)' : 'Pagado'} ${pesos(t.total_pagado)} · ${t.cantidad_pagos.toLocaleString('es-CO')} ${t.cantidad_pagos === 1 ? 'pago' : 'pagos'} · Por pagar hoy ${pesos(t.pendiente_actual)}` : '—'}
@@ -584,7 +585,10 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
         <Medida etiqueta={filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado'} valor={t ? pesos(t.total_pagado) : '—'} tono="verde" icono="billetera" />
         <Medida etiqueta="Pagos" valor={t ? t.cantidad_pagos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
         {/* A la fecha de hoy y sin importar el período: lo que todavía se debe (ingresos a crédito − pagos vigentes). */}
-        <Medida etiqueta="Por pagar hoy" valor={t ? pesos(t.pendiente_actual) : '—'} pie="A hoy, sin importar el período" tono="rojo" icono="ingreso" />
+        {/* El aviso va en tooltip: no agrega una segunda línea que alargue la tarjeta compacta. */}
+        <div className="medida-tooltip" title="A hoy, sin importar el período">
+          <Medida etiqueta="Por pagar hoy" valor={t ? pesos(t.pendiente_actual) : '—'} tono="rojo" icono="ingreso" />
+        </div>
         <Medida etiqueta="Proveedores" valor={t ? t.proveedores.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
         {t && t.cantidad_anulados > 0 && (
           <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`} tono="amarillo" icono="agotados" />

@@ -209,7 +209,10 @@ describe('S-139: Pagado a proveedores', () => {
     // El resumen recuerda si quedó plegado (otro test lo plegó): se abre solo si hace falta.
     if (!screen.queryByText('Por pagar hoy')) await userEvent.setup().click(screen.getByRole('button', { name: /pagado|Resumen/i }))
     expect(screen.getByText('Por pagar hoy')).toBeTruthy()
-    expect(screen.getByText('A hoy, sin importar el período')).toBeTruthy()
+    // RF-29: el aviso va en tooltip (title), no en una segunda línea; las cifras siguen.
+    expect(screen.queryByText('A hoy, sin importar el período')).toBeNull()
+    expect(screen.getByTitle('A hoy, sin importar el período').textContent).toMatch(/Por pagar hoy/)
+    expect(document.querySelector('.resumen-pagado')).not.toBeNull()
     expect(screen.getAllByText(/1\.250\.000/).length).toBeGreaterThan(0)
     // La franja por cuenta sigue.
     expect(screen.getByRole('list', { name: 'Pagado por cuenta' })).toBeTruthy()
