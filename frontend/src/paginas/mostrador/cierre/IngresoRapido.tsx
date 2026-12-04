@@ -1,6 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../../api/cliente'
+import { useAuth } from '../../../auth/AuthProvider'
 import { etiquetaCuenta } from '../../../api/tipos'
 import { useAviso } from '../../../componentes/Avisos'
 import BotonCancelar from '../../../componentes/BotonCancelar'
@@ -11,7 +13,18 @@ import { useCuentasMasUsadas, useCuentasPago } from '../../../hooks/useCatalogos
 
 /** Chips visibles: las 4 cuentas más usadas; el resto va en «Otras ▾». */
 const CHIPS = 4
+const ALTO_MENU = 240
+const AVISO_MS = 3000
 const AYUDA = 'Ventas por banco, datáfono, llaves o transferencia. El efectivo se cuenta al cerrar el día.'
+
+/** «Registrar otro» recuerda la última elección de cada usuario (localStorage, con try/catch: sin almacenamiento arranca desmarcado). */
+const claveOtro = (usuarioId?: number) => `caja.registrar-otro.${usuarioId ?? 'anon'}`
+function leerOtro(usuarioId?: number): boolean {
+  try { return window.localStorage.getItem(claveOtro(usuarioId)) === '1' } catch { return false }
+}
+function guardarOtro(usuarioId: number | undefined, valor: boolean) {
+  try { window.localStorage.setItem(claveOtro(usuarioId), valor ? '1' : '0') } catch { /* sin almacenamiento: no se recuerda */ }
+}
 
 /**
  * RF-26 (S-157, provisional): modal «Registrar ingreso» de la Caja. Vertical y angosta: Cuenta (chips), Monto con «$», Nota, resumen en
@@ -24,15 +37,20 @@ const AYUDA = 'Ventas por banco, datáfono, llaves o transferencia. El efectivo 
 export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; onCambio: () => void }) {
   const qc = useQueryClient()
   const avisos = useAviso()
+  const { usuario } = useAuth()
   const cuentas = useCuentasPago()
   const masUsadas = useCuentasMasUsadas()
   const monto = useRef<HTMLInputElement>(null)
   const chipsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [valor, setValor] = useState('')
   const [nota, setNota] = useState('')
   const [cuentaId, setCuentaId] = useState<number | null>(null)
   const [verOtras, setVerOtras] = useState(false)
-  const [otro, setOtro] = useState(false)
+  const [otro, setOtro] = useState(() => leerOtro(usuario?.id))
+  const botonOtras = useRef<HTMLButtonElement | null>(null)
+  const menu = useRef<HTMLUListElement | null>(null)
+  const [posMenu, setPosMenu] = useState<CSSProperties | null>(null)
   const [registrado, setRegistrado] = useState<string | null>(null)
 
   // Solo cuentas activas que no son efectivo, en el orden de uso del servidor (sin datos, el servidor ya manda el orden fijo).
@@ -63,6 +81,8 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
         setNota('')
         setRegistrado(texto)
         setTimeout(() => monto.current?.focus(), 0)
+        if (avisoTimer.current) clearTimeout(avisoTimer.current)
+        avisoTimer.current = setTimeout(() => setRegistrado(null), AVISO_MS) // el aviso desaparece solo
       } else {
         avisos.mostrar('ok', `${texto}.`, undefined, 5000)
         onCerrar()
@@ -72,7 +92,46 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
 
   const enviar = () => { if (listo && !registrar.isPending) registrar.mutate() }
   const error = registrar.isError ? mensajeError(registrar.error) : null
-  const elegir = (id: number) => { setCuentaId(id); setVerOtras(false); setRegistrado(null) }
+  const elegir = (id: number) => { setCuentaId(id); setVerOtras(false); setRegistrado(null); botonOtras.current?.focus() }
+  /** Posiciona el menú (position: fixed, en un portal): hacia abajo si cabe; si no, hacia arriba. Ancho mínimo = el del botón. */
+  const abrirOtras = () => {
+    const r = botonOtras.current?.getBoundingClientRect()
+    if (!r) return
+    const alto = Math.min(ALTO_MENU, otras.length * 40 + 8)
+    const abajo = window.innerHeight - r.bottom - 8
+    const arriba = r.top - 8
+    const haciaArriba = abajo < alto && arriba > abajo
+    setPosMenu(haciaArriba
+      ? { left: r.left, minWidth: r.width, bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(ALTO_MENU, arriba) }
+      : { left: r.left, minWidth: r.width, top: r.bottom + 4, maxHeight: Math.min(ALTO_MENU, Math.max(abajo, 80)) })
+    setVerOtras(true)
+  }
+  const cerrarOtras = (foco = true) => { setVerOtras(false); if (foco) botonOtras.current?.focus() }
+  // Al abrir, el foco va a la cuenta elegida del menú (o a la primera); clic fuera, scroll o cambio de tamaño lo cierran.
+  useEffect(() => {
+    if (!verOtras) return
+    const opciones = menu.current?.querySelectorAll<HTMLButtonElement>('button[role="option"]')
+    ;(opciones && ([...opciones].find((o) => o.getAttribute('aria-selected') === 'true') ?? opciones[0]))?.focus()
+    const fuera = (e: PointerEvent) => {
+      const x = e.target as Node
+      if (!menu.current?.contains(x) && !botonOtras.current?.contains(x)) setVerOtras(false)
+    }
+    const cerrar = () => setVerOtras(false)
+    document.addEventListener('pointerdown', fuera)
+    window.addEventListener('resize', cerrar)
+    return () => { document.removeEventListener('pointerdown', fuera); window.removeEventListener('resize', cerrar) }
+  }, [verOtras])
+  useEffect(() => () => { if (avisoTimer.current) clearTimeout(avisoTimer.current) }, [])
+  const teclasMenu = (e: KeyboardEvent<HTMLUListElement>) => {
+    const opciones = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button[role="option"]') ?? [])]
+    const i = opciones.findIndex((o) => o === document.activeElement)
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarOtras() }
+    else if (e.key === 'Tab') setVerOtras(false)
+    else if (e.key === 'ArrowDown') { e.preventDefault(); opciones[(i + 1) % opciones.length]?.focus() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); opciones[(i - 1 + opciones.length) % opciones.length]?.focus() }
+    else if (e.key === 'Home') { e.preventDefault(); opciones[0]?.focus() }
+    else if (e.key === 'End') { e.preventDefault(); opciones[opciones.length - 1]?.focus() }
+  }
   // Flechas entre chips (el de «Otras» cuenta como último); Enter y espacio eligen por ser botones.
   const flechas = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const total = chipsRef.current.filter(Boolean).length
@@ -93,7 +152,7 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
       pie={(
         <>
           <label className="pie-izquierda ingreso-otro">
-            <input type="checkbox" checked={otro} onChange={(e) => setOtro(e.target.checked)} />
+            <input type="checkbox" checked={otro} onChange={(e) => { setOtro(e.target.checked); guardarOtro(usuario?.id, e.target.checked) }} />
             <span>Registrar otro</span>
           </label>
           <BotonCancelar />
@@ -121,23 +180,30 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
               {otras.length > 0 && (
                 <div className="chip-otras">
                   <button
-                    ref={(b) => { chipsRef.current[chips.length] = b }}
+                    ref={(b) => { chipsRef.current[chips.length] = b; botonOtras.current = b }}
                     type="button"
                     className={elegidaEnOtras ? 'chip-cuenta activa' : 'chip-cuenta'}
                     aria-haspopup="listbox"
                     aria-expanded={verOtras}
                     aria-pressed={!!elegidaEnOtras}
-                    onClick={() => setVerOtras((v) => !v)}
-                    onKeyDown={(e) => { if (e.key === 'Escape' && verOtras) { e.stopPropagation(); setVerOtras(false) } else flechas(e, chips.length) }}
+                    data-escape-local={verOtras ? '' : undefined}
+                    onClick={() => (verOtras ? cerrarOtras(false) : abrirOtras())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown' && !verOtras) { e.preventDefault(); abrirOtras() }
+                      else if (e.key === 'Escape' && verOtras) { e.preventDefault(); e.stopPropagation(); cerrarOtras() }
+                      else flechas(e, chips.length)
+                    }}
                   >{elegidaEnOtras && <span className="chip-check" aria-hidden="true">✓</span>}<span className="chip-nombre">{elegidaEnOtras?.nombre ?? 'Otras'}</span><span aria-hidden="true"> ▾</span></button>
-                  {verOtras && (
-                    <ul className="chip-otras-lista" role="listbox" aria-label="Otras cuentas">
+                  {/* Portal en <body>: fuera del contenedor con overflow de la modal, por encima de ella (z-index 90). */}
+                  {verOtras && posMenu && createPortal(
+                    <ul ref={menu} className="chip-otras-lista" role="listbox" aria-label="Otras cuentas" style={posMenu} data-escape-local="" onKeyDown={teclasMenu}>
                       {otras.map((c) => (
                         <li key={c.id} role="none">
                           <button type="button" role="option" aria-selected={c.id === cuenta} title={etiquetaCuenta(c)} onClick={() => elegir(c.id)}>{c.nombre}</button>
                         </li>
                       ))}
-                    </ul>
+                    </ul>,
+                    document.body,
                   )}
                 </div>
               )}

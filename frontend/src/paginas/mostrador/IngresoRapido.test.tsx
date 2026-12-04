@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { readFileSync } from 'node:fs'
@@ -12,17 +12,20 @@ vi.mock('../../api/cliente', async (original) => {
   const real = await original<typeof import('../../api/cliente')>()
   return { ...real, api: { ...real.api, get, post } }
 })
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ usuario: { id: 7, name: 'U', rol: 'mostrador' } }) }))
 vi.mock('../../componentes/Avisos', () => ({ useAviso: () => ({ mostrar, limpiar: vi.fn() }), useAvisoTexto: () => vi.fn() }))
 
 import { IngresoRapido } from './cierre/IngresoRapido'
 
 const css = readFileSync('src/index.css', 'utf8')
-const regla = (sel: string) => css.split(/\r?\n/).filter((l) => l.startsWith(sel + ' {')).join(' ')
+/** Todas las declaraciones de un selector, en una línea o en varias (`.sel { … }`). */
+const regla = (sel: string) => [...css.matchAll(/(^|\n)([^{}\n]+) \{([^}]*)\}/g)].filter((m) => m[2] === sel).map((m) => m[3].replace(/\s+/g, ' ')).join(' ')
 
 const nombres = ['Efectivo', 'Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin', 'Nequi', 'Daviplata']
 const cuentas = nombres.map((n, i) => ({ id: i + 1, nombre: n, tipo: i === 0 ? 'efectivo' : i <= 2 ? 'banco' : 'billetera', activa: true }))
 
 beforeEach(() => {
+  window.localStorage.clear()
   get.mockReset(); post.mockReset(); mostrar.mockReset()
   get.mockImplementation(async (url: string) => {
     if (url === '/cuentas-pago') return { data: { data: cuentas } }
@@ -56,7 +59,8 @@ describe('S-157: modal «Registrar ingreso»', () => {
     expect(modal.querySelector('.ingreso-monto-prefijo')?.textContent).toBe('$')
     expect(document.activeElement).toBe(campoMonto())
     // Ancho 520–560 px y gap de 16 px entre campos.
-    expect(regla('.ingreso-rapido-modal')).toMatch(/max-width:\s*540px/)
+    expect(regla('.ingreso-rapido-modal')).toMatch(/width:\s*min\(680px, calc\(100vw - 32px\)\)/)
+    expect(regla('.ingreso-rapido-modal')).toMatch(/max-width:\s*680px/)
     expect(regla('.ingreso-rapido-pila')).toMatch(/flex-direction:\s*column/)
     expect(regla('.ingreso-rapido-pila')).toMatch(/gap:\s*16px/)
   })
@@ -84,7 +88,7 @@ describe('S-157: modal «Registrar ingreso»', () => {
     await esperar()
     const fila = regla('.ingreso-rapido-cuentas')
     expect(fila).toMatch(/justify-content:\s*flex-start/)
-    expect(fila).toMatch(/flex-wrap:\s*nowrap/)
+    expect(fila).toMatch(/flex-wrap:\s*wrap/) // solo pasan de línea si el viewport es angosto; nunca se recortan
     expect(fila).toMatch(/gap:\s*8px/)
     await user.click(chip('Bancolombia'))
     expect(presionados()).toHaveLength(1)
@@ -187,5 +191,94 @@ describe('S-157: modal «Registrar ingreso»', () => {
     await esperar()
     await user.keyboard('{Escape}')
     expect(onCerrar).toHaveBeenCalled()
+  })
+
+  it('los chips muestran el nombre COMPLETO: sin ellipsis, nowrap y min-width max-content (scrollWidth <= clientWidth)', async () => {
+    montar()
+    await esperar()
+    const grupo = screen.getByRole('group', { name: 'Cuenta' })
+    const botones = within(grupo).getAllByRole('button')
+    expect(botones.map((b) => b.querySelector('.chip-nombre')?.textContent)).toEqual(['Datáfono', 'Bancolombia', 'Caja Social', 'Llave Evelin', 'Otras'])
+    for (const b of botones) expect(b.scrollWidth).toBeLessThanOrEqual(b.clientWidth)
+    const chipCss = regla('.chip-cuenta')
+    expect(chipCss).toMatch(/min-width:\s*max-content/)
+    expect(chipCss).toMatch(/white-space:\s*nowrap/)
+    expect(chipCss).not.toMatch(/text-overflow:\s*ellipsis/)
+    expect(regla('.chip-nombre')).not.toMatch(/ellipsis/)
+    expect(regla('.chip-nombre')).toMatch(/overflow:\s*visible/)
+  })
+
+  it('el menú «Otras» se abre en un portal fuera de la modal (no se recorta), por encima de ella, con scroll propio y teclado', async () => {
+    const { user, onCerrar } = montar()
+    await esperar()
+    await user.click(screen.getByRole('button', { name: /Otras/ }))
+    const lista = screen.getByRole('listbox', { name: 'Otras cuentas' })
+    const modal = screen.getByRole('dialog', { name: 'Registrar ingreso' })
+    expect(modal.contains(lista)).toBe(false)           // fuera del contenedor con overflow de la modal
+    expect(lista.parentElement).toBe(document.body)      // portal
+    expect(lista.style.minWidth).toMatch(/^0(px)?$/)             // ancho mínimo = el del botón (jsdom no mide)
+    expect(lista.style.top !== '' || lista.style.bottom !== '').toBe(true) // posicionado (abajo o, si no cabe, arriba)
+    expect(lista.style.maxHeight).not.toBe('')
+    const css1 = regla('.chip-otras-lista')
+    expect(css1).toMatch(/position:\s*fixed/)
+    expect(css1).toMatch(/overflow-y:\s*auto/)
+    expect(Number(/z-index:\s*(\d+)/.exec(css1)?.[1])).toBeGreaterThan(Number(/\.modal \{[^}]*z-index:\s*(\d+)/.exec(css)?.[1]))
+    // Teclado: el foco entra en la primera opción; flechas se mueven; Escape cierra solo el menú (no la modal); Enter elige.
+    const opciones = within(lista).getAllByRole('option')
+    expect(document.activeElement).toBe(opciones[0])
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(opciones[1])
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(document.activeElement).toBe(opciones[opciones.length - 1])
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(onCerrar).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /Otras/ }))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(screen.getByRole('button', { name: 'Daviplata' }).textContent).toBe('✓Daviplata ▾')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('«Registrar otro» arranca desmarcado la primera vez y el aviso interno desaparece solo a los ~3 s', async () => {
+    const { user } = montar()
+    await esperar()
+    expect((screen.getByRole('checkbox', { name: 'Registrar otro' }) as HTMLInputElement).checked).toBe(false)
+    await user.click(screen.getByRole('checkbox', { name: 'Registrar otro' }))
+    const espia = vi.spyOn(globalThis, 'setTimeout')
+    await user.type(campoMonto(), '85000')
+    await user.keyboard('{Enter}')
+    expect((await screen.findByRole('status')).textContent).toMatch(/Registrado: \$\s85\.000 en Datáfono/)
+    const plazo = espia.mock.calls.find((c) => c[1] === 3000)
+    expect(plazo).toBeTruthy()
+    act(() => { (plazo![0] as () => void)() })
+    expect(screen.queryByRole('status')).toBeNull()
+    espia.mockRestore()
+  })
+
+  it('la preferencia de «Registrar otro» se recuerda entre aperturas (por usuario) y sin almacenamiento no falla', async () => {
+    const primera = montar()
+    await esperar()
+    await primera.user.click(screen.getByRole('checkbox', { name: 'Registrar otro' }))
+    expect(window.localStorage.getItem('caja.registrar-otro.7')).toBe('1')
+    cleanup()
+    montar() // otra apertura de la modal
+    await esperar()
+    expect((screen.getByRole('checkbox', { name: 'Registrar otro' }) as HTMLInputElement).checked).toBe(true)
+    cleanup()
+    // Desmarcar también se recuerda.
+    const tercera = montar()
+    await esperar()
+    await tercera.user.click(screen.getByRole('checkbox', { name: 'Registrar otro' }))
+    expect(window.localStorage.getItem('caja.registrar-otro.7')).toBe('0')
+    cleanup()
+    // localStorage no disponible: arranca desmarcado y no lanza.
+    const leer = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
+    const guardar = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado') })
+    const cuarta = montar()
+    await esperar()
+    expect((screen.getByRole('checkbox', { name: 'Registrar otro' }) as HTMLInputElement).checked).toBe(false)
+    await cuarta.user.click(screen.getByRole('checkbox', { name: 'Registrar otro' }))
+    expect((screen.getByRole('checkbox', { name: 'Registrar otro' }) as HTMLInputElement).checked).toBe(true)
+    leer.mockRestore(); guardar.mockRestore()
   })
 })

@@ -3574,7 +3574,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 
 /* S-157: barra de «Ingreso rápido» de la caja (cuadre por registro). Va en el flujo, sin superponerse a nada. */
 /* Fila 1 = Monto | chips (una sola línea, con «Otras ▾»); fila 2 = Nota (flexible) | Registrar; fila 3 = otros ingresos. */
-.chip-otras-lista { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 12rem; margin: 0; padding: 4px; list-style: none; background: var(--fondo-elevado, var(--fondo-tarjeta)); border: 1px solid var(--borde-fuerte); border-radius: 8px; box-shadow: var(--sombra-barra); }
+.chip-otras-lista { position: fixed; z-index: 90; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--fondo-elevado, var(--fondo-tarjeta)); border: 1px solid var(--borde-fuerte); border-radius: 8px; box-shadow: var(--sombra-barra); }
 .chip-otras-lista button { width: 100%; text-align: left; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .chip-otras-lista button:hover, .chip-otras-lista button[aria-selected='true'] { background: var(--suave-fondo); font-weight: 600; }
 
@@ -3726,13 +3726,12 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .cuadre-plegable-sub { font-weight: 400; font-size: 0.75rem; color: var(--suave); }
 
 /* RF-26: modal «Registrar ingreso» en vertical (520–560 px). Chips pegados a la izquierda con «Otras ▾» justo después. */
-.ingreso-rapido-modal { max-width: 540px; width: 100%; }
 .ingreso-rapido-pila { display: flex; flex-direction: column; gap: 16px; }
 .ingreso-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ingreso-rapido-cuentas { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 8px; min-width: 0; }
-.chip-otras { position: relative; flex: 0 1 auto; min-width: 0; }
+.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; min-width: 0; }
+.chip-otras { position: relative; flex: 0 0 auto; min-width: max-content; }
 .chip-cuenta {
-  flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 40px; box-sizing: border-box; padding: 4px 12px; border-radius: 999px;
+  flex: 0 0 auto; min-width: max-content; min-height: 40px; box-sizing: border-box; padding: 4px 12px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; font: inherit;
   border: 1px solid var(--borde-fuerte, var(--borde)); background: var(--fondo-tarjeta, var(--fondo-elevado)); color: inherit;
 }
@@ -3742,7 +3741,6 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .chip-cuenta.activa { background: var(--primario-relleno); border-color: var(--marca-borde); color: var(--acento-texto-sobre-acento); font-weight: 600; }
 .chip-cuenta.activa:hover { background: var(--primario-relleno-hover); }
 .chip-check { flex: none; font-weight: 700; }
-.chip-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ingreso-monto-caja { position: relative; display: block; }
 .ingreso-monto-prefijo { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--suave); font-weight: 600; pointer-events: none; }
 .ingreso-monto-caja input { width: 100%; box-sizing: border-box; min-height: 44px; padding-left: 28px; font-size: 1.1rem; font-weight: 600; }
@@ -3752,3 +3750,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ingreso-rapido-modal .modal-pie button { height: 40px; min-height: 40px; box-sizing: border-box; }
 .ingreso-otro { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin-right: auto; }
 .ingreso-otro input { width: 18px; height: 18px; margin: 0; }
+
+/* RF-26: modal de ingreso más ancha (640–680 px) y chips con el nombre COMPLETO (nunca ellipsis); si el viewport es angosto, pasan a otra línea. */
+.ingreso-rapido-modal { width: min(680px, calc(100vw - 32px)); max-width: 680px; }
+.chip-nombre { overflow: visible; white-space: nowrap; }
