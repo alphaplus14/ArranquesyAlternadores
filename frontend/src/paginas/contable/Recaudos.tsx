@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -138,7 +139,7 @@ export default function Recaudos() {
                             Anulado por {r.anulacion.usuario?.name ?? '—'} · «{r.anulacion.motivo}»
                           </small>
                         </>
-                      ) : <span className="chip vigente">Vigente</span>}
+                      ) : <InsigniaEstado variante="al-dia">Vigente</InsigniaEstado>}
                     </td>
                   </tr>
                 ))}
