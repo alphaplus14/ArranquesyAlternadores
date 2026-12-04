@@ -339,8 +339,9 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
             </button>
           ))}
         </div>
-        {(onAgregar || onRecaudo || onHenry || onEmpleados) && (
-          <div className="recaudo-acciones">
+      </div>
+      {(onAgregar || onRecaudo || onHenry || onEmpleados) && (
+        <div className="recaudo-acciones">
             {onEmpleados && <button type="button" className="secundario boton-44" onClick={onEmpleados}>Empleados</button>}
             {onRecaudo && (
               <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo} onClick={onRecaudo}>
@@ -353,9 +354,8 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
               </button>
             )}
             {onAgregar && <button type="button" className="primario boton-44" onClick={onAgregar}>Agregar movimiento</button>}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
       <div className="caja-panel-cuerpo" role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
           ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />

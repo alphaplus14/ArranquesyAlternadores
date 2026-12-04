@@ -2323,6 +2323,7 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-vista .apertura-caja { padding: 14px 18px; }
 .caja-vista .apertura-caja h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .caja-trabajo { display: flex; flex-direction: column; gap: 12px; }
+.caja-trabajo > * { margin-top: 0; margin-bottom: 0; }
 .caja-atenuada { opacity: 0.55; }
 .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .caja-medidas .medida { grid-column: auto; min-height: 0; height: auto; padding: 8px 14px; align-items: center; }
@@ -2365,7 +2366,10 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-tabla-movimientos tfoot tr:first-child > * { box-shadow: inset 0 2px 0 var(--borde); }
 .caja-tabla-movimientos tfoot tr + tr > * { box-shadow: inset 0 1px 0 var(--borde); }
 /* S-76: recaudo de documentos (botón junto a "Agregar movimiento" y consulta del contable). */
-.recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin: 0; }
+.caja-panel-movimientos .recaudo-acciones { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.caja-panel-movimientos .recaudo-acciones > button { flex: none; white-space: nowrap; min-height: 40px; }
+.caja-panel-movimientos .recaudo-acciones::-webkit-scrollbar { display: none; }
 .caja-total-recaudos td.col-numero { color: var(--ok); }
 .recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recaudo-buscar { flex: 1 1 240px; }
@@ -3573,13 +3577,22 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 
 /* S-157: barra de «Ingreso rápido» de la caja (cuadre por registro). Va en el flujo, sin superponerse a nada. */
 .ingreso-rapido { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; flex: 0 0 auto; }
-.ingreso-rapido-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-.ingreso-rapido-monto { flex: 0 1 180px; min-width: 130px; }
+.ingreso-rapido-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ingreso-rapido-form input { min-height: 40px; box-sizing: border-box; }
+.ingreso-rapido-form .primario { min-height: 40px; }
+.ingreso-rapido-monto { flex: 0 0 180px; min-width: 130px; }
 .ingreso-rapido-nota { flex: 1 1 200px; min-width: 140px; }
-.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-cuenta { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
+/* Fila 1 en una sola fila lógica: Monto | chips de cuenta (si no caben, bajan dentro de su propio bloque) | Nota | Registrar. */
+@media (min-width: 1100px) {
+  .ingreso-rapido-form { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(160px, 220px) auto; align-items: center; gap: 8px; }
+  .ingreso-rapido-form > label { min-width: 0; }
+  .ingreso-rapido-monto, .ingreso-rapido-nota { flex: none; }
+  .chip-cuenta { padding: 4px 10px; }
+}
+.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-cuenta { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
 .chip-cuenta.activa { background: var(--boton-fondo, #1d4ed8); border-color: var(--boton-fondo, #1d4ed8); color: #fff; font-weight: 600; }
-.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ingreso-rapido-lista { margin: 0; padding: 0; list-style: none; max-height: 9.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .ingreso-rapido-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--borde-suave, var(--borde-fuerte)); }
 .ingreso-rapido-lista li.anulado .ingreso-rapido-texto { text-decoration: line-through; color: var(--texto-suave); }
