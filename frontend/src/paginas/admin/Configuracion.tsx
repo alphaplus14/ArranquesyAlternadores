@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import CampoStockMinimo from '../../componentes/CampoStockMinimo'
 import { aValorMinimo, errorStockMinimo } from '../../utilidades/stockMinimo'
-import { leerNumero, pesos } from '../../componentes/numeros'
+import CampoMoneda from '../../componentes/CampoMoneda'
+import { formatoNumero, leerNumero, pesos } from '../../componentes/numeros'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { CLAVE_CUADRE, useCuadrePorRegistro } from '../../hooks/useCatalogos'
 import { formatearFecha } from '../../utilidades/fechas'
@@ -148,7 +149,7 @@ function MetaVentaDiaria() {
   const [valor, setValor] = useState('')
   const [guardado, setGuardado] = useState(false)
   useEffect(() => {
-    if (actual.data !== undefined) setValor(String(Math.round(Number(actual.data))))
+    if (actual.data !== undefined) setValor(formatoNumero(Math.round(Number(actual.data))))
   }, [actual.data])
 
   const n = leerNumero(valor)
@@ -168,7 +169,7 @@ function MetaVentaDiaria() {
       <h2>Meta de venta diaria</h2>
       <form className="formulario campo-configuracion" onSubmit={(e) => { e.preventDefault(); setGuardado(false); guardar.mutate() }}>
         <label htmlFor="meta-venta-valor">Meta diaria (pesos)</label>
-        <input id="meta-venta-valor" inputMode="numeric" value={valor} aria-invalid={error !== null} aria-describedby="meta-venta-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
+        <CampoMoneda entero id="meta-venta-valor" value={valor} aria-invalid={error !== null} aria-describedby="meta-venta-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
         <p id="meta-venta-ayuda" className={error ? 'ayuda error' : 'ayuda'}>
           {error ?? `${pesos(n ?? 0)}. La caja compara contra ella el total del día (ventas de contado y a crédito y otros ingresos; sin recaudo de cartera).`}
         </p>
@@ -195,7 +196,7 @@ function BaseCaja() {
   const [valor, setValor] = useState('')
   const [guardado, setGuardado] = useState(false)
   useEffect(() => {
-    if (actual.data !== undefined) setValor(String(Math.round(Number(actual.data))))
+    if (actual.data !== undefined) setValor(formatoNumero(Math.round(Number(actual.data))))
   }, [actual.data])
 
   const n = leerNumero(valor)
@@ -215,7 +216,7 @@ function BaseCaja() {
       <h2>Base de caja</h2>
       <form className="formulario campo-configuracion" onSubmit={(e) => { e.preventDefault(); setGuardado(false); guardar.mutate() }}>
         <label htmlFor="base-caja-valor">Base fija (pesos)</label>
-        <input id="base-caja-valor" inputMode="numeric" value={valor} aria-invalid={error !== null} aria-describedby="base-caja-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
+        <CampoMoneda entero id="base-caja-valor" value={valor} aria-invalid={error !== null} aria-describedby="base-caja-ayuda" onChange={(e) => { setValor(e.target.value); setGuardado(false) }} />
         <p id="base-caja-ayuda" className={error ? 'ayuda error' : 'ayuda'}>
           {error ?? `${pesos(n ?? 0)}. Es la apertura de la caja de cada día, sin importar lo que quedó del día anterior: ${cuadre.data?.activo_hoy ? 'en el cajón debe haber esta base más el saldo en caja del día' : 'el efectivo esperado es esta base más el efectivo neto del día'}. Un cambio vale para los días sin cerrar y no reescribe los cierres anteriores.`}
         </p>

@@ -1,4 +1,5 @@
 import BotonFila from '../BotonFila'
+import CampoMoneda from '../CampoMoneda'
 import { useMemo } from 'react'
 import { etiquetaCuenta, type CuentaPago } from '../../api/tipos'
 import { formatoNumero, leerNumero, pesos } from '../numeros'
@@ -41,7 +42,7 @@ export default function FormaPagoVenta({ cuentas, total, filas, deshabilitado, o
             </label>
             <label>
               <span className="solo-lector">Valor del pago {i + 1}</span>
-              <input inputMode="decimal" autoComplete="off" placeholder="Valor" aria-invalid={valorMalo} value={f.valor} onChange={(e) => cambiar(f.clave, { valor: e.target.value })} />
+              <CampoMoneda autoComplete="off" placeholder="Valor" aria-invalid={valorMalo} value={f.valor} onChange={(e) => cambiar(f.clave, { valor: e.target.value })} />
             </label>
             <label>
               <span className="solo-lector">Referencia del pago {i + 1} (opcional)</span>

@@ -76,6 +76,7 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porReg
     <form className="caja-form-cierre" onSubmit={(e) => { e.preventDefault(); if (e.target !== e.currentTarget) return; if (valido && !bloqueado && !cerrar.isPending) setConfirmando(true) }}>
       <label htmlFor="caja-contado" className="etiqueta-campo">{porRegistro ? 'Efectivo contado en caja' : 'Efectivo contado (todo el cajón)'}<span className="obligatorio" aria-hidden="true">*</span></label>
       <CampoMoneda
+        entero
         id="caja-contado"
         autoFocus={porRegistro}
         placeholder={porRegistro ? 'Ej: 1.250.000' : `Ej: ${formatoNumero(Number(esperado))}`}

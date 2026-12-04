@@ -67,7 +67,7 @@ export function DialogoRecaudo({ fecha, onCerrar, onGuardado }: { fecha: string;
         </div>
         <label>
           <span className="etiqueta-campo">Valor recaudado<span className="obligatorio" aria-hidden="true">*</span></span>
-          <CampoMoneda required placeholder="Ej: 150.000" value={valor} aria-invalid={valorMalo || !!errores.valor} onChange={(e) => { setValor(e.target.value); guardar.reset() }} />
+          <CampoMoneda entero required placeholder="Ej: 150.000" value={valor} aria-invalid={valorMalo || !!errores.valor} onChange={(e) => { setValor(e.target.value); guardar.reset() }} />
           {(valorMalo || errores.valor) && <small className="ayuda error">{errores.valor ?? 'Debe ser mayor que 0.'}</small>}
         </label>
         <label>

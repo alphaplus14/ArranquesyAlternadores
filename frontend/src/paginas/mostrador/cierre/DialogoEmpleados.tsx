@@ -134,6 +134,7 @@ export function DialogoEmpleados({ esperado = null, porRegistro = false, onCerra
             <span className="etiqueta-campo">Valor<span className="obligatorio" aria-hidden="true">*</span></span>
             <span className="empleado-valor">
               <CampoMoneda
+                entero
                 required
                 placeholder="Ej: 50.000"
                 value={valor}

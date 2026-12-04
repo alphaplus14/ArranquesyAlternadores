@@ -32,6 +32,23 @@ export const pesos = (n: number | string) => formatoPesos.format(Number(n))
  * al final (tecla decimal del teclado numérico) se toma como coma. El texto resultante lo lee
  * `leerNumero`, que entrega el número sin formato que va al backend.
  */
+/**
+ * Pesos ENTEROS mientras se escribe: solo dígitos (sin comas ni negativos), sin ceros a la izquierda y con punto de miles
+ * ("2000000" → "2.000.000"). Es el formato de los campos de dinero que no admiten decimales (Caja).
+ */
+export function formatearEntero(texto: string): string {
+  const digitos = texto.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+/** Lo pegado como pesos enteros: «2.000.000», «2,000,000», «$ 2 000 000». Una cola decimal de 1–2 cifras («2.000.000,50») se descarta. */
+export function leerEntero(texto: string): number | null {
+  let limpio = texto.trim().replace(/[\s$]/g, '')
+  if (limpio === '' || !/^[\d.,]+$/.test(limpio)) return null
+  limpio = limpio.replace(/[.,]\d{1,2}$/, '').replace(/[.,]/g, '')
+  return /^\d+$/.test(limpio) ? Number(limpio) : null
+}
+
 export function formatearDinero(texto: string): string {
   let crudo = texto
   if (!crudo.includes(',') && crudo.endsWith('.')) crudo = `${crudo.slice(0, -1)},`

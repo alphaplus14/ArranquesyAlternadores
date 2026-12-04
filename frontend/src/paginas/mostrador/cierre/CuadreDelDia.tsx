@@ -76,6 +76,7 @@ export function CuadreDelDia({ movimientos, resumen, onCambio }: { movimientos: 
           <label>
             <span className="etiqueta-campo">Ventas en efectivo del día (papelito)</span>
             <CampoMoneda
+              entero
               autoComplete="off"
               placeholder="Ej: 2.853.600"
               value={textoPapelito}
@@ -131,7 +132,7 @@ export function CuadreDelDia({ movimientos, resumen, onCambio }: { movimientos: 
                   </label>
                   <label>
                     <span className="etiqueta-campo">Valor</span>
-                    <CampoMoneda autoComplete="off" placeholder="Ej: 85.000" value={valor} aria-invalid={valorMalo} onChange={(e) => { setValor(e.target.value); agregar.reset() }} />
+                    <CampoMoneda entero autoComplete="off" placeholder="Ej: 85.000" value={valor} aria-invalid={valorMalo} onChange={(e) => { setValor(e.target.value); agregar.reset() }} />
                   </label>
                   <button type="submit" className="primario" disabled={!listo || agregar.isPending}>{agregar.isPending ? 'Agregando…' : 'Agregar'}</button>
                 </form>
