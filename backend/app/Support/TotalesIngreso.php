@@ -135,11 +135,20 @@ final class TotalesIngreso
     {
         if ($this->descuentoExcedeSubtotal()) {
             throw new ReglaInventarioException(
-                "El descuento del documento ({$this->descuentoDocumento}) supera el subtotal neto de los ítems ({$this->subtotalNeto}).",
+                'El descuento del documento ('.self::pesosVisibles($this->descuentoDocumento).') supera el subtotal neto de los ítems ('
+                    .self::pesosVisibles($this->subtotalNeto).'). Baje el descuento o revise los ítems.',
                 422,
                 ['errors' => ['descuento_documento' => ['El descuento del documento no puede superar el subtotal neto de los ítems.']]],
             );
         }
+    }
+
+    /** S-160: «$ 150.000» (o «$ 150.000,50» si hay centavos) para los mensajes de pantalla. */
+    private static function pesosVisibles(string $valor): string
+    {
+        $decimales = bccomp($valor, bcadd($valor, '0', 0), 2) === 0 ? 0 : 2;
+
+        return '$ '.number_format((float) $valor, $decimales, ',', '.');
     }
 
     /**

@@ -53,7 +53,7 @@ class CorreccionIngresoRequest extends FormRequest
         return [
             'proveedor_id.prohibited' => 'En una corrección no se cambia el proveedor del ingreso.',
             'tipo.prohibited' => 'En una corrección no se cambia el tipo (factura o remisión).',
-            'id.prohibited' => 'En una corrección no se cambia el id del ingreso.',
+            'id.prohibited' => 'En una corrección no se cambia el número interno del ingreso.',
             'motivo.required' => 'Escriba el motivo de la corrección.',
             'motivo.min' => 'El motivo debe tener al menos 5 caracteres.',
             'motivo.max' => 'El motivo admite máximo 500 caracteres.',

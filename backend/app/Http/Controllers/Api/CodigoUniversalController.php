@@ -124,7 +124,7 @@ class CodigoUniversalController extends Controller
 
         // RF-01: solo categorías que admiten código universal.
         if (isset($datos['categoria_id']) && ! Categoria::whereKey($datos['categoria_id'])->value('admite_codigo_universal')) {
-            throw ValidationException::withMessages(['categoria_id' => 'Esta categoría no admite código universal (RF-01).']);
+            throw ValidationException::withMessages(['categoria_id' => 'Esta categoría no admite código universal: elija una categoría que lo admita.']);
         }
 
         // RF-01 / S-59: un universal no puede quedar con referencias de otra categoría.

@@ -177,7 +177,7 @@ class InventarioService
 
         // RF-21: una unidad retirada no se vende; mensaje propio para que mostrador sepa por qué.
         if ($unidad->estaRetirada()) {
-            throw new ReglaInventarioException("Unidad retirada del inventario: {$unidad->codigo_barras}.", 422);
+            throw new ReglaInventarioException("La unidad {$unidad->codigo_barras} está retirada del inventario: no se puede vender.", 422);
         }
 
         if (! $unidad->estaDisponible()) {

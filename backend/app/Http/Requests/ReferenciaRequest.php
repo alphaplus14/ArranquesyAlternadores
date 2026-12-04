@@ -108,7 +108,7 @@ class ReferenciaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'marca_id.prohibited' => 'El sistema no maneja marcas: la referencia se distingue por código, proveedor y calidad (S-23).',
+            'marca_id.prohibited' => 'El sistema no maneja marcas: la referencia se distingue por código, proveedor y calidad.',
             'codigo_referencia.required' => 'Escriba la referencia del proveedor o el código de barras del producto.',
             'descripcion.required' => self::SIN_DETALLE,
             'costo_inicial.numeric' => 'El costo neto debe ser un número.',
@@ -153,7 +153,7 @@ class ReferenciaRequest extends FormRequest
             $categoria = Categoria::find($this->input('categoria_id', $referencia?->categoria_id));
 
             if (! $categoria->admite_codigo_universal) {
-                $validator->errors()->add('codigo_universal_id', "La categoría {$categoria->nombre} no admite código universal (RF-01).");
+                $validator->errors()->add('codigo_universal_id', "La categoría {$categoria->nombre} no admite código universal: deje el código universal vacío o elija otra categoría.");
 
                 return;
             }

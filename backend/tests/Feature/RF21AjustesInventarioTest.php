@@ -186,7 +186,7 @@ it('RF-21 (e) / criterio 4: una unidad retirada no se vende ni se escanea en mos
 
     $this->postJson("/api/ventas/{$ventaId}/escanear", ['codigo_barras' => $codigo, 'metodo_captura' => 'escaneado'])
         ->assertUnprocessable()
-        ->assertJsonPath('message', "Unidad retirada del inventario: {$codigo}.");
+        ->assertJsonPath('message', "La unidad {$codigo} está retirada del inventario: no se puede vender.");
 
     expect(Venta::find($ventaId)->items()->count())->toBe(0)
         ->and(referencia('RN-4410')->existencia)->toBe(1);

@@ -242,7 +242,7 @@ class IngresoService
 
             $remisiones = Ingreso::query()->whereKey($remisionIds)->orderBy('id')->lockForUpdate()->get();
             if ($remisiones->count() !== count(array_unique($remisionIds))) {
-                throw new ReglaInventarioException('Alguna remisión no existe.', 422);
+                throw new ReglaInventarioException('Una de las remisiones elegidas ya no existe. Recargue la página y elíjalas de nuevo.', 422);
             }
 
             foreach ($remisiones as $remision) {
@@ -1253,7 +1253,7 @@ class IngresoService
     private function exigirBorrador(Ingreso $ingreso): void
     {
         if (! $ingreso->esBorrador()) {
-            throw new ReglaInventarioException('El ingreso ya está confirmado y no se puede modificar.');
+            throw new ReglaInventarioException('El ingreso ya está confirmado y no se puede modificar aquí. Si hay un error, use «Corregir».');
         }
     }
 }
