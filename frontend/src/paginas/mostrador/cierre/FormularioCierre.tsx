@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
 import { api, mensajeError } from '../../../api/cliente'
@@ -42,13 +42,15 @@ export function CierreGuardado({ cierre, porRegistro = false }: { cierre: Cierre
  * Efectivo contado con diferencia en vivo, observación opcional (plegada tras "+ Agregar
  * observación") y "Cerrar día" con confirmación. Va al pie de la tarjeta: siempre visible.
  */
-export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porRegistro = false, intermedio }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void; porRegistro?: boolean; /** Va entre el campo y la observación; recibe el contado digitado (null si está vacío o mal). */ intermedio?: (contado: number | null) => ReactNode }) {
+export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porRegistro = false, intermedio, onContado }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void; porRegistro?: boolean; /** Va entre el campo y la observación; recibe el contado digitado (null si está vacío o mal). */ intermedio?: (contado: number | null) => ReactNode; /** S-163: avisa el contado digitado (null si está vacío o mal) para recalcular las tarjetas. */ onContado?: (contado: number | null) => void }) {
   const [contado, setContado] = useState('')
   const [observacion, setObservacion] = useState('')
   const [conObservacion, setConObservacion] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const n = leerNumero(contado)
   const valido = n !== null && !Number.isNaN(n) && n >= 0
+  // S-163: el total del día y el faltante de la meta se recalculan en vivo con el contado que se escribe (solo en pantalla).
+  useEffect(() => { onContado?.(valido ? n : null) }, [valido, n, onContado])
   // S-143: se cuenta todo el cajón y se compara con el esperado, que ya trae la base (la apertura).
   const diferencia = valido ? Math.round((n - Number(esperado)) * 100) / 100 : null
   // S-101: la observación se ve si se abrió o si ya tiene texto (subir el contado no la esconde).

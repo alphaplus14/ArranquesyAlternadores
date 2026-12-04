@@ -236,6 +236,27 @@ describe('S-157: cierre por el admin', () => {
     expect(calculo).not.toMatch(/Abonos de empleados|Préstamos a empleados|Efectivo externo|Gastos en efectivo/)
   })
 
+  it('S-163: sin efectivo contado, el total es parcial («Falta el efectivo contado») y el faltante muestra «—»; al escribirlo se recalcula', async () => {
+    servir({ ...registro, total_ingreso_dia: '350000.00', faltante_meta: null, efectivo_pendiente: true, recaudos_dia: '1050000.00' })
+    const u = userEvent.setup()
+    pintar()
+    const panel = (await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })).closest('section') as HTMLElement
+    const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(texto)) as HTMLElement
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/350\.000/)
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/Falta el efectivo contado/)
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+
+    // contado 2.936.000 − base 135.000 + gastos 52.600 = 2.853.600 en efectivo; + 200.000 por cuentas = 3.053.600; meta 10.900.000
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '2936000')
+    expect(tarjeta('Total ingreso del día').querySelector('.medida-numero')?.textContent).toMatch(/3\.053\.600/)
+    expect(tarjeta('Total ingreso del día').textContent).not.toMatch(/Falta el efectivo contado/)
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/incluye recaudos \$\s1\.050\.000/)
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toMatch(/7\.846\.400/)
+
+    await u.clear(within(panel).getByLabelText(/Efectivo contado en caja/))
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+  })
+
   it('RF-25: iconos neutros en las tarjetas: objetivo con faltante, check sin faltante, recibo en gastos y nunca el de alerta', async () => {
     servir(registro)
     pintar()

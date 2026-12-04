@@ -1,4 +1,5 @@
 import { type ResumenCaja } from '../../../api/tipos'
+import { pesos } from '../../../componentes/numeros'
 
 /**
  * RF-25 (S-157, provisional): cálculo de las ventas del día a partir del efectivo CONTADO en el cajón.
@@ -17,4 +18,36 @@ export function calcularVentas(r: ResumenCaja, contado: number | null) {
   const otras = Number(c.ventas_reales.otras_cuentas.total)
   const credito = Number(c.ventas_reales.credito)
   return { contado, efectivo, otras, credito, reales: efectivo + otras + credito }
+}
+
+/**
+ * RF-25 (S-163, provisional): «Total ingreso del día» y «Faltante para la meta». En los días por registro la meta se basa en el
+ * DINERO RECIBIDO: ventas en efectivo (calculadas con el contado, ya con los recaudos en efectivo) + ingresos por cuenta + recaudos
+ * por cuentas distintas de efectivo; las ventas descargadas no cuentan. Sin contado (día abierto) el total es solo la parte por
+ * cuentas y `pendiente` es true (el faltante no se muestra). Con el contado que se escribe se recalcula en vivo, solo en pantalla.
+ * Un día cerrado trae del servidor su total y su faltante. El modo anterior se lee tal como lo manda el servidor.
+ */
+export function metaDelDia(r: ResumenCaja, contadoEscrito: number | null) {
+  const meta = Number(r.meta_venta_diaria)
+  const recaudos = Number(r.recaudos_dia ?? 0)
+  const nota = recaudos > 0 ? ` · incluye recaudos ${pesos(recaudos)}` : ''
+  if (!r.cuadre_por_registro) {
+    const faltante = Number(r.faltante_meta ?? 0)
+    return { total: Number(r.total_ingreso_dia), faltante, sobre: -faltante, pendiente: false, pie: `Meta ${pesos(meta)}` }
+  }
+  let total = Number(r.total_ingreso_dia)
+  let pendiente = r.efectivo_pendiente === true
+  // Con el día cerrado el faltante es el del servidor; con el contado que se escribe se recalcula aquí.
+  let faltante = Math.max(0, Number(r.faltante_meta ?? 0))
+  if (pendiente && contadoEscrito !== null) {
+    const v = calcularVentas(r, contadoEscrito)
+    if (v) { total = v.efectivo + v.otras; pendiente = false; faltante = Math.max(0, meta - total) }
+  }
+  return {
+    total,
+    faltante: pendiente ? 0 : faltante,
+    sobre: Math.max(0, total - meta),
+    pendiente,
+    pie: pendiente ? 'Falta el efectivo contado' : `Meta ${pesos(meta)}${nota}`,
+  }
 }
