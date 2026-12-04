@@ -400,7 +400,10 @@ class CajaService
         $contado = $cierre ? self::dinero($cierre->efectivo_contado) : null;
         $mostradorOtras = bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2);
         $otrosOtras = bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2);
-        $porOtrasCuentas = bcadd($mostradorOtras, $otrosOtras, 2);
+        // S-162: el recaudo por cuentas distintas de efectivo (banco, datáfono, billetera) es venta por cuentas; el de efectivo
+        // ya está dentro de las ventas en efectivo (entra al cajón y se cuenta con él).
+        $recaudosOtras = $r['aparte']['recaudos_cartera']['otras_cuentas'];
+        $porOtrasCuentas = bcadd(bcadd($mostradorOtras, $otrosOtras, 2), $recaudosOtras, 2);
         $empleados = bcsub($e['abonos_empleados'], $e['prestamos_empleados'], 2);
         // Saldo en caja = papelito + ingresos de mostrador en efectivo + efectivo externo − gastos (+/− empleados, por validar).
         // Es el efectivo neto del día: esperado = base + saldo.
@@ -410,18 +413,18 @@ class CajaService
         $ventasReales = bcadd(bcadd(bcadd($e['ventas_papelito'], $e['ingresos_mostrador'], 2), $porOtrasCuentas, 2), $r['ventas_credito'], 2);
         $escaneadas = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
 
-        // S-162 (provisional): el efectivo CONTADO incluye dinero que no es venta. Ventas en efectivo (calculado) = contado − base
-        // − efectivo externo (Caja General) − recaudos en efectivo (SAS, Henry y abonos de clientes en cuentas de efectivo) −
-        // abonos de empleados en efectivo (`caja`; el de `nomina` no mueve la caja) + gastos en efectivo + préstamos a empleados
-        // en efectivo. Todo no anulado y por la misma consulta agrupada; los recaudos por banco, datáfono o billetera no se restan
-        // y la devolución de contado no se ajusta (resta la venta y el efectivo a la vez). Sin contado: null. Los recaudos NO suman
-        // a las ventas reales, a la meta ni a «Total ingreso del día» (S-51). Pagos a proveedores: fuera de la fórmula (van como
-        // ingreso externo + gasto «PROVEEDOR»).
+        // S-162 (provisional): el recaudo en efectivo (SAS, Henry y abonos de clientes) entra al cajón y es parte de las ventas en
+        // efectivo del día. Ventas en efectivo (calculado) = contado − base − efectivo externo (Caja General) − abonos de empleados
+        // en efectivo (`caja`; el de `nomina` no mueve la caja) + gastos en efectivo + préstamos a empleados en efectivo; los recaudos
+        // en efectivo YA NO se restan. Ventas reales = eso + ingresos por cuenta + recaudos por cuentas distintas de efectivo +
+        // crédito. Todo no anulado y de la misma consulta agrupada; la devolución de contado no se ajusta. Sin contado: null.
+        // `total_ingreso_dia` y la meta no cambian. Pagos a proveedores: fuera (van como ingreso externo + gasto «PROVEEDOR»).
         $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo'];
+        $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo']; // informativo: ya va dentro de las ventas en efectivo
         $ventasEfectivoCalculadas = null;
         $ventasRealesCalculadas = null;
         if ($contado !== null) {
-            $ventasEfectivoCalculadas = bcadd(bcadd(bcsub(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $recaudosEfectivo, 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
+            $ventasEfectivoCalculadas = bcadd(bcadd(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
             $ventasRealesCalculadas = bcadd(bcadd($ventasEfectivoCalculadas, $porOtrasCuentas, 2), $r['ventas_credito'], 2);
         }
 
@@ -445,7 +448,7 @@ class CajaService
                 'ventas_reales' => [
                     'papelito' => $e['ventas_papelito'],
                     'ingresos_mostrador_efectivo' => $e['ingresos_mostrador'],
-                    'otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'total' => $porOtrasCuentas],
+                    'otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'recaudos' => $recaudosOtras, 'total' => $porOtrasCuentas],
                     'credito' => $r['ventas_credito'],
                     'total' => $ventasReales,
                 ],
