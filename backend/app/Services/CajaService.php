@@ -79,6 +79,52 @@ class CajaService
         return self::dinero($valor);
     }
 
+    /* ───────── Vigencia del cuadre por registro (S-157, provisional) ───────── */
+
+    /** Fecha desde la cual rige el cuadre por registro (null = desactivado). */
+    public function cuadrePorRegistroDesde(): ?string
+    {
+        $valor = Configuracion::where('clave', Configuracion::CUADRE_POR_REGISTRO_DESDE)->value('valor');
+
+        return $valor === null || $valor === '' ? null : Carbon::parse($valor)->toDateString();
+    }
+
+    /** ¿Ese día (hoy por defecto, día de Bogotá) se cuadra por registro? Día >= vigencia. */
+    public function cuadrePorRegistro(?string $fecha = null): bool
+    {
+        $desde = $this->cuadrePorRegistroDesde();
+
+        return $desde !== null && ($fecha ?? RangoFechas::hoy()) >= $desde;
+    }
+
+    /**
+     * Solo admin (ruta). Auditable (RF-11): queda el valor anterior. La fecha no puede ser pasada, y una vigencia que ya
+     * rige (<= hoy) no se cambia ni se quita: movería días ya calculados y cerrados. Una futura sí se puede mover o quitar.
+     */
+    public function fijarCuadrePorRegistroDesde(?string $fecha): ?string
+    {
+        $hoy = RangoFechas::hoy();
+        $actual = $this->cuadrePorRegistroDesde();
+
+        if ($actual === $fecha) {
+            return $actual;
+        }
+        if ($actual !== null && $actual <= $hoy) {
+            throw new ReglaInventarioException(
+                "El cuadre por registro rige desde el {$actual} y ya no se puede cambiar ni desactivar: movería días ya calculados y cerrados.",
+                422,
+                ['campo' => 'desde'],
+            );
+        }
+        if ($fecha !== null && $fecha < $hoy) {
+            throw new ReglaInventarioException('La vigencia no puede ser anterior a hoy: los días pasados se calculan como siempre.', 422, ['campo' => 'desde']);
+        }
+
+        Configuracion::firstOrCreate(['clave' => Configuracion::CUADRE_POR_REGISTRO_DESDE], ['valor' => null])->update(['valor' => $fecha]);
+
+        return $fecha;
+    }
+
     /**
      * S-143 (ajusta S-98): el movimiento que se acaba de registrar deja el efectivo esperado del día por
      * debajo de 0 (ya incluye la base, así que no alcanzaría ni con ella). Solo informa; no bloquea.
@@ -273,7 +319,7 @@ class CajaService
         $cuentas = $this->cuentas();
         $agregados = $this->agregados($fecha, $fecha, $cuentas);
         $apertura = $this->aperturaDelDia($fecha);
-        $r = $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria());
+        $r = $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria(), $this->cuadrePorRegistro($fecha));
         if ($conSaldos) {
             $r = $this->conSaldosBilletera($r, $cuentas, $this->saldosBilleteraAntesDe($fecha, $cuentas));
         }
@@ -314,6 +360,8 @@ class CajaService
                 ],
             ],
             'apertura' => $apertura,
+            'cuadre_por_registro' => $r['cuadre_por_registro'],
+            'cuadre_por_registro_desde' => $this->cuadrePorRegistroDesde(),
             'efectivo_esperado' => $esperado,
             // S-143: la base ya está dentro de la apertura, así que en el cajón debe haber el esperado. Solo un
             // cierre de S-98 (cuya base se guardó aparte, fuera del esperado) la suma: así se leyó entonces.
@@ -352,10 +400,11 @@ class CajaService
             $cierres = CierreCaja::vigentes()->whereBetween('fecha', [$desde, $hasta])->get()->keyBy(fn (CierreCaja $c) => $c->fecha->toDateString());
             // S-143: la apertura de un día sin cerrar es la base vigente (sin arrastre ni cambios a mano).
             $baseVigente = $this->baseCaja();
+            $vigencia = $this->cuadrePorRegistroDesde(); // S-157: una lectura para todo el mes
 
             for ($d = $primero->copy(); $d->toDateString() <= $hasta; $d->addDay()) {
                 $dia = $d->toDateString();
-                $r = $this->componer($dia, $agregados[$dia] ?? $this->vacio(), $cuentas, $meta);
+                $r = $this->componer($dia, $agregados[$dia] ?? $this->vacio(), $cuentas, $meta, $vigencia !== null && $dia >= $vigencia);
                 $cierre = $cierres[$dia] ?? null;
                 $acumulado = bcadd($acumulado, $r['efectivo_neto_dia'], 2);
 
@@ -812,8 +861,12 @@ class CajaService
      *
      * @return array<string, mixed>
      */
-    private function componer(string $fecha, array $a, Collection $cuentas, string $meta): array
+    private function componer(string $fecha, array $a, Collection $cuentas, string $meta, bool $porRegistro = false): array
     {
+        // S-157: por registro, la venta de contado sin detalle de pago y la devolución de contado NO mueven el efectivo
+        // ni las cuentas (el dinero se registra a mano), pero sí cuentan para el índice del día (total_ingreso_dia).
+        $sinDetalleEnCaja = $porRegistro ? '0.00' : $a['ventas_sin_detalle'];
+        $devolucionesEnCaja = $porRegistro ? '0.00' : $a['devoluciones'];
         $esEfectivo = fn ($id) => $id !== self::SIN_CUENTA && ($cuentas[$id] ?? null)?->tipo === TipoCuentaPago::Efectivo;
         $sumarSi = fn (array $porCuenta, callable $cond) => array_reduce(array_keys($porCuenta), fn ($t, $id) => $cond($id) ? bcadd($t, $porCuenta[$id], 2) : $t, '0.00');
         $todo = fn () => true;
@@ -842,11 +895,11 @@ class CajaService
         $abonosEmpleados = $sumarSi($a['abonos_empleados'], $todo);
 
         $efectivo = [
-            'ventas' => bcadd($sumarSi($a['ventas'], $esEfectivo), $a['ventas_sin_detalle'], 2),
+            'ventas' => bcadd($sumarSi($a['ventas'], $esEfectivo), $sinDetalleEnCaja, 2),
             'recaudo' => $sumarSi($a['recaudo'], $esEfectivo),
             'otros_ingresos' => $sumarSi($mov['otro_ingreso'], $esEfectivo),
             'ingresos_externos' => $ingresosExternos,
-            'devoluciones' => $a['devoluciones'],
+            'devoluciones' => $devolucionesEnCaja,
             'pagos_proveedores' => $sumarSi($a['pagos_proveedores'], $esEfectivo),
             'egresos' => $egresos['total'],
             'abonos_empleados' => $sumarSi($a['abonos_empleados'], $esEfectivo),
@@ -889,9 +942,9 @@ class CajaService
                 'prestamos_empleados' => self::dinero($a['prestamos_empleados'][$id] ?? '0'),
             ];
             if ($id === $efectivoId) {
-                $fila['ventas'] = bcadd($fila['ventas'], $a['ventas_sin_detalle'], 2);
-                $fila['ventas_sin_detalle'] = $a['ventas_sin_detalle'];
-                $fila['devoluciones'] = $a['devoluciones'];
+                $fila['ventas'] = bcadd($fila['ventas'], $sinDetalleEnCaja, 2);
+                $fila['ventas_sin_detalle'] = $sinDetalleEnCaja;
+                $fila['devoluciones'] = $devolucionesEnCaja;
             }
             $fila['neto'] = bcsub(bcsub(bcsub(
                 bcadd(bcadd(bcadd($fila['ventas'], $fila['recaudo'], 2), $fila['otros_ingresos'], 2), $fila['ingresos_externos'], 2),
@@ -906,6 +959,7 @@ class CajaService
 
         return [
             'fecha' => $fecha,
+            'cuadre_por_registro' => $porRegistro,
             'cuentas' => $filas,
             'ventas_contado' => $ventasContado,
             'ventas_sin_detalle' => $a['ventas_sin_detalle'],

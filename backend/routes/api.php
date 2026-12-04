@@ -139,6 +139,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/configuracion/meta-venta', [ConfiguracionController::class, 'fijarMetaVenta']);
         // S-98: base fija de caja (la lectura está también para el mostrador, en el grupo de caja).
         Route::put('/configuracion/base-caja', [ConfiguracionController::class, 'fijarBaseCaja']);
+        // S-157 (provisional): vigencia del cuadre por registro.
+        Route::put('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'fijarCuadrePorRegistro']);
 
         // RF-24 (S-48): cuentas de pago; solo el admin las crea, edita y desactiva (sin DELETE).
         Route::post('/cuentas-pago', [CuentaPagoController::class, 'store']);
@@ -304,6 +306,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('rol:mostrador')->group(function () {
         // S-98: base fija de caja, para la pantalla de caja (mostrador y admin).
         Route::get('/configuracion/base-caja', [ConfiguracionController::class, 'baseCaja']);
+        Route::get('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'cuadrePorRegistro']); // S-157
 
         Route::middleware('medir:800')->prefix('caja')->group(function () {
             Route::get('/movimientos', [MovimientoCajaController::class, 'index'])->name('caja.movimientos');

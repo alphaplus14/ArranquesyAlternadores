@@ -663,6 +663,7 @@ export default function Venta() {
       {reverso && v && (
         <DialogoReverso
           ventaId={v.id}
+          contadoCerrada={v.forma_pago === 'contado' && v.estado === 'cerrada'}
           pendiente={reverso}
           onListo={(nueva) => {
             qc.setQueryData(['venta', nueva.id], nueva)

@@ -7,6 +7,8 @@ import CampoStockMinimo from '../../componentes/CampoStockMinimo'
 import { aValorMinimo, errorStockMinimo } from '../../utilidades/stockMinimo'
 import { leerNumero, pesos } from '../../componentes/numeros'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import { CLAVE_CUADRE, useCuadrePorRegistro } from '../../hooks/useCatalogos'
+import { formatearFecha } from '../../utilidades/fechas'
 
 /** RF-22 (S-28), S-45 y RF-25 (S-51): parámetros que fija el administrador. Cada cambio queda auditado. */
 export default function Configuracion() {
@@ -64,6 +66,7 @@ export default function Configuracion() {
       <DiasSinMovimiento />
       <MetaVentaDiaria />
       <BaseCaja />
+      <CuadrePorRegistro />
     </div>
   )
 }
@@ -227,3 +230,58 @@ function BaseCaja() {
   )
 }
 
+
+/**
+ * S-157 (provisional, por confirmar con el dueño, Frank y el contador): vigencia del cuadre por registro. Desde esa fecha la
+ * venta de contado no toca la caja y los ingresos se registran a mano; los días anteriores no cambian.
+ */
+function CuadrePorRegistro() {
+  const qc = useQueryClient()
+  const actual = useCuadrePorRegistro()
+  const [fecha, setFecha] = useState('')
+  const [guardado, setGuardado] = useState(false)
+  useEffect(() => {
+    if (actual.data) setFecha(actual.data.desde ?? '')
+  }, [actual.data])
+
+  const hoy = actual.data?.hoy
+  const yaRige = actual.data?.desde != null && hoy != null && actual.data.desde <= hoy
+  const error = fecha !== '' && hoy && fecha < hoy ? 'La vigencia no puede ser anterior a hoy.' : null
+  const sinCambios = actual.data !== undefined && (actual.data.desde ?? '') === fecha
+  const guardar = useMutation({
+    mutationFn: async () => (await api.put(`/configuracion/cuadre-por-registro`, { desde: fecha === '' ? null : fecha })).data,
+    onSuccess: (d) => {
+      qc.setQueryData(CLAVE_CUADRE, d)
+      qc.invalidateQueries({ queryKey: ['caja'] })
+      setGuardado(true)
+    },
+  })
+
+  return (
+    <section className="tarjeta-pagina" id="cuadre-por-registro">
+      <h2>Cuadre de caja por registro</h2>
+      <p className="ayuda">
+        Provisional, por confirmar con el dueño, Frank y el contador. <strong>Desde la fecha de vigencia</strong>: cerrar una venta de contado
+        ya no pide forma de pago ni mueve el efectivo ni las cuentas (sigue contando para el índice y la meta del día); los ingresos se
+        registran en la Caja («Ingreso rápido») y el cierre muestra el «Resultado del día». <strong>Lo anterior no se toca</strong>: los días
+        previos a la fecha y los cierres ya hechos se calculan igual que hoy. Los gastos pagados por transferencia no se registran en la caja.
+      </p>
+      <form className="formulario campo-configuracion" onSubmit={(e) => { e.preventDefault(); setGuardado(false); guardar.mutate() }}>
+        <label htmlFor="cuadre-desde">Rige desde (vacía = desactivado)</label>
+        <input id="cuadre-desde" type="date" value={fecha} min={hoy} disabled={yaRige} aria-invalid={error !== null} onChange={(e) => { setFecha(e.target.value); setGuardado(false) }} />
+        {yaRige && actual.data?.desde && (
+          <p className="ayuda" role="status">Rige desde el {formatearFecha(actual.data.desde)}. Ya no se puede cambiar ni desactivar: movería días ya cuadrados.</p>
+        )}
+        {!yaRige && actual.data?.desde && <p className="ayuda" role="status">Empezará a regir el {formatearFecha(actual.data.desde)}; hasta entonces todo sigue como siempre.</p>}
+        {error && <p className="ayuda error">{error}</p>}
+        {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
+        {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}
+        {guardado && <div className="aviso ok" role="status">Guardado.</div>}
+        <div className="acciones acciones-izquierda">
+          <button className="primario boton-44" disabled={actual.isLoading || guardar.isPending || sinCambios || error !== null || yaRige}>Guardar</button>
+          <Link to="/admin/auditoria?tabla=configuraciones">Ver cambios anteriores</Link>
+        </div>
+      </form>
+    </section>
+  )
+}

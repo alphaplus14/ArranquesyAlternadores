@@ -5,16 +5,21 @@ import { type Venta as TVenta } from '../../../api/tipos'
 import { useAviso } from '../../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import BotonCancelar from '../../../componentes/BotonCancelar'
+import { useCuadrePorRegistro } from '../../../hooks/useCatalogos'
 import type { ReversoPendiente } from './tipos'
 
 /** RF-07: el motivo es obligatorio. */
-export function DialogoReverso({ ventaId, pendiente, onListo, onCerrar }: {
+export function DialogoReverso({ ventaId, contadoCerrada = false, pendiente, onListo, onCerrar }: {
   ventaId: number
+  /** Venta de contado ya cerrada: con el cuadre por registro, devolver no mueve la caja (S-157). */
+  contadoCerrada?: boolean
   pendiente: ReversoPendiente
   onListo: (v: TVenta) => void
   onCerrar: () => void
 }) {
   const avisos = useAviso()
+  const cuadre = useCuadrePorRegistro()
+  const avisoCaja = contadoCerrada && cuadre.data?.activo_hoy === true
   const [motivo, setMotivo] = useState('')
   const reversar = useMutation({
     mutationFn: async () =>
@@ -46,6 +51,11 @@ export function DialogoReverso({ ventaId, pendiente, onListo, onCerrar }: {
       )}
     >
       <DialogoSeccion>
+        {avisoCaja && (
+          <p className="aviso atencion" data-testid="aviso-devolucion-caja">
+            Esta devolución <strong>no mueve la caja</strong>. Si le devolvió dinero al cliente, regístrelo en la Caja como egreso en efectivo con la categoría «Devolución a cliente».
+          </p>
+        )}
         <label>Motivo (obligatorio)
           <textarea autoFocus required minLength={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>

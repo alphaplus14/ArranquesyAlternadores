@@ -476,7 +476,7 @@ class VentaService
     }
 
     /**
-     * RF-24 (S-48): de contado exige `pagos` (cuenta activa, valor > 0, referencia opcional) cuya suma
+     * RF-24 (S-48; S-157 desde la vigencia del cuadre por registro: sin pagos): de contado exige `pagos` (cuenta activa, valor > 0, referencia opcional) cuya suma
      * sea EXACTAMENTE el total con IVA incluido (S-33); se guardan en la misma transacción del cierre.
      * A crédito no recibe pagos (el cliente abona en Cartera). S-53: no cierra si la caja de hoy ya
      * está cerrada.
@@ -495,7 +495,11 @@ class VentaService
             if ($venta->esCredito() && $pagos !== []) {
                 throw new ReglaInventarioException('Una venta a crédito no recibe pagos al cerrarla: el cliente abona después en Cartera.', 422, ['campo' => 'pagos']);
             }
-            if (! $venta->esCredito()) {
+            // S-157 (provisional): desde la vigencia del cuadre por registro la venta de contado ni exige ni crea pagos
+            // (el dinero se registra como movimiento de caja); si llegan, se ignoran. Antes de la vigencia, como siempre.
+            if (! $venta->esCredito() && $this->caja->cuadrePorRegistro()) {
+                $pagos = [];
+            } elseif (! $venta->esCredito()) {
                 $this->validarPagos($venta, $pagos);
             }
 

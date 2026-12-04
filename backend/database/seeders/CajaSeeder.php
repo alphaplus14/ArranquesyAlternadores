@@ -25,7 +25,8 @@ class CajaSeeder extends Seeder
     ];
 
     public const CATEGORIAS = [
-        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO'],
+        // S-157: «Devolución a cliente» es el egreso en efectivo con el que se registra el dinero devuelto de una venta de contado.
+        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO', 'Devolución a cliente'],
         'fijo' => [
             'Servicios públicos (energía empresa)', 'Servicios públicos (agua empresa)', 'Servicios públicos (gas empresa)',
             'Servicios públicos (Internet)', 'Plan celulares', 'Nómina empleados SAS', 'Nómina Lamus', 'Nómina Jhon',
