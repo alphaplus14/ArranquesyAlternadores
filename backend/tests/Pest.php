@@ -363,7 +363,8 @@ function venderS38(array $codigos, ?Cliente $cliente = null, bool $cerrar = true
 
 function categoriaCaja(string $nombre): CategoriaCaja
 {
-    return CategoriaCaja::where('nombre', $nombre)->firstOrFail();
+    // S-161: «SERVICIO DE TORNO» existe como gasto (vario) y como otro ingreso; sin más datos, el helper devuelve la que NO es de gasto.
+    return CategoriaCaja::where('nombre', $nombre)->orderByRaw("grupo = 'vario'")->firstOrFail();
 }
 
 /** POST /caja/movimientos con la categoría por nombre (Efectivo por defecto). */
