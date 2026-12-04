@@ -176,18 +176,21 @@ it('S-143: el aviso de un gasto o préstamo compara el esperado contra 0 (la bas
     expect(Empleado::find($id))->not->toBeNull();
 });
 
-it('S-143: permisos sin cambios (mostrador cierra y registra, admin consulta y reabre, logística 403)', function () {
+it('S-143 / S-157: permisos (mostrador cierra y registra, admin consulta, cierra (S-157) y reabre, logística 403)', function () {
     actuarComo(Rol::Logistica);
     $this->getJson('/api/caja/dias/2026-11-26')->assertForbidden();
     $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-26', 'efectivo_contado' => 0])->assertForbidden();
 
     actuarComo(Rol::Admin);
     $this->getJson('/api/caja/dias/2026-11-26')->assertOk();
-    $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-26', 'efectivo_contado' => 0])->assertForbidden();
 
     actuarComo(Rol::Mostrador);
     $id = s143Cerrar('2026-11-26', 135000)->assertCreated()->json('id');
     $this->postJson("/api/caja/cierres/{$id}/reaperturas", ['motivo' => 'No puede'])->assertForbidden();
+    // S-157: el admin reabre y también puede volver a cerrar (queda su usuario).
+    $admin = actuarComo(Rol::Admin);
+    $this->postJson("/api/caja/cierres/{$id}/reaperturas", ['motivo' => 'Corregir el conteo'])->assertCreated();
+    s143Cerrar('2026-11-26', 135000)->assertCreated()->assertJsonPath('usuario.id', $admin->id);
 });
 
 it('S-143: la alerta de días sin cerrar no cuenta una apertura vieja como movimiento (S-122)', function () {

@@ -104,7 +104,7 @@ it('RF-26 / S-54: logística recibe 403 en toda la caja', function () {
     $this->getJson('/api/caja/meses/2026-11')->assertForbidden();
 });
 
-it('RF-26 / S-54: el admin consulta pero no registra, no anula ni cierra; sí gestiona las categorías', function () {
+it('RF-26 / S-54 / S-157: el admin consulta y cierra pero no registra ni anula; sí gestiona las categorías', function () {
     actuarComo(Rol::Mostrador);
     $id = movimientoCaja('EMPRESA', 5000)->json('id');
 
@@ -113,7 +113,8 @@ it('RF-26 / S-54: el admin consulta pero no registra, no anula ni cierra; sí ge
     $this->getJson('/api/caja/dias/2026-11-20')->assertOk();
     movimientoCaja('EMPRESA', 1000)->assertForbidden();
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'No'])->assertForbidden();
-    $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-20', 'efectivo_contado' => 0])->assertForbidden();
+    // S-157 (cambia S-54): el admin SÍ registra el cierre; la reapertura sigue siendo solo suya.
+    $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-20', 'efectivo_contado' => 0])->assertCreated();
 
     $cat = $this->postJson('/api/caja/categorias', ['nombre' => 'PAPELERÍA', 'grupo' => 'vario'])->assertCreated()->json('id');
     $this->postJson('/api/caja/categorias', ['nombre' => 'PAPELERÍA', 'grupo' => 'vario'])->assertUnprocessable()->assertJsonValidationErrors('nombre');

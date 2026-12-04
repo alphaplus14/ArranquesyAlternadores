@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * RF-25 (S-49, S-53, S-54): cierre del día (mostrador) y reapertura (admin). El vigente de una fecha
+ * RF-25 (S-49, S-53, S-54): cierre del día (mostrador y, S-157, también el admin) y reapertura (solo admin). El vigente de una fecha
  * es el cierre sin reapertura; se impone con la transacción y el bloqueo exclusivo de la caja.
  * S-49: el cierre exige la apertura del día y guarda efectivo_esperado = apertura + neto del día.
  */
@@ -52,7 +52,8 @@ class CierreCajaService
             // cambio manual ni día sin apertura.
             $apertura = $this->caja->aperturaDelDia($fecha);
 
-            $abiertas = $this->ventasAbiertas($fecha);
+            // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres).
+            $abiertas = $this->caja->cuadrePorRegistro($fecha) ? collect() : $this->ventasAbiertas($fecha);
             if ($abiertas->isNotEmpty()) {
                 $lista = $abiertas->map(fn ($v) => "#{$v->id}")->implode(', ');
                 throw new ReglaInventarioException(

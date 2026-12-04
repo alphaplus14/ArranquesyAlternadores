@@ -301,8 +301,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/propietarios', [PropietarioController::class, 'index'])->middleware('rol:mostrador,contable'); // S-88
 
     // RF-24 a RF-26 (S-48 a S-54): cuentas de pago y caja diaria. Mostrador y admin; logística 403.
-    // Registrar movimientos, anularlos y cerrar el día: solo mostrador. El admin consulta, reabre un
-    // cierre (su única escritura en caja), ve el cuadre mensual y gestiona las categorías.
+    // Registrar movimientos y anularlos: solo mostrador. Cerrar el día: mostrador y admin (S-157). El admin consulta, cierra,
+    // reabre un cierre, ve el cuadre mensual y gestiona las categorías.
     Route::middleware('rol:mostrador')->group(function () {
         // S-98: base fija de caja, para la pantalla de caja (mostrador y admin).
         Route::get('/configuracion/base-caja', [ConfiguracionController::class, 'baseCaja']);
@@ -314,6 +314,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/dias-pendientes', [CajaController::class, 'diasPendientes'])->name('caja.dias-pendientes'); // S-122
             Route::get('/dias/{fecha}', [CajaController::class, 'dia'])->name('caja.dia');
 
+            // S-157 (cambia S-54): el cierre/arqueo lo registran el mostrador y el admin (reabrir sigue siendo solo del admin).
+            Route::post('/cierres', [CajaController::class, 'cerrar']);
+
             Route::middleware('solo_rol:mostrador')->group(function () {
                 Route::post('/movimientos', [MovimientoCajaController::class, 'store']);
                 Route::post('/ingresos-mostrador', [MovimientoCajaController::class, 'ingresoMostrador'])->name('caja.ingresos-mostrador'); // S-157
@@ -321,7 +324,6 @@ Route::middleware('auth:sanctum')->group(function () {
                 // S-76: recaudo de documentos de Contapyme (no son ventas a crédito del sistema).
                 Route::post('/dias/{fecha}/recaudos', [RecaudoDocumentoController::class, 'store'])->where('fecha', '\d{4}-\d{2}-\d{2}');
                 Route::post('/recaudos/{recaudo}/anular', [RecaudoDocumentoController::class, 'anular']);
-                Route::post('/cierres', [CajaController::class, 'cerrar']);
                 // S-143: ya no hay apertura manual (PUT /dias/{fecha}/apertura retirada; la apertura es la base).
             });
 

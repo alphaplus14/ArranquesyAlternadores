@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\Validator;
 
 /**
  * RF-25 (S-49 a S-54): día de caja, apertura, cierre, reapertura y cuadre mensual. Solo en pantalla.
- * Roles (rutas): consultar el día, mostrador y admin; abrir y cerrar, solo mostrador; reabrir y el mes, solo
- * admin. Logística 403. Sin rutas DELETE.
+ * Roles (rutas): consultar el día y cerrar (S-157 cambia S-54: el admin también registra el cierre), mostrador y admin;
+ * reabrir y el mes, solo admin. Logística 403. Sin rutas DELETE.
  */
 class CajaController extends Controller
 {
@@ -145,8 +145,15 @@ class CajaController extends Controller
         ]);
 
         $cierre = $this->cierres->cerrar($datos['fecha'], (string) $datos['efectivo_contado'], $datos['observacion'] ?? null, $request->user());
+        $cuerpo = (new CierreCajaResource($cierre->load('usuario:id,name', 'reapertura')))->resolve($request);
 
-        return (new CierreCajaResource($cierre->load('usuario:id,name', 'reapertura')))->response()->setStatusCode(201);
+        // S-157: en un día por registro la respuesta trae también el «Resultado del día» y el comparativo informativo.
+        if ($this->caja->cuadrePorRegistro($datos['fecha'])) {
+            $r = $this->caja->resumenDia($datos['fecha'], $request->user()->rol);
+            $cuerpo += array_intersect_key($r, array_flip(['resultado_dia', 'comparativo_ventas', 'ventas_abiertas_con_items']));
+        }
+
+        return response()->json($cuerpo, 201);
     }
 
     /** S-53 / S-54: la única escritura del admin en caja. */

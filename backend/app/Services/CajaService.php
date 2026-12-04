@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoVenta;
 use App\Enums\GrupoCaja;
 use App\Enums\Rol;
 use App\Enums\TipoCuentaPago;
@@ -9,6 +10,7 @@ use App\Exceptions\ReglaInventarioException;
 use App\Models\CierreCaja;
 use App\Models\Configuracion;
 use App\Models\CuentaPago;
+use App\Models\Venta;
 use App\Support\RangoFechas;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -334,7 +336,7 @@ class CajaService
         $esperado = $apertura ? bcadd($apertura['valor'], $r['efectivo_neto_dia'], 2) : null;
         $cantidad = fn (array $grupos) => array_sum(array_map(fn (GrupoCaja $g) => $conteos[$g->value], $grupos));
 
-        return $r + [
+        return $r + $this->cierrePorRegistro($fecha, $r, $apertura, $cierre) + [
             'totales_movimientos' => [
                 'gastos' => [
                     'cantidad' => $cantidad([GrupoCaja::Vario, GrupoCaja::Fijo, GrupoCaja::Financiero]),
@@ -367,6 +369,63 @@ class CajaService
             // cierre de S-98 (cuya base se guardó aparte, fuera del esperado) la suma: así se leyó entonces.
             'efectivo_en_cajon_esperado' => $esperado === null ? null : bcadd($esperado, $cierre ? self::dinero($cierre->base) : '0', 2),
         ];
+    }
+
+    /**
+     * S-157 (provisional): solo en los días por registro. Todo calculado aquí:
+     * - `resultado_dia` (réplica del Excel): (efectivo contado − base) + recibido por cuentas que NO son efectivo
+     *   (ingresos de mostrador y otros ingresos) − gastos registrados del día (egresos; solo en efectivo, S-52). El contado
+     *   es el del cierre vigente: sin cierre, `efectivo_contado`, `efectivo_menos_base` y `resultado` son null.
+     * - `comparativo_ventas`: SOLO informativo y nunca bloquea: ventas del día en el sistema (contado + crédito escaneados)
+     *   frente a los ingresos de mostrador registrados; diferencia = ventas − ingresos registrados.
+     * - `ventas_abiertas_con_items`: aviso (S-122), sin bloquear, de ventas abiertas con ítems vigentes; 0 con el día cerrado.
+     * En un día anterior a la vigencia no agrega nada: la respuesta es la de siempre.
+     *
+     * @param  array<string, mixed>  $r
+     * @param  array{valor: string, origen: string}|null  $apertura
+     * @return array<string, mixed>
+     */
+    private function cierrePorRegistro(string $fecha, array $r, ?array $apertura, ?CierreCaja $cierre): array
+    {
+        if (! $r['cuadre_por_registro']) {
+            return [];
+        }
+
+        $base = $apertura['valor'] ?? $this->baseCaja();
+        $contado = $cierre ? self::dinero($cierre->efectivo_contado) : null;
+        $efectivoMenosBase = $contado === null ? null : bcsub($contado, $base, 2);
+        $mostradorOtras = bcsub($r['ingresos_mostrador'], $r['efectivo']['ingresos_mostrador'], 2);
+        $otrosOtras = bcsub($r['otros_ingresos'], $r['efectivo']['otros_ingresos'], 2);
+        $recibido = bcadd($mostradorOtras, $otrosOtras, 2);
+        $gastos = $r['egresos']['total'];
+        $ventasSistema = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
+
+        return [
+            'resultado_dia' => [
+                'efectivo_contado' => $contado,
+                'base' => $base,
+                'efectivo_menos_base' => $efectivoMenosBase,
+                'recibido_otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'total' => $recibido],
+                'gastos' => $gastos,
+                'resultado' => $efectivoMenosBase === null ? null : bcsub(bcadd($efectivoMenosBase, $recibido, 2), $gastos, 2),
+            ],
+            'comparativo_ventas' => [
+                'ventas_sistema' => $ventasSistema,
+                'ingresos_mostrador' => $r['ingresos_mostrador'],
+                'diferencia' => bcsub($ventasSistema, $r['ingresos_mostrador'], 2),
+            ],
+            'ventas_abiertas_con_items' => $cierre ? 0 : $this->ventasAbiertasConItems($fecha),
+        ];
+    }
+
+    /** Ventas abiertas con al menos un ítem vigente, creadas hasta ese día (de cualquier mostrador). */
+    public function ventasAbiertasConItems(string $fecha): int
+    {
+        return Venta::query()
+            ->where('estado', EstadoVenta::Abierta->value)
+            ->where('created_at', '<', RangoFechas::finExclusivo($fecha))
+            ->whereHas('items', fn ($q) => $q->whereDoesntHave('reversoItem'))
+            ->count();
     }
 
     /* ───────────────────────── Cuadre mensual (RF-25) ───────────────────────── */
