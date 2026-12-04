@@ -77,8 +77,9 @@ export default function Informes() {
       }
     : recaudo
     ? {
-        desde: f.desde, hasta: f.hasta, origen: f.origen === 'todos' ? undefined : f.origen, cliente_id: f.cliente || undefined,
-        cuenta_pago_id: f.cuenta || undefined, estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined,
+        // S-146/S-97: sin «Estado» ni «Cliente» en la barra: solo lo vigente (el valor por defecto del servidor, no se envía `estado`).
+        desde: f.desde, hasta: f.hasta, origen: f.origen === 'todos' ? undefined : f.origen,
+        cuenta_pago_id: f.cuenta || undefined, q: f.q || undefined,
       }
     : pagos
     ? {
@@ -112,6 +113,8 @@ export default function Informes() {
     + (pagos && vista === 'por_mes' && f.desde === anio.desde && f.hasta === anio.hasta ? 2 : 0)
     // S-139: este informe ya no tiene filtro «Cuenta»; un enlace antiguo con `cuenta` se ignora y no cuenta como filtro.
     + (pagos && f.cuenta ? 1 : 0)
+    // Recaudo de cartera ya no tiene «Estado» ni «Cliente»: un enlace antiguo con esos parámetros se ignora y no cuenta como filtro.
+    + (recaudo ? Number(f.estado !== 'vigentes') + Number(f.cliente !== '') + Number(f.cliente_nombre !== '') : 0)
   const filtrosActivos = activos - fueraDeFiltro
   // Conserva el informe y la vista elegidos (un solo cambio de la URL).
   const limpiarFiltros = () => fijar(pagos && vista === 'por_mes' ? { ...anio, ...SIN_FILTROS } : { desde: mes.desde, hasta: mes.hasta, ...SIN_FILTROS })
@@ -151,9 +154,6 @@ export default function Informes() {
             { valor: 'pagos-proveedores', texto: 'Pagado a proveedores' },
           ]}
         />
-        {informe === 'remisiones-pendientes' && (
-          <p className="ayuda" id="ayuda-remisiones">Remisiones recibidas que todavía no tienen una factura confirmada que las cubra.</p>
-        )}
         <BarraFiltros
           busqueda={informe !== 'remisiones-pendientes' ? {
             valor: f.q,
@@ -254,18 +254,10 @@ export default function Informes() {
                   <option value="sas">Recaudo SAS</option>
                 </select>
               </CampoFiltro>
-              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
               <CampoFiltro etiqueta="Cuenta">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
                   <option value="">Todas las cuentas</option>
                   {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
                 </select>
               </CampoFiltro>
             </>

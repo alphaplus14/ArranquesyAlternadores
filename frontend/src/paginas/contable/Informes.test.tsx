@@ -231,9 +231,18 @@ describe('RF-29: informe «Remisiones»', () => {
     expect(get).toHaveBeenCalledWith('/reportes/remisiones-pendientes', expect.anything())
   })
 
-  it('explica qué lista, sin cambiar la consulta', async () => {
+  it('ya no muestra el texto descriptivo ni su contenedor, y la consulta no cambia', async () => {
     abrir('/contable/informes?informe=remisiones-pendientes')
-    expect(await screen.findByText(/todavía no tienen una factura confirmada que las cubra/)).toBeTruthy()
+    await screen.findByRole('radio', { name: 'Remisiones' })
+    expect(screen.queryByText(/todavía no tienen una factura confirmada que las cubra/)).toBeNull()
+    expect(document.getElementById('ayuda-remisiones')).toBeNull()
+    expect(get).toHaveBeenCalledWith('/reportes/remisiones-pendientes', expect.anything())
+  })
+
+  it('los demás informes no ganan ni pierden texto descriptivo por este cambio', async () => {
+    abrir('/contable/informes?informe=compras')
+    await screen.findByRole('radio', { name: 'Compras' })
+    expect(screen.queryByText(/todavía no tienen una factura confirmada que las cubra/)).toBeNull()
   })
 })
 
@@ -274,6 +283,17 @@ describe('S-146: Recaudo de cartera', () => {
     expect(params).toMatchObject({ desde: mes.desde, hasta: mes.hasta })
     expect(params.origen).toBeUndefined()
     expect(params.estado).toBeUndefined()
+  })
+
+  it('la barra queda con Buscar, Período, Origen y Cuenta; sin Estado ni Cliente, y un enlace antiguo con ellos se ignora', async () => {
+    const { container } = abrir('/contable/informes?informe=recaudo-cartera&estado=anulados&cliente=7&cliente_nombre=Ana')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/reportes/recaudo-cartera', expect.anything()))
+    const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
+    expect(etiquetas).toEqual(['Buscar', 'Período', 'Origen', 'Cuenta'])
+    const params = get.mock.calls.find((c) => c[0] === '/reportes/recaudo-cartera')![1].params
+    expect(params.estado).toBeUndefined()
+    expect(params.cliente_id).toBeUndefined()
+    expect(screen.queryByText(/filtros? activos?/)).toBeNull() // los parámetros antiguos no cuentan como filtro
   })
 
   it('los filtros viven en la URL: origen y período se envían al servidor', async () => {
