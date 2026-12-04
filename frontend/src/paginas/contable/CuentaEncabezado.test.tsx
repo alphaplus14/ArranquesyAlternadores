@@ -124,20 +124,62 @@ describe('RF-29: documento en semibold y estado por color', () => {
     expect(chip('Sin vencimiento').className).toContain('al-dia')
   })
 
-  it('cada variante usa variables de tema (sin colores fijos) y contraste AA en claro y oscuro', () => {
+  it('el punto es decorativo (aria-hidden) y el texto de la insignia se mantiene', async () => {
+    documentos = [doc(1, { dias_vencido: 3 }), doc(2, { dias_para_vencer: 30 })]
+    abrir('/contable/proveedores/3')
+    const chip = await screen.findByText('Vencida · 3 d')
+    expect(chip.querySelector('.insignia-punto')?.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByText('Faltan 30 d').querySelector('.insignia-punto')).not.toBeNull()
+  })
+
+  it('cada variante usa variables --badge-<variante>-bg/-fg/-dot (sin colores sueltos) y solo la vencida es sólida', () => {
     const css = readFileSync('src/componentes/cartera.css', 'utf8')
-    for (const v of ['vencida', 'por-vencer', 'lejana', 'al-dia']) {
-      const m = new RegExp('[.]chip[.]' + v + ' [{]([^}]*)[}]').exec(css)?.[1] ?? ''
-      expect(m, v).toMatch(/background: var\(--/)
-      expect(m, v).not.toMatch(/#[0-9A-Fa-f]{3,8}/)
-    }
     const raiz = readFileSync('src/index.css', 'utf8')
     const corte = raiz.indexOf("html[data-tema='oscuro'] {")
-    const val = (tema: string, n: string) => new RegExp(`${n}: *(#[0-9A-Fa-f]{6})`).exec(tema === 'c' ? raiz.slice(0, corte) : raiz.slice(corte))?.[1] as string
-    const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
-    const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+    const tema = (t: string) => (t === 'c' ? raiz.slice(0, corte) : raiz.slice(corte))
+    const valor = (t: string, n: string) => new RegExp('--badge-' + n + ': *([^;]+);').exec(tema(t))?.[1].trim() as string
+    for (const v of ['lejana', 'por-vencer', 'vencida', 'al-dia']) {
+      const m = new RegExp('[.]chip[.]insignia[.]' + v + ' [{]([^}]*)[}]').exec(css)?.[1] ?? ''
+      expect(m, v).toContain('var(--badge-' + v + '-bg)')
+      expect(m, v).toContain('var(--badge-' + v + '-fg)')
+      expect(m, v).not.toMatch(/#[0-9A-Fa-f]{3,8}/)
+      expect(css, v).toContain('var(--badge-' + v + '-dot)')
+      for (const t of ['c', 'o']) {
+        const solido = !valor(t, v + '-bg').startsWith('rgb(')
+        expect(solido, `${v} ${t}`).toBe(v === 'vencida' || t === 'c')
+      }
+    }
+    expect(css).toMatch(/[.]insignia-punto [{][^}]*width: 6px; height: 6px; border-radius: 50%/)
+    expect(css).toMatch(/[.]chip[.]insignia[^{]*[{][^}]*font-weight: 600/)
+  })
+
+  it('valores del tema claro y oscuro', () => {
+    const raiz = readFileSync('src/index.css', 'utf8')
+    const corte = raiz.indexOf("html[data-tema='oscuro'] {")
+    for (const [t, esperado] of [
+      [raiz.slice(0, corte), ['#D6E4FF', '#1D4ED8', '#2563EB', '#FDE9B8', '#92400E', '#D97706', '#DC2626', '#D1F5E0', '#166534', '#16A34A']],
+      [raiz.slice(corte), ['rgb(59 130 246 / 0.22)', '#93C5FD', '#60A5FA', 'rgb(245 158 11 / 0.22)', '#FCD34D', '#FBBF24', '#DD2C2C', 'rgb(34 197 94 / 0.22)', '#86EFAC', '#4ADE80']],
+    ] as [string, string[]][]) {
+      for (const e of esperado) expect(t).toContain(e)
+    }
+  })
+
+  it('contraste texto/fondo AA (≥ 4,5:1) en ambos temas, con los translúcidos sobre el fondo de tarjeta', () => {
+    const raiz = readFileSync('src/index.css', 'utf8')
+    const corte = raiz.indexOf("html[data-tema='oscuro'] {")
+    const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+    const lum = (c: number[]) => { const l = c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] }
+    const ratio = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
     for (const t of ['c', 'o']) {
-      expect(ratio(val(t, '--chip-origen-fondo'), val(t, '--chip-origen-texto')), `lejana ${t}`).toBeGreaterThanOrEqual(4.5)
+      const css = t === 'c' ? raiz.slice(0, corte) : raiz.slice(corte)
+      const v = (n: string) => new RegExp('--' + n + ': *([^;]+);').exec(css)?.[1].trim() as string
+      const base = hex(t === 'c' ? '#FFFFFF' : '#161E31')
+      for (const nombre of ['lejana', 'por-vencer', 'vencida', 'al-dia']) {
+        const bg = v('badge-' + nombre + '-bg')
+        const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(bg)
+        const fondo = m ? [1, 2, 3].map((i) => Math.round(Number(m[i]) * Number(m[4]) + base[i - 1] * (1 - Number(m[4])))) : hex(bg)
+        expect(ratio(fondo, hex(v('badge-' + nombre + '-fg'))), `${nombre} ${t}`).toBeGreaterThanOrEqual(4.5)
+      }
     }
   })
 })

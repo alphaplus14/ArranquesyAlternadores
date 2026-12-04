@@ -14,12 +14,17 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 @media (max-width: 800px) {
   .antiguedad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* RF-30: estado de un vencimiento y contador del menú. */
-.chip.vencida { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
-.chip.por-vencer { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
-/* RF-29: estado de «Facturas con saldo»: lejana = azul suave, al día = verde (variables de tema existentes). */
-.chip.lejana { background: var(--chip-origen-fondo); color: var(--chip-origen-texto); font-weight: 600; }
-.chip.al-dia { background: var(--ok-fondo); color: var(--ok); font-weight: 600; }
+/* RF-30: insignia de estado por urgencia: píldora semibold con punto de 6 px; colores en variables --badge-* del tema. */
+.chip.insignia, .tabla-datos .chip.insignia { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.insignia-punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.insignia.lejana { background: var(--badge-lejana-bg); color: var(--badge-lejana-fg); }
+.chip.insignia.lejana .insignia-punto { background: var(--badge-lejana-dot); }
+.chip.insignia.por-vencer { background: var(--badge-por-vencer-bg); color: var(--badge-por-vencer-fg); }
+.chip.insignia.por-vencer .insignia-punto { background: var(--badge-por-vencer-dot); }
+.chip.insignia.vencida { background: var(--badge-vencida-bg); color: var(--badge-vencida-fg); }
+.chip.insignia.vencida .insignia-punto { background: var(--badge-vencida-dot); }
+.chip.insignia.al-dia { background: var(--badge-al-dia-bg); color: var(--badge-al-dia-fg); }
+.chip.insignia.al-dia .insignia-punto { background: var(--badge-al-dia-dot); }
 .documentos-pendientes td.col-documento { font-weight: 600; color: var(--texto); }
 .documentos-pendientes td .enlace { white-space: nowrap; }
 

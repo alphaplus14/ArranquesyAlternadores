@@ -20,6 +20,7 @@ import EstadoCuenta from './EstadoCuenta'
 import { invalidarCartera, urlVolver, varianteVencimiento } from './cartera'
 import { useVencimientos } from '../../hooks/useVencimientos'
 import '../../componentes/cartera.css'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import Icono from '../../componentes/Icono'
 import ErrorCarga from '../../componentes/ErrorCarga'
 
@@ -198,9 +199,9 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
                   <td>{fechaCorta(d.fecha)}</td>
                   <td>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
                   <td>
-                    <span className={`chip ${varianteVencimiento(d, avisoDias)}`}>
+                    <InsigniaEstado variante={varianteVencimiento(d, avisoDias)}>
                       {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
-                    </span>
+                    </InsigniaEstado>
                   </td>
                   <td className="cifra">
                     {pesos(d.valor)}

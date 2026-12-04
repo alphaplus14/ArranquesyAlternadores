@@ -64,6 +64,11 @@
   --chip-inactiva-fondo: #ECEFF4; --chip-inactiva-texto: #3D4A63;
   --chip-origen-fondo: #E3ECFB; --chip-origen-texto: #1B3F8B;
   --chip-credito-fondo: #FEF3C7; --chip-credito-texto: #92400E;
+  /* RF-30: insignias de estado por urgencia (fondo / texto / punto). */
+  --badge-lejana-bg: #D6E4FF; --badge-lejana-fg: #1D4ED8; --badge-lejana-dot: #2563EB;
+  --badge-por-vencer-bg: #FDE9B8; --badge-por-vencer-fg: #92400E; --badge-por-vencer-dot: #D97706;
+  --badge-vencida-bg: #DC2626; --badge-vencida-fg: #FFFFFF; --badge-vencida-dot: #FFFFFF;
+  --badge-al-dia-bg: #D1F5E0; --badge-al-dia-fg: #166534; --badge-al-dia-dot: #16A34A;
   --tramo-al-dia: #2E9E5B; --tramo-d1-30: #E0B400; --tramo-d31-60: #E07B00; --tramo-d61-90: #D64545; --tramo-mas-90: #8E1B1B;
   --esqueleto-a: #EEF2F8; --esqueleto-b: #F7F9FC;
   /* Alias de los nombres anteriores. */
@@ -198,6 +203,10 @@ html[data-tema='oscuro'] {
   --chip-inactiva-fondo: #2A3350; --chip-inactiva-texto: #C3CCDF;
   --chip-origen-fondo: #1E3A6E; --chip-origen-texto: #BBD0FF;
   --chip-credito-fondo: #433512; --chip-credito-texto: #F6D98A;
+  --badge-lejana-bg: rgb(59 130 246 / 0.22); --badge-lejana-fg: #93C5FD; --badge-lejana-dot: #60A5FA;
+  --badge-por-vencer-bg: rgb(245 158 11 / 0.22); --badge-por-vencer-fg: #FCD34D; --badge-por-vencer-dot: #FBBF24;
+  --badge-vencida-bg: #DD2C2C; --badge-vencida-fg: #FFFFFF; --badge-vencida-dot: #FFFFFF;
+  --badge-al-dia-bg: rgb(34 197 94 / 0.22); --badge-al-dia-fg: #86EFAC; --badge-al-dia-dot: #4ADE80;
   --tramo-al-dia: #4CC283; --tramo-d1-30: #E8C531; --tramo-d31-60: #F09A33; --tramo-d61-90: #F27070; --tramo-mas-90: #FF9A9A;
   --esqueleto-a: #1B2540; --esqueleto-b: #24314F;
   /* Gráficos: A y B siguen siendo distinguibles por color Y por trazo (B lleva rayas / punteado). */
