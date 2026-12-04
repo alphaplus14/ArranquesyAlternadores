@@ -14,7 +14,7 @@ vi.mock('../../api/cliente', async (original) => {
 })
 
 import DialogoRecaudoHenry from '../../componentes/caja/DialogoRecaudoHenry'
-import { PanelMovimientos } from './CierreDia'
+import { BarraAccionesCaja, PanelMovimientos } from './CierreDia'
 
 function conConsultas(hijo: ReactNode) {
   return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{hijo}</QueryClientProvider>
@@ -187,12 +187,13 @@ const abono = (extra: Partial<Abono> = {}): Abono => ({
   usuario: { id: 3, name: 'Mostrador' }, cliente: { id: 1, nombre: 'Talleres Henry' }, puede_anular: true, anulado: false, anulacion: null, ...extra,
 })
 
-function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0]> = {}) {
+function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0] & Parameters<typeof BarraAccionesCaja>[0]> = {}) {
   const props = {
     resumen, movimientos: [], recaudos: [recaudo], abonos: [abono()], abonosTotales: { cantidad: 1, total: '30000.00' }, movimientosEmpleado: [],
     onAgregar: vi.fn(), onRecaudo: vi.fn(), onHenry: vi.fn(), onEmpleados: vi.fn(), onAnular: vi.fn(), onAnularRecaudo: vi.fn(), onAnularAbono: vi.fn(), ...extra,
   }
-  render(<PanelMovimientos {...props} />)
+  // RF-26: las acciones van en su barra (debajo del título), fuera de la tarjeta de movimientos.
+  render(<><BarraAccionesCaja {...props} /><PanelMovimientos {...props} /></>)
   return { usuario: userEvent.setup(), props }
 }
 

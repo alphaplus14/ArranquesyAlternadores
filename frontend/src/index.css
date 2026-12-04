@@ -2367,9 +2367,6 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-tabla-movimientos tfoot tr + tr > * { box-shadow: inset 0 1px 0 var(--borde); }
 /* S-76: recaudo de documentos (botón junto a "Agregar movimiento" y consulta del contable). */
 .recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin: 0; }
-.caja-panel-movimientos .recaudo-acciones { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.caja-panel-movimientos .recaudo-acciones > button { flex: none; white-space: nowrap; min-height: 40px; }
-.caja-panel-movimientos .recaudo-acciones::-webkit-scrollbar { display: none; }
 .caja-total-recaudos td.col-numero { color: var(--ok); }
 .recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recaudo-buscar { flex: 1 1 240px; }
@@ -3661,3 +3658,20 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-tabla-movimientos th:nth-child(5) { width: 8%; }
 .caja-tabla-movimientos td, .caja-tabla-movimientos th { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .tabla-por-cuenta .boton-despliegue svg { transition: none; } }
+
+/* RF-26: barra de acciones propia, bajo el título y a la derecha. Pasa a la línea siguiente si no cabe: sin scroll ni recorte. */
+.caja-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; }
+.caja-acciones > button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; }
+/* Tabla de movimientos: columnas fijas, textos largos con puntos suspensivos (el texto completo va en title). */
+.caja-tabla-movimientos td { overflow: hidden; text-overflow: ellipsis; }
+.caja-tabla-movimientos td small.bloque { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-tabla-movimientos td:nth-child(2) { white-space: nowrap; }
+.caja-tabla-movimientos td:nth-child(5) { text-align: center; }
+/* RF-25: panel «Cuadre y cierre» (modo nuevo): resultado destacado y secciones plegadas. */
+.cuadre-resultado { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); }
+.cuadre-resultado-etiqueta { font-size: 0.85rem; color: var(--texto-suave, inherit); }
+.cuadre-resultado-valor { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cuadre-plegable { border: 1px solid var(--borde); border-radius: 8px; }
+.cuadre-plegable > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.cuadre-plegable-cuerpo { padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.cuadre-plegable-cuerpo h4 { margin: 4px 0 0; font-size: 0.9rem; }

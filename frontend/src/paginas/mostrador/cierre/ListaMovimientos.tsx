@@ -155,15 +155,15 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
 function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; conAccion: boolean; onAnular?: (m: MovimientoCaja) => void }) {
   return (
     <tr className={m.anulacion ? 'reversado' : undefined}>
-      <td>{m.grupo_nombre}<small className="bloque">{m.categoria.nombre}</small></td>
-      <td>
+      <td title={`${m.grupo_nombre} · ${m.categoria.nombre}`}>{m.grupo_nombre}<small className="bloque">{m.categoria.nombre}</small></td>
+      <td title={m.concepto}>
         {m.concepto}{m.referencia && <small className="bloque">Ref. {m.referencia}</small>}
         <small className="bloque">{m.usuario.name} · {formatearFechaHora(m.created_at)}</small>
         {m.anulacion && <small className="bloque">Anulado por {m.anulacion.usuario?.name ?? '—'}: «{m.anulacion.motivo}»</small>}
       </td>
-      <td>{m.cuenta.nombre}</td>
+      <td title={m.cuenta.nombre}>{m.cuenta.nombre}</td>
       <td className="col-numero">{esIngreso(m) ? '+' : '−'}{pesos(m.valor)}</td>
-      {conAccion && <td>{onAnular && !m.anulacion && <BotonFila variante="anular" compacto descripcion={`Anular ${m.concepto}`} onClick={() => onAnular(m)} />}</td>}
+      {conAccion && <td>{onAnular && !m.anulacion && <BotonFila variante="anular" soloIcono descripcion={`Anular ${m.concepto}`} onClick={() => onAnular(m)} />}</td>}
     </tr>
   )
 }
@@ -178,9 +178,9 @@ function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccio
         <small className="bloque">{r.usuario.name} · {formatearFechaHora(r.created_at)}</small>
         {r.anulacion && <small className="bloque">Anulado por {r.anulacion.usuario?.name ?? '—'}: «{r.anulacion.motivo}»</small>}
       </td>
-      <td>{r.cuenta.nombre}</td>
+      <td title={r.cuenta.nombre}>{r.cuenta.nombre}</td>
       <td className="col-numero">+{pesos(r.valor)}</td>
-      {conAccion && <td>{onAnular && !r.anulacion && <BotonFila variante="anular" compacto descripcion={`Anular el recaudo ${r.documento}`} onClick={() => onAnular(r)} />}</td>}
+      {conAccion && <td>{onAnular && !r.anulacion && <BotonFila variante="anular" soloIcono descripcion={`Anular el recaudo ${r.documento}`} onClick={() => onAnular(r)} />}</td>}
     </tr>
   )
 }
@@ -201,12 +201,12 @@ function FilaAbonoCaja({ a, conAccion, onAnular }: { a: Abono; conAccion: boolea
         <small className="bloque">{a.usuario?.name ?? '—'} · {formatearFechaHora(a.created_at)}</small>
         {a.anulacion && <small className="bloque">Anulado por {a.anulacion.usuario?.name ?? '—'}: «{a.anulacion.motivo}»</small>}
       </td>
-      <td>{a.cuenta?.nombre ?? '—'}</td>
+      <td title={a.cuenta?.nombre ?? undefined}>{a.cuenta?.nombre ?? '—'}</td>
       <td className="col-numero">+{pesos(a.valor)}</td>
       {conAccion && (
         <td>
           {!anulado && onAnular && (a.puede_anular
-            ? <BotonFila variante="anular" compacto descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
+            ? <BotonFila variante="anular" soloIcono descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
             : <small className="ayuda anular-no-disponible" title="Los abonos de días anteriores los anula el administrador.">Solo el administrador puede anularlo</small>)}
         </td>
       )}

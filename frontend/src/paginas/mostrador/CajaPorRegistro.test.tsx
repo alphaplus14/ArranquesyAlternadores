@@ -63,36 +63,49 @@ function pintar(soloConsulta = false) {
 beforeEach(() => { get.mockReset(); post.mockReset(); rol.actual = 'mostrador' })
 
 describe('S-157: Caja del día del mostrador con el cuadre por registro', () => {
-  it('muestra el Cuadre del día, el bloque de resultado con los números del lunes 2 de noviembre y el comparativo informativo', async () => {
+  it('panel «Cuadre y cierre»: contado → ventas en efectivo calculadas; «Ver cálculo» y «Comparativo y aparte» plegados; sin papelito, saldo en caja ni esperado', async () => {
     servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
     const u = pintar()
     await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })
-    // RF-26: ya no hay tarjeta con los bloques 1, 2 y 3.
+    // Ya no hay tarjeta de bloques 1-3, ni «Saldo en caja», ni el bloque de ventas reales al final de la página.
     expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull()
-    expect(screen.queryByRole('textbox', { name: /Ventas en efectivo del día/ })).toBeNull()
-    expect(document.body.textContent).not.toMatch(/Ventas en efectivo del día \(papelito\)|Ventas a crédito del día|Ingreso rápido \(opción\)|Guardar total/)
-    expect(screen.queryByRole('heading', { name: /Ventas por bancos/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Ventas reales y aparte' })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/papelito|saldo en caja|en el cajón debe haber|efectivo esperado|efectivo neto del d|apertura \+ neto|Ventas a crédito del día|Ingreso rápido \(opción\)/i)
+    // Tarjeta «Gastos del día» en lugar del saldo.
+    expect(screen.getByText('Gastos del día')).toBeTruthy()
+    expect(document.body.textContent).toMatch(/en efectivo \$\s52\.600 \/ otras cuentas \$\s0/)
 
-    const resultado = screen.getByRole('region', { name: 'Ventas reales y aparte' })
-    // (a) Modo nuevo: sin «efectivo esperado» ni «neto del día» ni «apertura + neto»; tarjeta y panel hablan de saldo en caja.
-    expect(screen.getByRole('heading', { name: 'Cuadre y cierre' })).toBeTruthy()
-    expect(screen.getByText('Saldo en caja del día')).toBeTruthy()
     const panel = screen.getByRole('heading', { name: 'Cuadre y cierre' }).closest('section') as HTMLElement
-    expect(panel.textContent).toMatch(/Saldo en caja[^]*2\.801\.000/)             // 2.853.600 − 52.600
-    expect(panel.textContent).toMatch(/En el cajón debe haber[^]*2\.936\.000/)    // base fija + saldo
-    expect(document.body.textContent).not.toMatch(/efectivo esperado|efectivo neto del d|apertura \+ neto/i)
-    expect(resultado.textContent).toMatch(/Ventas reales[^]*3\.053\.600/)           // con 200.000 por bancos
-    const comparativo = within(resultado).getByRole('group', { name: 'Comparativo informativo' })
-    expect(comparativo.textContent).toMatch(/Ventas escaneadas en el sistema/)
-    expect(comparativo.textContent).toMatch(/puede diferir por precios, crédito, SAS\/Henry o ítems aún sin descargar/i)
-    const aparte = within(resultado).getByRole('group', { name: /Aparte \(no entra al cuadre del cajón\)/ })
-    expect(aparte.textContent).toMatch(/Recaudos de cartera/)
-    expect(aparte.textContent).toMatch(/Pagos a proveedores/)
-    // Aviso de ventas abiertas, sin bloquear el cierre.
-    expect(within(resultado).getByRole('status').textContent).toMatch(/2 ventas abiertas con ítems/)
-    expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true) // sin contado todavía, no por las ventas
-    await u.type(screen.getByLabelText(/Efectivo contado/), '2936000')
-    expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(false)
+    const campo = within(panel).getByLabelText(/Efectivo contado en caja/) as HTMLInputElement
+    expect(document.activeElement).toBe(campo) // foco al entrar
+    const resultado = within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' })
+    expect(resultado.textContent).toMatch(/Ventas en efectivo del día \(calculado\)—/) // vacío: «—»
+
+    // Plegados por defecto.
+    const verCalculo = within(panel).getByText('Ver cálculo').closest('details') as HTMLDetailsElement
+    const comparativo = within(panel).getByText('Comparativo y aparte').closest('details') as HTMLDetailsElement
+    expect(verCalculo.open).toBe(false)
+    expect(comparativo.open).toBe(false)
+
+    // contado 2.936.000 − base 135.000 − externo 0 + gastos 52.600 = 2.853.600
+    await u.type(campo, '2936000')
+    expect(resultado.textContent).toMatch(/2\.853\.600/)
+    await u.click(within(panel).getByText('Ver cálculo'))
+    expect(verCalculo.open).toBe(true)
+    expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo \(Caja General\)[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
+    await u.click(within(panel).getByText('Comparativo y aparte'))
+    expect(comparativo.open).toBe(true)
+    expect(comparativo.textContent).toMatch(/Ventas escaneadas en el sistema \(contado \+ crédito\)[^]*900\.000/)
+    expect(comparativo.textContent).toMatch(/Diferencia \(escaneadas − reales\)[^]*2\.153\.600/)
+    expect(comparativo.textContent).toMatch(/Puede diferir por precios, crédito, SAS\/Henry o ítems aún sin descargar\. No bloquea el cierre\./)
+    const aparte = within(comparativo).getByRole('group', { name: /Aparte \(no entra al cuadre del cajón\)/ })
+    expect(aparte.textContent).toMatch(/Recaudos de cartera[^]*Pagos a proveedores/)
+    expect(aparte.textContent).toMatch(/en efectivo \/ otras cuentas/)
+    expect(within(comparativo).getByRole('status').textContent).toMatch(/2 ventas abiertas con ítems/)
+    // «Agregar observación» y «Cerrar día», sin diferencia de arqueo ni faltante/sobrante; las ventas abiertas no bloquean.
+    expect(within(panel).getByRole('button', { name: /Agregar observación/ })).toBeTruthy()
+    expect((within(panel).getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(panel.textContent).not.toMatch(/Sobran|Faltan|Diferencia \(contado|arqueo/i)
     // «+ Registrar ingreso» está en la barra de acciones y abre el ingreso en una modal.
     expect(screen.queryByRole('dialog')).toBeNull()
     await u.click(screen.getByRole('button', { name: '+ Registrar ingreso' }))
@@ -100,15 +113,15 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(within(modal).getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
   })
 
-  it('con el día cerrado el Resultado del día trae el valor calculado por el servidor', async () => {
-    servir({ ...registro, cuadre_dia: { ...registro.cuadre_dia, efectivo_contado: '2936000.00', arqueo: '0.00' }, ventas_abiertas_con_items: 0 }, {
-      cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '505000.00', base: '0.00', efectivo_para_cuadre: '505000.00', efectivo_esperado: '505000.00', diferencia: '0.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' }, reapertura: null },
+  it('con el día cerrado el panel muestra el contado guardado y el cálculo con él, sin esperado ni diferencia', async () => {
+    servir({ ...registro, ventas_abiertas_con_items: 0 }, {
+      cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '2936000.00', base: '0.00', efectivo_para_cuadre: '2936000.00', efectivo_esperado: '0.00', diferencia: '2936000.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' } },
     })
     pintar()
-    await screen.findByRole('region', { name: 'Ventas reales y aparte' }, { timeout: 5000 })
-    expect(document.body.textContent).toMatch(/En el cajón debía haber/)
-    expect(document.body.textContent).not.toMatch(/efectivo esperado/i)
-    expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull() // día cerrado: nada que registrar
+    const resultado = await screen.findByRole('group', { name: 'Ventas en efectivo del día (calculado)' }, { timeout: 5000 })
+    expect(resultado.textContent).toMatch(/2\.853\.600/)
+    expect(document.body.textContent).toMatch(/Efectivo contado en caja/)
+    expect(document.body.textContent).not.toMatch(/papelito|saldo en caja|en el cajón|efectivo esperado/i)
     expect(screen.queryByRole('button', { name: 'Cerrar día' })).toBeNull()
   })
 
@@ -118,6 +131,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
     expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Ventas reales y aparte' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Ventas en efectivo del día (calculado)' })).toBeNull()
     await userEvent.setup().type(screen.getByLabelText(/Efectivo contado/), '505000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -129,9 +143,9 @@ describe('S-157: cierre por el admin', () => {
     post.mockResolvedValue({ data: { id: 8 } })
     servir(registro)
     const u = pintar(true)
-    await screen.findByRole('region', { name: 'Ventas reales y aparte' }, { timeout: 5000 })
+    await screen.findByRole('group', { name: 'Ventas en efectivo del día (calculado)' }, { timeout: 5000 })
     expect(screen.getByRole('button', { name: '+ Registrar ingreso' })).toBeTruthy() // S-157: desde la vigencia el admin también registra
-    await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
+    await u.type(screen.getByLabelText(/Efectivo contado en caja/), '505000')
     await u.click(screen.getByRole('button', { name: 'Cerrar día' }))
     const dialogo = await screen.findByRole('alertdialog')
     await u.click(within(dialogo).getByRole('button', { name: 'Cerrar día' }))
@@ -142,7 +156,7 @@ describe('S-157: cierre por el admin', () => {
     rol.actual = 'mostrador'
     servir(registro)
     pintar(true)
-    await screen.findByRole('region', { name: 'Ventas reales y aparte' }, { timeout: 5000 })
+    await screen.findByRole('group', { name: 'Ventas en efectivo del día (calculado)' }, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: 'Cerrar día' })).toBeNull()
   })
 })
