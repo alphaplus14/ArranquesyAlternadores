@@ -5,6 +5,7 @@ import { api, mensajeError } from '../../api/cliente'
 import { type Abono, type CierreCaja, type DiaCaja, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
+import { Alerta } from '../../componentes/CentroAlertas'
 import { DialogoAnular } from '../../componentes/Cartera'
 import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
@@ -74,6 +75,8 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const puedeEscribir = !soloConsulta && !!d && !cerrado
   // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
+  // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres); sin él, bloquean el cierre.
+  const ventasBloquean = !!d && r?.cuadre_por_registro !== true && d.ventas_abiertas.length > 0
   return (
     <div className={pantalla ? 'caja-vista caja-vista-pantalla' : 'caja-vista'}>
       <header className="caja-encabezado">
@@ -183,13 +186,18 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                     </details>
                   )}
                 </div>
+                {/* S-158: explica por qué «Cerrar día» está deshabilitado (con el cuadre por registro avisa ResultadoDia). */}
+                {puedeCerrar && ventasBloquean && (
+                  <Alerta tono="atencion">
+                    Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
+                  </Alerta>
+                )}
                 {puedeCerrar && (
                   <FormularioCierre
                     key={fecha}
                     fecha={fecha}
                     esperado={r.efectivo_esperado ?? '0'}
-                    // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres).
-                    bloqueado={r.cuadre_por_registro !== true && d.ventas_abiertas.length > 0}
+                    bloqueado={ventasBloquean}
                     onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
                   />
                 )}

@@ -131,20 +131,51 @@ describe('S-157: cierre por el admin', () => {
   })
 })
 
-describe('S-158: las ventas abiertas del Resultado del día llegan al centro de alertas', () => {
+describe('S-158: las ventas abiertas del cierre llegan al centro de alertas', () => {
   beforeEach(() => { sessionStorage.clear() })
-
-  it('S-158: el aviso de ventas abiertas va al centro como atención persistente, abre el panel y no queda dentro del Resultado del día', async () => {
-    servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
+  const dosVentas = [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 12, forma_pago: 'contado', items_count: 1, usuario: null }]
+  // Avisos está simulado en este archivo: el centro lo monta su propio proveedor (el mismo que monta AvisosProvider).
+  function pintarConCentro() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    // Avisos está simulado en este archivo: el centro lo monta su propio proveedor (el mismo que monta AvisosProvider).
     render(<QueryClientProvider client={qc}><MemoryRouter><CentroAlertasProvider><VistaDia soloConsulta={false} titulo="Caja del día" pantalla /></CentroAlertasProvider></MemoryRouter></QueryClientProvider>)
-    const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
-    const centro = document.querySelector('[data-centro-alertas]') as HTMLElement
+    return userEvent.setup()
+  }
+  const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+  const cerrarDia = () => screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement
 
-    await waitFor(() => expect(centro.querySelector('.alerta.atencion')?.textContent).toMatch(/Hay 2 ventas abiertas con ítems sin cerrar\. No impide cerrar la caja/))
-    expect(centro.querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
+  it('S-158: con el cuadre por registro, el aviso de ventas abiertas del Resultado del día va al centro como atención persistente y abre el panel', async () => {
+    servir(registro, { ventas_abiertas: dosVentas })
+    const u = pintarConCentro()
+    const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
+
+    await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Hay 2 ventas abiertas con ítems sin cerrar\. No impide cerrar la caja/))
+    expect(centro().querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
     expect(within(resultado).queryByText(/ventas abiertas con ítems/)).toBeNull()
     await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
+    // No bloquea: tampoco aparece la explicación del cierre bloqueado.
+    expect(centro().textContent).not.toMatch(/Ciérrelas o anule sus ítems/)
+    await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
+    expect(cerrarDia().disabled).toBe(false)
+  })
+
+  it('S-158: sin el cuadre por registro, el centro explica por qué «Cerrar día» está deshabilitado (atención persistente, abre el panel)', async () => {
+    servir(base, { ventas_abiertas: dosVentas })
+    const u = pintarConCentro()
+    await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+
+    await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent)
+      .toContain('Hay ventas abiertas con ítems: #9 (Caja), #12. Ciérrelas o anule sus ítems antes de cerrar el día.'))
+    expect(centro().querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
+    expect(within(centro()).queryByRole('button', { name: 'Cerrar aviso' })).toBeNull()
+    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
+    await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
+    expect(cerrarDia().disabled).toBe(true) // la regla de bloqueo no cambia
+  })
+
+  it('S-158: sin el cuadre por registro y sin ventas abiertas no hay explicación de bloqueo', async () => {
+    servir(base)
+    pintarConCentro()
+    await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    expect(centro().textContent).not.toMatch(/Hay ventas abiertas/)
   })
 })
