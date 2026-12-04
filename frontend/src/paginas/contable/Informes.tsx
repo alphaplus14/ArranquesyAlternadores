@@ -89,8 +89,9 @@ export default function Informes() {
       }
     : recuperada
     ? {
+        // Sin «Estado»: solo abonos vigentes, el valor por defecto del servidor (no se envía `estado`; un enlace antiguo con él se ignora).
         vista, desde: f.desde, hasta: f.hasta, cuenta_pago_id: f.cuenta || undefined,
-        estado: f.estado === 'vigentes' ? undefined : f.estado, tipo_aplicacion: f.aplicacion === 'todos' ? undefined : f.aplicacion,
+        tipo_aplicacion: f.aplicacion === 'todos' ? undefined : f.aplicacion,
         q: f.q || undefined, orden: f.orden || undefined,
       }
     : informe === 'compras'
@@ -115,7 +116,7 @@ export default function Informes() {
     // S-139: este informe ya no tiene filtro «Cuenta»; un enlace antiguo con `cuenta` se ignora y no cuenta como filtro.
     + (pagos && f.cuenta ? 1 : 0)
     // Pagado a proveedores ya no tiene «Estado»: un enlace antiguo con `estado` no cuenta como filtro.
-    + (pagos && f.estado !== 'vigentes' ? 1 : 0)
+    + ((pagos || recuperada) && f.estado !== 'vigentes' ? 1 : 0) // Cartera recuperada: también sin «Estado» (S-97)
     // Recaudo de cartera ya no tiene «Estado» ni «Cliente»: un enlace antiguo con esos parámetros se ignora y no cuenta como filtro.
     + (recaudo ? Number(f.estado !== 'vigentes') + Number(f.cliente !== '') + Number(f.cliente_nombre !== '') : 0)
     // Devoluciones ya no tiene Categoría, Calidad, Proveedor, Registrado por ni Cliente: un enlace antiguo con ellos se ignora y no cuenta como filtro.
@@ -168,7 +169,7 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : pagos ? 'barra-uniforme barra-pagado' : recuperada ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
+          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : pagos || recuperada ? 'barra-uniforme barra-fila-unica' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -178,7 +179,7 @@ export default function Informes() {
                   <option value="por_cliente">Por cliente</option>
                 </select>
               </CampoFiltro>
-              <CampoFiltro etiqueta="Cuenta">
+              <CampoFiltro etiqueta="Cuenta" ancho="grande">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
                   <option value="">Todas las cuentas</option>
                   {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -189,13 +190,6 @@ export default function Informes() {
                   <option value="todos">Todos</option>
                   <option value="a_factura">A una factura</option>
                   <option value="general">General</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
                 </select>
               </CampoFiltro>
               <CampoFiltro etiqueta="Orden">

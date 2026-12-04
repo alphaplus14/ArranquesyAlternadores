@@ -77,10 +77,26 @@ describe('Informes: barra de filtros', () => {
       const llamada = get.mock.calls.filter((c) => c[0] === '/reportes/cartera-recuperada').pop()
       expect(llamada?.[1].params.cliente_id).toBeUndefined()
     })
-    // Orden de la barra: Buscar, Período, Vista, Cuenta, Aplicación, Estado, Orden; en su propia grilla de dos líneas.
+    // Barra en una fila: Buscar, Período, Vista, Cuenta, Aplicación y Orden (sin «Estado»: siempre vigentes).
     const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
-    expect(etiquetas).toEqual(['Buscar', 'Período', 'Vista', 'Cuenta', 'Aplicación', 'Estado', 'Orden'])
-    expect(container.querySelector('.barra-filtros')?.classList.contains('barra-recuperada')).toBe(true)
+    expect(etiquetas).toEqual(['Buscar', 'Período', 'Vista', 'Cuenta', 'Aplicación', 'Orden'])
+    expect(container.querySelector('.barra-filtros')?.classList.contains('barra-fila-unica')).toBe(true)
+  })
+
+  it('Cartera recuperada pide siempre solo lo vigente (sin `estado`); un enlace viejo con estado se ignora y no cuenta como filtro', async () => {
+    abrir('/contable/informes?informe=cartera-recuperada&estado=anulados')
+    await screen.findByLabelText('Vista')
+    await waitFor(() => expect(get.mock.calls.some((c) => c[0] === '/reportes/cartera-recuperada')).toBe(true))
+    const llamada = get.mock.calls.filter((c) => c[0] === '/reportes/cartera-recuperada').pop()
+    expect(llamada?.[1].params.estado).toBeUndefined()
+    expect(screen.queryByLabelText('Estado')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
+  })
+
+  it('«Aplicación» sigue en Cartera recuperada y envía tipo_aplicacion (A una factura / General)', async () => {
+    abrir('/contable/informes?informe=cartera-recuperada')
+    await userEvent.setup().selectOptions(await screen.findByLabelText('Aplicación'), 'general')
+    await waitFor(() => expect(get.mock.calls.filter((c) => c[0] === '/reportes/cartera-recuperada').pop()?.[1].params.tipo_aplicacion).toBe('general'))
   })
 
   it('en Ventas a crédito el filtro «Cliente» sigue', async () => {
@@ -132,7 +148,7 @@ describe('S-139: Pagado a proveedores', () => {
     expect(etiquetas).toEqual(['Buscar', 'Período', 'Proveedor', 'Vista', 'Orden'])
     expect(screen.queryByLabelText('Cuenta')).toBeNull()
     expect(screen.queryByLabelText('Estado')).toBeNull()
-    expect(container.querySelector('.barra-filtros')?.className).toContain('barra-pagado')
+    expect(container.querySelector('.barra-filtros')?.className).toContain('barra-fila-unica')
     expect(screen.getByPlaceholderText('Proveedor, NIT, documento, referencia o nota')).toBeTruthy()
     // Período: este mes, mes anterior, este año y «Todo».
     const periodo = screen.getByLabelText('Período') as HTMLSelectElement
