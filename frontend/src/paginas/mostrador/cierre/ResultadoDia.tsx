@@ -60,14 +60,15 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         </dl>
         <p className="ayuda">Puede diferir por precios, crédito, SAS/Henry o ítems aún sin descargar. No bloquea el cierre.</p>
         {aparte && (
-          <div role="group" aria-label="Fuera del cajón">
-            <h4>Fuera del cajón</h4>
+          <div role="group" aria-label="Cobros y pagos (no son ventas)">
+            <h4>Cobros y pagos (no son ventas)</h4>
             <dl className="desglose-efectivo">
               <div><dt>Recaudos de cartera</dt><dd>{pesos(aparte.recaudos_cartera.total)}</dd></div>
               <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.recaudos_cartera.efectivo)} / {pesos(aparte.recaudos_cartera.otras_cuentas)}</dd></div>
               <div><dt>Pagos a proveedores</dt><dd>{pesos(aparte.pagos_proveedores.total)}</dd></div>
               <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.pagos_proveedores.efectivo)} / {pesos(aparte.pagos_proveedores.otras_cuentas)}</dd></div>
             </dl>
+            <p className="ayuda">No cuentan como venta ni para la meta.</p>
           </div>
         )}
         {abiertas > 0 && (
