@@ -5,7 +5,6 @@ import { useAuth } from './auth/AuthProvider'
 import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
 import Layout from './componentes/Layout'
 import Login from './paginas/Login'
-import PaginaLegal from './paginas/legal/PaginaLegal'
 
 // Cada pantalla va en su propio paquete: cada rol descarga solo lo que abre (el mostrador no baja
 // logística, administración ni contabilidad). Layout las espera con un Suspense; main.tsx recarga
@@ -37,6 +36,8 @@ const ComparativoContable = lazy(() => import('./paginas/contable/Comparativo'))
 const RecaudosContable = lazy(() => import('./paginas/contable/Recaudos')) // S-76
 // RF-23: el panel (con sus gráficos) también; tiene su propio aviso de carga.
 const Panel = lazy(() => import('./paginas/admin/Panel'))
+// S-159: los textos legales (Markdown de docs/legal/) van en su paquete: el Login no los descarga.
+const PaginaLegal = lazy(() => import('./paginas/legal/PaginaLegal'))
 
 /** Protege un grupo de rutas por rol (el backend vuelve a validar cada endpoint). */
 function ConRol({ roles }: { roles: Rol[] }) {
@@ -52,10 +53,12 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      {/* Textos legales: públicos, sin iniciar sesión (contenido en docs/legal/). */}
-      <Route path={RUTA_POLITICA_DATOS} element={<PaginaLegal documento="datos" />} />
-      <Route path={RUTA_TERMINOS} element={<PaginaLegal documento="terminos" />} />
-      <Route path={RUTA_COOKIES} element={<PaginaLegal documento="cookies" />} />
+      {/* S-159: textos legales públicos, con o sin sesión y fuera del Layout (contenido en docs/legal/). */}
+      <Route element={<Suspense fallback={<div className="cargando">Cargando…</div>}><Outlet /></Suspense>}>
+        <Route path={RUTA_POLITICA_DATOS} element={<PaginaLegal documento="datos" />} />
+        <Route path={RUTA_TERMINOS} element={<PaginaLegal documento="terminos" />} />
+        <Route path={RUTA_COOKIES} element={<PaginaLegal documento="cookies" />} />
+      </Route>
       <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<Navigate to={usuario ? rutaInicio(usuario.rol) : '/login'} replace />} />
         <Route element={<ConRol roles={['logistica', 'mostrador']} />}>
