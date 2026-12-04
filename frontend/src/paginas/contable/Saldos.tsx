@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { api } from '../../api/cliente'
@@ -197,8 +198,8 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 const titular = fila.proveedor ?? fila.cliente
                 return (
                   <tr key={titular?.id}>
-                    <td className="col-titular">
-                      <span className="nombre-titular" title={titular?.nombre}>{titular?.nombre}</span>
+                    <td>
+                      {titular && <NombreTitular nombre={titular.nombre} />}
                       {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
                     </td>
                     <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>

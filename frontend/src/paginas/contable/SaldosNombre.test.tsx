@@ -46,7 +46,6 @@ describe('RF-29: nombre en las tablas de saldos', () => {
     const nombre = await screen.findByText(LARGO)
     expect(nombre.className).toBe('nombre-titular')
     expect(nombre.getAttribute('title')).toBe(LARGO)
-    expect(nombre.closest('td')?.className).toBe('col-titular')
   })
 
   it('Cartera de clientes: el nombre del cliente lleva la clase semibold', async () => {
@@ -67,7 +66,7 @@ describe('RF-29: nombre en las tablas de saldos', () => {
 
   it('CSS: peso 600 (no 700), color de texto principal, elipsis y sin colores fijos', () => {
     const css = readFileSync('src/componentes/cartera.css', 'utf8')
-    const m = /[.]col-titular [.]nombre-titular [{]([^}]*)[}]/.exec(css)?.[1] ?? ''
+    const m = new RegExp('^[.]nombre-titular [{]([^}]*)[}]', 'm').exec(css)?.[1] ?? ''
     expect(m).toContain('font-weight: 600')
     expect(m).not.toMatch(/font-weight: 700|bold/)
     expect(m).toContain('color: var(--texto)')
