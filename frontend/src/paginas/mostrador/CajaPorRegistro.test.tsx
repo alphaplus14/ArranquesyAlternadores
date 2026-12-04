@@ -203,6 +203,31 @@ describe('S-157: cierre por el admin', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/cierres', expect.objectContaining({ efectivo_contado: 505000 })))
   })
 
+  it('RF-25: iconos neutros en las tarjetas: objetivo con faltante, check sin faltante, recibo en gastos y nunca el de alerta', async () => {
+    servir(registro)
+    pintar()
+    await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })
+    const iconos = (etiqueta: string) => {
+      const tarjeta = Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(etiqueta)) as HTMLElement
+      return { tarjeta, nombres: Array.from(tarjeta.querySelectorAll('svg')).map((v) => v.getAttribute('data-icono')), tinte: tarjeta.querySelector('.medida-icono')?.className }
+    }
+    const faltante = iconos('Faltante para la meta')
+    expect(faltante.nombres).toEqual(['objetivo'])
+    expect(faltante.tinte).toContain('azul')
+    expect(iconos('Gastos del día')).toMatchObject({ nombres: ['recibo'], tinte: expect.stringContaining('azul') })
+    expect(iconos('Total ingreso del día').nombres).toEqual(['panel'])
+    expect(document.querySelectorAll('.caja-medidas [data-icono="agotados"]')).toHaveLength(0)
+  })
+
+  it('RF-25: con el faltante en 0 la tarjeta de la meta pasa a un check con el tinte de éxito', async () => {
+    servir({ ...registro, faltante_meta: '0' })
+    pintar()
+    await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })
+    const tarjeta = Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes('Sobre la meta')) as HTMLElement
+    expect(tarjeta.querySelector('svg')?.getAttribute('data-icono')).toBe('check')
+    expect(tarjeta.querySelector('.medida-icono')?.className).toContain('verde')
+  })
+
   it('un usuario que no es admin en modo consulta no ve el formulario de cierre', async () => {
     rol.actual = 'mostrador'
     servir(registro)

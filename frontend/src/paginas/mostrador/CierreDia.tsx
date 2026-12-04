@@ -126,8 +126,8 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <Medida
                   etiqueta={Number(r.faltante_meta) > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
                   valor={pesos(Math.abs(Number(r.faltante_meta)))}
-                  tono={Number(r.faltante_meta) > 0 ? 'amarillo' : 'verde'}
-                  icono="agotados"
+                  tono={Number(r.faltante_meta) > 0 ? 'azul' : 'verde'}
+                  icono={Number(r.faltante_meta) > 0 ? 'objetivo' : 'check'}
                 />
                 {/* S-157: con el cuadre por registro no hay «efectivo esperado»: la tarjeta es «Gastos del día» (los gastos son solo en efectivo, S-52). */}
                 {r.cuadre_por_registro && r.cuadre_dia ? (
@@ -135,8 +135,8 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                     etiqueta="Gastos del día"
                     valor={pesos(r.cuadre_dia.gastos)}
                     pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
-                    tono="amarillo"
-                    icono="agotados"
+                    tono="azul"
+                    icono="recibo"
                   />
                 ) : (
                   <Medida

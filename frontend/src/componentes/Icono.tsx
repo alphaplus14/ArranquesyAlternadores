@@ -46,11 +46,14 @@ export type IconoNombre =
   | 'mas'
   | 'edificio'
   | 'calendario'
+  | 'recibo'
+  | 'objetivo'
+  | 'check'
 
 /** Trazos propios. No hay fuente de iconos ni librería de UI. */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg data-icono={nombre} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {trazos[nombre]}
     </svg>
   )
@@ -100,6 +103,9 @@ const trazos: Record<IconoNombre, ReactNode> = {
   salida: <g><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4" /><path d="M13 8l4 4-4 4M8 12h9" /></g>,
   entrada: <g><path d="M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M11 8l-4 4 4 4M16 12H7" /></g>,
   devolucion: <g><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H12" /></g>,
+  recibo: <g><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M9 8h6M9 12h6" /></g>, // RF-25: gastos del día
+  objetivo: <g><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></g>, // RF-25: meta
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   historial: <g><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5l2.5 1.5" /></g>,
   producto: <g><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z" /><path d="M12 12.2 20 8M12 12.2V20.5M12 12.2 4 8" /></g>,
 }
