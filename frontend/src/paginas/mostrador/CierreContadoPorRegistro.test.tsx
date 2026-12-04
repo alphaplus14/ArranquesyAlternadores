@@ -65,12 +65,12 @@ describe('S-157: cerrar venta de contado', () => {
 describe('S-157: aviso en la devolución de una venta de contado', () => {
   const pendiente = { tipo: 'devolucion' as const, item: venta.items[0] }
 
-  it('con el cuadre por registro avisa que no mueve la caja y menciona «Devolución a cliente»', async () => {
+  it('con el cuadre por registro avisa que no mueve la caja y no manda a registrarla como gasto (S-160)', async () => {
     modo(true)
     envolver(<DialogoReverso ventaId={77} contadoCerrada pendiente={pendiente} onListo={() => {}} onCerrar={() => {}} />)
     const aviso = await screen.findByTestId('aviso-devolucion-caja', {}, { timeout: 5000 })
     expect(aviso.textContent).toContain('no mueve la caja')
-    expect(aviso.textContent).toContain('Devolución a cliente')
+    expect(aviso.textContent).not.toMatch(/egreso|Devolución a cliente|DEVOLUCION/)
   })
 
   it('sin la vigencia, o si la venta no es de contado cerrada, no muestra el aviso', async () => {

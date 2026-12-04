@@ -986,7 +986,7 @@ class MasivoSeeder extends Seeder
         $nMov = $dow === 0 ? mt_rand(0, 2) : mt_rand(5, 13);
         $rangos = ['vario' => [10000, 400000], 'fijo' => [80000, 2500000], 'financiero' => [200000, 3000000], 'ingreso_externo' => [100000, 2000000], 'otro_ingreso' => [20000, 600000]];
         $conceptos = [
-            'vario' => ['Domicilio mensajería', 'Almuerzos', 'Encomienda a Cali', 'Comisión mecánico', 'Papelería', 'Insumos de aseo', 'Consignación a proveedor', 'Devolución a cliente', 'Tinto y agua'],
+            'vario' => ['Domicilio mensajería', 'Almuerzos', 'Encomienda a Cali', 'Comisión mecánico', 'Papelería', 'Insumos de aseo', 'Consignación a proveedor', 'Tinto y agua'],
             'fijo' => ['Pago servicio', 'Nómina quincena', 'Arriendo', 'Seguridad social', 'Asesoría', 'Impuesto'],
             'financiero' => ['Cuota crédito', 'Intereses', 'Comisión bancaria'],
             'ingreso_externo' => ['Efectivo de caja general', 'Reposición de caja'],

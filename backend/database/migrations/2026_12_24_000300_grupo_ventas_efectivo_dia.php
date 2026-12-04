@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * RF-26 / RF-25 (S-157, provisional): «Ventas en efectivo del día (papelito)»: grupo `ventas_efectivo_dia` y marca
  * `movimientos_caja.es_total_diario`. Es UN solo movimiento activo por día (cuenta Efectivo): el total de lo que entró en
- * efectivo por el mostrador. Siembra, de forma idempotente, su categoría, «Devolución a cliente» y «Proveedor» (grupo vario;
+ * efectivo por el mostrador. Siembra, de forma idempotente, su categoría y «Proveedor» (S-160: «Devolución a cliente» ya no se siembra) (grupo vario;
  * ya existía como PROVEEDOR: la comparación no distingue mayúsculas). No toca ningún movimiento existente.
  */
 return new class extends Migration
@@ -28,7 +28,6 @@ return new class extends Migration
 
         foreach ([
             ['Ventas en efectivo del día (papelito)', 'ventas_efectivo_dia'],
-            ['Devolución a cliente', 'vario'],
             ['Proveedor', 'vario'],
         ] as [$nombre, $grupo]) {
             if (! DB::table('categorias_caja')->where('nombre', $nombre)->where('grupo', $grupo)->exists()) {

@@ -55,11 +55,11 @@ function s157Cuenta(array $resumen, CuentaPago $cuenta): array
     return collect($resumen['cuentas'])->firstWhere('cuenta_pago_id', $cuenta->id);
 }
 
-it('RF-26 / S-157: el grupo y las categorías nuevas se siembran, y «Devolución a cliente» sigue en vario', function () {
+it('RF-26 / S-157: el grupo y las categorías nuevas se siembran, y «Devolución a cliente» ya no se siembra (S-160)', function () {
     $porGrupo = CategoriaCaja::all()->groupBy(fn ($c) => $c->grupo->value);
     expect($porGrupo['ingreso_mostrador']->pluck('nombre')->all())->toBe(['Ingreso de mostrador'])
         ->and($porGrupo['otro_ingreso']->pluck('nombre')->all())->toContain('Arreglo de arranque', 'Revisión de arranque', 'Cablería')
-        ->and($porGrupo['vario']->pluck('nombre')->all())->toContain('Devolución a cliente');
+        ->and($porGrupo['vario']->pluck('nombre')->all())->toContain('DEVOLUCION')->not->toContain('Devolución a cliente');
     $this->seed(Database\Seeders\CajaSeeder::class); // idempotente
     expect(CategoriaCaja::where('nombre', 'Arreglo de arranque')->count())->toBe(1);
 });
