@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -13,6 +13,7 @@ vi.mock('../../api/cliente', async (original) => {
 })
 
 import Configuracion from './Configuracion'
+import { AvisosProvider } from '../../componentes/Avisos'
 
 function servir(cuadre: { desde: string | null; activo_hoy: boolean }) {
   get.mockImplementation(async (url: string) => {
@@ -55,5 +56,52 @@ describe('S-157: vigencia del cuadre por registro (Configuración)', () => {
     await waitFor(() => expect(tarjeta.textContent).toMatch(/Rige desde el/))
     expect((tarjeta.querySelector('#cuadre-desde') as HTMLInputElement).disabled).toBe(true)
     expect((tarjeta.querySelector('button.primario') as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('S-158: los resultados de guardar de Configuración van al centro de alertas, iguales en todas las secciones', () => {
+  beforeEach(() => { sessionStorage.clear() })
+  function pintarConCentro() {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    render(<QueryClientProvider client={qc}><MemoryRouter><AvisosProvider><Configuracion /></AvisosProvider></MemoryRouter></QueryClientProvider>)
+    return userEvent.setup()
+  }
+  const centro = () => document.querySelector('[data-centro-alertas]') as HTMLElement
+
+  it('S-158: cuadre por registro: el error y «Guardado.» llegan al centro como avisos temporales, no a la tarjeta', async () => {
+    servir({ desde: null, activo_hoy: false })
+    put.mockRejectedValueOnce(new Error('No se pudo guardar la vigencia.'))
+    put.mockResolvedValueOnce({ data: { desde: '2026-12-15', activo_hoy: false, hoy: '2026-12-10' } })
+    const u = pintarConCentro()
+    const tarjeta = (await screen.findByRole('heading', { name: 'Cuadre de caja por registro' }, { timeout: 5000 })).closest('section') as HTMLElement
+    await u.type(tarjeta.querySelector('#cuadre-desde') as HTMLInputElement, '2026-12-15')
+    const guardar = tarjeta.querySelector('button.primario') as HTMLButtonElement
+
+    await u.click(guardar)
+    await waitFor(() => expect(centro().querySelector('.alerta.error.temporal')?.textContent).toContain('No se pudo guardar la vigencia.'))
+    expect(tarjeta.textContent).not.toContain('No se pudo guardar la vigencia.')
+
+    await u.click(guardar)
+    await waitFor(() => expect(centro().querySelector('.alerta.ok.temporal')?.textContent).toContain('Guardado.'))
+    expect(centro().querySelector('.alerta.error')).toBeNull()
+    expect(tarjeta.querySelector('.aviso')).toBeNull()
+  })
+
+  it('S-158: base de caja: «Guardado.» es temporal (se cierra solo) como en las demás secciones', async () => {
+    servir({ desde: null, activo_hoy: false })
+    put.mockResolvedValue({ data: { valor: '150000' } })
+    const u = pintarConCentro()
+    const tarjeta = (await screen.findByRole('heading', { name: 'Base de caja' }, { timeout: 5000 })).closest('section') as HTMLElement
+    const campo = tarjeta.querySelector('#base-caja-valor') as HTMLInputElement
+    await waitFor(() => expect(campo.value).toBe('135000'))
+    await u.clear(campo)
+    await u.type(campo, '150000')
+    await u.click(tarjeta.querySelector('button.primario') as HTMLButtonElement)
+
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/configuracion/base-caja', { valor: 150000 }))
+    await waitFor(() => expect(centro().querySelector('.alerta.ok')?.textContent).toContain('Guardado.'))
+    const alerta = centro().querySelector('.alerta.ok') as HTMLElement
+    expect(alerta.classList.contains('temporal')).toBe(true)
+    expect(within(alerta).getByRole('button', { name: 'Cerrar aviso' })).toBeTruthy()
   })
 })
