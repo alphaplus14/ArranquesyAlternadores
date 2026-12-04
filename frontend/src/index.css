@@ -3693,3 +3693,48 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-filtro .segmento-texto { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; line-height: 1.2; }
 .caja-filtro .caja-filtro-conteo, .caja-filtro .caja-filtro-monto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caja-filtro .caja-filtro-monto { font-size: 0.75rem; font-weight: 500; }
+
+/* RF-26: botones de acciones a todo el ancho de la columna (5 iguales, flex 1 1 0, mismo alto). Si la columna es angosta pasan a
+   dos filas y cada fila sigue llenando el ancho. El texto se centra y, si no cabe, termina en puntos suspensivos (title con el texto). */
+.caja-acciones { justify-content: stretch; width: 100%; box-sizing: border-box; }
+.caja-acciones > button { flex: 1 1 0; min-width: 8.5rem; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-inline: 10px; }
+.caja-acciones .caja-accion-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Movimientos: columnas con <colgroup> (la tabla y la de totales alinean igual); los totales viven fuera de la zona con scroll. */
+.caja-tabla-movimientos col:nth-child(1) { width: 20%; }
+.caja-tabla-movimientos col:nth-child(2) { width: 38%; }
+.caja-tabla-movimientos col:nth-child(3) { width: 17%; }
+.caja-tabla-movimientos col:nth-child(4) { width: 17%; }
+.caja-tabla-movimientos col:nth-child(5) { width: 8%; }
+.caja-tabla-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; }
+.caja-tabla-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-elevado, var(--suave-fondo)); }
+.caja-totales-caja { flex: none; overflow-y: hidden; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; border-top: 2px solid var(--borde); }
+.caja-tabla-totales { margin: 0; }
+.caja-tabla-totales tfoot { position: static; }
+.cuadre-zona-scroll { display: flex; flex-direction: column; gap: 8px; }
+.caja-cierre-pie { display: flex; flex-direction: column; gap: 8px; flex: none; }
+
+/* RF-26 / RF-25: sin scroll de ventana en la Caja del mostrador. La página mide el alto libre (100dvh − cabecera − relleno, y la
+   franja de días sin cerrar si está); tarjetas y barra son fijas, y solo la zona interna de cada tarjeta se desplaza. Con la ventana
+   baja (< 600 px) o angosta (< 1100 px, una columna) vuelve el scroll normal de la página para no dejar nada inalcanzable. */
+@media (min-width: 1100px) and (min-height: 601px) {
+  .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); min-height: 0; overflow: hidden; }
+  .contenido:has(> .franja-caja) .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+  .caja-vista-pantalla > .caja-encabezado { flex: none; }
+  .caja-vista-pantalla > .caja-trabajo { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .caja-medidas { flex: none; }
+  .caja-vista-pantalla .caja-zona { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .caja-vista-pantalla .caja-columna-izquierda { min-height: 0; }
+  .caja-vista-pantalla .caja-acciones { flex: none; }
+  .caja-vista-pantalla .caja-columna-izquierda > .caja-panel-movimientos { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .caja-vista-pantalla .caja-panel-movimientos .caja-panel-cuerpo { flex: 1 1 auto; min-height: 0; max-height: none; overflow: hidden; display: flex; flex-direction: column; }
+  .caja-vista-pantalla .caja-panel-movimientos .caja-cuerpo-scroll { overflow-y: auto; scrollbar-width: thin; }
+  .caja-vista-pantalla .caja-movimientos { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .caja-filtro { flex: none; }
+  .caja-vista-pantalla .caja-panel-cierre { position: static; min-height: 0; overflow: hidden; }
+  .caja-vista-pantalla .caja-panel-cierre > h2 { flex: none; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo { flex: 0 0 auto; overflow: visible; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo:empty { display: none; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo:has(> .cuadre-zona-scroll) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-form-cierre { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .cuadre-zona-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}

@@ -91,6 +91,8 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porReg
             : diferencia === 0 ? 'Cuadra con el efectivo esperado.' : `${diferencia > 0 ? 'Sobran' : 'Faltan'} ${pesos(Math.abs(diferencia))}.`}
       </small>}
       {porRegistro && contado.trim() !== '' && !valido && <small className="ayuda error">Escriba un valor en pesos, 0 o mayor.</small>}
+      {/* RF-25: «Agregar observación» y «Cerrar día» quedan fijos al pie de la tarjeta, fuera de la zona con scroll. */}
+      <div className="caja-cierre-pie">
       {verObservacion ? (
         <div className="caja-observacion">
           <label htmlFor="caja-observacion" className="etiqueta-campo">Observación (opcional)</label>
@@ -120,6 +122,7 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porReg
       )}
       {cerrar.isError && !confirmando && <AvisoPagina tono="error">{mensajeError(cerrar.error)}</AvisoPagina>}
       <button type="submit" className="primario boton-44 caja-boton-cerrar" disabled={!valido || bloqueado || cerrar.isPending}>Cerrar día</button>
+      </div>
     </form>
       {confirmando && (
         <Confirmar

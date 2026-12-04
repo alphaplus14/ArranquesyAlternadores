@@ -328,19 +328,19 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
   if (!(onIngreso || onAgregar || onRecaudo || onHenry || onEmpleados)) return null
   return (
     <div className="caja-acciones" role="group" aria-label="Acciones de la caja">
-      {onEmpleados && <button type="button" className="secundario boton-44" onClick={onEmpleados}>Empleados</button>}
+      {onEmpleados && <button type="button" className="secundario boton-44" title="Empleados" onClick={onEmpleados}><span className="caja-accion-texto">Empleados</span></button>}
       {onRecaudo && (
         <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo ?? 'Recaudo de cartera SAS'} onClick={onRecaudo}>
-          Recaudo SAS{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
+          <span className="caja-accion-texto">Recaudo SAS</span>{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
         </button>
       )}
       {onHenry && (
         <button type="button" className="secundario boton-44" disabled={!!motivoHenry} title={motivoHenry ?? 'Recaudo de cartera Henry'} onClick={onHenry}>
-          Recaudo Henry{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
+          <span className="caja-accion-texto">Recaudo Henry</span>{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
         </button>
       )}
-      {onIngreso && <button type="button" className="primario boton-44" onClick={onIngreso}>+ Registrar ingreso</button>}
-      {onAgregar && <button type="button" className="primario boton-44" onClick={onAgregar}>Agregar movimiento</button>}
+      {onIngreso && <button type="button" className="primario boton-44" title="Registrar ingreso" onClick={onIngreso}><span className="caja-accion-texto">+ Registrar ingreso</span></button>}
+      {onAgregar && <button type="button" className="primario boton-44" title="Agregar movimiento" onClick={onAgregar}><span className="caja-accion-texto">Agregar movimiento</span></button>}
     </div>
   )
 }
@@ -395,7 +395,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
           ))}
         </div>
       </div>
-      <div className="caja-panel-cuerpo" role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
+      <div className={pestana === 'movimientos' ? 'caja-panel-cuerpo caja-cuerpo-lista' : 'caja-panel-cuerpo caja-cuerpo-scroll'} role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
           ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
           : <ResumenPorCuenta resumen={r} />}

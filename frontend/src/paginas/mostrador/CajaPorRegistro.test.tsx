@@ -140,6 +140,22 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(filtro.scrollWidth).toBeLessThanOrEqual(filtro.clientWidth)
   })
 
+  it('«Cuadre y cierre»: arriba el campo y el resultado; en la zona con scroll solo las dos secciones; «Agregar observación» y «Cerrar día» fuera de ella', async () => {
+    servir(registro)
+    pintar()
+    const panel = (await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })).closest('section') as HTMLElement
+    const zona = panel.querySelector('.cuadre-zona-scroll') as HTMLElement
+    expect(zona.querySelectorAll('details.cuadre-plegable')).toHaveLength(2)
+    expect(zona.contains(within(panel).getByLabelText(/Efectivo contado en caja/))).toBe(false)
+    expect(zona.contains(within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }))).toBe(false)
+    expect(zona.contains(within(panel).getByRole('button', { name: 'Cerrar día' }))).toBe(false)
+    expect(zona.contains(within(panel).getByRole('button', { name: /Agregar observación/ }))).toBe(false)
+    expect(within(panel).getByRole('button', { name: 'Cerrar día' }).closest('.caja-cierre-pie')).toBeTruthy()
+    // Orden en el panel: campo → resultado → zona con scroll → pie.
+    const orden = [within(panel).getByLabelText(/Efectivo contado en caja/), within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }), zona, panel.querySelector('.caja-cierre-pie') as HTMLElement]
+    for (let i = 0; i < orden.length - 1; i++) expect(orden[i].compareDocumentPosition(orden[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('con el día cerrado el panel muestra el contado guardado y el cálculo con él, sin esperado ni diferencia', async () => {
     servir({ ...registro, ventas_abiertas_con_items: 0 }, {
       cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '2936000.00', base: '0.00', efectivo_para_cuadre: '2936000.00', efectivo_esperado: '0.00', diferencia: '2936000.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' } },

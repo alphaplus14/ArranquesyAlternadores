@@ -110,43 +110,54 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
         />
       </div>
       {visibles.length === 0 ? <p className="vacio caja-vacio">{VACIO_POR_FILTRO[filtro]}</p> : (
-    <table className="tabla-caja caja-tabla-movimientos">
-      <caption className="solo-lector">Movimientos de caja del día</caption>
-      <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
-      <tbody>
-        {visibles.map((f) => f.clase === 'recaudo' ? (
-          <FilaRecaudo key={`r-${f.r.id}`} r={f.r} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
-        ) : f.clase === 'abono' ? (
-          <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} conAccion={columnas === 5} onAnular={onAnularAbono} />
-        ) : f.clase === 'empleado' ? (
-          <FilaEmpleado key={`e-${f.e.id}`} e={f.e} conAccion={columnas === 5} />
-        ) : (
-          <FilaMovimientoCaja key={`m-${f.m.id}`} m={f.m} conAccion={columnas === 5} onAnular={onAnular} />
-        ))}
-      </tbody>
-      <tfoot>
-        {(filtro === 'todos' || filtro === 'gastos') && filaTotal('gastos')}
-        {(filtro === 'todos' || filtro === 'ingresos') && filaTotal('ingresos')}
-        {(filtro === 'todos' || filtro === 'recaudos') && filaTotal('recaudos')}
-        {filtro === 'empleados' && (
-          <>
-            <tr className="caja-total empleado-total-prestamos">
-              <th scope="row" colSpan={3}>Total préstamos</th>
-              <td className="col-numero">{conSigno('−', emp.prestamos.total)}</td>
-              {columnas === 5 && <td />}
-            </tr>
-            <tr className="caja-total empleado-total-abonos">
-              <th scope="row" colSpan={3}>
-                Total abonos
-                {emp.abonos_nomina.cantidad > 0 && <small className="bloque empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</small>}
-              </th>
-              <td className="col-numero">{conSigno('+', emp.abonos_caja.total)}</td>
-              {columnas === 5 && <td />}
-            </tr>
-          </>
-        )}
-      </tfoot>
-    </table>
+        <>
+          {/* RF-26: la tabla (encabezado fijo y filas) hace scroll vertical propio; los totales quedan fuera, siempre a la vista. */}
+          <div className="caja-tabla-scroll">
+            <table className="tabla-caja caja-tabla-movimientos">
+              <caption className="solo-lector">Movimientos de caja del día</caption>
+              <colgroup>{Array.from({ length: columnas }, (_, i) => <col key={i} />)}</colgroup>
+              <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
+              <tbody>
+                {visibles.map((f) => f.clase === 'recaudo' ? (
+                  <FilaRecaudo key={`r-${f.r.id}`} r={f.r} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
+                ) : f.clase === 'abono' ? (
+                  <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} conAccion={columnas === 5} onAnular={onAnularAbono} />
+                ) : f.clase === 'empleado' ? (
+                  <FilaEmpleado key={`e-${f.e.id}`} e={f.e} conAccion={columnas === 5} />
+                ) : (
+                  <FilaMovimientoCaja key={`m-${f.m.id}`} m={f.m} conAccion={columnas === 5} onAnular={onAnular} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="caja-totales-caja">
+          <table className="tabla-caja caja-tabla-movimientos caja-tabla-totales" aria-label="Totales de movimientos">
+            <colgroup>{Array.from({ length: columnas }, (_, i) => <col key={i} />)}</colgroup>
+            <tfoot>
+              {(filtro === 'todos' || filtro === 'gastos') && filaTotal('gastos')}
+              {(filtro === 'todos' || filtro === 'ingresos') && filaTotal('ingresos')}
+              {(filtro === 'todos' || filtro === 'recaudos') && filaTotal('recaudos')}
+              {filtro === 'empleados' && (
+                <>
+                  <tr className="caja-total empleado-total-prestamos">
+                    <th scope="row" colSpan={3}>Total préstamos</th>
+                    <td className="col-numero">{conSigno('−', emp.prestamos.total)}</td>
+                    {columnas === 5 && <td />}
+                  </tr>
+                  <tr className="caja-total empleado-total-abonos">
+                    <th scope="row" colSpan={3}>
+                      Total abonos
+                      {emp.abonos_nomina.cantidad > 0 && <small className="bloque empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</small>}
+                    </th>
+                    <td className="col-numero">{conSigno('+', emp.abonos_caja.total)}</td>
+                    {columnas === 5 && <td />}
+                  </tr>
+                </>
+              )}
+            </tfoot>
+          </table>
+          </div>
+        </>
       )}
     </div>
   )

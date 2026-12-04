@@ -233,12 +233,12 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     const { usuario } = panel()
     await usuario.click(screen.getByRole('radio', { name: /Recaudos \(2\)/ }))
 
-    const tabla = screen.getByRole('table')
+    const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
     expect(within(tabla).getByText('SAS')).toBeTruthy()
     expect(within(tabla).getByText('Henry')).toBeTruthy()
     expect(within(tabla).getByText(/Abono · Talleres Henry · factura FE-1042/)).toBeTruthy()
     expect(within(tabla).getByText(/Factura N\.º 900/)).toBeTruthy()
-    const total = within(tabla).getByText('Total recaudos').closest('tr') as HTMLElement
+    const total = within(screen.getByRole('table', { name: 'Totales de movimientos' })).getByText('Total recaudos').closest('tr') as HTMLElement
     expect(total.textContent).toMatch(/\+\$\s*50\.000/)
     expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
   })

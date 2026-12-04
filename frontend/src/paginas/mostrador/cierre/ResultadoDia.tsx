@@ -29,6 +29,8 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
         <strong className="cuadre-resultado-valor">{v ? pesos(v.efectivo) : '—'}</strong>
       </div>
 
+      {/* Zona central con scroll propio: el resultado (arriba) y «Agregar observación» / «Cerrar día» (abajo) no se mueven. */}
+      <div className="cuadre-zona-scroll">
       <Plegable titulo="Ver cálculo">
         <dl className="desglose-efectivo">
           <div><dt>Contado</dt><dd>{v ? pesos(v.contado) : '—'}</dd></div>
@@ -66,6 +68,7 @@ export function CuadreVentas({ resumen: r, contado, ventasAbiertas }: { resumen:
           </p>
         )}
       </Plegable>
+      </div>
     </>
   )
 }
