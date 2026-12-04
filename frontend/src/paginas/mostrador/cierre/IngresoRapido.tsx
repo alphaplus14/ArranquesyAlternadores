@@ -7,14 +7,23 @@ import { etiquetaCuenta } from '../../../api/tipos'
 import { useAviso } from '../../../componentes/Avisos'
 import BotonCancelar from '../../../componentes/BotonCancelar'
 import CampoMoneda from '../../../componentes/CampoMoneda'
+import ControlSegmentado from '../../../componentes/ControlSegmentado'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import { leerNumero, pesos } from '../../../componentes/numeros'
-import { useCuentasMasUsadas, useCuentasPago } from '../../../hooks/useCatalogos'
+import { useCategoriasCaja, useCuentasMasUsadas, useCuentasPago } from '../../../hooks/useCatalogos'
 
 /** Chips visibles: las 4 cuentas más usadas; el resto va en «Otras ▾». */
 const CHIPS = 4
 const ALTO_MENU = 240
 const AVISO_MS = 3000
+type Segmento = 'cuenta' | 'externo' | 'otro'
+const SEGMENTOS: Array<{ valor: Segmento; texto: string }> = [
+  { valor: 'cuenta', texto: 'Por cuenta' },
+  { valor: 'externo', texto: 'Ingreso externo' },
+  { valor: 'otro', texto: 'Otro ingreso' },
+]
+/** S-158: categorías del «otro ingreso» que se ofrecen como chips (nombre guardado → texto del chip). Sin ninguna, se ofrecen todas las del grupo. */
+const CATEGORIAS_OTRO: Array<[string, string]> = [['arreglo de arranque', 'Arreglo de arranque'], ['revisión de arranque', 'Revisión'], ['cablería', 'Cablería'], ['otros', 'Otro']]
 const AYUDA = 'Ventas por banco, datáfono, llaves o transferencia. El efectivo se cuenta al cerrar el día.'
 
 /** «Registrar otro» recuerda la última elección de cada usuario (localStorage, con try/catch: sin almacenamiento arranca desmarcado). */
@@ -39,6 +48,7 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
   const avisos = useAviso()
   const { usuario } = useAuth()
   const cuentas = useCuentasPago()
+  const categorias = useCategoriasCaja()
   const masUsadas = useCuentasMasUsadas()
   const monto = useRef<HTMLInputElement>(null)
   const chipsRef = useRef<Array<HTMLButtonElement | null>>([])
@@ -46,6 +56,9 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
   const [valor, setValor] = useState('')
   const [nota, setNota] = useState('')
   const [cuentaId, setCuentaId] = useState<number | null>(null)
+  const [segmento, setSegmento] = useState<Segmento>('cuenta')
+  const [categoriaId, setCategoriaId] = useState<number | null>(null)
+  const [referencia, setReferencia] = useState('')
   const [verOtras, setVerOtras] = useState(false)
   const [otro, setOtro] = useState(() => leerOtro(usuario?.id))
   const botonOtras = useRef<HTMLButtonElement | null>(null)
@@ -56,10 +69,13 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
   // Solo cuentas activas que no son efectivo, en el orden de uso del servidor (sin datos, el servidor ya manda el orden fijo).
   const noEfectivo = (cuentas.data ?? []).filter((c) => c.tipo !== 'efectivo')
   const orden = masUsadas.data ?? []
-  const lista = [...noEfectivo].sort((a, b) => {
+  const masUsadasPrimero = [...noEfectivo].sort((a, b) => {
     const i = orden.indexOf(a.id), j = orden.indexOf(b.id)
     return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || a.id - b.id
   })
+  const efectivo = (cuentas.data ?? []).find((c) => c.tipo === 'efectivo')
+  // «Otro ingreso» SÍ admite efectivo (S-52): va de primero; «Por cuenta» nunca lo ofrece (el efectivo se cuenta al cerrar el día).
+  const lista = segmento === 'otro' && efectivo ? [efectivo, ...masUsadasPrimero] : masUsadasPrimero
   const chips = lista.slice(0, CHIPS)
   const otras = lista.slice(CHIPS)
   // Siempre hay exactamente una cuenta elegida: la que se tocó o, si no, la más usada.
@@ -68,17 +84,44 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
   const elegidaEnOtras = otras.find((c) => c.id === cuenta)
   const n = leerNumero(valor)
   const valorMalo = valor.trim() !== '' && (n === null || Number.isNaN(n) || n <= 0)
-  const listo = n !== null && !Number.isNaN(n) && n > 0 && cuenta !== null
+  const delGrupo = (g: string) => (categorias.data ?? []).filter((c) => c.grupo === g && c.activa)
+  const otras_categorias = delGrupo('otro_ingreso')
+  const chipsCategoria = (() => {
+    const preferidas = CATEGORIAS_OTRO.flatMap(([nombre, texto]) => {
+      const c = otras_categorias.find((x) => x.nombre.toLowerCase() === nombre)
+      return c ? [{ id: c.id, texto, nombre: c.nombre }] : []
+    })
+    return preferidas.length > 0 ? preferidas : otras_categorias.map((c) => ({ id: c.id, texto: c.nombre, nombre: c.nombre }))
+  })()
+  const categoria = chipsCategoria.find((c) => c.id === categoriaId) ?? chipsCategoria[0] ?? null
+  const catExterna = delGrupo('ingreso_externo').find((c) => c.nombre === 'CAJA GRAL') ?? delGrupo('ingreso_externo')[0] ?? null
+  const cuentaEfectivo = segmento === 'externo' ? (efectivo?.id ?? null) : cuenta
+  const listo = n !== null && !Number.isNaN(n) && n > 0 && cuentaEfectivo !== null
+    && (segmento === 'cuenta' || (segmento === 'externo' ? catExterna !== null : categoria !== null))
+  const resumen = n !== null && !Number.isNaN(n) && n > 0
+    ? (segmento === 'externo' ? `Se registrará ${pesos(n)} como ingreso externo en efectivo`
+      : segmento === 'otro' ? `Se registrará ${pesos(n)} como ${categoria?.texto ?? 'otro ingreso'} en ${nombreCuenta}`
+        : `Se registrará ${pesos(n)} en ${nombreCuenta}`)
+    : null
 
   const registrar = useMutation({
-    mutationFn: async () => (await api.post('/caja/ingresos-mostrador', { valor: n, cuenta_pago_id: cuenta, nota: nota.trim() || null })).data,
+    mutationFn: async () => {
+      if (segmento === 'cuenta') return (await api.post('/caja/ingresos-mostrador', { valor: n, cuenta_pago_id: cuenta, nota: nota.trim() || null })).data
+      // S-158: ingreso externo y otro ingreso reutilizan el endpoint de movimientos (concepto = nota o nombre de la categoría).
+      const cat = segmento === 'externo' ? catExterna : categoria
+      return (await api.post('/caja/movimientos', {
+        categoria_caja_id: cat?.id, concepto: nota.trim() || cat?.nombre, valor: n, cuenta_pago_id: cuentaEfectivo, referencia: segmento === 'externo' ? referencia.trim() || null : null,
+      })).data
+    },
     onSuccess: () => {
-      const texto = `Registrado: ${pesos(n ?? 0)} en ${nombreCuenta}`
+      const texto = segmento === 'externo' ? `Registrado: ${pesos(n ?? 0)} como ingreso externo en efectivo`
+        : `Registrado: ${pesos(n ?? 0)} en ${segmento === 'otro' ? `${categoria?.texto ?? 'otro ingreso'} (${nombreCuenta})` : nombreCuenta}`
       onCambio()
       qc.invalidateQueries({ queryKey: ['caja'] })
       if (otro) {
         setValor('')
         setNota('')
+        setReferencia('')
         setRegistrado(texto)
         setTimeout(() => monto.current?.focus(), 0)
         if (avisoTimer.current) clearTimeout(avisoTimer.current)
@@ -162,6 +205,37 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
     >
       <DialogoSeccion>
         <div className="ingreso-rapido-pila">
+          <ControlSegmentado
+            id="ingreso-segmento"
+            etiqueta="Tipo de ingreso"
+            ancho="completo"
+            opciones={SEGMENTOS}
+            valor={segmento}
+            onCambio={(v) => { setSegmento(v); setRegistrado(null); setVerOtras(false); registrar.reset() }}
+          />
+
+          {segmento === 'otro' && (
+            <div className="ingreso-campo">
+              <span className="etiqueta-campo" id="ingreso-categoria-etiqueta">Categoría</span>
+              <div className="ingreso-rapido-cuentas" role="group" aria-labelledby="ingreso-categoria-etiqueta">
+                {chipsCategoria.map((c) => (
+                  <button key={c.id} type="button" aria-pressed={c.id === categoria?.id} className={c.id === categoria?.id ? 'chip-cuenta activa' : 'chip-cuenta'} onClick={() => setCategoriaId(c.id)}>
+                    {c.id === categoria?.id && <span className="chip-check" aria-hidden="true">✓</span>}<span className="chip-nombre">{c.texto}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {segmento === 'externo' ? (
+            <div className="ingreso-campo">
+              <span className="etiqueta-campo">Cuenta</span>
+              <div className="ingreso-cuenta-fija" role="group" aria-label="Cuenta">
+                <span className="chip-cuenta activa" aria-disabled="true"><span className="chip-check" aria-hidden="true">✓</span><span className="chip-nombre">{efectivo?.nombre ?? 'Efectivo'}</span></span>
+                <small className="ayuda">Este tipo solo se registra en efectivo</small>
+              </div>
+            </div>
+          ) : (
           <div className="ingreso-campo">
             <span className="etiqueta-campo" id="ingreso-cuenta-etiqueta">Cuenta</span>
             <div className="ingreso-rapido-cuentas" role="group" aria-labelledby="ingreso-cuenta-etiqueta">
@@ -209,12 +283,14 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
               )}
             </div>
           </div>
+          )}
 
           <label className="ingreso-campo ingreso-rapido-monto">
             <span className="etiqueta-campo">Monto</span>
             <span className="ingreso-monto-caja">
               <span className="ingreso-monto-prefijo" aria-hidden="true">$</span>
               <CampoMoneda
+                entero
                 ref={monto}
                 autoFocus
                 autoComplete="off"
@@ -227,12 +303,19 @@ export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; on
           </label>
 
           <label className="ingreso-campo ingreso-rapido-nota">
-            <span className="etiqueta-campo">Nota (opcional)</span>
+            <span className="etiqueta-campo">{segmento === 'externo' ? 'Concepto / nota (opcional)' : 'Nota (opcional)'}</span>
             <input maxLength={120} value={nota} onChange={(e) => setNota(e.target.value)} />
           </label>
 
+          {segmento === 'externo' && (
+            <label className="ingreso-campo ingreso-rapido-nota">
+              <span className="etiqueta-campo">Referencia (opcional)</span>
+              <input maxLength={60} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+            </label>
+          )}
+
           <small className="ayuda ingreso-resumen" aria-live="polite">
-            {listo ? `Se registrará ${pesos(n ?? 0)} en ${nombreCuenta}` : AYUDA}
+            {resumen ?? (segmento === 'cuenta' ? AYUDA : 'Escriba el monto.')}
           </small>
           {valorMalo && <small className="ayuda error">El monto debe ser mayor que 0.</small>}
           {registrado && <div className="aviso exito ingreso-registrado" role="status">{registrado}</div>}

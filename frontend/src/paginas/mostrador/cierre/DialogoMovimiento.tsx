@@ -2,18 +2,18 @@ import { useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
 import { api, erroresCampo, mensajeError } from '../../../api/cliente'
-import { etiquetaCuenta, GRUPOS_MOVIMIENTO, NOMBRE_GRUPO_CAJA, soloEfectivo, type GrupoCaja } from '../../../api/tipos'
+import { etiquetaCuenta, GRUPOS_EGRESO, NOMBRE_GRUPO_CAJA, soloEfectivo, type GrupoCaja } from '../../../api/tipos'
 import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
-import { leerNumero, pesos } from '../../../componentes/numeros'
+import CampoMoneda from '../../../componentes/CampoMoneda'
+import { leerNumero } from '../../../componentes/numeros'
 import { useCategoriasCaja, useCuentasPago } from '../../../hooks/useCatalogos'
 import { formatearFecha } from '../../../utilidades/fechas'
 import BotonCancelar from '../../../componentes/BotonCancelar'
 
 /**
- * RF-26: agregar un movimiento. Pestañas por grupo (Gasto, Gasto fijo, Cuota bancaria, Ingreso
- * externo, Otro ingreso); categoría, concepto, valor, cuenta y referencia. S-52: solo "Otro ingreso"
- * admite cuentas distintas de efectivo.
+ * RF-26: agregar un egreso (S-158): Gasto, Gasto fijo (concepto opcional) y Cuota bancaria; categoría, concepto, valor,
+ * cuenta (siempre efectivo, S-52) y referencia. Los ingresos se registran desde «Registrar ingreso».
  */
 export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerrar, onGuardado }: {
   /** S-157: sin «efectivo esperado» en los textos. */
@@ -38,7 +38,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
   const cuentaElegida = cuenta !== '' && cuentasPermitidas.some((c) => c.id === cuenta) ? cuenta : (cuentasPermitidas.find((c) => c.tipo === 'efectivo')?.id ?? '')
   const n = leerNumero(valor)
   const valorMalo = valor.trim() !== '' && (n === null || Number.isNaN(n) || n <= 0)
-  const listo = categoria !== '' && concepto.trim().length >= 2 && n !== null && !Number.isNaN(n) && n > 0 && cuentaElegida !== ''
+  const listo = categoria !== '' && (grupo === 'fijo' ? concepto.trim() === '' || concepto.trim().length >= 2 : concepto.trim().length >= 2) && n !== null && !Number.isNaN(n) && n > 0 && cuentaElegida !== ''
   // S-143 (ajusta S-98): un egreso en efectivo que deje el esperado por debajo de 0 solo avisa; no bloquea.
   const enEfectivo = (cuentas.data ?? []).find((c) => c.id === cuentaElegida)?.tipo === 'efectivo'
   const esSalida = grupo === 'vario' || grupo === 'fijo' || grupo === 'financiero'
@@ -46,7 +46,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
 
   const guardar = useMutation({
     mutationFn: async () => (await api.post<{ aviso_base?: boolean }>('/caja/movimientos', {
-      fecha, categoria_caja_id: categoria, concepto: concepto.trim(), valor: n, cuenta_pago_id: cuentaElegida, referencia: referencia.trim() || null,
+      fecha, categoria_caja_id: categoria, concepto: concepto.trim() || undefined, valor: n, cuenta_pago_id: cuentaElegida, referencia: referencia.trim() || null,
     })).data,
     onSuccess: (r) => onGuardado(r.aviso_base === true),
   })
@@ -72,7 +72,7 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
         <ControlSegmentado
           id="movimiento-grupo"
           etiqueta="Tipo"
-          opciones={GRUPOS_MOVIMIENTO.map((g) => ({ valor: g, texto: NOMBRE_GRUPO_CAJA[g] }))}
+          opciones={GRUPOS_EGRESO.map((g) => ({ valor: g, texto: NOMBRE_GRUPO_CAJA[g] }))}
           valor={grupo}
           onCambio={(g) => { setGrupo(g); setCategoria(''); guardar.reset() }}
         />
@@ -85,15 +85,15 @@ export function DialogoMovimiento({ fecha, esperado, porRegistro = false, onCerr
           {errores.categoria_caja_id && <small className="ayuda error">{errores.categoria_caja_id}</small>}
         </label>
         <label>
-          <span className="etiqueta-campo">Concepto<span className="obligatorio" aria-hidden="true">*</span></span>
+          <span className="etiqueta-campo">Concepto{grupo !== 'fijo' && <span className="obligatorio" aria-hidden="true">*</span>}{grupo === 'fijo' && ' (opcional)'}</span>
           <input maxLength={150} autoFocus value={concepto} aria-invalid={!!errores.concepto} onChange={(e) => setConcepto(e.target.value)} />
           {errores.concepto && <small className="ayuda error">{errores.concepto}</small>}
         </label>
         <div className="campos-dos">
           <label>
             <span className="etiqueta-campo">Valor<span className="obligatorio" aria-hidden="true">*</span></span>
-            <input inputMode="decimal" autoComplete="off" placeholder="Ej: 50.000" value={valor} aria-invalid={valorMalo || !!errores.valor} onChange={(e) => setValor(e.target.value)} />
-            <small className={valorMalo || errores.valor ? 'ayuda error' : 'ayuda'}>{errores.valor ?? (valorMalo ? 'Debe ser mayor que 0.' : n ? pesos(n) : 'Mayor que 0.')}</small>
+            <CampoMoneda entero autoComplete="off" placeholder="Ej: 50.000" value={valor} aria-invalid={valorMalo || !!errores.valor} onChange={(e) => setValor(e.target.value)} />
+            <small className={valorMalo || errores.valor ? 'ayuda error' : 'ayuda'}>{errores.valor ?? (valorMalo ? 'Debe ser mayor que 0.' : 'Mayor que 0.')}</small>
           </label>
           <label>
             <span className="etiqueta-campo">Cuenta<span className="obligatorio" aria-hidden="true">*</span></span>

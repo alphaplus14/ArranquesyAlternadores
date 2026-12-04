@@ -3754,3 +3754,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 /* RF-26: modal de ingreso más ancha (640–680 px) y chips con el nombre COMPLETO (nunca ellipsis); si el viewport es angosto, pasan a otra línea. */
 .ingreso-rapido-modal { width: min(680px, calc(100vw - 32px)); max-width: 680px; }
 .chip-nombre { overflow: visible; white-space: nowrap; }
+
+/* S-158: cuenta fija (solo efectivo) del «Ingreso externo» dentro de Registrar ingreso. */
+.ingreso-cuenta-fija { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ingreso-cuenta-fija .chip-cuenta { cursor: default; }
