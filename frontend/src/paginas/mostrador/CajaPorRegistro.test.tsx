@@ -36,12 +36,13 @@ const registro = {
   ...base,
   cuadre_por_registro: true,
   ingresos_mostrador: '200000',
-  resultado_dia: {
-    efectivo_contado: null, base: '135000.00', efectivo_menos_base: null,
-    recibido_otras_cuentas: { ingresos_mostrador: '200000.00', otros_ingresos: '60000.00', total: '260000.00' },
-    gastos: '30000.00', resultado: null,
+  cuadre_dia: {
+    base: '135000.00', papelito: '2853600.00', ingresos_mostrador_efectivo: '0.00', ingresos_externos: '0.00', gastos: '52600.00', empleados_neto: '0.00',
+    saldo_en_caja: '2801000.00', efectivo_esperado: '2936000.00', efectivo_contado: null, arqueo: null,
+    ventas_reales: { papelito: '2853600.00', ingresos_mostrador_efectivo: '0.00', otras_cuentas: { ingresos_mostrador: '200000.00', otros_ingresos: '0.00', total: '200000.00' }, credito: '0.00', total: '3053600.00' },
   },
-  comparativo_ventas: { ventas_sistema: '900000.00', ingresos_mostrador: '600000.00', diferencia: '300000.00' },
+  comparativo_ventas: { ventas_escaneadas: '900000.00', ventas_reales: '3053600.00', diferencia: '-2153600.00' },
+  aparte: { recaudos_cartera: { efectivo: '70000.00', otras_cuentas: '0.00', total: '70000.00' }, pagos_proveedores: { efectivo: '20000.00', otras_cuentas: '0.00', total: '20000.00' } },
   ventas_abiertas_con_items: 2,
 }
 const cuentas = [{ id: 1, nombre: 'Efectivo', tipo: 'efectivo', activa: true }]
@@ -62,36 +63,41 @@ function pintar(soloConsulta = false) {
 beforeEach(() => { get.mockReset(); post.mockReset(); rol.actual = 'mostrador' })
 
 describe('S-157: Caja del día del mostrador con el cuadre por registro', () => {
-  it('muestra la barra de Ingreso rápido, el Resultado del día con sus componentes y el comparativo informativo', async () => {
+  it('muestra el Cuadre del día, el bloque de resultado con los números del lunes 2 de noviembre y el comparativo informativo', async () => {
     servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
-    pintar()
-    expect(await screen.findByRole('region', { name: 'Ingreso rápido' }, { timeout: 5000 })).toBeTruthy()
+    const u = pintar()
+    expect(await screen.findByRole('region', { name: 'Cuadre del día' }, { timeout: 5000 })).toBeTruthy()
 
     const resultado = screen.getByRole('region', { name: 'Resultado del día' })
-    expect(within(resultado).getByText(/Base de caja/)).toBeTruthy()
-    expect(within(resultado).getByText(/Ingresos de mostrador por otras cuentas/)).toBeTruthy()
-    expect(within(resultado).getByText(/Otros ingresos por otras cuentas/)).toBeTruthy()
-    expect(within(resultado).getByText(/Gastos registrados del día/)).toBeTruthy()
+    const texto = resultado.textContent ?? ''
+    expect(texto).toMatch(/Saldo en caja[^]*2\.801\.000/)           // 2.853.600 − 52.600
+    expect(texto).toMatch(/Ventas reales[^]*3\.053\.600/)           // con 200.000 por bancos
     expect(within(resultado).getByText(/se cuenta al cerrar/)).toBeTruthy() // sin cierre todavía
     const comparativo = within(resultado).getByRole('group', { name: 'Comparativo informativo' })
-    expect(comparativo.textContent).toMatch(/Ventas del día en el sistema/)
-    expect(comparativo.textContent).toMatch(/Ingresos de mostrador registrados/)
-    expect(comparativo.textContent).toMatch(/puede diferir por crédito, SAS\/Henry o ítems aún sin descargar/i)
+    expect(comparativo.textContent).toMatch(/Ventas escaneadas en el sistema/)
+    expect(comparativo.textContent).toMatch(/puede diferir por precios, crédito, SAS\/Henry o ítems aún sin descargar/i)
+    const aparte = within(resultado).getByRole('group', { name: /Aparte \(no entra al cuadre del cajón\)/ })
+    expect(aparte.textContent).toMatch(/Recaudos de cartera/)
+    expect(aparte.textContent).toMatch(/Pagos a proveedores/)
     // Aviso de ventas abiertas, sin bloquear el cierre.
     expect(within(resultado).getByRole('status').textContent).toMatch(/2 ventas abiertas con ítems/)
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true) // sin contado todavía, no por las ventas
-    await userEvent.setup().type(screen.getByLabelText(/Efectivo contado/), '505000')
+    await u.type(screen.getByLabelText(/Efectivo contado/), '2936000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(false)
+    // La barra de Ingreso rápido sigue como opción.
+    expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: /Ingreso rápido \(opción\)/ }))
+    expect(screen.getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
   })
 
   it('con el día cerrado el Resultado del día trae el valor calculado por el servidor', async () => {
-    servir({ ...registro, resultado_dia: { ...registro.resultado_dia, efectivo_contado: '505000.00', efectivo_menos_base: '370000.00', resultado: '600000.00' }, ventas_abiertas_con_items: 0 }, {
+    servir({ ...registro, cuadre_dia: { ...registro.cuadre_dia, efectivo_contado: '2936000.00', arqueo: '0.00' }, ventas_abiertas_con_items: 0 }, {
       cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '505000.00', base: '0.00', efectivo_para_cuadre: '505000.00', efectivo_esperado: '505000.00', diferencia: '0.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' }, reapertura: null },
     })
     pintar()
     const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
-    expect(resultado.textContent).toMatch(/600\.000/)
-    expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull() // día cerrado: nada que registrar
+    expect(resultado.textContent).toMatch(/Arqueo[^]*\$\s*0/)
+    expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull() // día cerrado: nada que registrar
     expect(screen.queryByRole('button', { name: 'Cerrar día' })).toBeNull()
   })
 
@@ -99,7 +105,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     servir(base, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }] })
     pintar()
     await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
-    expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Resultado del día' })).toBeNull()
     await userEvent.setup().type(screen.getByLabelText(/Efectivo contado/), '505000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true)
@@ -107,13 +113,13 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
 })
 
 describe('S-157: cierre por el admin', () => {
-  it('el admin ve el formulario de cierre (y no la barra de ingreso rápido) y cierra con POST /caja/cierres', async () => {
+  it('el admin ve el formulario de cierre y el cuadre (desde la vigencia captura) y cierra con POST /caja/cierres', async () => {
     rol.actual = 'admin'
     post.mockResolvedValue({ data: { id: 8 } })
     servir(registro)
     const u = pintar(true)
     await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
-    expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull() // registrar ingresos es del mostrador
+    expect(screen.getByRole('region', { name: 'Cuadre del día' })).toBeTruthy() // S-157: desde la vigencia el admin también captura
     await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
     await u.click(screen.getByRole('button', { name: 'Cerrar día' }))
     const dialogo = await screen.findByRole('alertdialog')

@@ -21,6 +21,7 @@ import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
+import { CuadreDelDia } from './cierre/CuadreDelDia'
 import { ResultadoDia } from './cierre/ResultadoDia'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
@@ -72,6 +73,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const r = d?.resumen
   const cerrado = !!d?.cierre
   const puedeEscribir = !soloConsulta && !!d && !cerrado
+  // S-157 (cambia S-54): desde la vigencia el admin también captura los movimientos del cuadre (los recaudos y empleados siguen siendo del mostrador).
+  const puedeCapturar = !!d && !cerrado && (!soloConsulta || (usuario?.rol === 'admin' && r?.cuadre_por_registro === true))
+  const [barra, setBarra] = useState(false)
   // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
   return (
@@ -131,8 +135,15 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
             </section>
 
             {/* S-157: con el cuadre por registro, el mostrador registra aquí lo que recibe (siempre visible, solo hoy y sin cerrar). */}
-            {puedeEscribir && r.cuadre_por_registro === true && fecha === d.hoy && (
-              <IngresoRapido fecha={fecha} movimientos={d.movimientos} onCambio={refrescar} />
+            {puedeCapturar && r.cuadre_por_registro === true && fecha === d.hoy && (
+              <>
+                <CuadreDelDia movimientos={d.movimientos} resumen={r} onCambio={refrescar} />
+                {/* RF-26: la barra de «Ingreso rápido» sigue como opción (no es obligatoria en el flujo del mostrador). */}
+                <button type="button" className="enlace-boton cuadre-ver-barra" aria-expanded={barra} onClick={() => setBarra((v) => !v)}>
+                  {barra ? 'Ocultar el ingreso rápido' : 'Ingreso rápido (opción)'}
+                </button>
+                {barra && <IngresoRapido fecha={fecha} movimientos={d.movimientos} onCambio={refrescar} />}
+              </>
             )}
 
             <div className="caja-zona">
@@ -143,7 +154,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 abonos={d.abonos ?? []}
                 abonosTotales={d.abonos_totales}
                 movimientosEmpleado={d.movimientos_empleado ?? []}
-                onAgregar={puedeEscribir ? () => setAgregando(true) : undefined}
+                onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
                 // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
                 // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
                 onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
@@ -153,7 +164,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 // RF-27: préstamos y abonos de empleados entran siempre a la caja de hoy (S-56): solo en el
                 // día de hoy, con apertura y sin cerrar. Solo el mostrador (el admin ve la caja en consulta).
                 onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
-                onAnular={puedeEscribir ? setAnulando : undefined}
+                onAnular={puedeCapturar ? setAnulando : undefined}
                 onAnularRecaudo={puedeEscribir ? setAnulandoRecaudo : undefined}
                 onAnularAbono={puedeEscribir ? setAnulandoAbono : undefined}
               />

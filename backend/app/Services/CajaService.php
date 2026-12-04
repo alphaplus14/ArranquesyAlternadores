@@ -343,8 +343,8 @@ class CajaService
                     'total' => $r['egresos']['total'],
                 ],
                 'ingresos' => [
-                    'cantidad' => $cantidad([GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno, GrupoCaja::IngresoMostrador]),
-                    'total' => bcadd(bcadd($r['otros_ingresos'], $r['ingresos_externos'], 2), $r['ingresos_mostrador'], 2),
+                    'cantidad' => $cantidad([GrupoCaja::OtroIngreso, GrupoCaja::IngresoExterno, GrupoCaja::IngresoMostrador, GrupoCaja::VentasEfectivoDia]),
+                    'total' => bcadd(bcadd(bcadd($r['otros_ingresos'], $r['ingresos_externos'], 2), $r['ingresos_mostrador'], 2), $r['ventas_papelito'], 2),
                 ],
                 // S-76: recaudos de documentos (también dentro de recaudo_cartera); ni gasto ni ingreso.
                 'recaudos' => [

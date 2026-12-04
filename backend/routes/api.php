@@ -306,7 +306,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('rol:mostrador')->group(function () {
         // S-98: base fija de caja, para la pantalla de caja (mostrador y admin).
         Route::get('/configuracion/base-caja', [ConfiguracionController::class, 'baseCaja']);
-        Route::get('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'cuadrePorRegistro']); // S-157
 
         Route::middleware('medir:800')->prefix('caja')->group(function () {
             Route::get('/movimientos', [MovimientoCajaController::class, 'index'])->name('caja.movimientos');
@@ -339,6 +338,9 @@ Route::middleware('auth:sanctum')->group(function () {
             });
         });
     });
+
+    // S-157: la vigencia del cuadre por registro también la lee el contable (aviso en el pago a proveedor en efectivo).
+    Route::get('/configuracion/cuadre-por-registro', [ConfiguracionController::class, 'cuadrePorRegistro'])->middleware('rol:mostrador,contable');
 
     // S-76: consulta de recaudos de documentos para la contadora (admin pasa). Solo en pantalla.
     Route::get('/recaudos-documento', [RecaudoDocumentoController::class, 'index'])->middleware(['rol:contable', 'medir:800']);

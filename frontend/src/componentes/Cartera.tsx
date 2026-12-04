@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../api/cliente'
 import { NOMBRE_MEDIO_DINERO, NOMBRE_RANGO, type MovimientoDinero, type RangoAntiguedad, type ResumenSaldo } from '../api/tipos'
-import { useCuentasPagoProveedor } from '../hooks/useCatalogos'
+import { useCuadrePorRegistro, useCuentasPagoProveedor } from '../hooks/useCatalogos'
 import { useAvisoTexto } from './Avisos'
 import BotonFila from './BotonFila'
 import ErrorCarga from './ErrorCarga'
@@ -134,6 +134,9 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
   const lista = cuentas.data ?? []
   const cuentaElegida: number | '' = cuenta !== '' ? cuenta : (lista.find((c) => c.tipo === 'efectivo') ?? lista.at(0))?.id ?? ''
   const esEfectivo = lista.find((c) => c.id === cuentaElegida)?.tipo === 'efectivo'
+  // S-157: con el cuadre por registro este pago no mueve el cajón (el efectivo se registra como gasto «Proveedor» en la Caja).
+  const cuadre = useCuadrePorRegistro()
+  const avisoCajon = esEfectivo && ruta.includes('/proveedores/') && cuadre.data?.activo_hoy === true
   const [referencia, setReferencia] = useState('')
 
   const numero = leerNumero(valor)
@@ -222,6 +225,11 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
           {errorValor ?? errores.valor ?? (numero === null ? `Hasta ${pesos(documento.pendiente)}.`
             : cancela ? 'Cancela la factura.' : 'Pago parcial: la factura sigue con saldo.')}
         </small>
+        {avisoCajon && (
+          <p className="aviso atencion" role="status" data-testid="aviso-pago-cajon">
+            Si este dinero salió del cajón, registra también el gasto «Proveedor» en la Caja. Este pago no mueve el cuadre del cajón.
+          </p>
+        )}
         {!esEfectivo && cuentaElegida !== '' && (
           <label>N.º de transferencia o comprobante (opcional)
             <input maxLength={60} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
