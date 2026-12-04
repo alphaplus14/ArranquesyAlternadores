@@ -20,6 +20,7 @@ vi.mock('../hooks/useVentasAbiertas', () => ({ useVentasAbiertas: () => ({ data:
 vi.mock('../preferencias/preferencias', async (original) => ({ ...(await original<typeof import('../preferencias/preferencias')>()), useMenuPlegado: () => false }))
 
 import Layout from './Layout'
+import { AvisosProvider } from './Avisos'
 
 // vitest no procesa CSS: se lee el archivo global (la regla debe estar en index.css, que carga siempre).
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -27,7 +28,7 @@ const regla = (selector: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].f
 
 describe('RF-30: insignia de Vencimientos en el menú', () => {
   it('se renderiza con la clase de pastilla y el conteo', () => {
-    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
     const enlace = screen.getByRole('link', { name: /Vencimientos/ })
     const insignia = enlace.querySelector('.menu-contador')
     expect(insignia?.textContent).toBe('1')

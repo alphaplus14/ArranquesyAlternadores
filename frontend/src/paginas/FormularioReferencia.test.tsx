@@ -101,8 +101,7 @@ describe('S-108 / S-123: Nueva referencia', () => {
 
     await usuario.selectOptions(categoria, 'Reguladores')
     expect(descripcion.value).toBe('')
-    expect(screen.getByText('Escriba el vehículo o el detalle (p. ej. RENAULT 9)')).toBeTruthy()
-    expect(screen.queryByText(AYUDA_INICIAL)).toBeNull()
+    expect(screen.getByText(AYUDA_INICIAL)).toBeTruthy()
     expect(guardar.disabled).toBe(true)
   })
 

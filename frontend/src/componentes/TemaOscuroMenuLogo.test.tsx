@@ -20,6 +20,7 @@ vi.mock('../hooks/useVentasAbiertas', () => ({ useVentasAbiertas: () => ({ data:
 vi.mock('../preferencias/preferencias', async (original) => ({ ...(await original<typeof import('../preferencias/preferencias')>()), useMenuPlegado: () => false }))
 
 import Layout from './Layout'
+import { AvisosProvider } from './Avisos'
 
 // vitest no procesa CSS: se lee index.css y se separan las reglas del tema oscuro de las del claro.
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -29,7 +30,7 @@ const OSCURO = "html[data-tema='oscuro']"
 
 describe('S-151: logo según el tema (sin placa)', () => {
   it('la cabecera usa el componente Logo con el tamaño de siempre y el CSS alterna las variantes', () => {
-    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
     const enlace = screen.getByRole('link', { name: 'Ir al inicio' })
     const imgs = [...enlace.querySelectorAll('img')]
     expect(imgs.map((i) => i.className)).toEqual(['logo-claro logo-empresa', 'logo-oscuro logo-empresa'])
@@ -44,7 +45,7 @@ describe('S-151: logo según el tema (sin placa)', () => {
   })
 
   it('la cabecera no tiene botón suelto de tema: se elige solo desde el menú del usuario', () => {
-    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/']}><QueryClientProvider client={new QueryClient()}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
     expect(screen.queryByRole('button', { name: /cambiar a tema/i })).toBeNull()
     expect(css).not.toContain('boton-tema')
   })
@@ -52,7 +53,7 @@ describe('S-151: logo según el tema (sin placa)', () => {
 
 describe('S-151: ítem activo del menú en oscuro', () => {
   it('el ítem de la ruta actual lleva la clase active y aria-current="page"', () => {
-    render(<MemoryRouter initialEntries={['/logistica/ingresos']}><QueryClientProvider client={new QueryClient()}><Layout /></QueryClientProvider></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/logistica/ingresos']}><QueryClientProvider client={new QueryClient()}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
     const activo = screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page')
     expect(activo.length).toBeGreaterThan(0)
     expect(activo.every((a) => a.classList.contains('active'))).toBe(true)

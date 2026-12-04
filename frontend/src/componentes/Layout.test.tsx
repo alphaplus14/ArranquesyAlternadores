@@ -117,7 +117,7 @@ describe('franja de días sin cerrar (S-122): dónde se monta', () => {
   function enRuta(ruta: string) {
     rol.actual = 'mostrador'
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const vista = render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={qc}><Layout /></QueryClientProvider></MemoryRouter>)
+    const vista = render(<MemoryRouter initialEntries={[ruta]}><QueryClientProvider client={qc}><AvisosProvider><Layout /></AvisosProvider></QueryClientProvider></MemoryRouter>)
     const hay = screen.queryByTestId('franja-dias') !== null
     vista.unmount()
     return hay

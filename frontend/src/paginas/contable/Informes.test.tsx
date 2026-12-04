@@ -17,7 +17,11 @@ import Informes from './Informes'
 
 const vacia = {
   data: [], meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 },
-  totales: { total_recuperado: '0', cantidad_abonos: 0, clientes: 0, total_anulado: '0', cantidad_anulados: 0, por_cuenta: [] },
+  totales: {
+    total_recuperado: '0', cantidad_abonos: 0, clientes: 0, total_anulado: '0', cantidad_anulados: 0, por_cuenta: [],
+    // S-146: el Recaudo de cartera lee también estos totales.
+    abonos: '0', recaudo_sas: '0', cantidad_recaudo_sas: 0, total_recaudado: '0', aplicado_a_facturas: '0', saldo_a_favor: '0',
+  },
 }
 
 beforeEach(() => {
