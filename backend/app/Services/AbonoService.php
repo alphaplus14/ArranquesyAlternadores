@@ -264,7 +264,7 @@ class AbonoService
     public function propuesta(Cliente $cliente, string $modo, string|int|float $valor): array
     {
         if (! in_array($modo, ['antiguas', 'nuevas'], true)) {
-            throw new ReglaInventarioException('El modo debe ser «antiguas» o «nuevas».', 422, ['campo' => 'modo']);
+            throw new ReglaInventarioException('Elija cómo distribuir el abono: «Más antiguas primero» o «Más nuevas primero».', 422, ['campo' => 'modo']);
         }
         if (! is_numeric($valor) || bccomp((string) $valor, '0', 2) <= 0) {
             throw new ReglaInventarioException('El valor recibido debe ser mayor que 0.', 422, ['campo' => 'valor']);
