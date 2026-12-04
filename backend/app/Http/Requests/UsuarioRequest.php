@@ -37,7 +37,7 @@ class UsuarioRequest extends FormRequest
     {
         return [
             'usuario.unique' => 'Ya existe una cuenta con ese usuario.',
-            'email.prohibited' => 'Las cuentas ya no usan correo: envíe el campo usuario.',
+            'email.prohibited' => 'Las cuentas ya no usan correo: escriba el nombre de usuario.',
         ];
     }
 }

@@ -32,7 +32,7 @@ class CuentaRequest extends FormRequest
     {
         return [
             'usuario.unique' => 'Ya existe una cuenta con ese usuario.',
-            'email.prohibited' => 'Las cuentas ya no usan correo: envíe el campo usuario.',
+            'email.prohibited' => 'Las cuentas ya no usan correo: escriba el nombre de usuario.',
             'password_actual.required_with' => 'Escriba su contraseña actual para cambiar el usuario o la contraseña.',
             'password_actual.current_password' => 'La contraseña actual no es correcta.',
         ];

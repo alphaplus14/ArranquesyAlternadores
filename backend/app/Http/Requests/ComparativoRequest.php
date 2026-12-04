@@ -63,6 +63,6 @@ class ComparativoRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['comparar.regex' => 'Comparar con debe ser mes_anterior, anio_anterior o un mes (AAAA-MM).'];
+        return ['comparar.regex' => 'Elija con qué comparar: «Mes anterior», «Mismo mes del año anterior» o un mes.'];
     }
 }
