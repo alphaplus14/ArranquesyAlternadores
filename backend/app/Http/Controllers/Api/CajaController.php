@@ -172,7 +172,7 @@ class CajaController extends Controller
     public function mes(string $mes): JsonResponse
     {
         Validator::make(['mes' => $mes], ['mes' => ['required', 'date_format:Y-m']], [
-            'mes.date_format' => 'El mes va en formato aaaa-mm.',
+            'mes.date_format' => 'Elija un mes válido.',
         ])->validate();
 
         if ($mes > substr(RangoFechas::hoy(), 0, 7)) {
@@ -185,7 +185,7 @@ class CajaController extends Controller
     private function validarFecha(string $fecha): void
     {
         Validator::make(['fecha' => $fecha], ['fecha' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.RangoFechas::hoy()]], [
-            'fecha.date_format' => 'La fecha va en formato aaaa-mm-dd.',
+            'fecha.date_format' => 'Elija una fecha válida.',
             'fecha.before_or_equal' => 'La fecha no puede ser futura.',
         ])->validate();
     }

@@ -287,7 +287,7 @@ class VentaService
             $item = VentaItem::query()->where('venta_id', $venta->id)->with('reversoItem')->findOrFail($item->id);
 
             if ($item->reversoItem) {
-                throw new ReglaInventarioException('El ítem fue reversado: ya no tiene precio que cambiar.', 422);
+                throw new ReglaInventarioException('Ese ítem ya se quitó o se devolvió: no tiene precio que cambiar.', 422);
             }
 
             if (! is_numeric($precio) || (float) $precio <= 0) {
@@ -355,7 +355,7 @@ class VentaService
                 throw new ReglaInventarioException('Algún ítem no pertenece a esta venta: no se cambió ningún precio.', 422);
             }
             if ($items->contains(fn (VentaItem $i) => $i->reversoItem !== null)) {
-                throw new ReglaInventarioException('Algún ítem ya fue reversado: no se cambió ningún precio.', 422);
+                throw new ReglaInventarioException('Algún ítem ya se quitó o se devolvió: no se cambió ningún precio.', 422);
             }
 
             $ahora = now();

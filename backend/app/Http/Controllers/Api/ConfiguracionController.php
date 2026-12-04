@@ -77,7 +77,7 @@ class ConfiguracionController extends Controller
             'desde' => ['present', 'nullable', 'date_format:Y-m-d'],
         ], [
             'desde.present' => 'Indique la fecha de vigencia (o vacía para desactivar).',
-            'desde.date_format' => 'La fecha va en formato aaaa-mm-dd.',
+            'desde.date_format' => 'Elija una fecha válida.',
         ]);
         $this->caja->fijarCuadrePorRegistroDesde($datos['desde']);
 

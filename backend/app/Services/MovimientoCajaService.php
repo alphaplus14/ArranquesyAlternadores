@@ -61,8 +61,8 @@ class MovimientoCajaService
                 $desde = $this->caja->cuadrePorRegistroDesde();
                 throw new ReglaInventarioException(
                     $desde === null
-                        ? 'El ingreso de mostrador solo existe con el cuadre por registro, que todavía no está activado.'
-                        : "El ingreso de mostrador existe desde el {$desde} (vigencia del cuadre por registro).",
+                        ? 'El ingreso de mostrador solo se registra con el cuadre por registro, que todavía no está activado. Pídale al administrador que lo active en Configuración.'
+                        : "El ingreso de mostrador solo se registra desde el {$desde}, cuando empieza el cuadre por registro.",
                     422,
                     ['campo' => 'categoria_caja_id'],
                 );

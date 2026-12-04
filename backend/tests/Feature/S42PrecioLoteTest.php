@@ -53,7 +53,7 @@ it('S-42: 422 en contado, en venta cerrada, con precio 0 y con ítems ajenos o r
 
     $this->postJson("/api/ventas/{$ventaId}/reversos", ['tipo' => 'anulacion', 'motivo' => 'Sobraba', 'venta_item_id' => $ids[2]])->assertOk();
     $this->patchJson("/api/ventas/{$ventaId}/items/precio", ['ids' => $ids, 'precio_unitario' => 70000])->assertUnprocessable()
-        ->assertJsonPath('message', 'Algún ítem ya fue reversado: no se cambió ningún precio.');
+        ->assertJsonPath('message', 'Algún ítem ya se quitó o se devolvió: no se cambió ningún precio.');
 
     cerrarVenta($ventaId)->assertOk();
     $this->patchJson("/api/ventas/{$ventaId}/items/precio", ['ids' => [$ids[0]], 'precio_unitario' => 70000])->assertUnprocessable()

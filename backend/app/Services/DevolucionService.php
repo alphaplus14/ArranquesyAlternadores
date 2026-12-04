@@ -206,7 +206,7 @@ class DevolucionService
             ->first();
 
         if (! $item) {
-            throw new ReglaInventarioException("La unidad {$codigo} ya fue reversada.", 422);
+            throw new ReglaInventarioException("La unidad {$codigo} ya fue devuelta o anulada.", 422);
         }
 
         if ($item->venta->estaAbierta()) {

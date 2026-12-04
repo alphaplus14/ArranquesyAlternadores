@@ -22,7 +22,7 @@ class CuentaPagoController extends Controller
     public function index(Request $request): JsonResponse
     {
         // S-110: ?para=pago_proveedor devuelve solo las cuentas activas habilitadas para pagar a proveedores.
-        $request->validate(['para' => ['sometimes', Rule::in(['pago_proveedor'])]], ['para.in' => 'El filtro «para» no es válido.']);
+        $request->validate(['para' => ['sometimes', Rule::in(['pago_proveedor'])]], ['para.in' => 'Ese filtro de cuentas no es válido.']);
 
         return response()->json([
             'data' => $this->cuentas->catalogo(
