@@ -63,3 +63,18 @@ describe('RF-25: aviso de efectivo por debajo de $ 0', () => {
     expect(screen.getByRole('status').textContent).toMatch(/efectivo esperado por debajo de \$ 0/)
   })
 })
+
+describe('RF-26: campo Valor sin ayuda permanente', () => {
+  it('no muestra «Mayor que 0.» como ayuda; con 0 sale el error en rojo y con un valor válido desaparece', async () => {
+    const user = await abrir(true, null)
+    expect(screen.queryByText('Mayor que 0.')).toBeNull()
+    const valor = screen.getByRole('textbox', { name: /Valor/ })
+    await user.type(valor, '0')
+    const error = screen.getByRole('alert')
+    expect(error.textContent).toBe('Debe ser mayor que 0.')
+    expect(error.className).toContain('error')
+    await user.clear(valor)
+    await user.type(valor, '5000')
+    expect(screen.queryByText(/mayor que 0/i)).toBeNull()
+  })
+})
