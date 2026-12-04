@@ -26,7 +26,6 @@ import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
 import { AnalisisDevoluciones, ResumenDevoluciones, TablaDevoluciones } from './Devoluciones'
-import { useCategorias } from '../../hooks/useCatalogos'
 
 type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada' | 'recaudo-cartera' | 'devoluciones' | 'pagos-proveedores'
 type Vista = 'detalle' | 'por_cliente' | 'por_mes' | 'por_proveedor' | 'analisis'
@@ -67,14 +66,13 @@ export default function Informes() {
   const pagos = informe === 'pagos-proveedores'
   const recaudo = informe === 'recaudo-cartera' // S-146
   const devol = informe === 'devoluciones' // S-149
-  const categorias = useCategorias()
   const anio = rangoAtajo('este_anio')
   const porPagina = useFilasPorPagina(50) // S-70
   const cuentas = useCuentasPago(true)
   const params: Record<string, string | undefined> = devol
     ? {
-        desde: f.desde, hasta: f.hasta, tipo_venta: f.tipo_venta || undefined, motivo: f.motivo || undefined, cliente_id: f.cliente || undefined,
-        categoria_id: f.categoria || undefined, proveedor_id: f.proveedor || undefined, calidad: f.calidad || undefined, usuario_id: f.usuario || undefined, q: f.q || undefined,
+        // RF-29: sin Categoría, Calidad, Proveedor, Registrado por ni Cliente: no se envían y un enlace antiguo con ellos se ignora.
+        desde: f.desde, hasta: f.hasta, tipo_venta: f.tipo_venta || undefined, motivo: f.motivo || undefined, q: f.q || undefined,
       }
     : recaudo
     ? {
@@ -116,6 +114,8 @@ export default function Informes() {
     + (pagos && f.cuenta ? 1 : 0)
     // Recaudo de cartera ya no tiene «Estado» ni «Cliente»: un enlace antiguo con esos parámetros se ignora y no cuenta como filtro.
     + (recaudo ? Number(f.estado !== 'vigentes') + Number(f.cliente !== '') + Number(f.cliente_nombre !== '') : 0)
+    // Devoluciones ya no tiene Categoría, Calidad, Proveedor, Registrado por ni Cliente: un enlace antiguo con ellos se ignora y no cuenta como filtro.
+    + (devol ? [f.proveedor, f.cliente, f.cliente_nombre, f.categoria, f.calidad, f.usuario].filter((v) => v !== '').length : 0)
   const filtrosActivos = activos - fueraDeFiltro
   // Conserva el informe y la vista elegidos (un solo cambio de la URL).
   const limpiarFiltros = () => fijar(pagos && vista === 'por_mes' ? { ...anio, ...SIN_FILTROS } : { desde: mes.desde, hasta: mes.hasta, ...SIN_FILTROS })
@@ -159,12 +159,12 @@ export default function Informes() {
           busqueda={informe !== 'remisiones-pendientes' ? {
             valor: f.q,
             onCambio: (q) => fijar({ q }),
-            placeholder: devol ? 'Número de venta o código de referencia' : pagos ? 'Proveedor, NIT, documento, referencia o nota' : recaudo ? 'Cliente, factura, recibo o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
+            placeholder: devol ? 'Nº de venta o código de referencia' : pagos ? 'Proveedor, NIT, documento, referencia o nota' : recaudo ? 'Cliente, factura, recibo o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
           } : undefined}
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
+          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -224,26 +224,6 @@ export default function Informes() {
                   {[...new Set([...((data as InformeDevoluciones | undefined)?.opciones.motivos ?? []), ...(f.motivo ? [f.motivo] : [])])].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </CampoFiltro>
-              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
-              <CampoFiltro etiqueta="Categoría">
-                <select value={f.categoria} onChange={(e) => fijar({ categoria: e.target.value })}>
-                  <option value="">Todas</option>
-                  {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Calidad">
-                <select value={f.calidad} onChange={(e) => fijar({ calidad: e.target.value })}>
-                  <option value="">Todas</option>
-                  <option value="fino">Fino</option>
-                  <option value="generico">Genérico</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Registrado por">
-                <select value={f.usuario} onChange={(e) => fijar({ usuario: e.target.value })}>
-                  <option value="">Todos</option>
-                  {((data as InformeDevoluciones | undefined)?.opciones.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-                </select>
-              </CampoFiltro>
             </>
           )}
           {recaudo && (
@@ -263,7 +243,7 @@ export default function Informes() {
               </CampoFiltro>
             </>
           )}
-          {informe !== 'ventas-credito' && !recuperada && !recaudo && (
+          {informe !== 'ventas-credito' && !recuperada && !recaudo && !devol && (
             <CampoFiltro etiqueta="Proveedor" ancho="grande">
               <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(proveedor) => fijar({ proveedor })} opcionTodos="Todos los proveedores" />
             </CampoFiltro>

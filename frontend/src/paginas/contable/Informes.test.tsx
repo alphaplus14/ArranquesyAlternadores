@@ -370,11 +370,40 @@ describe('S-149: Devoluciones', () => {
     expect(get.mock.calls.find((c) => c[0] === '/contable/informes/devoluciones')![1].params).toMatchObject({ desde: mes.desde, hasta: mes.hasta })
 
     get.mockClear()
-    abrir('/contable/informes?informe=devoluciones&desde=2026-11-01&hasta=2026-11-30&tipo_venta=credito&motivo=Ya%20no%20lo%20necesita&calidad=fino')
+    abrir('/contable/informes?informe=devoluciones&desde=2026-11-01&hasta=2026-11-30&tipo_venta=credito&motivo=Ya%20no%20lo%20necesita&q=IM204')
     await waitFor(() => expect(get).toHaveBeenCalledWith('/contable/informes/devoluciones', expect.anything()))
     expect(get.mock.calls.find((c) => c[0] === '/contable/informes/devoluciones')![1].params)
-      .toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30', tipo_venta: 'credito', motivo: 'Ya no lo necesita', calidad: 'fino' })
+      .toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30', tipo_venta: 'credito', motivo: 'Ya no lo necesita', q: 'IM204' })
     expect((await screen.findAllByLabelText('Tipo de venta') as HTMLSelectElement[]).at(-1)!.value).toBe('credito')
+  })
+
+  it('RF-29: la barra solo tiene Buscar, Período, Vista, Tipo de venta y Motivo (sin Categoría, Calidad, Proveedor, Registrado por ni Cliente)', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    await screen.findAllByLabelText('Tipo de venta')
+    for (const etiqueta of ['Vista', 'Tipo de venta', 'Motivo']) expect(screen.getAllByLabelText(etiqueta).length).toBeGreaterThan(0)
+    expect(screen.getByPlaceholderText('Nº de venta o código de referencia')).toBeTruthy()
+    for (const quitado of ['Categoría', 'Calidad', 'Proveedor', 'Registrado por', 'Cliente']) expect(screen.queryByLabelText(quitado), quitado).toBeNull()
+  })
+
+  it('RF-29: un enlace antiguo con categoría, calidad, proveedor, registrado por o cliente no los envía ni cuenta como filtro', async () => {
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones&categoria=3&calidad=fino&proveedor=2&usuario=5&cliente=9&cliente_nombre=Ana')
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/contable/informes/devoluciones', expect.anything()))
+    const params = get.mock.calls.find((c) => c[0] === '/contable/informes/devoluciones')![1].params
+    for (const k of ['categoria_id', 'calidad', 'proveedor_id', 'usuario_id', 'cliente_id']) expect(params, k).not.toHaveProperty(k)
+    expect(await screen.findByText(/Total del período/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Limpiar filtros/ })).toBeNull()
+  })
+
+  it('RF-29: el buscador crece hasta los filtros (clase barra-devoluciones con flex-grow en el buscador)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/barra-devoluciones > [.]barra-filtros-campo[.]barra-filtros-busqueda [{] flex: 1 1 18rem; min-width: 18rem; [}]/)
+    get.mockImplementation(async (url: string) => (url === '/contable/informes/devoluciones' ? { data: respuestaDev() } : { data: [] }))
+    abrir('/contable/informes?informe=devoluciones')
+    await screen.findAllByLabelText('Tipo de venta')
+    expect(document.querySelector('.barra-devoluciones')).not.toBeNull()
   })
 
   it('muestra el resumen con la tasa y su denominador, la variación y la tabla con su fila de totales', async () => {

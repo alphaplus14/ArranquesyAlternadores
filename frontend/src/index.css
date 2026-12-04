@@ -3410,6 +3410,9 @@ td.col-numero, td.cifra { text-align: right; }
 .barra-uniforme.barra-recaudo > .barra-filtros-campo { flex: 1 1 8rem; }
 .barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-filtros-busqueda { flex: 2 1 12rem; min-width: 12rem; }
 .barra-uniforme.barra-recaudo > .barra-filtros-campo.barra-campo-grande { flex: 2 1 11rem; }
+/* RF-29: Devoluciones: el buscador crece hasta los filtros (que conservan su ancho) y su texto de ejemplo se ve completo; los selects bajan a otra fila si no caben. */
+.barra-uniforme.barra-devoluciones > .barra-filtros-campo { flex: 0 1 11rem; }
+.barra-uniforme.barra-devoluciones > .barra-filtros-campo.barra-filtros-busqueda { flex: 1 1 18rem; min-width: 18rem; }
 .chip[class*='origen-'] { white-space: nowrap; }
 .tabla-recaudo-cartera td:nth-child(4) { white-space: nowrap; }
 /* Botón que despliega algo (BotonFila con `expandido`): el chevron gira al abrir. */
