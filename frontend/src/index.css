@@ -2342,8 +2342,17 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 /* S-75: filtro Todos / Gastos / Ingresos y pie de totales siempre visible dentro del panel. */
 .caja-movimientos { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .caja-filtro .etiqueta-campo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.caja-filtro .segmentado { flex-wrap: wrap; }
-.caja-filtro .segmentado > [role="radio"] { flex: 1 1 auto; white-space: nowrap; }
+/* RF-26: las 5 opciones SIEMPRE en una sola línea (ancho completo, compactas). Si el panel es muy angosto (< ~760 px) el selector
+   se desplaza en horizontal por dentro, sin barra visible, en vez de partirse en dos filas. El elegido no cambia de ancho (ranura fija del ✓). */
+.caja-filtro { min-width: 0; }
+.caja-filtro .campo-segmentado, .caja-filtro .segmentado { width: 100%; box-sizing: border-box; min-width: 0; }
+.caja-filtro .segmentado { flex-wrap: nowrap; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.caja-filtro .segmentado::-webkit-scrollbar { display: none; }
+.caja-filtro .segmentado > [role="radio"] { flex: 1 1 auto; min-width: max-content; height: 40px; min-height: 40px; padding: 4px 10px; gap: 4px; white-space: nowrap; font-size: 0.85rem; }
+.caja-filtro .segmento-marca { width: 16px; height: 16px; }
+.caja-filtro .segmento-marca svg { width: 14px; height: 14px; }
+.caja-filtro .segmento-texto { white-space: nowrap; }
+.caja-filtro .caja-gasto, .caja-filtro .caja-ingreso { font-size: 0.9em; }
 .caja-gasto { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); font-variant-numeric: tabular-nums; }
 .caja-ingreso { color: var(--ok); font-variant-numeric: tabular-nums; }
 .caja-tabla-movimientos tfoot { position: sticky; bottom: 0; z-index: 1; }
