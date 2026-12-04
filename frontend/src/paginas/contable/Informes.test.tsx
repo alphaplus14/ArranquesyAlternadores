@@ -125,12 +125,14 @@ describe('S-139: Pagado a proveedores', () => {
     expect(container.querySelector('a[download]')).toBeNull()
   })
 
-  it('la barra: buscar, período, proveedor, vista, estado y orden; sin filtro «Cuenta»', async () => {
+  it('la barra: buscar, período, proveedor, vista y orden en una fila; sin «Estado» ni «Cuenta»', async () => {
     const { container } = abrir('/contable/informes?informe=pagos-proveedores')
     await screen.findByText('Documento pagado')
     const etiquetas = Array.from(container.querySelectorAll('.barra-filtros .etiqueta-campo')).map((n) => n.textContent)
-    expect(etiquetas).toEqual(['Buscar', 'Período', 'Proveedor', 'Vista', 'Estado', 'Orden'])
+    expect(etiquetas).toEqual(['Buscar', 'Período', 'Proveedor', 'Vista', 'Orden'])
     expect(screen.queryByLabelText('Cuenta')).toBeNull()
+    expect(screen.queryByLabelText('Estado')).toBeNull()
+    expect(container.querySelector('.barra-filtros')?.className).toContain('barra-pagado')
     expect(screen.getByPlaceholderText('Proveedor, NIT, documento, referencia o nota')).toBeTruthy()
     // Período: este mes, mes anterior, este año y «Todo».
     const periodo = screen.getByLabelText('Período') as HTMLSelectElement
@@ -164,10 +166,18 @@ describe('S-139: Pagado a proveedores', () => {
     expect(screen.getByRole('link', { name: 'Ver cuenta de Eléctricos del Sur' }).getAttribute('href')).toBe('/contable/proveedores/9?pestana=historial')
   })
 
-  it('los filtros viajan a la consulta (estado, búsqueda) y «Limpiar filtros» los quita', async () => {
-    abrir('/contable/informes?informe=pagos-proveedores&estado=anulados&q=trf')
+  it('pide siempre solo lo vigente (sin `estado`); un enlace viejo con estado se ignora y no cuenta como filtro', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores&estado=anulados')
     await screen.findByText('Documento pagado')
-    await waitFor(() => expect(ultima()).toMatchObject({ estado: 'anulados', q: 'trf' }))
+    await waitFor(() => expect(ultima()).toBeTruthy())
+    expect(ultima().estado).toBeUndefined()
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
+  })
+
+  it('los filtros viajan a la consulta (búsqueda) y «Limpiar filtros» los quita', async () => {
+    abrir('/contable/informes?informe=pagos-proveedores&q=trf')
+    await screen.findByText('Documento pagado')
+    await waitFor(() => expect(ultima()).toMatchObject({ q: 'trf' }))
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     await waitFor(() => {

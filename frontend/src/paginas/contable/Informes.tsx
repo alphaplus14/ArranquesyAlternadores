@@ -83,8 +83,9 @@ export default function Informes() {
       }
     : pagos
     ? {
+        // Sin «Estado»: solo pagos vigentes, el valor por defecto del servidor (no se envía `estado`; un enlace antiguo con él se ignora).
         vista, desde: f.desde, hasta: f.hasta, proveedor_id: f.proveedor || undefined,
-        estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined, orden: f.orden || undefined,
+        q: f.q || undefined, orden: f.orden || undefined,
       }
     : recuperada
     ? {
@@ -113,6 +114,8 @@ export default function Informes() {
     + (pagos && vista === 'por_mes' && f.desde === anio.desde && f.hasta === anio.hasta ? 2 : 0)
     // S-139: este informe ya no tiene filtro «Cuenta»; un enlace antiguo con `cuenta` se ignora y no cuenta como filtro.
     + (pagos && f.cuenta ? 1 : 0)
+    // Pagado a proveedores ya no tiene «Estado»: un enlace antiguo con `estado` no cuenta como filtro.
+    + (pagos && f.estado !== 'vigentes' ? 1 : 0)
     // Recaudo de cartera ya no tiene «Estado» ni «Cliente»: un enlace antiguo con esos parámetros se ignora y no cuenta como filtro.
     + (recaudo ? Number(f.estado !== 'vigentes') + Number(f.cliente !== '') + Number(f.cliente_nombre !== '') : 0)
     // Devoluciones ya no tiene Categoría, Calidad, Proveedor, Registrado por ni Cliente: un enlace antiguo con ellos se ignora y no cuenta como filtro.
@@ -165,7 +168,7 @@ export default function Informes() {
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
+          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : pagos ? 'barra-uniforme barra-pagado' : recuperada ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -265,13 +268,6 @@ export default function Informes() {
                   <option value="detalle">Detalle</option>
                   <option value="por_mes">Por mes</option>
                   <option value="por_proveedor">Por proveedor</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
                 </select>
               </CampoFiltro>
               <CampoFiltro etiqueta="Orden">

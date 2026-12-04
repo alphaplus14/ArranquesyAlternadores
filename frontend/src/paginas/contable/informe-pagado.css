@@ -12,3 +12,13 @@
 .resumen-pagado .medida-icono svg { width: 1rem; height: 1rem; }
 .resumen-pagado .recuperado-por-cuenta { padding: 6px 12px; gap: 4px 20px; }
 .medida-tooltip { display: contents; }
+
+.barra-uniforme.barra-pagado > .barra-filtros-campo { flex: 1 1 8rem; }
+.barra-uniforme.barra-pagado > .barra-filtros-campo.barra-filtros-busqueda { flex: 3 1 15rem; min-width: 15rem; }
+.barra-uniforme.barra-pagado > .barra-filtros-campo.barra-campo-grande { flex: 2 1 11rem; }
+.barra-pagado .barra-filtros-busqueda input::placeholder { text-overflow: ellipsis; }
+/* Con menos de 1100 px de ancho de CONTENIDO (el de la tarjeta), el buscador ocupa su fila y los filtros pasan a la siguiente. */
+:has(> .barra-pagado) { container-type: inline-size; }
+@container (max-width: 1099px) {
+  .barra-uniforme.barra-pagado > .barra-filtros-campo.barra-filtros-busqueda { flex: 1 1 100%; min-width: 0; }
+}
