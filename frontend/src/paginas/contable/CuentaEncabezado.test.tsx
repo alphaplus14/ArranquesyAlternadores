@@ -141,3 +141,29 @@ describe('RF-29: documento en semibold y estado por color', () => {
     }
   })
 })
+
+describe('RF-29: icono del encabezado', () => {
+  it('proveedor: edificio; cliente: persona; decorativo (aria-hidden) y sin interacción', async () => {
+    abrir('/contable/proveedores/3')
+    await screen.findByRole('heading', { name: 'Proveedor Uno' })
+    const caja = document.querySelector('.cuenta-encabezado .cuenta-icono') as HTMLElement
+    expect(caja.getAttribute('aria-hidden')).toBe('true')
+    expect(caja.querySelector('svg')?.getAttribute('data-icono')).toBe('edificio')
+    expect(caja.querySelector('button, a')).toBeNull()
+  })
+
+  it('cliente: persona', async () => {
+    abrir('/contable/clientes/4')
+    await screen.findByRole('heading', { name: 'Proveedor Uno' })
+    expect(document.querySelector('.cuenta-encabezado .cuenta-icono svg')?.getAttribute('data-icono')).toBe('persona')
+  })
+
+  it('el cuadro es de 40 px, con fondo suave y icono en el color primario, y no se encoge', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    const m = /[.]cuenta-encabezado [.]cuenta-icono [{]([^}]*)[}]/.exec(css)?.[1] ?? ''
+    expect(m).toMatch(/width: 40px; height: 40px/)
+    expect(m).toMatch(/flex: none/)
+    expect(m).toMatch(/background: var\(--primario-suave\)/)
+    expect(m).toMatch(/color: var\(--primario\)/)
+  })
+})

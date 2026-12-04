@@ -3155,6 +3155,7 @@ a.boton-volver, button.boton-volver { min-height: 40px; }
 :is(.pagina-agotados, .pagina-compacta) .resumen-fila { margin-bottom: 8px; }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
+.cuenta-encabezado .cuenta-icono { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primario-suave); color: var(--primario); }
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
    toma las tres filas de la cuadrícula (etiqueta / valor / línea secundaria): los valores de todas las columnas quedan
    a la misma altura aunque una etiqueta ocupe dos líneas, y la línea secundaria reserva su lugar aunque esté vacía. */

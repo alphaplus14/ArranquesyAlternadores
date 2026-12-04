@@ -20,6 +20,7 @@ import EstadoCuenta from './EstadoCuenta'
 import { invalidarCartera, urlVolver, varianteVencimiento } from './cartera'
 import { useVencimientos } from '../../hooks/useVencimientos'
 import '../../componentes/cartera.css'
+import Icono from '../../componentes/Icono'
 import ErrorCarga from '../../componentes/ErrorCarga'
 
 /** Saldo de un titular (proveedor o cliente) con el contrato común de /saldo. */
@@ -108,6 +109,8 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
       {/* RF-29: encabezado compacto; el saldo ya está en la tarjeta «Saldo», no se repite en el subtítulo. */}
       <div className="pagina-encabezado encabezado-volver cuenta-encabezado">
         <BotonRegresar alternativa={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} />
+        {/* Decorativo: persona para el cliente, edificio para el proveedor. */}
+        <span className="cuenta-icono" aria-hidden="true"><Icono nombre={c.tipo === 'cliente' ? 'persona' : 'edificio'} /></span>
         <div>
           <h1 title={t.nombre}>{t.nombre}</h1>
           {t.detalle && <p className="cuenta-datos" title={t.detalle}>{t.detalle}</p>}
@@ -170,7 +173,7 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
 
   return (
     <section className="tarjeta-pagina">
-      <BarraFiltros busqueda={{ valor: f.f_q, onCambio: (v) => fijar({ f_q: v }), placeholder: 'Número de documento' }} activos={activos} onLimpiar={limpiar}>
+      <BarraFiltros busqueda={{ valor: f.f_q, onCambio: (v) => fijar({ f_q: v }), placeholder: 'Número de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
         <ControlSegmentado<EstadoFactura>
           id={`${c.tipo}-facturas-estado`}
           etiqueta="Estado"
@@ -263,10 +266,11 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
   return (
     <section className="tarjeta-pagina">
       <BarraFiltros
-        busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: c.tipo === 'proveedor' ? 'Referencia, nota o n.º de factura' : 'Referencia, nota, n.º de venta o factura' }}
+        busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Referencia, nota o n.º de documento' }}
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
         activos={activos}
         onLimpiar={limpiar}
+        clase="barra-lista barra-contable"
       >
         <ControlSegmentado<EstadoHistorial>
           id={`${c.tipo}-historial-estado`}
