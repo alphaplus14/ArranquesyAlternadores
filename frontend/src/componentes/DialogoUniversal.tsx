@@ -112,7 +112,7 @@ export default function DialogoUniversal({ universal, esAdmin, onGuardado, onEli
           </select>
           {errores.categoria_id
             ? <small className="ayuda error">{errores.categoria_id}</small>
-            : <small className="ayuda">Solo las categorías que admiten código universal (RF-01).</small>}
+            : <small className="ayuda">Solo las categorías que admiten código universal.</small>}
         </label>
         <label>Descripción (opcional)
           <input maxLength={255} {...campo('descripcion')} />

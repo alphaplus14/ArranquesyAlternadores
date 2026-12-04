@@ -14,8 +14,8 @@ export function normalizarUsuario(valor: string): string {
 
 /** Devuelve el mensaje del primer problema, o null si el usuario tiene un formato válido. */
 export function errorUsuario(valor: string): string | null {
-  if (valor === '') return 'Escribe tu usuario.'
-  if (valor.includes('@')) return 'Escribe tu nombre de usuario, no el correo.'
+  if (valor === '') return 'Escriba su usuario.'
+  if (valor.includes('@')) return 'Escriba su nombre de usuario, no el correo.'
   if (!PATRON.test(valor)) return 'Solo letras, números, punto, guion y guion bajo.'
   if (valor.length < USUARIO_MIN) return `Mínimo ${USUARIO_MIN} caracteres.`
   if (valor.length > USUARIO_MAX) return `Máximo ${USUARIO_MAX} caracteres.`

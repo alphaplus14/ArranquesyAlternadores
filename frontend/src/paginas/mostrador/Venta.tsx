@@ -630,7 +630,7 @@ export default function Venta() {
 
       {duplicada && (
         <Dialogo
-          titulo={duplicada.existente.forma_pago === 'credito' ? 'Ya hay una venta a crédito abierta de este cliente' : 'Ya tienes una venta de contado abierta'}
+          titulo={duplicada.existente.forma_pago === 'credito' ? 'Ya hay una venta a crédito abierta de este cliente' : 'Ya tiene una venta de contado abierta'}
           variante="confirmar"
           confirmarSalida={false}
           onCerrar={() => setDuplicada(null)}
@@ -643,7 +643,7 @@ export default function Venta() {
         >
           <DialogoSeccion>
             <p>
-              {duplicada.existente.forma_pago === 'credito' ? `${duplicada.existente.cliente?.nombre ?? 'El cliente'} ya tiene` : 'Ya tienes'} una venta {duplicada.existente.forma_pago === 'credito' ? 'a crédito' : 'de contado'} abierta
+              {duplicada.existente.forma_pago === 'credito' ? `${duplicada.existente.cliente?.nombre ?? 'El cliente'} ya tiene` : 'Ya tiene'} una venta {duplicada.existente.forma_pago === 'credito' ? 'a crédito' : 'de contado'} abierta
               {' '}(#{duplicada.existente.id}, {duplicada.existente.items_count} {duplicada.existente.items_count === 1 ? 'ítem' : 'ítems'}, {pesos(duplicada.existente.total)}). ¿Continuar con ella o empezar otra?
             </p>
           </DialogoSeccion>

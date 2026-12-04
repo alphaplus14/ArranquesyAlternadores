@@ -72,7 +72,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
                 <th className="col-numero">Efectivo</th><th className="col-numero">Banco</th><th className="col-numero">Datáfono</th><th className="col-numero">Billetera</th>
                 <th className="col-numero">Crédito</th><th className="col-numero">Otros ingresos</th><th className="col-numero">Total</th>
                 <th className="col-numero">Egresos</th><th className="col-numero" title="Informativo: suma del efectivo neto del día desde el primer día del mes">Neto acumulado del mes</th><th className="col-numero">Meta</th>
-                <th className="col-numero">Faltante</th><th className="col-numero" title="Solo en los cierres anteriores a S-143, que guardaron la base aparte; los demás la traen dentro de la apertura">Base aparte</th><th className="col-numero" title="Efectivo contado − (apertura + efectivo neto del día)">Diferencia</th><th>Observación</th>
+                <th className="col-numero">Faltante</th><th className="col-numero" title="Solo en los cierres antiguos, que guardaron la base aparte; los demás la traen dentro de la apertura">Base aparte</th><th className="col-numero" title="Efectivo contado − (apertura + efectivo neto del día)">Diferencia</th><th>Observación</th>
               </tr>
             </thead>
             <tbody>
