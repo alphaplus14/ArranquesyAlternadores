@@ -66,7 +66,12 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
   it('muestra el Cuadre del día, el bloque de resultado con los números del lunes 2 de noviembre y el comparativo informativo', async () => {
     servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
     const u = pintar()
-    expect(await screen.findByRole('region', { name: 'Cuadre del día' }, { timeout: 5000 })).toBeTruthy()
+    await screen.findByRole('heading', { name: 'Cuadre y cierre' }, { timeout: 5000 })
+    // RF-26: ya no hay tarjeta con los bloques 1, 2 y 3.
+    expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: /Ventas en efectivo del día/ })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Ventas en efectivo del día \(papelito\)|Ventas a crédito del día|Ingreso rápido \(opción\)|Guardar total/)
+    expect(screen.queryByRole('heading', { name: /Ventas por bancos/ })).toBeNull()
 
     const resultado = screen.getByRole('region', { name: 'Ventas reales y aparte' })
     // (a) Modo nuevo: sin «efectivo esperado» ni «neto del día» ni «apertura + neto»; tarjeta y panel hablan de saldo en caja.
@@ -88,10 +93,11 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true) // sin contado todavía, no por las ventas
     await u.type(screen.getByLabelText(/Efectivo contado/), '2936000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(false)
-    // La barra de Ingreso rápido sigue como opción.
-    expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull()
-    await u.click(screen.getByRole('button', { name: /Ingreso rápido \(opción\)/ }))
-    expect(screen.getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
+    // «+ Registrar ingreso» está en la barra de acciones y abre el ingreso en una modal.
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await u.click(screen.getByRole('button', { name: '+ Registrar ingreso' }))
+    const modal = await screen.findByRole('dialog', { name: 'Registrar ingreso' })
+    expect(within(modal).getByRole('region', { name: 'Ingreso rápido' })).toBeTruthy()
   })
 
   it('con el día cerrado el Resultado del día trae el valor calculado por el servidor', async () => {
@@ -124,7 +130,7 @@ describe('S-157: cierre por el admin', () => {
     servir(registro)
     const u = pintar(true)
     await screen.findByRole('region', { name: 'Ventas reales y aparte' }, { timeout: 5000 })
-    expect(screen.getByRole('region', { name: 'Cuadre del día' })).toBeTruthy() // S-157: desde la vigencia el admin también captura
+    expect(screen.getByRole('button', { name: '+ Registrar ingreso' })).toBeTruthy() // S-157: desde la vigencia el admin también registra
     await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
     await u.click(screen.getByRole('button', { name: 'Cerrar día' }))
     const dialogo = await screen.findByRole('alertdialog')

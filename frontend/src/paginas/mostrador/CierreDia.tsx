@@ -21,7 +21,7 @@ import { DialogoRecaudo } from './cierre/DialogoRecaudo'
 import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
-import { CuadreDelDia } from './cierre/CuadreDelDia'
+import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import { ResultadoDia } from './cierre/ResultadoDia'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
@@ -75,7 +75,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const puedeEscribir = !soloConsulta && !!d && !cerrado
   // S-157 (cambia S-54): desde la vigencia el admin también captura los movimientos del cuadre (los recaudos y empleados siguen siendo del mostrador).
   const puedeCapturar = !!d && !cerrado && (!soloConsulta || (usuario?.rol === 'admin' && r?.cuadre_por_registro === true))
-  const [barra, setBarra] = useState(false)
+  // RF-26 (S-157): «+ Registrar ingreso» abre el ingreso de mostrador (solo cuentas que no son efectivo) en una modal.
+  const [registrandoIngreso, setRegistrandoIngreso] = useState(false)
+  const puedeIngreso = puedeCapturar && !!d && !!r && r.cuadre_por_registro === true && fecha === d.hoy
   // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
   return (
@@ -145,18 +147,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
               )}
             </section>
 
-            {/* S-157: con el cuadre por registro, el mostrador registra aquí lo que recibe (siempre visible, solo hoy y sin cerrar). */}
-            {puedeCapturar && r.cuadre_por_registro === true && fecha === d.hoy && (
-              <>
-                <CuadreDelDia movimientos={d.movimientos} resumen={r} onCambio={refrescar} />
-                {/* RF-26: la barra de «Ingreso rápido» sigue como opción (no es obligatoria en el flujo del mostrador). */}
-                <button type="button" className="enlace-boton cuadre-ver-barra" aria-expanded={barra} onClick={() => setBarra((v) => !v)}>
-                  {barra ? 'Ocultar el ingreso rápido' : 'Ingreso rápido (opción)'}
-                </button>
-                {barra && <IngresoRapido movimientos={d.movimientos} onCambio={refrescar} />}
-              </>
-            )}
-
             <div className="caja-zona">
               <PanelMovimientos
                 resumen={r}
@@ -165,6 +155,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 abonos={d.abonos ?? []}
                 abonosTotales={d.abonos_totales}
                 movimientosEmpleado={d.movimientos_empleado ?? []}
+                onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
                 onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
                 // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
                 // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
@@ -223,6 +214,13 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         </>
       )}
 
+      {registrandoIngreso && d && (
+        <Dialogo titulo="Registrar ingreso" variante="ancha" onCerrar={() => setRegistrandoIngreso(false)} confirmarSalida={false}>
+          <DialogoSeccion>
+            <IngresoRapido movimientos={d.movimientos} onCambio={refrescar} />
+          </DialogoSeccion>
+        </Dialogo>
+      )}
       {agregando && (
         <DialogoMovimiento
           fecha={fecha}
@@ -311,7 +309,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
 }
 
 /** Columna izquierda: pestañas "Movimientos" | "Por cuenta"; cada una desplaza su propio contenido. */
-export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAgregar, onRecaudo, motivoRecaudo, onHenry, motivoHenry, onEmpleados, onAnular, onAnularRecaudo, onAnularAbono }: {
+export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onIngreso, onAgregar, onRecaudo, motivoRecaudo, onHenry, motivoHenry, onEmpleados, onAnular, onAnularRecaudo, onAnularAbono }: {
   resumen: ResumenCaja
   movimientos: MovimientoCaja[]
   recaudos: RecaudoDocumento[]
@@ -319,6 +317,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
   abonos: Abono[]
   abonosTotales?: { cantidad: number; total: string }
   movimientosEmpleado: MovimientoEmpleadoDia[]
+  onIngreso?: () => void
   onAgregar?: () => void
   /** S-76: «Recaudo de cartera SAS» (facturas de Contapyme). `motivo*` = por qué está deshabilitado. */
   onRecaudo?: () => void
@@ -366,7 +365,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
           ))}
         </div>
       </div>
-      {(onAgregar || onRecaudo || onHenry || onEmpleados) && (
+      {(onIngreso || onAgregar || onRecaudo || onHenry || onEmpleados) && (
         <div className="recaudo-acciones">
             {onEmpleados && <button type="button" className="secundario boton-44" onClick={onEmpleados}>Empleados</button>}
             {onRecaudo && (
@@ -379,6 +378,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
                 Recaudo de cartera Henry{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
               </button>
             )}
+            {onIngreso && <button type="button" className="secundario boton-44" onClick={onIngreso}>+ Registrar ingreso</button>}
             {onAgregar && <button type="button" className="primario boton-44" onClick={onAgregar}>Agregar movimiento</button>}
         </div>
       )}
