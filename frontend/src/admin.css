@@ -355,3 +355,55 @@ html.app-admin .medidas-empleados .medida { border: 1px solid var(--borde); bord
 html.app-admin .medidas-empleados .medida:nth-child(2) { border-top-color: var(--filo-barra); }
 html.app-admin .medidas-empleados .medida:nth-child(3) { border-top-color: var(--titulo); }
 
+/* ==========================================================================
+   Fase 5: Inventario, Compras, Cartera y Movimientos (S-119). Pantallas compartidas: todo bajo html.app-admin.
+   ========================================================================== */
+
+/* ───────────── 17. Códigos en monoespaciada roja (Inventario, Agotados) ───────────── */
+html.app-admin .tabla-rejilla .celda-referencia > .nombre-fila,
+html.app-admin .tabla-rejilla .celda-universal > strong,
+html.app-admin button.enlace.abrir-producto {
+  font-family: var(--fuente-codigo); font-size: 0.85rem; font-weight: 600; color: var(--codigo); letter-spacing: 0;
+}
+
+/* ───────────── 18. Inventario ───────────── */
+/* Resumen plegable: barra-tarjeta y, abierto, las cinco medidas con la cifra en Barlow azul. */
+html.app-admin .resumen-titulo { color: var(--texto-tenue); font-weight: 600; letter-spacing: 0.1em; }
+html.app-admin .resumen-datos strong { color: var(--titulo); }
+html.app-admin .resumen-agotados strong { color: var(--peligro-texto); }
+html.app-admin .pagina-inventario .medidas .medida { border: 1px solid var(--borde); border-top: 3px solid var(--foco); }
+html.app-admin .pagina-inventario .medidas .medida:nth-child(5n+2) { border-top-color: var(--filo-barra); }
+html.app-admin .pagina-inventario .medidas .medida:nth-child(5n+3) { border-top-color: var(--titulo); }
+/* Universal y su desglose: en azul del rótulo (el rojo queda para acciones y códigos). */
+html.app-admin .tabla-fila.fila-universal { background: var(--panel-2); }
+html.app-admin .tabla-fila.fila-universal:hover { background: var(--fila-hover); }
+html.app-admin .chip.chip-universal { background: var(--titulo-suave); color: var(--titulo); }
+html.app-admin .flecha-universal { color: var(--titulo); background: transparent; }
+html.app-admin .flecha-universal:hover { background: var(--titulo-suave); }
+html.app-admin .tabla-fila.fila-universal.desplegada::after,
+html.app-admin .tabla-fila.fila-hija::after { background: var(--titulo); }
+html.app-admin .tabla-fila.fila-hija.ultima { border-bottom-color: var(--titulo-suave); }
+html.app-admin .tabla-fila.fila-hija > .celda-referencia::before { background: var(--titulo-suave); }
+html.app-admin .tabla-fila.fila-hija.resaltada::after { background: var(--foco); }
+html.app-admin .listado-tarjetas .tabla-rejilla.tabla-fila.fila-hija { box-shadow: inset 3px 0 0 var(--titulo), inset 0 0 0 1px var(--borde); }
+html.app-admin .listado-tarjetas .tabla-rejilla.tabla-fila.fila-universal.desplegada { box-shadow: inset 3px 0 0 var(--titulo), inset 0 0 0 1px var(--titulo-suave); }
+/* «Eliminar» del universal y otros botones de texto de peligro: relleno rojo suave (nunca solo borde). */
+html.app-admin button.texto-peligro { background: var(--acento-suave); border-color: var(--acento-suave); color: var(--peligro-texto); }
+html.app-admin button.texto-peligro:hover:not(:disabled) { background: var(--peligro-relleno); border-color: var(--peligro-relleno); color: var(--sobre-relleno); }
+/* Interruptor «Inactivos» de la barra: relleno sólido; marcado, en amarillo suave. */
+html.app-admin .barra-busqueda > .ver-inactivas { border-color: var(--titulo-suave); color: var(--titulo); border-radius: var(--radio-control); }
+html.app-admin .barra-busqueda > .ver-inactivas:has(input:checked) { background: var(--amarillo-suave); border-color: var(--foco); }
+
+/* ───────────── 19. Compras y su detalle ───────────── */
+html.app-admin .tabla-compras .celda-documento .celda-recorte { font-weight: 600; color: var(--titulo); }
+html.app-admin .detalle-compra .tabla-lineas thead th { background: var(--encabezado-tabla); box-shadow: inset 0 -2px 0 var(--foco); }
+html.app-admin .ingreso-barra { border-top: 1px solid var(--borde); }
+
+/* ───────────── 20. Cartera y Movimientos ───────────── */
+html.app-admin .encabezado-volver h1, html.app-admin .encabezado-con-accion h1 { color: var(--titulo); }
+html.app-admin .fila-titulo-inicio .icono-boton { background: var(--suave-fondo); border-color: var(--suave-fondo); }
+html.app-admin .fila-titulo-inicio .icono-boton[aria-pressed='true'] { background: var(--amarillo-suave); border-color: var(--foco); color: var(--titulo); }
+/* «Regresar»: botón sólido azul suave. */
+html.app-admin :is(a, button).boton-volver { background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo); }
+html.app-admin :is(a, button).boton-volver:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); }
+
