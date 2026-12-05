@@ -260,6 +260,7 @@ html.app-admin .menu {
 html.app-admin .menu-interior {
   width: var(--ancho-menu); height: 100%; max-height: none; padding: 10px 10px 16px;
   overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--borde-fuerte) transparent;
 }
 /* Grupos: título pequeño en mayúsculas (el del admin es un botón que lo pliega). */
 html.app-admin .menu-grupo {
