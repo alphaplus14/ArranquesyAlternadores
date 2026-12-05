@@ -11,6 +11,13 @@
   --suave-fondo: #EEF2FA;
   --campo-fondo: #FFFFFF; /* inputs, selects y celdas editables */
   --boton-fondo: #FFFFFF; /* botón secundario y botones de icono */
+  /* S-119: azul del rótulo, para títulos, cifras y el botón de alertas. admin.css los redefine para el admin. */
+  --titulo: #0A1B66;
+  --titulo-oscuro: #06124A;
+  --titulo-suave: #E8EBF8;
+  --titulo-suave-hover: #DCE1F4;
+  --titulo-sobre: #FFFFFF; /* texto sobre un relleno de --titulo */
+  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
   --texto: #0E1A33;
   --texto-suave: #5C6B86;
   --texto-tenue: #66748F;
@@ -137,6 +144,12 @@ html[data-tema='oscuro'] {
   --suave-fondo: #1F2A46;
   --campo-fondo: #0F1729;
   --boton-fondo: #1F2A46;
+  /* S-119: en oscuro el azul del rótulo se aclara (texto y bordes legibles); el relleno lleva texto oscuro. */
+  --titulo: #AFC0FF;
+  --titulo-oscuro: #C9D5FF;
+  --titulo-suave: #232F5A;
+  --titulo-suave-hover: #2C3A6C;
+  --titulo-sobre: #0E1422;
   --texto: #E8ECF4;
   --texto-suave: #AAB5CB;
   --texto-tenue: #A2AEC6;
