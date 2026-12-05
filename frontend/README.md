@@ -61,7 +61,7 @@ El original del logo claro, sin modificar, es `assets/logoArranquesyAlternadores
 
 ## Alertas
 
-Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana abajo a la derecha con contador y un panel flotante con todas las alertas vivas. Lo monta `AvisosProvider` (en `main.tsx`, con el id del usuario como `sesion`: al cambiar de usuario o cerrar sesión se descarta todo).
+Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana en la barra superior, junto a la pastilla del usuario y siempre visible, con contador y un panel desplegable con todas las alertas vivas (`BotonCentroAlertas`, que pinta `Layout`; fuera del Layout, Login y páginas legales, queda un botón flotante abajo a la derecha). Lo monta `AvisosProvider` (en `main.tsx`, con el id del usuario como `sesion`: al cambiar de usuario o cerrar sesión se descarta todo).
 
 - **Usa `<Alerta tono="error|atencion|info|ok">`** (`componentes/CentroAlertas.tsx`) en el mismo sitio donde antes iba el aviso; para resultados de una acción, `useAviso` o `AvisoPagina`. No escribas un `div.aviso` nuevo, salvo las excepciones de abajo.
 - **Llegan al panel:** estados del mostrador (caja cerrada, días sin cierre, ventas abiertas, venta vieja, sin precio, descuentos), resultados de guardar, errores de un envío y filtros activos de un informe.
@@ -69,4 +69,4 @@ Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana
 - **Se abren solas** un error nuevo y una alerta de atención persistente nueva (sin `alCerrar`) al montarse la pantalla o el diálogo; una sola vez por texto. Con un diálogo abierto (`[data-dialogo]`) no se abren: salen en una vista previa de 5 s. Se anuncian una vez, por id, tono y texto, en regiones vivas persistentes.
 - **`espera`** se acota (`acotarEspera`: NaN toma el valor por defecto; tope de 2^31-1 ms).
 - **`data-escape-local`**: el centro lo lleva, así Esc dentro de él cierra el panel y no el diálogo de debajo. Con un diálogo, Tab recorre sus controles y luego la campana y el panel (`componentes/foco.ts`).
-- **`--base-centro`** (en `.centro-alertas`) es la distancia de la campana al borde inferior: sube con una barra fija (`.ingreso-barra`) o un diálogo abierto. `.contenido` reserva 72 px abajo para que la campana no tape las acciones del fondo.
+- **Tokens de título** (`--titulo`, `--titulo-suave`, `--fuente-titulo`…) viven en `:root` de `index.css`, con su valor para el tema oscuro; `admin.css` los redefine para el admin.

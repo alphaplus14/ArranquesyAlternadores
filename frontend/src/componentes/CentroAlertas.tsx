@@ -1,11 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { MAX_ESPERA, acotarEspera, duracionAviso, useAutoCierre, type TonoAlerta } from '../hooks/useAutoCierre'
 import { ATRIBUTO_CENTRO, atraparTabCentro, hayDialogoAbierto } from './foco'
 
 /**
- * Centro de alertas: un botón fijo en la esquina inferior derecha que despliega, en un panel
- * flotante, todas las alertas vivas de la aplicación.
+ * Centro de alertas: una campana en la barra superior (`BotonCentroAlertas`, siempre visible) que
+ * despliega, en un panel bajo ella, todas las alertas vivas de la aplicación. Fuera del Layout
+ * (Login, páginas legales) no hay barra y el proveedor pinta un botón flotante abajo a la derecha.
  *
  * Cada alerta se escribe con `<Alerta>` en el mismo sitio donde antes iba el `<div className="aviso …">`.
  * Su JSX (texto, enlaces, botones y manejadores) y su estado siguen en la pantalla que la dueña;
@@ -44,6 +45,24 @@ interface Centro {
 }
 
 const Contexto = createContext<Centro | null>(null)
+
+/** Lo que necesita la campana de la barra; va aparte para que las alertas no se repinten con cada cambio del contador. */
+interface Campana {
+  total: number
+  peor: TonoAlerta | null
+  pulso: number
+  abierto: boolean
+  idPanel: string
+  nombre: string
+  botonBarra: RefObject<HTMLButtonElement | null>
+  botonFlotante: RefObject<HTMLButtonElement | null>
+  alternar: () => void
+  /** Anuncia que hay una campana en la barra: el proveedor deja de pintar el botón flotante. Devuelve cómo retirarla. */
+  montar: () => () => void
+  alTeclear: (e: ReactKeyboardEvent<HTMLElement>) => void
+}
+
+const ContextoCampana = createContext<Campana | null>(null)
 
 function leerAbierto(): boolean {
   try { return sessionStorage.getItem(CLAVE_ABIERTO) === '1' } catch { return false }
@@ -110,8 +129,10 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const [vista, setVista] = useState<{ id: string; tono: TonoAlerta; texto: string } | null>(null)
   const [anuncio, setAnuncio] = useState({ error: '', aviso: '' })
   const [pulso, setPulso] = useState(0)
+  const [campanasEnBarra, setCampanasEnBarra] = useState(0)
   const lista = useRef<HTMLUListElement>(null)
-  const boton = useRef<HTMLButtonElement>(null)
+  const botonBarra = useRef<HTMLButtonElement>(null)
+  const botonFlotante = useRef<HTMLButtonElement>(null)
   const anunciadas = useRef(new Map<string, string>())
   const ocultas = useRef(new Set<string>())
   const vistas = useRef(leerVistas())
@@ -257,7 +278,8 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const cerrar = useCallback((devolverFoco: boolean) => {
     setAbierto(false)
     guardarAbierto(false)
-    if (devolverFoco) boton.current?.focus()
+    // Durante un instante pueden convivir los dos botones: manda el de la barra.
+    if (devolverFoco) (botonBarra.current ?? botonFlotante.current)?.focus()
   }, [])
 
   // Escape cierra el panel. Dentro del centro lo atiende su propio manejador (el diálogo lo ignora por
@@ -275,22 +297,35 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
 
   const centro = useMemo<Centro>(() => ({ abierto, registrar, quitar }), [abierto, registrar, quitar])
   const nombre = `Alertas, ${total} ${total === 1 ? 'activa' : 'activas'}`
+  const enBarra = campanasEnBarra > 0
+
+  const montar = useCallback(() => {
+    setCampanasEnBarra((n) => n + 1)
+    return () => setCampanasEnBarra((n) => n - 1)
+  }, [])
+  // Escape con el foco en la campana o en el panel cierra y devuelve el foco a la campana; Tab, con un diálogo abierto, sigue su recorrido.
+  const alTeclear = useCallback((e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape' && abiertoRef.current) {
+      e.preventDefault()
+      e.stopPropagation()
+      cerrar(true)
+    } else atraparTabCentro(e)
+  }, [cerrar])
+  const campana = useMemo<Campana>(
+    () => ({ total, peor, pulso, abierto, idPanel, nombre, botonBarra, botonFlotante, alternar, montar, alTeclear }),
+    [total, peor, pulso, abierto, idPanel, nombre, alternar, montar, alTeclear],
+  )
 
   return (
     <Contexto.Provider value={centro}>
+     <ContextoCampana.Provider value={campana}>
       {children}
       {createPortal(<>
       <div
-        className={`centro-alertas${total === 0 ? ' vacio' : ''}${abierto ? ' abierto' : ''}`}
+        className={`centro-alertas${enBarra ? ' en-barra' : total === 0 ? ' vacio' : ''}${abierto ? ' abierto' : ''}`}
         data-escape-local=""
         {...{ [ATRIBUTO_CENTRO]: '' }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && abierto) {
-            e.preventDefault()
-            e.stopPropagation()
-            cerrar(true)
-          } else atraparTabCentro(e)
-        }}
+        onKeyDown={alTeclear}
       >
         <section id={idPanel} className="centro-panel" role="region" aria-label="Alertas activas">
           <header className="centro-panel-cabeza">
@@ -299,6 +334,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </header>
+          {total === 0 && <p className="centro-vacio">No hay alertas por ahora.</p>}
           <ul ref={lista} className="centro-lista" />
         </section>
         {vista && !abierto && (
@@ -307,30 +343,57 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
             <span>{vista.texto.length > 140 ? `${vista.texto.slice(0, 139)}…` : vista.texto}</span>
           </button>
         )}
-        <button
-          ref={boton}
-          type="button"
-          className={`centro-boton ${peor ?? ''}`}
-          aria-expanded={abierto}
-          aria-controls={idPanel}
-          aria-label={nombre}
-          title={nombre}
-          onClick={alternar}
-          data-pulso={pulso}
-        >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
-            <path d="M10 20a2 2 0 0 0 4 0" />
-          </svg>
-          <span key={pulso} className={`centro-contador${pulso > 0 && !abierto ? ' late' : ''}`} aria-hidden>{total}</span>
-          {(peor === 'error' || peor === 'atencion') && <span className="centro-marca" aria-hidden>!</span>}
-        </button>
+        {!enBarra && <BotonCampana className="centro-boton" flotante />}
       </div>
       {/* Regiones vivas persistentes, fuera del contenedor que se oculta (display:none no se lee): solo se reemplaza su texto. */}
       <div className="solo-lectores" role="alert">{anuncio.error}</div>
       <div className="solo-lectores" role="status">{anuncio.aviso}</div>
       </>, document.body)}
+     </ContextoCampana.Provider>
     </Contexto.Provider>
+  )
+}
+
+/** El botón con su icono, contador y marca; lo usan la campana de la barra y el botón flotante. */
+function BotonCampana({ className, flotante = false }: { className: string; flotante?: boolean }) {
+  const c = useContext(ContextoCampana)
+  if (!c) return null
+  const { total, peor, pulso, abierto, idPanel, nombre, alternar } = c
+  return (
+    <button
+      ref={flotante ? c.botonFlotante : c.botonBarra}
+      type="button"
+      className={`${className} ${peor ?? ''}`.trim()}
+      aria-expanded={abierto}
+      aria-controls={idPanel}
+      aria-label={nombre}
+      title={nombre}
+      onClick={alternar}
+      data-pulso={pulso}
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+        <path d="M10 20a2 2 0 0 0 4 0" />
+      </svg>
+      <span key={pulso} className={`centro-contador${pulso > 0 && !abierto ? ' late' : ''}`} aria-hidden>{total}</span>
+      {(peor === 'error' || peor === 'atencion') && <span className="centro-marca" aria-hidden>!</span>}
+    </button>
+  )
+}
+
+/**
+ * La campana del centro de alertas en la barra superior: siempre visible, también con 0 alertas.
+ * Mientras esté montada, el proveedor no pinta el botón flotante. Sin proveedor no pinta nada.
+ */
+export function BotonCentroAlertas() {
+  const c = useContext(ContextoCampana)
+  const montar = c?.montar
+  useLayoutEffect(() => montar?.(), [montar])
+  if (!c) return null
+  return (
+    <span className={`centro-barra${c.abierto ? ' abierto' : ''}`} {...{ [ATRIBUTO_CENTRO]: '' }} onKeyDown={c.alTeclear}>
+      <BotonCampana className="centro-boton en-barra" />
+    </span>
   )
 }
 

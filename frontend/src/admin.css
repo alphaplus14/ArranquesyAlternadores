@@ -242,6 +242,11 @@ html.app-admin .menu-usuario-boton .avatar { width: 30px; height: 30px; font-siz
 html.app-admin .menu-usuario-nombre { font-size: 0.87rem; font-weight: 700; color: var(--titulo); }
 html.app-admin .menu-usuario-rol { font-size: 0.73rem; color: var(--texto-tenue); }
 html.app-admin .menu-usuario-panel { border-color: var(--borde); }
+/* Campana del centro de alertas (S-158): pastilla redondeada con borde y azul del título, como la del usuario;
+   con error o atención conserva el rojo o el amarillo del estado. */
+html.app-admin .centro-boton.en-barra { width: 40px; height: 40px; min-height: 40px; }
+html.app-admin .centro-boton.en-barra:not(.error):not(.atencion) { background: var(--fondo-app); color: var(--titulo); border-color: var(--borde); }
+html.app-admin .centro-boton.en-barra:not(.error):not(.atencion):hover:not(:disabled) { background: var(--suave-fondo); border-color: var(--borde-fuerte); }
 html.app-admin .menu-usuario-item:hover, html.app-admin .menu-usuario-item:focus-visible, html.app-admin .menu-usuario-item:focus {
   background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--titulo); color: var(--titulo);
 }
@@ -250,7 +255,7 @@ html.app-admin .menu-usuario-item:hover, html.app-admin .menu-usuario-item:focus
 html.app-admin .cuerpo { --relleno-cuerpo: 24px; padding: 0; gap: 0; align-items: flex-start; }
 html.app-admin .contenido {
   --relleno-cuerpo: 24px; max-width: 1400px;
-  padding: 24px 28px calc(40px + 72px); /* S-158: la campana no tapa las acciones del fondo */
+  padding: 24px 28px 40px;
 }
 html.app-admin .menu {
   width: var(--ancho-menu); flex: none; min-width: 0;
@@ -307,7 +312,7 @@ html.app-admin .menu .pie-legal a::before { content: none; }
   html.app-admin .menu-interior { width: 100%; }
   html.app-admin .menu-abierto .menu { transform: none; }
   html.app-admin .menu-abierto .velo { display: block; position: fixed; inset: var(--alto-barra) 0 0 0; border: 0; border-radius: 0; background: var(--velo-menu); z-index: 20; }
-  html.app-admin .contenido { padding: 16px 16px calc(32px + 72px); }
+  html.app-admin .contenido { padding: 16px 16px 32px; }
   html.app-admin .menu-usuario-texto, html.app-admin .menu-usuario-chevron { display: none; }
   html.app-admin .menu-usuario-boton { padding: 4px; }
 }

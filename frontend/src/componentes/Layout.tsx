@@ -12,6 +12,7 @@ import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
+import { BotonCentroAlertas } from './CentroAlertas'
 import EnlacesLegales from '../paginas/legal/EnlacesLegales'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
@@ -202,6 +203,8 @@ export default function Layout() {
           <Logo className="logo-empresa" />
         </Link>
         <span className="barra-espacio" />
+        {/* S-158: la campana del centro de alertas, siempre visible, junto a la pastilla del usuario. */}
+        <BotonCentroAlertas />
         {usuario && (
           <MenuUsuario
             usuario={usuario}

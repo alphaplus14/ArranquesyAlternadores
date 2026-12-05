@@ -372,7 +372,7 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 .menu a svg { flex: none; }
 .menu a:hover { background: var(--suave-fondo); color: var(--texto); }
 .menu a.active { color: var(--primario); font-weight: 700; }
-.contenido { --relleno-cuerpo: 1.25rem; flex: 1; min-width: 0; padding: var(--relleno-cuerpo); padding-bottom: calc(var(--relleno-cuerpo) + 72px); /* S-158: la campana no tapa las acciones del fondo */ }
+.contenido { --relleno-cuerpo: 1.25rem; flex: 1; min-width: 0; padding: var(--relleno-cuerpo); }
 @media (min-width: 961px) { .contenido { --relleno-cuerpo: 1.5rem; } }
 .velo { display: none; }
 
@@ -739,28 +739,29 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
   .aviso-progreso { animation: none; transform: scaleX(0.5); }
 }
 
-/* Centro de alertas (S-158): botón fijo abajo a la derecha y panel con todas las alertas vivas. */
+/* Centro de alertas (S-158): la campana vive en la barra superior (.centro-barra) y el panel y la vista previa
+   se despliegan bajo ella, arriba a la derecha. Fuera del Layout (Login, páginas legales) no hay barra: el
+   botón queda flotante abajo a la derecha. */
 .centro-alertas {
-  --base-centro: 16px;
   position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right));
-  bottom: max(var(--base-centro), env(safe-area-inset-bottom));
+  bottom: max(16px, env(safe-area-inset-bottom));
   display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
   max-width: calc(100vw - 24px); pointer-events: none;
 }
 .centro-alertas > * { pointer-events: auto; }
 .centro-alertas.vacio { display: none; }
-body:has(.ingreso-barra) .centro-alertas { --base-centro: 88px; }
-/* Con un diálogo abierto la campana sube por encima de su pie (botones Guardar/Cancelar) y el panel queda sobre ella. */
-body:has([data-dialogo]) .centro-alertas { --base-centro: 96px; }
-body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px)); }
+.centro-alertas.en-barra { bottom: auto; top: calc(var(--alto-barra, 4rem) + 8px); }
+.centro-barra { display: flex; flex: none; }
 .centro-boton {
   position: relative; width: 48px; height: 48px; min-height: 48px; padding: 0; flex: none;
   display: grid; place-items: center; border-radius: 999px;
-  border: 2px solid var(--panel); background: var(--titulo); color: #fff;
+  border: 2px solid var(--panel); background: var(--titulo); color: var(--titulo-sobre);
   box-shadow: 0 6px 18px rgba(14, 26, 51, 0.28);
   transition: background-color 150ms, transform 150ms;
 }
 .centro-boton:hover:not(:disabled) { background: var(--titulo-oscuro); }
+/* En la barra: sin sombra y de al menos 44 px (objetivo táctil). */
+.centro-boton.en-barra { width: 44px; height: 44px; min-height: 44px; box-shadow: none; }
 .centro-boton.error { background: var(--acento); }
 .centro-boton.error:hover:not(:disabled) { background: var(--acento-hover); }
 .centro-boton.atencion { background: var(--resalte); color: var(--texto-sobre-resalte); }
@@ -769,7 +770,7 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .centro-boton.atencion, .centro-boton.error { border-color: var(--titulo); }
 .centro-marca {
   position: absolute; bottom: -6px; right: -6px; width: 20px; height: 20px; box-sizing: border-box;
-  display: grid; place-items: center; border-radius: 999px; background: var(--titulo); color: #fff;
+  display: grid; place-items: center; border-radius: 999px; background: var(--titulo); color: var(--titulo-sobre);
   border: 2px solid var(--panel); font-size: 0.78rem; font-weight: 800; line-height: 1;
 }
 .centro-boton:focus-visible { outline: 3px solid var(--titulo); outline-offset: 3px; box-shadow: 0 0 0 6px var(--panel); }
@@ -798,6 +799,7 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .centro-panel-cabeza h2 span { color: var(--suave); font-weight: 600; }
 .centro-panel-cabeza .aviso-cerrar { width: 44px; height: 44px; }
 .centro-panel-cabeza .aviso-cerrar:focus-visible, .centro-lista .aviso-cerrar:focus-visible { outline: 3px solid var(--titulo); outline-offset: -3px; }
+.centro-vacio { margin: 0; padding: 18px 16px; color: var(--suave); font-size: 0.9rem; }
 .centro-lista { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .centro-lista > li[hidden] { display: none; }
 .centro-lista > li.saliendo {
@@ -839,6 +841,11 @@ body:has([data-dialogo]) .centro-vista { max-width: min(18rem, calc(100vw - 88px
 .centro-vista.info { background: var(--suave-fondo); color: var(--texto); }
 @media (max-width: 480px) {
   .centro-alertas { right: max(12px, env(safe-area-inset-right)); }
+}
+/* En celular el panel ocupa el ancho bajo la barra. */
+@media (max-width: 859px) {
+  .centro-alertas.en-barra { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); max-width: none; align-items: stretch; }
+  .centro-alertas.en-barra .centro-panel, .centro-alertas.en-barra .centro-vista { width: 100%; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .centro-alertas.abierto .centro-panel, .centro-vista, .centro-lista > li.saliendo { animation: none; }
