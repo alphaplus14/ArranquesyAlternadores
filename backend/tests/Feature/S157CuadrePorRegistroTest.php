@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     sembrarDemo();
     Carbon::setTestNow('2026-12-10 15:00:00');
+    // S-164: estas pruebas verifican la fórmula de S-162/S-163; la meta sin recaudos rige desde una fecha futura.
+    DB::table('configuraciones')->where('clave', 'caja.meta_sin_recaudos_desde')->update(['valor' => '2099-01-01']);
     config(['caja.base' => 135000]);
     ingresar(referencia('RN-4410'), 10); // unidades de sobra para vender
 });

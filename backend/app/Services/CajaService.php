@@ -99,6 +99,20 @@ class CajaService
         return $desde !== null && ($fecha ?? RangoFechas::hoy()) >= $desde;
     }
 
+    /** RF-24 a RF-26 (S-164): fecha desde la cual la meta es «ventas reales» sin recaudos (config o, sin fila, el valor por defecto). */
+    public function metaSinRecaudosDesde(): string
+    {
+        $valor = Configuracion::where('clave', Configuracion::META_SIN_RECAUDOS_DESDE)->value('valor');
+
+        return Carbon::parse($valor ?: config('caja.meta_sin_recaudos_desde', '2026-12-05'))->toDateString();
+    }
+
+    /** ¿Ese día usa la meta sin recaudos? Solo si es día por registro y no es anterior a la vigencia (S-164). */
+    public function metaSinRecaudos(string $fecha): bool
+    {
+        return $this->cuadrePorRegistro($fecha) && $fecha >= $this->metaSinRecaudosDesde();
+    }
+
     /**
      * Solo admin (ruta). Auditable (RF-11): queda el valor anterior. La fecha no puede ser pasada, y una vigencia que ya
      * rige (<= hoy) no se cambia ni se quita: movería días ya calculados y cerrados. Una futura sí se puede mover o quitar.
@@ -330,7 +344,7 @@ class CajaService
         $r = $this->componer($fecha, $agregados[$fecha] ?? $this->vacio(), $cuentas, $this->metaVentaDiaria(), $this->cuadrePorRegistro($fecha));
         $cierre = $this->cierreVigente($fecha);
         if ($r['cuadre_por_registro']) {
-            $r = $this->conMetaPorRegistro($r, $apertura['valor'] ?? $this->baseCaja(), $cierre ? self::dinero($cierre->efectivo_contado) : null);
+            $r = $this->conMetaPorRegistro($r, $apertura['valor'] ?? $this->baseCaja(), $cierre ? self::dinero($cierre->efectivo_contado) : null, $this->metaSinRecaudos($fecha));
         }
         if ($conSaldos) {
             $r = $this->conSaldosBilletera($r, $cuentas, $this->saldosBilleteraAntesDe($fecha, $cuentas));
@@ -373,6 +387,9 @@ class CajaService
             'apertura' => $apertura,
             'cuadre_por_registro' => $r['cuadre_por_registro'],
             'cuadre_por_registro_desde' => $this->cuadrePorRegistroDesde(),
+            // S-164: ¿la meta de ese día es «ventas reales» sin recaudos? (la pantalla elige textos y filas según esto).
+            'meta_sin_recaudos' => $this->metaSinRecaudos($fecha),
+            'meta_sin_recaudos_desde' => $this->metaSinRecaudosDesde(),
             'efectivo_esperado' => $esperado,
             // S-143: la base ya está dentro de la apertura, así que en el cajón debe haber el esperado. Solo un
             // cierre de S-98 (cuya base se guardó aparte, fuera del esperado) la suma: así se leyó entonces.
@@ -401,38 +418,33 @@ class CajaService
         $e = $r['efectivo'];
         $base = $apertura['valor'] ?? $this->baseCaja();
         $contado = $cierre ? self::dinero($cierre->efectivo_contado) : null;
+        $sinRecaudos = $this->metaSinRecaudos($fecha);
         $mostradorOtras = bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2);
         $otrosOtras = bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2);
-        // S-162: el recaudo por cuentas distintas de efectivo (banco, datáfono, billetera) es venta por cuentas; el de efectivo
-        // ya está dentro de las ventas en efectivo (entra al cajón y se cuenta con él).
-        $recaudosOtras = $r['aparte']['recaudos_cartera']['otras_cuentas'];
-        $porOtrasCuentas = bcadd(bcadd($mostradorOtras, $otrosOtras, 2), $recaudosOtras, 2);
+        // Una sola fórmula para el cuadre y para la meta (formulaDelDia). S-162/S-163 (días anteriores a la vigencia de S-164): el
+        // recaudo por cuentas distintas de efectivo es venta por cuentas y el de efectivo va DENTRO de las ventas en efectivo.
+        // S-164: el recaudo (efectivo y por cuentas) no suma a nada; el de efectivo se RESTA del contado.
+        $f = $this->formulaDelDia($r, $base, $contado, $sinRecaudos);
+        $recaudosOtras = $sinRecaudos ? '0.00' : $r['aparte']['recaudos_cartera']['otras_cuentas'];
+        $porOtrasCuentas = $f['por_cuentas'];
         $empleados = bcsub($e['abonos_empleados'], $e['prestamos_empleados'], 2);
         // Saldo en caja = papelito + ingresos de mostrador en efectivo + efectivo externo − gastos (+/− empleados, por validar).
         // Es el efectivo neto del día: esperado = base + saldo.
         $saldo = $e['neto'];
         $esperado = bcadd($base, $saldo, 2);
-        // Ventas reales = papelito + ingresos de mostrador (efectivo y otras cuentas) + otros ingresos por otras cuentas + crédito.
+        // Ventas reales (papelito) = papelito + ingresos de mostrador (efectivo y otras cuentas) + otros ingresos por otras cuentas + crédito.
         $ventasReales = bcadd(bcadd(bcadd($e['ventas_papelito'], $e['ingresos_mostrador'], 2), $porOtrasCuentas, 2), $r['ventas_credito'], 2);
         $escaneadas = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
 
-        // S-162 (provisional): el recaudo en efectivo (SAS, Henry y abonos de clientes) entra al cajón y es parte de las ventas en
-        // efectivo del día. Ventas en efectivo (calculado) = contado − base − efectivo externo (Caja General) − abonos de empleados
-        // en efectivo (`caja`; el de `nomina` no mueve la caja) + gastos en efectivo + préstamos a empleados en efectivo; los recaudos
-        // en efectivo YA NO se restan. Ventas reales = eso + ingresos por cuenta + recaudos por cuentas distintas de efectivo +
-        // crédito. Todo no anulado y de la misma consulta agrupada; la devolución de contado no se ajusta. Sin contado: null.
-        // `total_ingreso_dia` y la meta no cambian. Pagos a proveedores: fuera (van como ingreso externo + gasto «PROVEEDOR»).
-        $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo'];
-        $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo']; // informativo: ya va dentro de las ventas en efectivo
-        $ventasEfectivoCalculadas = null;
-        $ventasRealesCalculadas = null;
-        if ($contado !== null) {
-            $ventasEfectivoCalculadas = bcadd(bcadd(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
-            $ventasRealesCalculadas = bcadd(bcadd($ventasEfectivoCalculadas, $porOtrasCuentas, 2), $r['ventas_credito'], 2);
-        }
+        // Sin contado: null. La devolución de contado no se ajusta. Pagos a proveedores: fuera (van como ingreso externo +
+        // gasto «PROVEEDOR»). Si las ventas en efectivo salen negativas se muestran tal cual (no se cortan a 0).
+        $recaudosEfectivo = $r['aparte']['recaudos_cartera']['efectivo']; // S-164: se resta; antes, informativo (ya iba dentro)
+        $ventasEfectivoCalculadas = $f['efectivo'];
+        $ventasRealesCalculadas = $f['reales'];
 
         return [
             'cuadre_dia' => [
+                'meta_sin_recaudos' => $sinRecaudos,
                 'recaudos_efectivo' => $recaudosEfectivo,
                 'abonos_empleados_efectivo' => $e['abonos_empleados'],
                 'prestamos_empleados_efectivo' => $e['prestamos_empleados'],
@@ -476,16 +488,11 @@ class CajaService
      * @param  array<string, mixed>  $r
      * @return array<string, mixed>
      */
-    private function conMetaPorRegistro(array $r, string $base, ?string $contado): array
+    private function conMetaPorRegistro(array $r, string $base, ?string $contado, bool $sinRecaudos = false): array
     {
-        $e = $r['efectivo'];
-        $porCuentas = bcadd(bcadd(bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2), bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2), 2), $r['aparte']['recaudos_cartera']['otras_cuentas'], 2);
+        $f = $this->formulaDelDia($r, $base, $contado, $sinRecaudos);
         $pendiente = $contado === null;
-        $total = $porCuentas;
-        if (! $pendiente) {
-            $efectivo = bcadd(bcadd(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
-            $total = bcadd($efectivo, $porCuentas, 2);
-        }
+        $total = $f['total'];
         $faltante = bccomp($r['meta_venta_diaria'], $total, 2) > 0 ? bcsub($r['meta_venta_diaria'], $total, 2) : '0.00';
 
         return [
@@ -494,6 +501,46 @@ class CajaService
             'efectivo_pendiente' => $pendiente,
             'recaudos_dia' => $r['recaudo_cartera'],
         ] + $r;
+    }
+
+    /**
+     * ÚNICA fórmula del cuadre y de la meta por registro (la usan el resumen del día, el cierre y el mes del admin).
+     * Antes de la vigencia (S-162, S-163): ventas en efectivo = contado − base − Caja General − abonos de empleados en efectivo +
+     * gastos + préstamos a empleados (los recaudos NO se restan); por cuentas = ingresos por cuenta + recaudos por cuentas
+     * distintas de efectivo; meta (total) = efectivo + por cuentas, sin el crédito.
+     * Desde la vigencia (S-164, RF-24 a RF-26): ventas en efectivo = lo anterior − recaudos en efectivo vigentes (SAS, Henry y
+     * abonos de clientes; sin anulados); por cuentas = solo lo registrado en «Registrar ingreso» por cuentas distintas de efectivo;
+     * ventas reales = efectivo + por cuentas + crédito, y ES la meta (total). Sin contado, `efectivo` y `reales` son null y el total
+     * es la parte ya conocida (por cuentas, más el crédito desde S-164). Un efectivo negativo no se corta: se muestra tal cual.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array{efectivo: ?string, por_cuentas: string, reales: ?string, total: string}
+     */
+    private function formulaDelDia(array $r, string $base, ?string $contado, bool $sinRecaudos): array
+    {
+        $e = $r['efectivo'];
+        $recaudos = $r['aparte']['recaudos_cartera'];
+        $porCuentas = bcadd(bcsub($r['ingresos_mostrador'], $e['ingresos_mostrador'], 2), bcsub($r['otros_ingresos'], $e['otros_ingresos_en_papelito'], 2), 2);
+        if (! $sinRecaudos) {
+            $porCuentas = bcadd($porCuentas, $recaudos['otras_cuentas'], 2);
+        }
+
+        $efectivo = null;
+        if ($contado !== null) {
+            $efectivo = bcadd(bcadd(bcsub(bcsub(bcsub($contado, $base, 2), $e['ingresos_externos'], 2), $e['abonos_empleados'], 2), $r['egresos']['total'], 2), $e['prestamos_empleados'], 2);
+            if ($sinRecaudos) {
+                $efectivo = bcsub($efectivo, $recaudos['efectivo'], 2);
+            }
+        }
+
+        $reales = $efectivo === null ? null : bcadd(bcadd($efectivo, $porCuentas, 2), $r['ventas_credito'], 2);
+        if ($sinRecaudos) {
+            $total = $reales ?? bcadd($porCuentas, $r['ventas_credito'], 2);
+        } else {
+            $total = $efectivo === null ? $porCuentas : bcadd($efectivo, $porCuentas, 2);
+        }
+
+        return ['efectivo' => $efectivo, 'por_cuentas' => $porCuentas, 'reales' => $reales, 'total' => $total];
     }
 
     /** Ventas abiertas con al menos un ítem vigente, creadas hasta ese día (de cualquier mostrador). */
@@ -538,13 +585,14 @@ class CajaService
             // S-143: la apertura de un día sin cerrar es la base vigente (sin arrastre ni cambios a mano).
             $baseVigente = $this->baseCaja();
             $vigencia = $this->cuadrePorRegistroDesde(); // S-157: una lectura para todo el mes
+            $vigenciaMeta = $this->metaSinRecaudosDesde(); // S-164: igual, una sola lectura
 
             for ($d = $primero->copy(); $d->toDateString() <= $hasta; $d->addDay()) {
                 $dia = $d->toDateString();
                 $r = $this->componer($dia, $agregados[$dia] ?? $this->vacio(), $cuentas, $meta, $vigencia !== null && $dia >= $vigencia);
                 $cierre = $cierres[$dia] ?? null;
                 if ($r['cuadre_por_registro']) { // S-163: la meta se basa en el dinero recibido; sin contado del cierre, solo la parte por cuentas
-                    $r = $this->conMetaPorRegistro($r, $cierre && $cierre->apertura !== null ? self::dinero($cierre->apertura) : $baseVigente, $cierre ? self::dinero($cierre->efectivo_contado) : null);
+                    $r = $this->conMetaPorRegistro($r, $cierre && $cierre->apertura !== null ? self::dinero($cierre->apertura) : $baseVigente, $cierre ? self::dinero($cierre->efectivo_contado) : null, $dia >= $vigenciaMeta);
                 }
                 $acumulado = bcadd($acumulado, $r['efectivo_neto_dia'], 2);
 

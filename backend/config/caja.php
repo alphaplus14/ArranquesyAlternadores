@@ -13,6 +13,10 @@ return [
     // la cambia en Configuración (clave base_caja). Cada cierre guarda la base con que se cerró.
     'base' => 135000,
 
+    // S-164 (RF-24 a RF-26): vigencia por defecto de «meta sin recaudos» si la fila `caja.meta_sin_recaudos_desde` de
+    // `configuraciones` no existe (la migración la crea con este mismo valor). Los días anteriores conservan la fórmula de S-163.
+    'meta_sin_recaudos_desde' => '2026-12-05',
+
     // S-122: cuántos días hacia atrás busca la alerta de días sin cerrar (nunca antes del primer cierre).
     'dias_alerta' => 62,
 
