@@ -165,7 +165,7 @@ html.app-admin :is(button, a, summary, [role='radio'], [role='tab'], input[type=
 /* ───────────── 6. Tablas ───────────── */
 html.app-admin thead th {
   background: var(--encabezado-tabla); color: var(--texto-tenue);
-  font-size: 0.73rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: var(--letra-tabla-th); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   border-bottom: 2px solid var(--foco);
 }
 html.app-admin :is(td, th).col-numero { text-align: right; }
@@ -364,7 +364,7 @@ html.app-admin .medidas-empleados .medida:nth-child(3) { border-top-color: var(-
 html.app-admin .tabla-rejilla .celda-referencia > .nombre-fila,
 html.app-admin .tabla-rejilla .celda-universal > strong,
 html.app-admin button.enlace.abrir-producto {
-  font-family: var(--fuente-codigo); font-size: 0.85rem; font-weight: 600; color: var(--codigo); letter-spacing: 0;
+  font-family: var(--fuente-codigo); font-size: var(--letra-tabla); font-weight: 600; color: var(--codigo); letter-spacing: 0;
 }
 
 /* ───────────── 18. Inventario ───────────── */
