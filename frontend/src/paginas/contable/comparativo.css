@@ -29,7 +29,7 @@
 .comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en los cuatro bloques */
 .comp-tabla-accion .boton-fila { white-space: nowrap; }
 .comp-tabla[hidden] { display: none; }
-.comp-tabla table { width: 100%; font-size: 0.9rem; }
+.comp-tabla table { width: 100%; }
 .comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a)); }
 @media (max-width: 900px) { .comp-cifras { grid-template-columns: minmax(0, 1fr); } .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }

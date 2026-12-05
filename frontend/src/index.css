@@ -127,6 +127,11 @@
   font-family: var(--fuente);
   /* S-70: tamaño de letra (normal 100 %, grande 112,5 %, muy grande 125 %). Todo lo demás va en rem. */
   font-size: calc(15px * var(--escala-letra, 1));
+  /* S-70: tamaños de TODAS las tablas (en rem, así crecen con «Tamaño de letra»): dato principal, texto secundario
+     de una celda (líneas grises, códigos, chips) y encabezado. Ninguna tabla define su propio tamaño. */
+  --letra-tabla: 1rem;
+  --letra-tabla-sec: 0.8rem;
+  --letra-tabla-th: 0.75rem;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -594,7 +599,7 @@ label.check { flex-direction: row; align-items: center; }
 .tabla-cabeza {
   position: sticky; top: 0; z-index: 1;
   background: var(--panel);
-  color: var(--suave); font-size: 0.78rem; font-weight: 700;
+  color: var(--suave); font-size: var(--letra-tabla-th); font-weight: 700;
   letter-spacing: 0.03em; text-transform: uppercase;
   height: 44px; border-bottom: 1px solid var(--borde);
 }
@@ -639,10 +644,12 @@ a.icono-accion:focus-visible, button.icono-accion:focus-visible {
 a.icono-accion svg, button.icono-accion svg { width: 18px; height: 18px; }
 
 table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+td { font-size: var(--letra-tabla); }
+.legal-texto td { font-size: inherit; }
 th, td { text-align: left; padding: var(--espacio-fila) 14px; border-bottom: 1px solid var(--borde-fila); vertical-align: middle; }
 thead th {
   background: var(--encabezado-tabla);
-  font-size: 0.75rem;
+  font-size: var(--letra-tabla-th);
   font-weight: 700;
   color: var(--suave);
   text-transform: uppercase;
@@ -1390,7 +1397,7 @@ td.col-accion .icono-accion { display: inline-grid; vertical-align: middle; }
   .tabla-lineas, .tabla-lineas tbody, .tabla-lineas tr, .tabla-lineas td { display: block; width: 100%; }
   .tabla-lineas tr { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
   .tabla-lineas td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; border: none; text-align: right; }
-  .tabla-lineas td::before { content: attr(data-label); color: var(--suave); font-size: 0.8rem; text-align: left; }
+  .tabla-lineas td::before { content: attr(data-label); color: var(--suave); font-size: var(--letra-tabla-sec); text-align: left; }
   .tabla-lineas td[data-label=""]::before, .tabla-lineas td.vacio::before { content: none; }
   .tabla-lineas td:first-child { display: block; text-align: left; font-weight: 600; }
   .tabla-lineas td:first-child::before { content: none; }
@@ -1683,7 +1690,7 @@ button.celda-editable.pendiente:hover, button.celda-editable.pendiente:focus-vis
 .campo-linea .ayuda { max-width: 100%; white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea { white-space: normal; }
 .detalle-compra .fila-edicion td.acciones-linea button { padding: 4px 8px; }
-.fila-error td { color: var(--peligro); background: var(--error-fondo); font-size: 0.88rem; }
+.fila-error td { color: var(--peligro); background: var(--error-fondo); }
 
 @media (max-width: 639px) {
   .tabla-lineas .fila-edicion td { align-items: flex-start; }
@@ -1840,7 +1847,7 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .campo-con-accion .accion-campo { align-self: flex-end; font-size: 0.85rem; min-height: 32px; }
 
 /* S-25: código de barras del producto, texto secundario bajo la referencia. */
-.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: 0.74rem; line-height: 1.1; }
+.tabla-rejilla .celda-referencia .codigo-barras { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: var(--letra-tabla-sec); line-height: 1.1; }
 /* S-25: elegir entre referencias cuando un código escaneado es ambiguo. */
 .eleccion-codigo p { margin: 0 0 8px; }
 .opciones-codigo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1911,7 +1918,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .tabla-apilable tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
   .tabla-apilable td { border: 0; padding: 4px 0; }
   .tabla-apilable td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  .tabla-apilable td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; }
+  .tabla-apilable td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: var(--letra-tabla-sec); text-align: left; }
   .tabla-apilable td[data-etiqueta] > * { min-width: 0; }
   .tabla-apilable td.celda-accion:empty { display: none; }
   /* Contenido largo sin desborde; campos de edición y acciones táctiles de 44 px. */
@@ -1969,7 +1976,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .tabla-auditoria tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
   .tabla-auditoria td { border: 0; padding: 4px 0; }
   .tabla-auditoria td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  .tabla-auditoria td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; }
+  .tabla-auditoria td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: var(--letra-tabla-sec); text-align: left; }
   .tabla-auditoria .valor-auditoria:not(:empty) { max-width: none; }
 }
 
@@ -1985,7 +1992,7 @@ small.asesor { display: block; color: var(--suave); font-size: 0.8rem; }
   .tabla-proveedores tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
   .tabla-proveedores td { border: 0; padding: 4px 0; text-align: right; }
   .tabla-proveedores td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; }
-  .tabla-proveedores td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: 0.8rem; text-align: left; }
+  .tabla-proveedores td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; color: var(--suave); font-size: var(--letra-tabla-sec); text-align: left; }
   .tabla-proveedores td.col-accion button { width: 100%; min-height: 44px; }
 }
 input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visible, select[aria-invalid='true']:focus-visible, textarea[aria-invalid='true']:focus-visible {
@@ -2383,7 +2390,7 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .correccion-cuerpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
 .correccion-tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .correccion-tabla th, .correccion-tabla td { padding: 7px 10px; border-bottom: 1px solid var(--borde); text-align: left; }
-.correccion-tabla thead th { color: var(--suave); font-size: 0.8rem; font-weight: 600; }
+.correccion-tabla thead th { color: var(--suave); font-weight: 600; }
 .correccion-tabla tbody th { font-weight: 600; width: 40%; }
 .correccion-tabla tbody tr:last-child th, .correccion-tabla tbody tr:last-child td { border-bottom: 0; }
 .correccion-tabla .col-numero { text-align: right; font-variant-numeric: tabular-nums; }
@@ -2965,8 +2972,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
     .tabla-compras col.c-estado { width: 10.5%; }
     .tabla-compras col.c-usuario { width: 8.5%; }
     .tabla-compras col.c-accion { width: 11%; }
-    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: 0.9rem; }
-  }
+      }
   @container compras (min-width: 1400px) {
     .tabla-compras col.c-fecha { width: 9%; }
     .tabla-compras col.c-creado { width: 9%; }
@@ -2975,7 +2981,6 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
     .tabla-compras col.c-estado { width: 10%; }
     .tabla-compras col.c-usuario { width: 8%; }
     .tabla-compras col.c-accion { width: 10%; }
-    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: inherit; }
   }
   @container compras (max-width: 899px) {
     /* Angosto: anchos en px y un mínimo para que nada se apriete; la caja se desplaza en horizontal. */
@@ -3209,7 +3214,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .titulo-con-medida.rojo h2 { color: var(--texto); }
 
 /* Chips y estados de las tablas con marco (Compras, Movimientos, Agotados, Cartera): algo más grandes para leerse a distancia. */
-.tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; line-height: 1.35; }
+.tabla-compras .chip, .tabla-viva .chip, .tabla-desplazable .chip { font-size: var(--letra-tabla-sec); font-weight: 600; padding: 3px 10px; line-height: 1.35; }
 
 
 /* Estado vacío con más presencia (solo donde lleva `vacio-recuadro`: Compras, Movimientos, Agotados, Cartera). */
@@ -3429,7 +3434,7 @@ button.boton-referencia:focus-visible { outline: 2px solid var(--resalte); outli
 /* En la tabla del borrador y del confirmado la descripción queda en una línea bajo el código, con puntos suspensivos. */
 .detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia { display: block; width: calc(100% + 8px); }
 .detalle-compra .tabla-lineas td.celda-referencia > button.boton-referencia small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabla-movimientos-referencia { width: 100%; font-size: 0.88rem; }
+.tabla-movimientos-referencia { width: 100%; }
 .modal-pie .pie-izquierda { margin-right: auto; align-self: center; }
 .tabla-movimientos-referencia td, .tabla-movimientos-referencia th { white-space: nowrap; }
 .tabla-movimientos-referencia td .chip { white-space: nowrap; }
@@ -3725,7 +3730,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 @media (prefers-reduced-motion: reduce) { .chevron-fila svg { transition: none; } }
 .fila-grupo { transition: background-color 0.4s; }
 .fila-grupo.fila-resaltada td { background: color-mix(in srgb, var(--acento, #F8C800) 28%, transparent); }
-.fila-unidad td { background: var(--suave-fondo); font-size: 0.85rem; }
+.fila-unidad td { background: var(--suave-fondo); font-size: 0.85rem; } /* mostrador: sin preferencias, igual que antes */
 .fila-unidad td:first-child { padding-left: 2.4rem; }
 .tabla-venta td.celda-accion .boton + .boton { margin-left: 4px; }
 @media (max-width: 899px) { .fila-unidad td:first-child { padding-left: 12px; } }

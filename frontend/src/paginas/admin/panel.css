@@ -131,20 +131,19 @@
 .panel-diferido { content-visibility: auto; contain-intrinsic-size: auto 480px; }
 .panel-tabla table { margin-top: 0; }
 .panel-tabla td, .panel-tabla th { padding: 8px 10px; }
-.panel-tabla table { font-size: 0.82rem; }
 .panel-tabla thead th {
-  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave);
+  font-size: var(--letra-tabla-th); text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave);
   background: var(--panel); border-bottom: 2px solid var(--p-amarillo);
 }
 .panel-tabla tbody td { border-bottom: 1px solid var(--p-linea-suave); }
 .panel-tabla tbody tr:hover { background: var(--p-amarillo-fondo); }
 /* Código de referencia en rojo, como en la maqueta (contraste 5,9:1 sobre blanco). */
-.panel-ref > button.enlace { color: var(--p-rojo); font-weight: 600; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+.panel-ref > button.enlace { color: var(--p-rojo); font-weight: 600; font-family: ui-monospace, Consolas, monospace; font-size: var(--letra-tabla); }
 .panel-ref > button.enlace:focus-visible { outline: 2px solid var(--p-azul); outline-offset: 2px; }
 .panel-ref { display: flex; flex-direction: column; min-width: 0; }
 .panel-ref > button { text-align: left; overflow-wrap: anywhere; }
 .panel-ref small {
-  color: var(--suave);
+  color: var(--suave); font-size: var(--letra-tabla-sec);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .panel-dias select { min-width: 9rem; }
