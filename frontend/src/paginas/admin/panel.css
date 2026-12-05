@@ -2,30 +2,25 @@
    en los hijos: nada desborda la página; las tablas se desplazan dentro de su contenedor.
    Las tarjetas flotan sobre el fondo: icono de color, cifra grande y variación en pastilla. */
 .pila.panel-gestion {
-  /* Nombres del rediseño del 29-nov, resueltos con el tema actual (S-151 ya no los define en :root). */
-  --titulo: var(--acento);
-  --panel-2: var(--suave-fondo);
-  --hover-fila: var(--amarillo-suave);
-  --texto-menu: var(--texto-suave);
-  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
-  /* Colores propios del panel (no tocan :root). Pares texto/fondo con contraste AA. */
-  --p-sombra: 0 1px 2px rgba(20, 26, 51, 0.06), 0 1px 3px rgba(20, 26, 51, 0.04);
+  /* S-119: los tokens del boceto viven en admin.css (html.app-admin: el panel es solo del admin). Aquí solo se
+     nombran para el panel; sin colores a mano. Antes se redefinía --titulo con el acento y los títulos salían rojos. */
+  --p-sombra: var(--sombra-tarjeta);
   --p-borde: var(--borde);
-  --p-linea-suave: var(--suave-fondo);
+  --p-linea-suave: var(--borde-fila);
   --p-azul: var(--titulo);
-  --p-rojo: #CC1111;
-  --p-rojo-hover: #A80D0D;
-  --p-rojo-fondo: #FDECEC;
-  --p-amarillo: var(--resalte);
+  --p-rojo: var(--peligro);
+  --p-rojo-hover: var(--peligro-hover);
+  --p-rojo-fondo: var(--error-fondo);
+  --p-amarillo: var(--foco);
   --p-amarillo-fondo: var(--hover-fila);
-  --p-ok: #157A4B;
-  --p-ok-fondo: #E4F5EC;
-  --p-aviso: #8A5A00;
-  --p-aviso-fondo: #FFF1CC;
-  --p-neutro-fondo: #E8EBF8;
-  --p-titulos: var(--fuente-titulo, 'Barlow Semi Condensed', 'Segoe UI', sans-serif);
+  --p-ok: var(--exito);
+  --p-ok-fondo: var(--ok-fondo);
+  --p-aviso: var(--alerta);
+  --p-aviso-fondo: var(--aviso-fondo);
+  --p-neutro-fondo: var(--titulo-suave);
+  --p-titulos: var(--fuente-titulo);
   --panel-sombra: var(--p-sombra);
-  --panel-radio: 12px;
+  --panel-radio: var(--radio);
   gap: 1.25rem;
   min-width: 0;
 }
@@ -46,29 +41,23 @@
   padding: 0.85rem 1rem; min-width: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; position: relative;
 }
-/* Cada tarjeta lleva su color en el borde y en el icono. */
-.panel-medida.tono-azul, .panel-control-tarjeta.tono-azul { border-top-color: var(--p-azul); }
-.panel-medida.tono-teal, .panel-control-tarjeta.tono-teal { border-top-color: #0F766E; }
-.panel-medida.tono-violeta, .panel-control-tarjeta.tono-violeta { border-top-color: #6D4BA3; }
-.panel-medida.tono-naranja, .panel-control-tarjeta.tono-naranja { border-top-color: #C46A12; }
-.panel-medida.tono-verde, .panel-control-tarjeta.tono-verde { border-top-color: var(--p-ok); }
-.panel-medida.tono-rosa, .panel-control-tarjeta.tono-rosa { border-top-color: #C23B6E; }
-.panel-medida.tono-rojo, .panel-control-tarjeta.tono-rojo { border-top-color: var(--p-rojo); }
-.panel-medida.tono-ambar, .panel-control-tarjeta.tono-ambar { border-top-color: #C4920A; }
+/* S-119: cada tarjeta lleva en el borde superior uno de los tres colores del logo (amarillo, rojo o azul del
+   rótulo), alternados como en el boceto; el icono toma el mismo tono. */
+.panel-medida.tono-rojo, .panel-control-tarjeta.tono-rojo,
+.panel-medida.tono-naranja, .panel-control-tarjeta.tono-naranja { border-top-color: var(--p-rojo); }
+.panel-medida.tono-teal, .panel-control-tarjeta.tono-teal,
+.panel-medida.tono-rosa, .panel-control-tarjeta.tono-rosa { border-top-color: var(--p-azul); }
+.panel-medida.tono-azul, .panel-control-tarjeta.tono-azul,
+.panel-medida.tono-violeta, .panel-control-tarjeta.tono-violeta,
+.panel-medida.tono-verde, .panel-control-tarjeta.tono-verde,
+.panel-medida.tono-ambar, .panel-control-tarjeta.tono-ambar { border-top-color: var(--p-amarillo); }
 .panel-medida-cuerpo, .panel-kpi-cuerpo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
-/* Icono con el mismo tono de su tarjeta: fondo suave y trazo del color. */
 .panel-medida-icono {
   width: 1.6rem; height: 1.6rem; border-radius: 7px; flex: none;
   display: grid; place-items: center; background: var(--p-neutro-fondo); color: var(--p-azul);
 }
-.panel-medida-icono.tono-azul { background: var(--acento-suave); color: var(--p-azul); }
-.panel-medida-icono.tono-teal { background: #E5F6F4; color: #0F766E; }
-.panel-medida-icono.tono-violeta { background: #F1EAF8; color: #6D4BA3; }
-.panel-medida-icono.tono-naranja { background: #FFF1E4; color: #C46A12; }
-.panel-medida-icono.tono-verde { background: var(--p-ok-fondo); color: var(--p-ok); }
-.panel-medida-icono.tono-rosa { background: #FDECF2; color: #C23B6E; }
-.panel-medida-icono.tono-rojo { background: var(--p-rojo-fondo); color: var(--p-rojo); }
-.panel-medida-icono.tono-ambar { background: var(--p-aviso-fondo); color: var(--p-aviso); }
+.panel-medida-icono:is(.tono-rojo, .tono-naranja) { background: var(--p-rojo-fondo); color: var(--p-rojo-hover); }
+.panel-medida-icono:is(.tono-azul, .tono-violeta, .tono-verde, .tono-ambar) { background: var(--p-amarillo-fondo); color: var(--p-azul); }
 .panel-medida-icono svg { width: 16px; height: 16px; }
 .panel-medida-etiqueta { color: var(--suave); font-weight: 500; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
 .panel-medida-valor { font-family: var(--p-titulos); font-size: 1.8rem; font-weight: 700; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.1; color: var(--p-azul); }
@@ -101,10 +90,20 @@
 .panel-contenido { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .panel-contenido.actualizando { opacity: 0.7; }
 .panel-vacio { margin: 0; }
-/* Gráfico de ventas junto a lo que hay que comprar. Por debajo de 1100 px se apilan. */
-.panel-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: stretch; }
-@media (min-width: 1100px) { .panel-duo { grid-template-columns: minmax(0, 1.15fr) minmax(26rem, 1fr); } }
+/* S-119: rejilla 2/1 del boceto: Ventas por día y, a su lado, la columna de tarjetas. Por debajo de 1100 px se apilan. */
+.panel-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; align-items: stretch; }
+@media (min-width: 1100px) { .panel-duo { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .panel-duo > .panel-bloque { height: 100%; }
+.panel-lado { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel-lado > * { min-width: 0; }
+/* En la columna, la tarjeta de devoluciones apila sus tres cifras y ocupa el alto del gráfico. */
+@media (min-width: 1100px) {
+  .panel-lado > .panel-devoluciones { flex: 1; display: flex; }
+  .panel-lado .panel-kpi-devoluciones { flex: 1; justify-content: flex-start; }
+  .panel-lado .panel-devoluciones-cifras { flex-direction: column; gap: 14px; margin-top: 6px; }
+  .panel-lado .panel-devoluciones-cifras .panel-medida-valor { font-size: 1.6rem; }
+  .panel-lado .panel-kpi-devoluciones .panel-kpi-pie { margin-top: auto; flex-direction: column; align-items: flex-start; }
+}
 @media (min-width: 721px) {
   .panel-reponer td, .panel-reponer th { padding-left: 8px; padding-right: 8px; }
   .panel-reponer td.col-numero, .panel-reponer th.col-numero { white-space: nowrap; }
@@ -168,16 +167,15 @@
 }
 .panel-control-tarjeta h3 { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--suave); display: flex; align-items: center; gap: 10px; }
 .panel-control-tarjeta h3 .panel-medida-icono { order: 1; margin-left: auto; }
-/* Enlace del cuadro: botón azul, igual que el de las medidas. */
-.panel-control-tarjeta > a {
+/* Enlace del cuadro: botón sólido azul suave (el secundario del admin), igual que el de las medidas. */
+.panel-control-tarjeta > a, .panel-control-tarjeta > a:visited {
   display: inline-flex; align-items: center; align-self: flex-start; justify-content: center;
   margin-top: 8px; padding: 4px 12px; min-height: 32px; box-sizing: border-box;
-  border: 1px solid var(--p-azul); border-radius: 7px;
-  background: var(--p-azul); color: #fff;
+  border: 1px solid var(--titulo-suave); border-radius: 7px;
+  background: var(--titulo-suave); color: var(--titulo);
   font-size: 0.8rem; font-weight: 700; line-height: 1.2; text-decoration: none;
 }
-.panel-control-tarjeta > a:visited { color: #fff; }
-.panel-control-tarjeta > a:hover { background: var(--acento-hover); border-color: var(--acento-hover); color: #fff; }
+.panel-control-tarjeta > a:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo); }
 .panel-control-tarjeta p { margin: 0; overflow-wrap: anywhere; }
 .panel-control-tarjeta .lista { margin: 0; padding-left: 18px; font-size: 0.88rem; max-height: 8.5rem; overflow: auto; overscroll-behavior: contain; }
 .panel-control-cifra { font-family: var(--p-titulos); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.01em; color: var(--p-azul); font-variant-numeric: tabular-nums; }
@@ -203,7 +201,7 @@
 .ayuda-icono:focus-visible { outline: 2px solid var(--p-azul); outline-offset: 2px; }
 .ayuda-burbuja {
   position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  width: min(18rem, 80vw); padding: 8px 10px; border-radius: 8px; background: var(--texto); color: #fff;
+  width: min(18rem, 80vw); padding: 8px 10px; border-radius: 8px; background: var(--texto); color: var(--sobre-relleno);
   font-size: 0.8rem; font-weight: 400; line-height: 1.35; display: none;
 }
 /* Oculta con display: none (no ocupa ancho ni desborda la página); aria-describedby la sigue leyendo. */
@@ -234,26 +232,24 @@
 .panel-gestion button.panel-boton-filtros {
   flex: none; display: inline-flex; align-items: center; gap: 8px;
   margin-top: 2px; padding: 0 14px 0 12px; border-radius: 999px;
-  background: var(--panel); border: 1px solid var(--p-borde); color: var(--p-azul);
-  box-shadow: var(--p-sombra); font-weight: 600;
+  background: var(--titulo-suave); border: 1px solid var(--titulo-suave); color: var(--p-azul);
+  font-weight: 600;
 }
 .panel-gestion button.panel-boton-filtros svg { width: 18px; height: 18px; flex: none; }
-.panel-gestion button.panel-boton-filtros:hover,
+.panel-gestion button.panel-boton-filtros:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); }
 .panel-gestion button.panel-boton-filtros[aria-expanded='true'],
 .panel-gestion button.panel-boton-filtros.con-filtros {
   background: var(--p-amarillo-fondo); border-color: var(--p-amarillo);
 }
 .panel-filtros-cuenta {
   min-width: 1.15rem; height: 1.15rem; padding: 0 5px; border-radius: 999px;
-  background: var(--p-rojo); color: #fff; font-size: 0.72rem; font-weight: 700;
+  background: var(--p-rojo); color: var(--sobre-relleno); font-size: 0.72rem; font-weight: 700;
   line-height: 1.15rem; text-align: center;
 }
 
-/* Botones del panel: 36 px y radio 7 px; el primario es azul. */
+/* Botones del panel: 36 px y radio 7 px; el primario es el rojo de acción (admin.css). */
 .panel-gestion button:not(.enlace):not(.ayuda-icono):not(.icono-accion) { min-height: 36px; border-radius: 7px; }
 .panel-gestion button.panel-boton-filtros { border-radius: 999px; }
-.panel-gestion button.primario:not(:disabled) { background: var(--p-azul); border-color: var(--p-azul); color: #fff; }
-.panel-gestion button.primario:hover:not(:disabled) { background: var(--acento-hover); border-color: var(--acento-hover); color: #fff; }
 .panel-actualizar { display: inline-flex; align-items: center; gap: 6px; }
 .panel-actualizar svg { width: 16px; height: 16px; }
 
@@ -263,14 +259,13 @@
   border: 1px solid var(--borde);
   border-top: 3px solid var(--resalte);
   border-radius: var(--radio);
-  box-shadow: 0 22px 48px rgba(0, 24, 112, 0.16);
 }
 .panel-filtros-dialogo .modal-cabeza { background: var(--fondo-elevado); }
 .panel-filtros-dialogo .modal-cabeza-texto h2 {
-  font-family: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
-  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.005em; color: var(--acento);
+  font-family: var(--fuente-titulo);
+  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.005em; color: var(--titulo);
 }
-.panel-filtros-dialogo .avatar { background: var(--amarillo-suave); color: var(--acento); }
+.panel-filtros-dialogo .avatar { background: var(--amarillo-suave); color: var(--titulo); }
 .panel-filtros-dialogo .avatar svg { width: 20px; height: 20px; }
 .panel-filtros-dialogo .modal-pie { background: var(--fondo-elevado); }
 .panel-filtros-dialogo .modal-seccion { gap: 0; }
@@ -284,19 +279,15 @@
 .panel-periodos { display: flex; flex-wrap: wrap; gap: 8px; }
 .panel-filtros-dialogo button.panel-periodo {
   min-height: 36px; padding: 6px 12px; border-radius: 999px;
-  border: 1px solid var(--borde); background: var(--fondo-elevado); color: var(--texto);
+  border: 1px solid var(--suave-fondo); background: var(--suave-fondo); color: var(--titulo);
   font-size: 0.88rem; font-weight: 600;
 }
-.panel-filtros-dialogo button.panel-periodo:hover { border-color: var(--acento); color: var(--acento); }
+.panel-filtros-dialogo button.panel-periodo:hover { border-color: var(--titulo); color: var(--titulo); }
 .panel-filtros-dialogo button.panel-periodo[aria-checked='true'] {
-  background: var(--amarillo-suave); border-color: var(--resalte); color: var(--acento); font-weight: 700;
+  background: var(--amarillo-suave); border-color: var(--resalte); color: var(--titulo); font-weight: 700;
   box-shadow: inset 0 0 0 1px var(--resalte);
 }
 .panel-filtros-dialogo .aviso { margin: 0; }
-.panel-filtros-dialogo button.primario:not(:disabled) {
-  background: var(--acento); border-color: var(--acento); color: #fff;
-}
-.panel-filtros-dialogo button.primario:hover:not(:disabled) { background: var(--acento-hover); border-color: var(--acento-hover); }
 
 /* La cifra se achica con la tarjeta para que el monto completo se lea (pesos de varios millones). */
 .panel-kpi { container-type: inline-size; height: auto; }
@@ -312,16 +303,16 @@
 .panel-kpi-pie .panel-medida-linea {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-/* Enlace de la tarjeta: botón azul sólido, el mismo en todo el panel. */
+/* Enlace de la tarjeta: botón sólido azul suave, el mismo en todo el panel. */
 .panel-kpi-pie .panel-medida-enlace,
 .panel-kpi-pie .panel-medida-enlace:visited {
   display: inline-flex; align-items: center; justify-content: center;
   margin: 8px 0 0; padding: 4px 12px; min-height: 32px; box-sizing: border-box;
-  border: 1px solid var(--p-azul); border-radius: 7px;
-  background: var(--p-azul); color: #fff;
+  border: 1px solid var(--titulo-suave); border-radius: 7px;
+  background: var(--titulo-suave); color: var(--titulo);
   font-size: 0.8rem; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap;
 }
-.panel-kpi-pie .panel-medida-enlace:hover { background: var(--acento-hover); border-color: var(--acento-hover); color: #fff; }
+.panel-kpi-pie .panel-medida-enlace:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo); }
 
 /* El gráfico conserva su alto. Reabastecer se pagina, así que no se desplaza por dentro. */
 .panel-pantalla .panel-duo .panel-bloque { padding: 12px 16px; gap: 8px; }
@@ -357,10 +348,15 @@
 .panel-devoluciones-cifras > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .panel-devoluciones-cifras .panel-medida-valor { font-size: 1.35rem; }
 .panel-kpi-devoluciones .panel-kpi-pie { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-/* Ver informe: el mismo azul sólido del resto de botones del panel. */
+/* Ver informe: botón sólido azul suave, como los demás enlaces de las tarjetas del panel. */
 .panel-kpi-devoluciones .boton.boton-fila:not(:disabled) {
-  background: var(--p-azul); border-color: var(--p-azul); color: #fff;
+  background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo);
 }
 .panel-kpi-devoluciones .boton.boton-fila:hover:not(:disabled) {
-  background: var(--acento-hover); border-color: var(--acento-hover); color: #fff;
+  background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo);
 }
+
+/* S-119: como en el boceto, la etiqueta abre la tarjeta y la cifra manda; el icono pasa a la esquina superior derecha. */
+.panel-medidas > .panel-kpi { padding-right: 3rem; }
+.panel-medidas > .panel-kpi > .panel-medida-icono { position: absolute; top: 12px; right: 12px; }
+.panel-medidas { gap: 14px; }

@@ -112,15 +112,16 @@ export default function Usuarios() {
       <h2>Listado</h2>
       <div role="region" aria-label="Usuarios (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table>
-        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Contraseña</th></tr></thead>
+        {/* Reglas de diseño del admin: las acciones de la fila van como iconos (con su texto al pasar el mouse) en «Acciones». */}
+        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
         <tbody>
           {filas.map((u) => u.rol === 'admin' ? (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
               <td>{u.name}</td>
               <td>{u.usuario}</td>
               <td>{ROL[u.rol]}</td>
-              <td>{u.activo ? 'Activo' : 'Inactivo'}</td>
-              <td><span className="chip">{u.id === yo?.id ? 'Tu cuenta · Mi cuenta' : 'Protegido'}</span></td>
+              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td className="boton-fila-columna boton-fila-icono"><span className="chip">{u.id === yo?.id ? 'Tu cuenta · Mi cuenta' : 'Protegido'}</span></td>
             </tr>
           ) : (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
@@ -134,27 +135,28 @@ export default function Usuarios() {
                   {ROLES_EMPLEADO.map((r) => <option key={r} value={r}>{ROL[r]}</option>)}
                 </select>
               </td>
-              <td>
-                <button
-                  type="button"
-                  className={`icono-accion ${u.activo ? 'peligro' : 'ok'}`}
-                  title={u.activo ? 'Desactivar' : 'Activar'}
-                  aria-label={u.activo ? `Desactivar a ${u.name}` : `Activar a ${u.name}`}
-                  onClick={() => pedirConfirmacion({ tipo: 'activo', id: u.id, nombre: u.name, activo: u.activo !== false })}
-                >
-                  <Icono nombre={u.activo ? 'desactivar' : 'activar'} />
-                </button>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="icono-accion"
-                  title="Cambiar contraseña"
-                  aria-label={`Cambiar contraseña de ${u.name}`}
-                  onClick={() => setCambiandoClave(u)}
-                >
-                  <Icono nombre="clave" />
-                </button>
+              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td className="boton-fila-columna boton-fila-icono">
+                <span className="boton-fila-acciones">
+                  <button
+                    type="button"
+                    className="icono-accion"
+                    title="Cambiar contraseña"
+                    aria-label={`Cambiar contraseña de ${u.name}`}
+                    onClick={() => setCambiandoClave(u)}
+                  >
+                    <Icono nombre="clave" />
+                  </button>
+                  <button
+                    type="button"
+                    className={`icono-accion ${u.activo ? 'peligro' : 'ok'}`}
+                    title={u.activo ? 'Desactivar' : 'Activar'}
+                    aria-label={u.activo ? `Desactivar a ${u.name}` : `Activar a ${u.name}`}
+                    onClick={() => pedirConfirmacion({ tipo: 'activo', id: u.id, nombre: u.name, activo: u.activo !== false })}
+                  >
+                    <Icono nombre={u.activo ? 'desactivar' : 'activar'} />
+                  </button>
+                </span>
               </td>
             </tr>
           ))}
