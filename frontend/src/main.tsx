@@ -11,6 +11,8 @@ import '@fontsource/barlow-semi-condensed/latin-600.css'
 import '@fontsource/barlow-semi-condensed/latin-700.css'
 import './fuentes.css'
 import './index.css'
+// S-119: aspecto del administrador (solo bajo html.app-admin). Va después de index.css para ganar en el orden.
+import './admin.css'
 
 // Cada pantalla es un paquete aparte (App.tsx) y `vite build` borra los del despliegue anterior: una
 // pestaña abierta desde antes ya no encuentra el de la pantalla que abre. Se recarga para traer la

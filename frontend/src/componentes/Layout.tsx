@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { useAuth } from '../auth/AuthProvider'
@@ -55,6 +55,14 @@ export default function Layout() {
   const [gruposManual, setGruposManual] = useState<Record<string, boolean>>({})
   const [editandoPreferencias, setEditandoPreferencias] = useState(false)
   const menuPlegado = useMenuPlegado()
+
+  // S-119: el aspecto del administrador (admin.css) vive bajo html.app-admin: así también alcanza los diálogos y el
+  // centro de alertas, que se pintan en un portal fuera del layout. Los demás roles no la tienen y se ven igual que antes.
+  const esAdmin = usuario?.rol === 'admin'
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('app-admin', esAdmin)
+    return () => document.documentElement.classList.remove('app-admin')
+  }, [esAdmin])
 
   const esContable = tieneRol('contable')
   const vencimientos = useVencimientos({ enabled: esContable })

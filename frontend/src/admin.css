@@ -1,0 +1,211 @@
+/* ==========================================================================
+   S-119: aspecto del ADMINISTRADOR (boceto «Propuesta Panel La 8va»). Solo presentación.
+   - Alcance: Layout pone la clase `app-admin` en <html> cuando el rol es admin. Así llega también a los
+     diálogos y al centro de alertas (portales fuera del layout). Mostrador, logística y contable no la
+     tienen: para ellos nada de este archivo aplica, ni en claro ni en oscuro.
+   - El admin siempre usa el tema claro (S-151): aquí solo hay valores claros.
+   - Prefijos: `:where(html.app-admin)` no suma especificidad (reglas de elemento: ganan solo por ir después
+     de index.css y ceden ante cualquier regla de clase); `html.app-admin` sí suma (para pisar una regla
+     de clase de index.css o de la hoja de una pantalla, que carga después).
+   - Reglas de diseño del admin (.cursor/rules/design-rules.mdc): botones con fondo sólido, tablas paginadas,
+     acciones de fila como iconos con texto al pasar el mouse, bordes redondeados y responsive.
+   ========================================================================== */
+
+/* ───────────── 1. Tokens ───────────── */
+html.app-admin {
+  /* Superficies y líneas (#F6F6F8 fondo, #FFF tarjeta, #E6E6EC / #F0F0F4 líneas). */
+  --fondo-app: #F6F6F8;
+  --fondo-tarjeta: #FFFFFF;
+  --fondo-elevado: #FFFFFF;
+  --fondo-hover: #FAFAFB;
+  --panel-2: #FAFAFB;
+  --suave-fondo: #F0F0F4;
+  --campo-fondo: #FFFFFF;
+  --borde: #E6E6EC;
+  --borde-fila: #F0F0F4;
+  --borde-fuerte: #C9CCDA;
+  /* Borde de campos: 3,05:1 sobre blanco (WCAG 1.4.11); en hover, más oscuro. */
+  --borde-campo: #8E93A8;
+  --borde-campo-hover: #636985;
+  --encabezado-tabla: #FFFFFF;
+  --fila-par: #FFFFFF;
+  --fila-hover: #FFF6CC;
+  --hover-fila: #FFF6CC;
+  --fila-total: #F6F6F8;
+  --resaltada-fondo: #FFF6CC;
+  --amarillo-suave: #FFF6CC;
+  --filtro-activo-fondo: #FFF6CC;
+  /* Texto. El gris del boceto (#6B7190) no llega a 4,5:1 sobre #F6F6F8 (4,43) ni sobre el amarillo suave
+     (4,40): se oscurece a #636985 (5,40 sobre blanco; 4,96 sobre amarillo suave). */
+  --texto: #141A33;
+  --texto-menu: #4B5272;
+  --texto-suave: #5B6180;
+  --texto-tenue: #636985;
+  /* Marca: azul del rótulo para títulos y cifras; rojo para acciones; amarillo para la línea y el foco. */
+  --titulo: #0A1B66;
+  --titulo-oscuro: #06124A;
+  --titulo-suave: #E8EBF8;
+  --titulo-suave-hover: #DCE1F4;
+  --acento: #CC1111;
+  --acento-hover: #A80D0D;
+  --acento-suave: #FDECEC;
+  --acento-suave-hover: #F9DCDC;
+  --foco: #F5C400;
+  /* Filo de la barra superior: el rojo del logo, fijo aunque el admin elija otra paleta de acento (S-70). */
+  --filo-barra: #CC1111;
+  --texto-sobre-resalte: #4A3A00;
+  /* Botón secundario y de icono: relleno sólido azul suave (los botones del admin nunca son solo borde). */
+  --boton-fondo: var(--titulo-suave);
+  /* Estado. */
+  --exito: #157A4B;
+  --ok-fondo: #E4F5EC;
+  --ok-borde: #A9D9BE;
+  --alerta: #8A5A00;
+  --aviso-fondo: #FFF1CC;
+  --peligro: #CC1111;
+  --peligro-hover: #A80D0D;
+  --peligro-texto: #A80D0D;
+  --peligro-borde: #F2B8B8;
+  --peligro-relleno: #CC1111;
+  --peligro-relleno-borde: #CC1111;
+  --peligro-relleno-hover: #A80D0D;
+  --error-fondo: #FDECEC;
+  /* Gráficos: contado en azul del rótulo, crédito en rojo del logo (S-119). */
+  --grafico-contado: #0A1B66;
+  --grafico-barra: #0A1B66;
+  --grafico-barra-activa: #06124A;
+  --grafico-credito: #D01818;
+  --grafico-rejilla: #ECECF1;
+  /* Forma, sombras y letra. */
+  --radio: 12px;
+  --radio-control: 8px;
+  --sombra-tarjeta: 0 1px 2px rgba(20, 26, 51, 0.06), 0 1px 3px rgba(20, 26, 51, 0.04);
+  --sombra-barra: var(--sombra-tarjeta);
+  --sombra-suave: var(--sombra-tarjeta);
+  --sombra-pop: 0 12px 32px rgba(10, 27, 102, 0.16);
+  --hover-sutil: rgba(20, 26, 51, 0.06);
+  --velo-menu: rgba(20, 26, 51, 0.3);
+  --fuente: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --fuente-nombre: var(--fuente);
+  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
+  /* Barra superior: 56 px más la línea amarilla de 3 px. */
+  --alto-barra: 59px;
+  --ancho-menu: 236px;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ───────────── 2. Títulos ───────────── */
+html.app-admin .contenido h1 {
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.85rem; line-height: 1.1;
+  letter-spacing: 0.005em; color: var(--titulo); text-wrap: balance;
+}
+html.app-admin .contenido h2 {
+  font-family: var(--fuente-titulo); font-weight: 600; letter-spacing: 0.01em; color: var(--titulo);
+}
+html.app-admin .pagina-encabezado p { color: var(--texto-tenue); font-size: 0.875rem; }
+html.app-admin .modal-cabeza-texto h2 {
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.35rem; letter-spacing: 0.005em; color: var(--titulo);
+}
+
+/* ───────────── 3. Tarjetas ───────────── */
+html.app-admin :is(.tarjeta-pagina, .panel, .resumen-barra, .catalogo) {
+  border: 1px solid var(--borde); box-shadow: var(--sombra-tarjeta);
+}
+html.app-admin .resumen.abierto .medidas { border-color: var(--borde); box-shadow: var(--sombra-tarjeta); }
+html.app-admin .tarjeta { border-color: var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-tarjeta); }
+html.app-admin .tarjeta strong { font-family: var(--fuente-titulo); font-weight: 700; color: var(--titulo); letter-spacing: 0.01em; }
+html.app-admin .tarjeta.agotado strong { color: var(--peligro-texto); }
+html.app-admin .medida-numero { font-family: var(--fuente-titulo); font-weight: 700; color: var(--titulo); letter-spacing: 0.01em; }
+html.app-admin .medida-icono.azul, html.app-admin .medida-icono.amarillo { background: var(--titulo-suave); color: var(--titulo); }
+html.app-admin .medida-icono.rojo { background: var(--acento-suave); color: var(--acento-hover); }
+
+/* ───────────── 4. Botones (todos con fondo sólido) ───────────── */
+:where(html.app-admin) button {
+  border-radius: var(--radio-control); border-color: var(--boton-fondo); color: var(--titulo); font-weight: 600;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+/* Sin especificidad: cualquier hover de una clase (menús, pestañas, segmentos) manda. */
+:where(html.app-admin) button:where(:hover:not(:disabled)) { background-color: var(--titulo-suave-hover); }
+html.app-admin .primario { font-weight: 600; }
+html.app-admin .secundario { background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo); }
+html.app-admin .secundario:hover:not(:disabled) { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo); }
+html.app-admin a.boton.secundario, html.app-admin a.boton.secundario:visited { color: var(--titulo); text-decoration: none; }
+html.app-admin button.secundario:disabled, html.app-admin .secundario[aria-disabled='true'] { opacity: 1; background: var(--suave-fondo); border-color: var(--suave-fondo); color: var(--texto-suave); }
+/* Anular, desactivar o quitar en una fila: relleno rojo suave y texto rojo oscuro; con el cursor, rojo sólido. */
+html.app-admin .boton.boton-fila.boton-fila-anular { background: var(--acento-suave); border-color: var(--acento-suave); color: var(--peligro-texto); }
+html.app-admin .boton.boton-fila.boton-fila-anular:hover:not(:disabled) { background: var(--peligro-relleno); border-color: var(--peligro-relleno); color: var(--sobre-relleno); }
+html.app-admin .boton.boton-fila.boton-neutro { background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo); }
+html.app-admin .boton.boton-fila.boton-neutro:hover:not(:disabled) { background: var(--titulo-suave-hover); }
+/* Botones de icono de una fila: relleno sólido del tono de su acción. */
+html.app-admin :is(a, button).icono-accion { background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo); }
+html.app-admin :is(a, button).icono-accion:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo); }
+html.app-admin button.icono-accion.peligro { background: var(--acento-suave); border-color: var(--acento-suave); color: var(--peligro-texto); }
+html.app-admin button.icono-accion.peligro:hover { background: var(--peligro-relleno); border-color: var(--peligro-relleno); color: var(--sobre-relleno); }
+html.app-admin button.icono-accion.ok { background: var(--ok-fondo); border-color: var(--ok-fondo); color: var(--exito); }
+html.app-admin button.icono-accion.ok:hover { background: var(--exito); border-color: var(--exito); color: var(--sobre-relleno); }
+/* Botón de icono suelto (cerrar un diálogo, menú): fondo gris suave, nunca transparente. */
+html.app-admin .icono-boton { background: var(--suave-fondo); color: var(--titulo); border-radius: var(--radio-control); }
+html.app-admin .icono-boton:hover:not(:disabled) { background: var(--titulo-suave-hover); }
+/* Enlaces: siguen siendo texto (no son botones). */
+html.app-admin .enlace { font-weight: 600; text-underline-offset: 2px; }
+
+/* Foco de teclado en azul del rótulo: el amarillo no se ve sobre blanco (S-119). */
+html.app-admin :is(button, a, summary, [role='radio'], [role='tab'], input[type='checkbox'], input[type='radio']):focus-visible {
+  outline-color: var(--titulo);
+}
+
+/* ───────────── 5. Campos ───────────── */
+:where(html.app-admin) :is(input, select, textarea) { border-color: var(--borde-campo); border-radius: var(--radio-control); }
+:where(html.app-admin) :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: var(--borde-campo-hover); }
+
+/* ───────────── 6. Tablas ───────────── */
+html.app-admin thead th {
+  background: var(--encabezado-tabla); color: var(--texto-tenue);
+  font-size: 0.73rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  border-bottom: 2px solid var(--foco);
+}
+html.app-admin :is(td, th).col-numero { text-align: right; }
+html.app-admin .tabla-cabeza { color: var(--texto-tenue); font-weight: 600; letter-spacing: 0.06em; border-bottom: 2px solid var(--foco); }
+html.app-admin .tabla-fila { border-bottom-color: var(--borde-fila); }
+html.app-admin .tabla-fila:hover { background: var(--fila-hover); }
+html.app-admin :is(.tabla-contenedor, .tabla-viva, .tabla-desplazable) { border-color: var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-tarjeta); }
+html.app-admin p.vacio.vacio-recuadro { border-color: var(--borde-fuerte); background: var(--panel-2); }
+
+/* ───────────── 7. Pastillas ───────────── */
+/* Solo la pastilla neutra cambia de color (azul suave); las de estado (.chip.x) conservan el suyo. */
+:where(html.app-admin) .chip { border-radius: 99px; font-weight: 600; background: var(--titulo-suave); color: var(--titulo); }
+
+/* ───────────── 8. Control segmentado (el elegido en azul del rótulo, con su ✓) ───────────── */
+html.app-admin .segmentado { background: var(--fondo-tarjeta); border-color: var(--borde); border-radius: 9px; }
+html.app-admin .segmento-fondo { background: var(--titulo); border-color: var(--titulo); border-radius: 7px; box-shadow: none; }
+html.app-admin .segmento-fondo.pendiente { background: var(--campo-fondo); border-color: var(--alerta); border-style: dashed; }
+html.app-admin button.segmento { color: var(--texto-menu); border-radius: 7px; background: transparent; }
+html.app-admin button.segmento:hover:not(:disabled) { color: var(--titulo); background: transparent; }
+html.app-admin button.segmento.elegido, html.app-admin button.segmento.elegido:hover { color: var(--sobre-relleno); }
+html.app-admin button.segmento.elegido.pendiente { color: var(--alerta); }
+/* Sin el fondo deslizante (aún sin medir): el elegido lleva el relleno él mismo. */
+html.app-admin .segmentado:not(:has(> .segmento-fondo)) button.segmento.elegido { background: var(--titulo); }
+
+/* ───────────── 9. Pestañas ───────────── */
+html.app-admin .pestanas { border-bottom-color: var(--borde); }
+html.app-admin button.pestana { color: var(--texto-menu); font-weight: 600; background: transparent; }
+html.app-admin button.pestana:hover:not(:disabled) { color: var(--titulo); background: transparent; }
+html.app-admin button.pestana.activa { color: var(--acento-hover); border-bottom-color: var(--acento); }
+html.app-admin button.pestana.activa .pestana-cuenta { background: var(--acento-suave); color: var(--acento-hover); }
+
+/* ───────────── 10. Paginación (botones sólidos; la página actual en azul) ───────────── */
+html.app-admin .paginacion { color: var(--texto-tenue); }
+html.app-admin .paginacion button { background: var(--suave-fondo); border-color: var(--suave-fondo); color: var(--titulo); }
+html.app-admin .paginacion button:hover:not(:disabled) { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); }
+html.app-admin .pagina-actual { background: var(--titulo); color: var(--sobre-relleno); }
+
+/* ───────────── 11. Diálogos ───────────── */
+html.app-admin .modal-caja { border: 1px solid var(--borde); border-top: 3px solid var(--foco); box-shadow: 0 22px 48px rgba(10, 27, 102, 0.16); }
+html.app-admin .modal-cabeza { background: var(--fondo-elevado); border-bottom-color: var(--borde); }
+html.app-admin .modal-pie { background: var(--panel-2); border-top-color: var(--borde); }
+html.app-admin .modal-cabeza .avatar { background: var(--amarillo-suave); color: var(--titulo); }
+html.app-admin .modal-seccion h3 { color: var(--texto-tenue); font-weight: 600; letter-spacing: 0.08em; }
+
+/* ───────────── 12. Avisos dentro de la página ───────────── */
+html.app-admin .aviso { border-radius: 10px; }
+
