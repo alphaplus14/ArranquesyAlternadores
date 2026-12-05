@@ -1,0 +1,16 @@
+---
+description: Reglas de diseño del frontend del panel de administración
+globs: frontend/src/paginas/admin/**/*.{tsx,css}
+alwaysApply: false
+---
+
+# Reglas de diseño del frontend del panel de administración
+
+## Convenciones
+
+- Todos los botones del panel de administración usan fondo sólido y un diseño conciso: los informativos y también los de desactivar o eliminar información. No basta un borde o un contorno. La regla no se limita a un solo tipo de botón.
+- Ejemplo señalado por el usuario: el botón «Ver informe» (`button.boton.secundario.boton-fila`, «Ver el informe de devoluciones del mes»). Falta confirmar el detalle exacto de esa etiqueta: en la llamada no se vio la referencia visual.
+- Toda tabla del panel de administración con demasiados datos va siempre paginada, para que no desborde el frontend. La cantidad de filas por página la decide el agente según las medidas del diseño; la paginación es obligatoria en todo caso.
+- Cuando una tabla del panel de administración tenga muchas acciones (editar, desactivar o eliminar), esas acciones se representan siempre con íconos, no con texto de botón. Al pasar el mouse sobre cada ícono se muestra un texto que indica qué hace esa acción. La columna lleva el encabezado «Acciones». Por ejemplo, un ícono de editar y otro de desactivar o eliminar.
+- Todos los bordes del frontend del panel de administración son redondeados de forma consistente, porque el diseño predispone bordes redondeados. Solo se usan bordes cuadrados si el usuario lo indica explícitamente.
+- Todo el frontend del panel de administración se piensa para funcionar tanto en dispositivos móviles como en computadora, porque el programa se va a usar de las dos maneras. La interfaz es responsive y se adapta a ambos contextos.
