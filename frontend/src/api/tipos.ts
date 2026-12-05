@@ -1263,6 +1263,9 @@ export interface ResumenCaja {
   /** S-157 (provisional): este día se cuadra por registro (día >= vigencia). */
   cuadre_por_registro?: boolean
   cuadre_por_registro_desde?: string | null
+  /** S-164: la meta del día son las «ventas reales» y los recaudos no suman a nada (desde `meta_sin_recaudos_desde`). */
+  meta_sin_recaudos?: boolean
+  meta_sin_recaudos_desde?: string
   /** S-157: solo en los días por registro. Lo calcula el servidor; `arqueo` y `efectivo_contado` son null mientras el día no tiene cierre. */
   cuadre_dia?: {
     base: string
@@ -1272,6 +1275,8 @@ export interface ResumenCaja {
     gastos: string
     /** S-162: informativo: el recaudo en efectivo (SAS, Henry y abonos de clientes) ya va dentro de las ventas en efectivo; los de empleados sí se descuentan. */
     recaudos_efectivo?: string
+    /** S-164: con true, los recaudos en efectivo se RESTAN del contado y la meta son las ventas reales. */
+    meta_sin_recaudos?: boolean
     abonos_empleados_efectivo?: string
     prestamos_empleados_efectivo?: string
     /** S-162: con el día cerrado, contado − base − externo − recaudos − abonos + gastos + préstamos; null sin cierre. */
