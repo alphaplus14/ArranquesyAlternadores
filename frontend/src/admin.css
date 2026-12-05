@@ -53,6 +53,9 @@ html.app-admin {
   --foco: #F5C400;
   /* Filo de la barra superior: el rojo del logo, fijo aunque el admin elija otra paleta de acento (S-70). */
   --filo-barra: #CC1111;
+  /* Códigos de referencia en las tablas: monoespaciada roja (5,74:1 sobre blanco; 5,28:1 sobre el amarillo suave). */
+  --codigo: #CC1111;
+  --fuente-codigo: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --texto-sobre-resalte: #4A3A00;
   /* Botón secundario y de icono: relleno sólido azul suave (los botones del admin nunca son solo borde). */
   --boton-fondo: var(--titulo-suave);
@@ -156,7 +159,8 @@ html.app-admin :is(button, a, summary, [role='radio'], [role='tab'], input[type=
 
 /* ───────────── 5. Campos ───────────── */
 :where(html.app-admin) :is(input, select, textarea) { border-color: var(--borde-campo); border-radius: var(--radio-control); }
-:where(html.app-admin) :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: var(--borde-campo-hover); }
+/* Sin especificidad: un campo inválido (aria-invalid) conserva su borde rojo también con el cursor encima. */
+:where(html.app-admin) :is(input, select, textarea):where(:hover:not(:disabled):not(:focus)) { border-color: var(--borde-campo-hover); }
 
 /* ───────────── 6. Tablas ───────────── */
 html.app-admin thead th {
@@ -312,4 +316,42 @@ html.app-admin .menu .pie-legal a::before { content: none; }
 @media (prefers-reduced-motion: reduce) {
   html.app-admin .menu, html.app-admin .marco:not(.menu-abierto) .menu { transition: none; }
 }
+
+/* ==========================================================================
+   Fase 4: cabecera de página y Caja del admin (S-119).
+   ========================================================================== */
+
+/* ───────────── 15. Cabecera de página ─────────────
+   El título de cada pantalla (TituloOculto, hoy solo para lectores de pantalla) se ve para el admin, en Barlow
+   de 28 px azul, como en el boceto. Es el mismo h1: no cambia el texto ni el orden de lectura. En las pantallas de
+   alto fijo la tabla cede ese alto (es la única parte flexible). */
+html.app-admin .contenido h1.solo-lector {
+  position: static; width: auto; height: auto; margin: 0; padding: 0;
+  overflow: visible; clip: auto; clip-path: none; white-space: normal;
+}
+html.app-admin .contenido :not(.pila) > h1.solo-lector:first-child { margin-bottom: 14px; }
+html.app-admin .pagina-encabezado { margin-bottom: 14px; }
+html.app-admin .pagina-encabezado h1 { margin: 0; }
+html.app-admin .pagina-encabezado p { margin-top: 3px; }
+
+/* ───────────── 16. Caja del admin ───────────── */
+/* Pestañas Día / Mes / Cuentas y categorías / Empleados en una franja-tarjeta. */
+html.app-admin .caja > .pestanas {
+  padding: 0 10px; background: var(--fondo-tarjeta);
+  border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-tarjeta);
+}
+html.app-admin .caja > .pestanas button.pestana { padding: 14px 14px 12px; }
+html.app-admin .caja-columnas { gap: 14px; }
+/* Tablas de cuentas, categorías y del mes: con su marco redondeado, como las demás tablas. */
+html.app-admin :is(.tabla-contenedor-simple, .tabla-mes-scroll) {
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-tarjeta);
+}
+html.app-admin :is(.tabla-contenedor-simple, .tabla-mes-scroll) > table { margin-top: 0; }
+html.app-admin :is(.tabla-contenedor-simple, .tabla-mes-scroll) tbody tr:last-child td { border-bottom: 0; }
+html.app-admin .tabla-mes tfoot td, html.app-admin .tabla-mes tr.fila-total td { color: var(--titulo); }
+html.app-admin .tabla-mes tr.sin-cerrar td { background: var(--panel-2); }
+/* Empleados: medidas con la cifra en Barlow azul y la barra de búsqueda con el botón de alta. */
+html.app-admin .medidas-empleados .medida { border: 1px solid var(--borde); border-top: 3px solid var(--foco); box-shadow: var(--sombra-tarjeta); }
+html.app-admin .medidas-empleados .medida:nth-child(2) { border-top-color: var(--filo-barra); }
+html.app-admin .medidas-empleados .medida:nth-child(3) { border-top-color: var(--titulo); }
 
