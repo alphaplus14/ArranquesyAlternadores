@@ -1,20 +1,22 @@
-# HANDOFF — Arranques (5-dic-2026)
+# HANDOFF — Arranques (5-dic-2026, tarde)
 
-**Objetivo:** rediseñar el frontend del admin (Panel de gestión y su navegación).
+**Objetivo:** rediseñar el admin según el boceto y hacer los ajustes que salieran al revisarlo.
 
-**Hecho (todo en `origin/rf-21-modulo-contable`; no existe rama `frank`):**
-- `5ba8289`: tablas del panel paginadas (más vendidos, reabastecer, rotación) y variación de unidades en el resumen; panel, caja y listados con el diseño nuevo.
-- `356ff5a`: merge de `origin/cesar` (cuadre de caja nuevo, S-161 y S-162; su S-160 quedó como S-162) sin perder el frontend de esta rama.
-- `0096bc2`: `.cursor/rules/design-rules.mdc` con las reglas de diseño del admin: botones sólidos, tablas paginadas, íconos en «Acciones», bordes redondeados y responsive.
+**Hecho (en `origin/rf-21-modulo-contable`, `0c92b7f`):**
+- Rediseño del admin (S-119): estilos en `admin.css`, bajo `html.app-admin`; menú agrupado; Panel, Caja y listados.
+- Campana de alertas (S-158): en la barra, siempre visible, para todos los roles. Tokens `--titulo*` en `:root`.
+- Tamaño de las tablas igual en todas según la preferencia (S-70): `--letra-tabla`, `--letra-tabla-sec` y `--letra-tabla-th` en `index.css`.
+- Manual del admin en PDF en el escritorio, con el diseño anterior al rediseño. Fuentes en `C:\dev\manual-admin`.
 
 **Pendiente:**
-- Correr las dos suites tras el merge: no se verificó y MySQL 3307 estaba apagado.
-- Aplicar las reglas de diseño al resto del admin. Falta confirmar el detalle del botón «Ver informe».
-- Decidir si los mensajes dicen «ingreso» o «compra».
-- Fechas de caja en dd/mm/aaaa.
-- Franja S-122 y S-128: acordarla con César.
-- Worktree `inventario-linea`: tiene `index.css` sin commit; parecen restos.
+- 2 tests rotos desde el merge de César: `CuadrePorRegistro` y `FiltroMovimientosUnaLinea`.
+- Manual: volver a sacar las capturas con el rediseño. Confirmar el cuadre por registro con el dueño.
+- Probar en el navegador el mostrador con datos y la campana con un diálogo abierto (el velo la tapa).
+- Avisar a César.
+- Borrar los worktrees `rediseno-admin`, `campana` y `manual-admin` cuando no hagan falta.
 
-**Verificar:** `C:\mysql8\iniciar-mysql.cmd`; backend `bash .claude/scripts/agentes.sh tests --parallel` (antes 1181 ✓); en `frontend/`: `npm run lint && npm run build && npm test && npm run test:contraste` (antes 681 ✓).
+**Verificar:** en `frontend/`, lint, build, test (735/737) y contraste.
 
-**Siguiente paso:** correr las suites y seguir con el rediseño.
+**Ojo:** que Cursor no levante Vite mientras haya agentes, porque se pelean por el 5173. `backend/.env` tiene `localhost:5180` en Sanctum.
+
+**Siguiente paso:** revisar en el celular (http://192.168.1.86:5173).
