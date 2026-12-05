@@ -407,3 +407,27 @@ html.app-admin .fila-titulo-inicio .icono-boton[aria-pressed='true'] { backgroun
 html.app-admin :is(a, button).boton-volver { background: var(--titulo-suave); border-color: var(--titulo-suave); color: var(--titulo); }
 html.app-admin :is(a, button).boton-volver:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); }
 
+/* ==========================================================================
+   Fase 6: administración y consulta (Proveedores y categorías, Clientes, Usuarios, Auditoría, Correcciones,
+   Configuración, Agotados y mínimos, Costos por producto) (S-119).
+   ========================================================================== */
+
+/* ───────────── 21. Tablas con filas-marco (Proveedores y categorías) ───────────── */
+html.app-admin .tabla-marcos thead th { background: var(--fondo-tarjeta); }
+html.app-admin .tabla-marcos tbody td { border-color: var(--borde); }
+html.app-admin .tabla-marcos tbody tr:hover td { background: var(--fila-hover); border-color: var(--foco); }
+html.app-admin .catalogo > .pestanas { padding: 0 12px; }
+
+/* ───────────── 22. Columna «Acciones» con iconos ───────────── */
+html.app-admin td.boton-fila-columna .boton-fila-acciones { gap: 6px; }
+html.app-admin :is(a, button).icono-accion { border-radius: var(--radio-control); }
+
+/* ───────────── 23. Configuración y formularios de alta ───────────── */
+html.app-admin .tarjeta-pagina > h2 { font-size: 1.2rem; }
+html.app-admin .alta-en-linea { gap: 10px; }
+
+/* ───────────── 24. Agotados y mínimos, Costos por producto ───────────── */
+/* Resumen compacto: las cifras en una fila, cada medida con su filo de color como las tarjetas del panel. */
+html.app-admin .pagina-agotados .medidas .medida { border: 1px solid var(--borde); border-left: 3px solid var(--foco); }
+html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+2) { border-left-color: var(--filo-barra); }
+html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+3) { border-left-color: var(--titulo); }
