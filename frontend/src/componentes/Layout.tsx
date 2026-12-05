@@ -17,6 +17,13 @@ import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
 
+interface GrupoMenu {
+  etiqueta: string
+  items: ItemMenu[]
+  /** S-119: grupo sin título (el primero del admin): siempre a la vista, no se pliega. */
+  sinTitulo?: boolean
+}
+
 interface ItemMenu {
   to: string
   texto: string
@@ -69,9 +76,10 @@ export default function Layout() {
   const verCostos = useVerCostos()
   const avisos = vencimientos.data?.totales.todas.cantidad
 
+  // Por debajo del corte el menú es un cajón: se cierra al cambiar de pantalla. El admin pasa a cajón a 860 px (S-119).
   useEffect(() => {
-    if (window.innerWidth < 960) setAbierto(false)
-  }, [ubicacion.pathname])
+    if (window.innerWidth < (esAdmin ? 861 : 960)) setAbierto(false)
+  }, [ubicacion.pathname, esAdmin])
 
   // S-40: ventas abiertas desde un día anterior, del mostrador. S-43: solo el mostrador vende; el
   // admin no ve "Venta" ni consulta sus ventas abiertas para el punto de alerta.
@@ -80,20 +88,69 @@ export default function Layout() {
   // S-46: solo avisan las que tienen ítems vigentes (las vacías se descartan solas, sin avisos).
   const hayVentasViejas = (abiertas.data ?? []).some((v) => v.items_count > 0 && esDeDiaAnterior(v))
 
-  // Orden: Mostrador, Productos, Logística, Administración, Consulta. Qué ve cada rol no cambia.
-  const grupos: { etiqueta: string; items: ItemMenu[] }[] = [
-    // RF-23: el panel de gestión es lo primero del admin (y su inicio).
-    // RF-25 a RF-27: Caja del admin (día en consulta, mes, cuentas y categorías, empleados).
-    usuario?.rol === 'admin'
-      ? { etiqueta: 'Gestión', items: [{ to: RUTA_PANEL, texto: 'Panel', icono: 'panel' }, { to: RUTA_CAJA_ADMIN, texto: 'Caja', icono: 'caja-diaria' }] }
-      : null,
+  // RF-30 y S-147: el módulo contable (el admin también lo ve). «Comparativo» va justo debajo de «Informes».
+  const itemsContable: ItemMenu[] = [
+    { to: '/contable/vencimientos', texto: 'Vencimientos', icono: 'agotados', contador: avisos },
+    { to: '/contable/cuentas-por-pagar', texto: 'Cuentas por pagar', icono: 'ingreso', tambien: ['/contable/proveedores'] },
+    { to: '/contable/cartera', texto: 'Cartera de clientes', icono: 'persona', tambien: ['/contable/clientes'] },
+    { to: '/contable/informes', texto: 'Informes', icono: 'auditoria' },
+    { to: '/contable/comparativo', texto: 'Comparativo', icono: 'panel' }, // S-147: debajo de Informes
+    { to: '/contable/recaudos', texto: 'Recaudos de cartera SAS', icono: 'billetera' }, // S-76; S-105: SAS
+  ]
+  // S-71: "Costos por producto" solo con ver-historial-costos (admin y logística).
+  const itemsCostos: ItemMenu[] = verCostos.historial ? [{ to: RUTA_COSTOS, texto: 'Costos por producto', icono: 'ingreso' }] : []
+
+  // S-119: el admin ve los MISMOS ítems de siempre, agrupados como el boceto: sin título (Panel, Inventario, Compras),
+  // Dinero, Control, Contable y Administración. Sin Venta ni Etiquetas (S-43). Los grupos con título se pliegan.
+  const gruposAdmin: GrupoMenu[] = [
+    {
+      etiqueta: 'Principal',
+      sinTitulo: true,
+      items: [
+        { to: RUTA_PANEL, texto: 'Panel', icono: 'panel' }, // RF-23: su inicio
+        { to: '/productos', texto: 'Inventario', icono: 'caja', fin: true },
+        { to: '/logistica/ingresos', texto: 'Compras', icono: 'ingreso', fin: true },
+      ],
+    },
+    {
+      etiqueta: 'Dinero',
+      items: [
+        { to: RUTA_CAJA_ADMIN, texto: 'Caja', icono: 'caja-diaria' }, // RF-25 a RF-27
+        { to: RUTA_CARTERA, texto: 'Cartera', icono: 'billetera' }, // RF-15 / S-30
+      ],
+    },
+    {
+      etiqueta: 'Control',
+      items: [
+        { to: RUTA_AJUSTES, texto: 'Historial de movimientos', icono: 'inventario' }, // RF-21, S-44
+        { to: '/agotados', texto: 'Agotados y mínimos', icono: 'agotados' }, // S-28
+        ...itemsCostos,
+        { to: '/admin/auditoria', texto: 'Auditoría', icono: 'auditoria' },
+        { to: RUTA_CORRECCIONES, texto: 'Correcciones de ingresos', icono: 'ingreso' }, // RF-28
+      ],
+    },
+    { etiqueta: 'Contable', items: itemsContable },
+    {
+      etiqueta: 'Administración',
+      items: [
+        { to: '/admin/catalogos', texto: 'Proveedores y categorías', icono: 'catalogo' },
+        { to: '/admin/clientes', texto: 'Clientes', icono: 'persona' },
+        { to: '/admin/usuarios', texto: 'Usuarios', icono: 'usuarios' },
+        { to: '/admin/configuracion', texto: 'Configuración', icono: 'configuracion' }, // RF-22
+      ],
+    },
+  ]
+
+  // Mostrador, logística y contable (el admin usa gruposAdmin). Orden: Mostrador, Productos, Logística, Contable,
+  // Consulta. Qué ve cada rol no cambia.
+  const gruposPorRol: GrupoMenu[] = [
     tieneRol('mostrador')
       ? {
           etiqueta: 'Mostrador',
           items: [
             ...(vende ? [{ to: '/mostrador/venta', texto: 'Venta', icono: 'venta', alerta: hayVentasViejas ? 'Hay ventas abiertas de días anteriores' : undefined } as ItemMenu] : []),
             { to: RUTA_CARTERA, texto: 'Cartera', icono: 'billetera' }, // RF-15 / S-30
-            // RF-25 / RF-26: el mostrador cierra su caja; el admin la consulta desde Gestión › Caja.
+            // RF-25 / RF-26: el mostrador cierra su caja; el admin la consulta desde Dinero › Caja.
             ...(vende ? [{ to: RUTA_CAJA, texto: 'Caja', icono: 'caja-diaria' } as ItemMenu] : []),
           ],
         }
@@ -107,58 +164,30 @@ export default function Layout() {
           etiqueta: 'Logística',
           items: [
             { to: '/logistica/ingresos', texto: 'Compras', icono: 'ingreso', fin: true },
-            // El admin no la tiene en el menú (no la usa en el día a día); la ruta sigue abierta por URL.
-            ...(usuario?.rol === 'admin' ? [] : [{ to: '/logistica/etiquetas', texto: 'Etiquetas', icono: 'etiqueta' } as ItemMenu]),
-            // RF-21. S-44: el admin solo consulta el historial. S-63: "Ajustes" se llama "Movimientos".
-            { to: RUTA_AJUSTES, texto: usuario?.rol === 'admin' ? 'Historial de movimientos' : 'Movimientos', icono: 'inventario' },
+            { to: '/logistica/etiquetas', texto: 'Etiquetas', icono: 'etiqueta' },
+            // RF-21. S-63: "Ajustes" se llama "Movimientos" (el admin lo ve como «Historial de movimientos», S-44).
+            { to: RUTA_AJUSTES, texto: 'Movimientos', icono: 'inventario' },
             // S-82: los códigos universales se ven y gestionan dentro de Inventario (sin ítem propio).
             // S-138: logística ve y edita proveedores y categorías (el admin los tiene en Administración).
-            ...(usuario?.rol === 'admin' ? [] : [{ to: '/admin/catalogos', texto: 'Proveedores y categorías', icono: 'catalogo' } as ItemMenu]),
-          ],
-        }
-      : null,
-    tieneRol('admin')
-      ? {
-          etiqueta: 'Administración',
-          items: [
             { to: '/admin/catalogos', texto: 'Proveedores y categorías', icono: 'catalogo' },
-            { to: '/admin/clientes', texto: 'Clientes', icono: 'persona' },
-            { to: '/admin/usuarios', texto: 'Usuarios', icono: 'usuarios' },
-            { to: '/admin/auditoria', texto: 'Auditoría', icono: 'auditoria' },
-            { to: RUTA_CORRECCIONES, texto: 'Correcciones de ingresos', icono: 'ingreso' }, // RF-28
-            { to: '/admin/configuracion', texto: 'Configuración', icono: 'configuracion' }, // RF-22
           ],
         }
       : null,
-    esContable
-      ? {
-          etiqueta: 'Contable',
-          items: [
-            { to: '/contable/vencimientos', texto: 'Vencimientos', icono: 'agotados', contador: avisos },
-            { to: '/contable/cuentas-por-pagar', texto: 'Cuentas por pagar', icono: 'ingreso', tambien: ['/contable/proveedores'] },
-            { to: '/contable/cartera', texto: 'Cartera de clientes', icono: 'persona', tambien: ['/contable/clientes'] },
-            { to: '/contable/informes', texto: 'Informes', icono: 'auditoria' },
-            { to: '/contable/comparativo', texto: 'Comparativo', icono: 'panel' }, // S-147: debajo de Informes
-            { to: '/contable/recaudos', texto: 'Recaudos de cartera SAS', icono: 'billetera' }, // S-76; S-105: SAS
-          ],
-        }
-      : null,
+    esContable ? { etiqueta: 'Contable', items: itemsContable } : null,
     // S-28: agotados y mínimos son de logística y admin; sin ellos, la sección Consulta no aparece.
-    // S-71: "Costos por producto" solo con ver-historial-costos (admin y logística); el mostrador no tiene Consulta.
+    // S-71: el mostrador no tiene Consulta.
     tieneRol('logistica')
       ? {
           etiqueta: 'Consulta',
-          items: [
-            { to: '/agotados', texto: 'Agotados y mínimos', icono: 'agotados' },
-            ...(verCostos.historial ? [{ to: RUTA_COSTOS, texto: 'Costos por producto', icono: 'ingreso' } as ItemMenu] : []),
-          ],
+          items: [{ to: '/agotados', texto: 'Agotados y mínimos', icono: 'agotados' }, ...itemsCostos],
         }
       : null,
-  ].filter((g): g is { etiqueta: string; items: ItemMenu[] } => g !== null)
+  ].filter((g): g is GrupoMenu => g !== null)
+  const grupos = esAdmin ? gruposAdmin : gruposPorRol
 
   // Grupos plegables: siempre para el admin (todos nacen desplegados); logística y contable los
   // tienen plegados solo si lo piden en sus preferencias (S-70). El mostrador no tiene preferencias.
-  const plegable = usuario?.rol === 'admin' || menuPlegado
+  const plegable = esAdmin || menuPlegado
   const bajo = (ruta: string) => ubicacion.pathname === ruta || ubicacion.pathname.startsWith(`${ruta}/`)
   const porPrefijo = (item: ItemMenu) => (item.tambien ?? []).some(bajo)
   const esRutaActiva = (item: ItemMenu) => (item.fin ? ubicacion.pathname === item.to : bajo(item.to)) || porPrefijo(item)
@@ -190,11 +219,11 @@ export default function Layout() {
               // Cada grupo se pliega y despliega con un clic en su título. Por defecto están desplegados;
               // con la preferencia "menú plegado" nacen plegados, salvo el de la pantalla actual.
               const activo = grupo.items.some(esRutaActiva)
-              const desplegado = !plegable || (gruposManual[grupo.etiqueta] ?? (!menuPlegado || activo))
+              const desplegado = grupo.sinTitulo || !plegable || (gruposManual[grupo.etiqueta] ?? (!menuPlegado || activo))
               const idLista = `menu-grupo-${grupo.etiqueta.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}`
               return (
               <div key={grupo.etiqueta}>
-                {plegable ? (
+                {grupo.sinTitulo ? null : plegable ? (
                   <button
                     type="button"
                     className="menu-grupo menu-grupo-boton"

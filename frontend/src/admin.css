@@ -209,3 +209,107 @@ html.app-admin .modal-seccion h3 { color: var(--texto-tenue); font-weight: 600; 
 /* ───────────── 12. Avisos dentro de la página ───────────── */
 html.app-admin .aviso { border-radius: 10px; }
 
+/* ==========================================================================
+   Fase 2: barra superior y menú lateral (S-119).
+   ========================================================================== */
+
+/* ───────────── 13. Barra superior: blanca, 56 px, línea amarilla de 3 px y filo rojo de 2 px ───────────── */
+html.app-admin .barra-superior {
+  height: var(--alto-barra); padding: 0 18px; gap: 14px;
+  background: var(--fondo-tarjeta);
+  border-bottom: 3px solid var(--foco);
+  box-shadow: 0 2px 0 var(--filo-barra);
+}
+html.app-admin .barra-superior .logo-empresa { height: 38px; }
+html.app-admin .barra-superior > .icono-boton { width: 36px; height: 36px; border-radius: var(--radio-control); }
+html.app-admin .barra-superior > .icono-boton svg { width: 20px; height: 20px; }
+/* Pastilla del usuario: avatar amarillo con anillo azul, nombre en azul y el rol debajo. */
+html.app-admin .menu-usuario-boton {
+  min-height: 40px; padding: 4px 10px 4px 4px; gap: 10px;
+  border: 1px solid var(--borde); border-radius: 99px; background: var(--fondo-app); color: var(--titulo);
+}
+html.app-admin .menu-usuario-boton:hover, html.app-admin .menu-usuario-boton.abierto { background: var(--suave-fondo); border-color: var(--borde-fuerte); }
+html.app-admin .avatar { box-shadow: none; }
+html.app-admin .menu-usuario .avatar {
+  background: var(--foco); color: var(--texto-sobre-resalte); border: 2px solid var(--titulo);
+  font-family: var(--fuente-titulo); font-weight: 700;
+}
+html.app-admin .menu-usuario-boton .avatar { width: 30px; height: 30px; font-size: 0.87rem; }
+html.app-admin .menu-usuario-nombre { font-size: 0.87rem; font-weight: 700; color: var(--titulo); }
+html.app-admin .menu-usuario-rol { font-size: 0.73rem; color: var(--texto-tenue); }
+html.app-admin .menu-usuario-panel { border-color: var(--borde); }
+html.app-admin .menu-usuario-item:hover, html.app-admin .menu-usuario-item:focus-visible, html.app-admin .menu-usuario-item:focus {
+  background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--titulo); color: var(--titulo);
+}
+
+/* ───────────── 14. Cuerpo y menú lateral fijo de 236 px ───────────── */
+html.app-admin .cuerpo { --relleno-cuerpo: 24px; padding: 0; gap: 0; align-items: flex-start; }
+html.app-admin .contenido {
+  --relleno-cuerpo: 24px; max-width: 1400px;
+  padding: 24px 28px calc(40px + 72px); /* S-158: la campana no tapa las acciones del fondo */
+}
+html.app-admin .menu {
+  width: var(--ancho-menu); flex: none; min-width: 0;
+  position: sticky; top: var(--alto-barra); height: calc(100dvh - var(--alto-barra));
+  background: var(--fondo-tarjeta); border-right: 1px solid var(--borde); border-radius: 0; box-shadow: none;
+}
+html.app-admin .menu-interior {
+  width: var(--ancho-menu); height: 100%; max-height: none; padding: 10px 10px 16px;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+/* Grupos: título pequeño en mayúsculas (el del admin es un botón que lo pliega). */
+html.app-admin .menu-grupo {
+  margin: 14px 10px 5px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: var(--texto-tenue);
+}
+html.app-admin .menu-grupo-boton { color: var(--texto-tenue); background: none; }
+html.app-admin .menu-grupo-boton:hover:not(:disabled) { color: var(--titulo); background: none; }
+html.app-admin .menu-grupo-boton:focus-visible { outline-color: var(--titulo); }
+/* Ítems: ícono de 19 px y texto gris azulado; el activo, fondo rojo suave, texto rojo y barrita roja a la izquierda. */
+html.app-admin .menu a {
+  position: relative; gap: 11px; padding: 9px 12px; border-radius: 9px;
+  color: var(--texto-menu); font-size: 0.933rem; font-weight: 500;
+  transition: background-color 0.12s, color 0.12s;
+}
+html.app-admin .menu a svg { width: 19px; height: 19px; stroke-width: 1.7; }
+html.app-admin .menu a:hover { background: var(--suave-fondo); color: var(--titulo); }
+html.app-admin .menu a.active { background: var(--acento-suave); color: var(--acento-hover); font-weight: 600; }
+html.app-admin .menu a.active::before {
+  content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 4px;
+  border-radius: 0 4px 4px 0; background: var(--acento);
+}
+html.app-admin .menu a:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
+html.app-admin .menu-contador { padding: 1px 8px; font-size: 0.73rem; font-weight: 600; }
+html.app-admin .menu .pie-legal a { position: static; padding: 0; font-size: inherit; font-weight: 400; background: none; color: var(--texto-suave); }
+html.app-admin .menu .pie-legal a:hover { background: none; color: var(--acento-hover); }
+html.app-admin .menu .pie-legal a::before { content: none; }
+
+/* Escritorio (≥ 861 px): el menú va en el flujo; la hamburguesa lo pliega a 0 (como antes). */
+@media (min-width: 861px) {
+  html.app-admin .menu { transform: none; left: auto; transition: width 160ms ease-out, opacity 100ms ease-out 40ms, visibility 0s linear 0s; }
+  html.app-admin .marco:not(.menu-abierto) .menu {
+    width: 0; opacity: 0; visibility: hidden; pointer-events: none; border-right-width: 0;
+    transition: width 160ms ease-out 50ms, opacity 60ms ease-out, visibility 0s linear 210ms;
+  }
+  html.app-admin .menu-abierto .velo { display: none; }
+}
+/* Celular y tableta (≤ 860 px): el menú es un cajón sobre el contenido, con el velo detrás. */
+@media (max-width: 860px) {
+  html.app-admin .menu {
+    position: fixed; z-index: 25; top: var(--alto-barra); left: 0; bottom: 0; height: auto;
+    width: min(var(--ancho-menu), 86vw); transform: translateX(-105%); transition: transform 160ms ease;
+    box-shadow: var(--sombra-pop);
+  }
+  html.app-admin .menu-interior { width: 100%; }
+  html.app-admin .menu-abierto .menu { transform: none; }
+  html.app-admin .menu-abierto .velo { display: block; position: fixed; inset: var(--alto-barra) 0 0 0; border: 0; border-radius: 0; background: var(--velo-menu); z-index: 20; }
+  html.app-admin .contenido { padding: 16px 16px calc(32px + 72px); }
+  html.app-admin .menu-usuario-texto, html.app-admin .menu-usuario-chevron { display: none; }
+  html.app-admin .menu-usuario-boton { padding: 4px; }
+}
+@media (max-width: 479px) {
+  html.app-admin .menu-usuario-panel { top: calc(var(--alto-barra) + 8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.app-admin .menu, html.app-admin .marco:not(.menu-abierto) .menu { transition: none; }
+}
+
