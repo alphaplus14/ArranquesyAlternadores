@@ -329,10 +329,7 @@ export default function Panel() {
         )}
       </Bloque>
 
-      {/* S-149: devoluciones del mes vigente (mismo servicio que el informe del contable). */}
-      <TarjetaDevoluciones />
-
-      {/* (2) Ventas por día */}
+      {/* (2) Ventas por día y, a su lado, la columna de tarjetas (S-119: rejilla 2/1 del boceto). */}
       <div className="panel-duo">
       <Bloque titulo="Ventas por día" consulta={porDiaVista} esVacio={(d) => d.totales.ventas === 0} vacio="Sin ventas en el período." alto={200} clase="panel-bloque-grafico">
         {(d) => (
@@ -356,37 +353,43 @@ export default function Panel() {
           </>
         )}
       </Bloque>
-        <Bloque titulo="Reabastecer primero" consulta={reabastecerVista} clase="panel-bloque-reponer" alto={420} esVacio={(d) => d.total === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
-          {(d) => (
-            <>
-              <div className="panel-tabla panel-reponer">
-                <table className="tabla-apilable">
-                  <caption className="solo-lector">Referencias por reabastecer</caption>
-                  <thead>
-                    <tr>
-                      <th>Referencia</th><th>Estado</th><th className="col-numero">En stock</th>
-                      <th className="col-numero">Vendidas</th><th className="col-numero">Cobertura</th>
+      <div className="panel-lado">
+        {/* S-149: devoluciones del mes vigente (mismo servicio que el informe del contable). */}
+        <TarjetaDevoluciones />
+      </div>
+      </div>
+      </div>
+
+      {/* (3) Reabastecer primero */}
+      <Bloque titulo="Reabastecer primero" consulta={reabastecerVista} clase="panel-bloque-reponer" alto={420} esVacio={(d) => d.total === 0} vacio="Nada urgente: ninguna referencia que rote está agotada, bajo mínimo o por acabarse.">
+        {(d) => (
+          <>
+            <div className="panel-tabla panel-reponer">
+              <table className="tabla-apilable">
+                <caption className="solo-lector">Referencias por reabastecer</caption>
+                <thead>
+                  <tr>
+                    <th>Referencia</th><th>Estado</th><th className="col-numero">En stock</th>
+                    <th className="col-numero">Vendidas</th><th className="col-numero">Cobertura</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.filas.map((f) => (
+                    <tr key={f.referencia.id}>
+                      <td data-etiqueta="Referencia">{celdaRef(f.referencia)}</td>
+                      <td data-etiqueta="Estado"><span className={`chip motivo-${f.motivo}`}>{NOMBRE_REABASTECER[f.motivo]}</span></td>
+                      <td data-etiqueta="En stock" className="col-numero">{miles(f.existencia)} en stock</td>
+                      <td data-etiqueta="Vendidas" className="col-numero">{cuenta(f.vendidas, 'vendida', 'vendidas')}</td>
+                      <td data-etiqueta="Cobertura" className="col-numero">{f.existencia === 0 ? textoDias(0) : textoDias(Math.round(f.cobertura_dias))}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {d.filas.map((f) => (
-                      <tr key={f.referencia.id}>
-                        <td data-etiqueta="Referencia">{celdaRef(f.referencia)}</td>
-                        <td data-etiqueta="Estado"><span className={`chip motivo-${f.motivo}`}>{NOMBRE_REABASTECER[f.motivo]}</span></td>
-                        <td data-etiqueta="En stock" className="col-numero">{miles(f.existencia)} en stock</td>
-                        <td data-etiqueta="Vendidas" className="col-numero">{cuenta(f.vendidas, 'vendida', 'vendidas')}</td>
-                        <td data-etiqueta="Cobertura" className="col-numero">{f.existencia === 0 ? textoDias(0) : textoDias(Math.round(f.cobertura_dias))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {d.last_page > 1 && <Paginacion pagina={comoPagina(d.filas, d)} onCambiar={(n) => cambiar({ page_reponer: n <= 1 ? null : String(n) })} />}
-            </>
-          )}
-        </Bloque>
-      </div>
-      </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {d.last_page > 1 && <Paginacion pagina={comoPagina(d.filas, d)} onCambiar={(n) => cambiar({ page_reponer: n <= 1 ? null : String(n) })} />}
+          </>
+        )}
+      </Bloque>
 
       <Bloque
           titulo="Más vendidos"
