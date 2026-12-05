@@ -18,10 +18,15 @@ export type { TonoAlerta }
 const GRAVEDAD: Record<TonoAlerta, number> = { error: 0, atencion: 1, info: 2, ok: 3 }
 const ROTULO: Record<TonoAlerta, string> = { error: 'Error', atencion: 'Atención', info: 'Información', ok: 'Listo' }
 const CLAVE_ABIERTO = 'centro-alertas-abierto'
+/** Alertas de la página que ya salieron en esta sesión: no vuelven a abrirse al recargar. */
+const CLAVE_VISTAS = 'centro-alertas-vistas'
 /** Tope absoluto de una alerta temporal que nadie llegó a ver (panel retraído): no se acumulan para siempre. */
 const TOPE_SIN_VER = 45000
 /** Cuánto dura la vista previa de una alerta temporal nueva cuando el panel está retraído. */
 const DURACION_VISTA = 5000
+/** Una alerta visible se desvanece y sale del panel a los 3 s, para no tapar la pantalla. */
+const DURACION_ALERTA = 3000
+const SALIDA_ALERTA = 280
 
 interface Registro {
   id: string
@@ -45,6 +50,18 @@ function leerAbierto(): boolean {
 }
 function guardarAbierto(v: boolean) {
   try { sessionStorage.setItem(CLAVE_ABIERTO, v ? '1' : '0') } catch { /* sin sessionStorage funciona igual */ }
+}
+
+function leerVistas(): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(CLAVE_VISTAS)
+    const lista = raw ? JSON.parse(raw) as unknown : []
+    return new Set(Array.isArray(lista) ? lista.filter((x): x is string => typeof x === 'string' && x !== '') : [])
+  } catch { return new Set() }
+}
+
+function guardarVistas(vistas: Set<string>) {
+  try { sessionStorage.setItem(CLAVE_VISTAS, JSON.stringify([...vistas])) } catch { /* sin sessionStorage funciona igual */ }
 }
 
 const claveContenido = (r: Registro) => `${r.tono}|${r.texto}`
@@ -72,7 +89,10 @@ function ordenar(registros: Registro[]) {
 
 /** Lo que el centro recuerda de la sesión del navegador. Se borra al cambiar de usuario. */
 export function olvidarCentroAlertas() {
-  try { sessionStorage.removeItem(CLAVE_ABIERTO) } catch { /* sin sessionStorage no hay nada que borrar */ }
+  try {
+    sessionStorage.removeItem(CLAVE_ABIERTO)
+    sessionStorage.removeItem(CLAVE_VISTAS)
+  } catch { /* sin sessionStorage no hay nada que borrar */ }
 }
 
 const ESPACIO_DURO = '\u00a0'
@@ -93,6 +113,10 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const lista = useRef<HTMLUListElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
   const anunciadas = useRef(new Map<string, string>())
+  const ocultas = useRef(new Set<string>())
+  const vistas = useRef(leerVistas())
+  const programadas = useRef(new Map<string, string>())
+  const timers = useRef(new Map<string, number>())
   const visiblesRef = useRef<Registro[]>([])
   const abiertoRef = useRef(abierto)
   const temporizador = useRef<number | null>(null)
@@ -113,9 +137,13 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     }
   }, [refrescar])
 
-  const { orden, visibles, repetidas } = useMemo(() => ordenar([...registros.current.values()]),
+  const { orden, repetidas, candidatas } = useMemo(() => {
+    const o = ordenar([...registros.current.values()])
+    return { orden: o.orden, repetidas: o.repetidas, candidatas: o.visibles }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [version])
+  }, [version])
+  const yaVista = (r: Registro) => ocultas.current.has(claveAnuncio(r)) || (!r.temporal && vistas.current.has(claveContenido(r)))
+  const visibles = candidatas.filter((r) => !yaVista(r))
   const total = visibles.length
   const peor: TonoAlerta | null = visibles[0]?.tono ?? null
 
@@ -126,13 +154,54 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     if (!ul) return
     const vivos = new Set(orden.map((r) => r.li))
     orden.forEach((r, i) => {
-      r.li.hidden = repetidas.has(r.id)
+      r.li.hidden = repetidas.has(r.id) || ocultas.current.has(claveAnuncio(r)) || (!r.temporal && vistas.current.has(claveContenido(r)))
       if (ul.children[i] !== r.li) ul.insertBefore(r.li, ul.children[i] ?? null)
     })
     for (const hijo of [...ul.children]) if (!vivos.has(hijo as HTMLLIElement)) hijo.remove()
   }, [orden, repetidas])
 
   useEffect(() => { abiertoRef.current = abierto })
+
+  const empezarSalida = useCallback((id: string, clave: string) => {
+    timers.current.delete(id)
+    const r = registros.current.get(id)
+    if (!r || ocultas.current.has(clave)) return
+    r.li.classList.add('saliendo')
+    window.setTimeout(() => {
+      r.li.classList.remove('saliendo')
+      ocultas.current.add(clave)
+      if (!r.temporal && r.texto && clave === claveAnuncio(r)) {
+        vistas.current.add(claveContenido(r))
+        guardarVistas(vistas.current)
+      }
+      setVista((v) => (v?.id === id ? null : v))
+      refrescar()
+    }, SALIDA_ALERTA)
+  }, [refrescar])
+
+  useEffect(() => {
+    const activas = new Set(visibles.map((r) => r.id))
+    for (const [id, t] of timers.current) {
+      if (!activas.has(id)) {
+        window.clearTimeout(t)
+        timers.current.delete(id)
+        programadas.current.delete(id)
+      }
+    }
+    for (const r of visibles) {
+      const clave = claveAnuncio(r)
+      if (programadas.current.get(r.id) === clave) continue
+      const previo = timers.current.get(r.id)
+      if (previo) window.clearTimeout(previo)
+      programadas.current.set(r.id, clave)
+      timers.current.set(r.id, window.setTimeout(() => empezarSalida(r.id, clave), DURACION_ALERTA))
+    }
+  }, [visibles, empezarSalida])
+
+  useEffect(() => () => {
+    for (const t of timers.current.values()) window.clearTimeout(t)
+    timers.current.clear()
+  }, [])
 
   // Alertas nuevas (id, tono o texto no anunciados): anuncio en región viva, contador que late, apertura
   // del panel (error o aviso de atención persistente) y vista previa de las temporales con el panel

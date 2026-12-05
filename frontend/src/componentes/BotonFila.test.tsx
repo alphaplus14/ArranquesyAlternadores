@@ -20,6 +20,18 @@ describe('BotonFila: variantes de acción', () => {
     }
   })
 
+  it('solo el icono conserva el nombre en el botón y el tono de la acción', () => {
+    render(<MemoryRouter><>
+      <BotonFila variante="editar" soloIcono descripcion="Renombrar · Efectivo" />
+      <BotonFila variante="desactivar" soloIcono descripcion="Desactivar · Efectivo" />
+      <BotonFila variante="activar" soloIcono descripcion="Activar · Efectivo" />
+    </></MemoryRouter>)
+    expect(screen.getByRole('button', { name: 'Renombrar · Efectivo' }).className).toContain('editar')
+    expect(screen.getByRole('button', { name: 'Desactivar · Efectivo' }).className).toContain('peligro')
+    expect(screen.getByRole('button', { name: 'Activar · Efectivo' }).className).toContain('ok')
+    expect(screen.queryByText('Renombrar')).toBeNull()
+  })
+
   it('guardar es primario, disabled no dispara y expandido pone aria-expanded', async () => {
     const alClic = vi.fn()
     render(<><BotonFila variante="guardar" descripcion="Guardar" onClick={alClic} /><BotonFila variante="ver" descripcion="Ver" disabled onClick={alClic} expandido={false} /></>)

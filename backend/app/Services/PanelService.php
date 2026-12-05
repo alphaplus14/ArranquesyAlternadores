@@ -101,6 +101,7 @@ class PanelService
                 ...$actual['ventas'],
                 'anterior' => $previo['ventas'],
                 'variacion_total' => $this->variacion($actual['ventas']['total'], $previo['ventas']['total']),
+                'variacion_unidades' => $this->variacion((string) $actual['ventas']['unidades'], (string) $previo['ventas']['unidades']),
             ],
             'margen' => [
                 ...$actual['margen'],
@@ -137,7 +138,7 @@ class PanelService
     }
 
     /** Más vendidos por referencia; orden por unidades, valor o margen. ABC por valor de venta. */
-    public function masVendidos(array $f, string $orden, int $limite): array
+    public function masVendidos(array $f, string $orden, int $pagina): array
     {
         $grupos = $this->agregarVentas($this->vendidos($f), 'r.id');
         $totalValor = array_reduce($grupos, fn ($s, $g) => bcadd($s, $g['total'], self::ESCALA), '0');
@@ -167,12 +168,12 @@ class PanelService
             ...$this->rango($f),
             'orden' => $orden,
             'total_valor' => $totalValor,
-            'filas' => $filas->take($limite)->values()->all(),
+            ...$this->paginarFilas($filas->values(), $pagina, (int) config('panel.mas_vendidos.por_pagina')),
         ];
     }
 
     /** Reabastecer: vendió >= min en el período y (agotada, cobertura corta o bajo mínimo efectivo). */
-    public function reabastecer(array $f): array
+    public function reabastecer(array $f, int $pagina): array
     {
         $dias = $this->diasDe($f);
         $min = (int) config('panel.reabastecer.min_vendidas');
@@ -223,7 +224,7 @@ class PanelService
             ];
         })->filter()->sortBy([['existencia', 'asc'], ['cobertura_dias', 'asc'], ['vendidas', 'desc']])->values();
 
-        return [...$this->rango($f), 'total' => $lista->count(), 'filas' => $lista->take((int) config('panel.reabastecer.limite'))->all()];
+        return [...$this->rango($f), ...$this->paginarFilas($lista, $pagina, (int) config('panel.reabastecer.por_pagina'))];
     }
 
     /**
@@ -338,7 +339,7 @@ class PanelService
     }
 
     /** Rotación por categoría o proveedor: ventas, margen, existencia, valor a costo y cobertura. */
-    public function rotacion(array $f, string $agrupar): array
+    public function rotacion(array $f, string $agrupar, int $pagina): array
     {
         $columna = $agrupar === 'proveedor' ? 'r.proveedor_id' : 'r.categoria_id';
         $dias = $this->diasDe($f);
@@ -385,7 +386,11 @@ class PanelService
             ];
         })->sortBy([['ventas', 'desc'], ['existencia', 'desc']], SORT_NUMERIC)->values();
 
-        return [...$this->rango($f), 'agrupar' => $agrupar, 'filas' => $filas->all()];
+        return [
+            ...$this->rango($f),
+            'agrupar' => $agrupar,
+            ...$this->paginarFilas($filas, $pagina, (int) config('panel.rotacion.por_pagina')),
+        ];
     }
 
     /** Control: ajustes, reversos, % digitado, ventas por usuario, abiertas viejas, cambios de precio y días sin ventas. */
@@ -843,6 +848,28 @@ class PanelService
     private function limites(array $f): array
     {
         return [RangoFechas::inicio($f['desde']), RangoFechas::finExclusivo($f['hasta'])];
+    }
+
+    /**
+     * Parte una lista ya ordenada. La página pedida se ajusta a la última si se pasó.
+     *
+     * @param  \Illuminate\Support\Collection<int, mixed>  $filas
+     * @return array{filas: array<int, mixed>, current_page: int, last_page: int, per_page: int, total: int}
+     */
+    private function paginarFilas($filas, int $pagina, int $porPagina): array
+    {
+        $total = $filas->count();
+        $porPagina = max(1, $porPagina);
+        $ultima = max(1, (int) ceil($total / $porPagina));
+        $pagina = min(max(1, $pagina), $ultima);
+
+        return [
+            'filas' => $filas->slice(($pagina - 1) * $porPagina, $porPagina)->values()->all(),
+            'current_page' => $pagina,
+            'last_page' => $ultima,
+            'per_page' => $porPagina,
+            'total' => $total,
+        ];
     }
 
     private function diasDe(array $f): int

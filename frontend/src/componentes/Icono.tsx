@@ -46,6 +46,7 @@ export type IconoNombre =
   | 'mas'
   | 'edificio'
   | 'calendario'
+  | 'filtro'
 
 /** Trazos propios, trazo continuo al estilo de un tablero (sin fuente de iconos). */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
@@ -97,6 +98,7 @@ const trazos: Record<IconoNombre, ReactNode> = {
   mas: <path d="M12 5v14M5 12h14" />, // S-101: agregar
   edificio: <g><path d="M5 20V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v14M15 10h3a1 1 0 0 1 1 1v9M3.5 20h17" /><path d="M8.5 9h3M8.5 12.5h3M8.5 16h3" /></g>, // RF-16: proveedor
   calendario: <g><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></g>, // RF-16: fecha
+  filtro: <path d="M3 5h18L14 12.4V19l-4 2v-8.6L3 5z" />,
   salida: <g><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4" /><path d="M13 8l4 4-4 4M8 12h9" /></g>,
   entrada: <g><path d="M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M11 8l-4 4 4 4M16 12H7" /></g>,
   devolucion: <g><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H12" /></g>,

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import Icono, { type IconoNombre } from './Icono'
 
 /** `texto` puede ser una muestra (p. ej. "Aa" en otro tamaño); entonces `nombre` da el nombre accesible. */
@@ -30,6 +30,32 @@ export default function ControlSegmentado<T extends string>({ id, etiqueta, opci
   describedBy?: string
 }) {
   const botones = useRef<Array<HTMLButtonElement | null>>([])
+  const grupo = useRef<HTMLDivElement>(null)
+  const [marco, setMarco] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const caja = grupo.current
+    if (!caja) return
+    const medir = () => {
+      const i = opciones.findIndex((o) => o.valor === valor)
+      const btn = botones.current[i]
+      if (!btn) {
+        setMarco(null)
+        return
+      }
+      const siguiente = { x: btn.offsetLeft, y: btn.offsetTop, w: btn.offsetWidth, h: btn.offsetHeight }
+      setMarco((previo) => (
+        previo && previo.x === siguiente.x && previo.y === siguiente.y && previo.w === siguiente.w && previo.h === siguiente.h
+          ? previo
+          : siguiente
+      ))
+    }
+    medir()
+    if (typeof ResizeObserver === 'undefined') return
+    const obs = new ResizeObserver(medir)
+    obs.observe(caja)
+    return () => obs.disconnect()
+  }, [valor, opciones])
 
   const alPulsar = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const ultimo = opciones.length - 1
@@ -57,7 +83,8 @@ export default function ControlSegmentado<T extends string>({ id, etiqueta, opci
   return (
     <div className={['campo-segmentado', ancho === 'completo' && 'completo', clase].filter(Boolean).join(' ')}>
       <span id={`${id}-etiqueta`} className="etiqueta-campo">{etiqueta}</span>
-      <div role="radiogroup" aria-labelledby={`${id}-etiqueta`} aria-describedby={describedBy} className="segmentado">
+      <div ref={grupo} role="radiogroup" aria-labelledby={`${id}-etiqueta`} aria-describedby={describedBy} className="segmentado">
+        {marco && <span className={['segmento-fondo', pendiente === valor && 'pendiente'].filter(Boolean).join(' ')} aria-hidden="true" style={{ width: marco.w, height: marco.h, transform: `translate(${marco.x}px, ${marco.y}px)` }} />}
         {opciones.map((o, i) => {
           const elegida = o.valor === valor
           // Sin opción elegida (p. ej. una preferencia sin guardar), la primera recibe el Tab.

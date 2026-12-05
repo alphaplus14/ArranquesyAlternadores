@@ -111,7 +111,7 @@ export default function Cartera() {
           <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
-            <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
+            <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
             <tbody>
               {filas.map((f) => f.cliente && (
                 <tr key={f.cliente.id}>
@@ -133,16 +133,19 @@ export default function Cartera() {
                   </td>
                   <td data-etiqueta="Vencido" className={Number(f.vencido) > 0 ? 'col-numero agotado' : 'col-numero'}>{pesos(f.vencido)}</td>
                   <td data-etiqueta="Próximo vencimiento">{f.proximo_vencimiento ? fechaCorta(f.proximo_vencimiento) : '—'}</td>
-                  <td className="celda-accion boton-fila-columna boton-fila-doble">
+                  <td className="celda-accion boton-fila-columna boton-fila-icono">
                     <div className="acciones-fila boton-fila-acciones">
                       <BotonFila
                         variante="ver"
+                        soloIcono
+                        etiqueta={f.coincidencia ? 'Ver venta' : 'Ver cartera'}
                         state={{ lista: filtrosLista }}
                         to={f.coincidencia ? `/cartera/${f.cliente.id}?q=${encodeURIComponent(`#${f.coincidencia.venta_id}`)}` : `/cartera/${f.cliente.id}`}
                         descripcion={f.coincidencia ? `Ver la venta #${f.coincidencia.venta_id} de ${f.cliente.nombre}` : `Ver la cartera de ${f.cliente.nombre}`}
                       />
                       <BotonFila
                         variante="pagar"
+                        soloIcono
                         etiqueta="Abonar"
                         // S-79: el abono va a una venta con saldo; sin saldo no hay a cuál.
                         disabled={!f.cliente.activo || Number(f.saldo) <= 0}

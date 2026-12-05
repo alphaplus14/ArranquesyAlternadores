@@ -54,7 +54,7 @@ export default function CorreccionesIngreso() {
         <div role="region" aria-label="Correcciones de ingresos (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table className="tabla-apilable tabla-correcciones">
           <thead>
-            <tr><th>Fecha</th><th>Usuario</th><th>Ingreso</th><th>Proveedor</th><th>Motivo</th><th className="col-numero">Unidades</th><th className="col-numero">Total</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr>
+            <tr><th>Fecha</th><th>Usuario</th><th>Ingreso</th><th>Proveedor</th><th>Motivo</th><th className="col-numero">Unidades</th><th className="col-numero">Total</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr>
           </thead>
           <tbody>
             {filas.map((c) => (
@@ -69,10 +69,11 @@ export default function CorreccionesIngreso() {
                   <td data-etiqueta="Motivo">{c.motivo}</td>
                   <td data-etiqueta="Unidades" className="col-numero">+{c.unidades_creadas} / −{c.unidades_retiradas}</td>
                   <td data-etiqueta="Total" className="col-numero">{c.total_anterior === null ? '—' : pesos(c.total_anterior)} → <strong>{pesos(c.total_nuevo)}</strong></td>
-                  <td className="celda-accion boton-fila-columna boton-fila-doble"><span className="boton-fila-acciones">
+                  <td className="celda-accion boton-fila-columna boton-fila-icono"><span className="boton-fila-acciones">
                     <BotonFila
                       variante="ver"
-                      etiqueta={abierta === c.id ? 'Ocultar' : 'Ver cambios'}
+                      soloIcono
+                      etiqueta={abierta === c.id ? 'Ocultar cambios' : 'Ver cambios'}
                       descripcion={abierta === c.id ? 'Ocultar los cambios de la corrección' : 'Ver cambios de la corrección'}
                       expandido={abierta === c.id}
                       onClick={() => setAbierta(abierta === c.id ? null : c.id)}
@@ -80,6 +81,8 @@ export default function CorreccionesIngreso() {
                     {c.ingreso && (
                       <BotonFila
                         variante="abrir"
+                        soloIcono
+                        etiqueta="Abrir compra"
                         to={`/logistica/ingresos/${c.ingreso.id}`}
                         descripcion={`Abrir ${c.ingreso.tipo === 'factura' ? 'factura' : 'remisión'} ${c.ingreso.numero_documento}${c.ingreso.proveedor ? ` de ${c.ingreso.proveedor.nombre}` : ''}`}
                       />

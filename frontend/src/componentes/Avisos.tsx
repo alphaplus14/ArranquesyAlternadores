@@ -36,12 +36,14 @@ let secuencia = 0
  * `sesion` (id del usuario) separa las sesiones: nada de un usuario le llega al siguiente.
  */
 export function AvisosProvider({ children, sesion }: { children: ReactNode; sesion?: string | number | null }) {
-  // Al cambiar de usuario (o cerrar sesión) se descarta todo: el aviso, las alertas vivas y lo recordado del
-  // panel. El `key` vuelve a montar el centro y la app; lo recordado se borra antes de que el nuevo lo lea.
+  // Al cambiar de usuario o cerrar sesión se descarta todo: el aviso, las alertas vivas y lo recordado
+  // del panel. El `key` vuelve a montar el centro; lo recordado se borra antes de que el nuevo lo lea.
+  // La carga inicial (aún sin usuario, y luego el id) no es un cambio: si se borrara, las alertas ya
+  // vistas volverían a abrirse en cada recarga.
   const [previa, setPrevia] = useState(sesion)
   if (previa !== sesion) {
     setPrevia(sesion)
-    olvidarCentroAlertas()
+    if (previa != null) olvidarCentroAlertas()
   }
   return <AvisosDeSesion key={sesion ?? 'sin-sesion'}>{children}</AvisosDeSesion>
 }

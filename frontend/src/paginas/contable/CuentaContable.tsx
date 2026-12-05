@@ -183,7 +183,7 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
         <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
           <table className="documentos-pendientes">
             <thead>
-              <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
+              <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna boton-fila-icono">Acciones</th>}</tr>
             </thead>
             <tbody>
               {visibles.map((d) => (
@@ -202,8 +202,8 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
                   </td>
                   <td className="cifra"><strong>{pesos(d.pendiente)}</strong></td>
                   {c.conPagar && (
-                    <td className="boton-fila-columna">
-                      <BotonFila variante="pagar" descripcion={`Pagar ${nombreDocumento(d)} de ${titular}`} onClick={() => setPagando(d)} />
+                    <td className="boton-fila-columna boton-fila-icono">
+                      <BotonFila variante="pagar" soloIcono descripcion={`Pagar ${nombreDocumento(d)} de ${titular}`} onClick={() => setPagando(d)} />
                     </td>
                   )}
                 </tr>
@@ -289,7 +289,7 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
       <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table aria-busy={isFetching}>
           <thead>
-            <tr><th>Fecha</th><th className="cifra">Valor</th><th>Cuenta</th><th>Aplicado a</th><th>Referencia</th><th>Registró</th><th>Estado</th>{esAdmin && <th className="boton-fila-columna">Acciones</th>}</tr>
+            <tr><th>Fecha</th><th className="cifra">Valor</th><th>Cuenta</th><th>Aplicado a</th><th>Referencia</th><th>Registró</th><th>Estado</th>{esAdmin && <th className="boton-fila-columna boton-fila-icono">Acciones</th>}</tr>
           </thead>
           <tbody>
             {data?.data.map((m) => (
@@ -306,9 +306,9 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
                     : 'Vigente'}
                 </td>
                 {esAdmin && (
-                  <td className="boton-fila-columna">
+                  <td className="boton-fila-columna boton-fila-icono">
                     {!m.anulacion && (m.puede_anular ?? true) && (
-                      <BotonFila variante="anular" descripcion={`Anular el ${nombre} de ${pesos(m.valor)} del ${fechaCorta(m.fecha)} de ${titular}`} onClick={() => setAnulando(m)} />
+                      <BotonFila variante="anular" soloIcono descripcion={`Anular el ${nombre} de ${pesos(m.valor)} del ${fechaCorta(m.fecha)} de ${titular}`} onClick={() => setAnulando(m)} />
                     )}
                   </td>
                 )}

@@ -1061,7 +1061,7 @@ export interface PanelMargen {
 
 export interface PanelResumen extends PanelGenerado, PanelRango {
   periodo_anterior: { desde: string; hasta: string }
-  ventas: PanelVentas & { anterior: PanelVentas; variacion_total: number | null }
+  ventas: PanelVentas & { anterior: PanelVentas; variacion_total: number | null; variacion_unidades: number | null }
   margen: PanelMargen & { anterior: PanelMargen; variacion: number | null }
   inventario: { unidades: number; valor_costo: string; valor_venta_sin_iva: string; unidades_sin_costo: number }
   cartera: { por_cobrar: string; vencida: string }
@@ -1089,10 +1089,15 @@ export interface PanelMasVendido {
   porcentaje_total: number | null
   clase: 'A' | 'B' | 'C' | null
 }
-export interface PanelMasVendidos extends PanelGenerado, PanelRango { orden: OrdenMasVendidos; total_valor: string; filas: PanelMasVendido[] }
-
-export interface PanelReabastecer extends PanelGenerado, PanelRango {
+export interface PanelPagina {
+  current_page: number
+  last_page: number
+  per_page: number
   total: number
+}
+export interface PanelMasVendidos extends PanelGenerado, PanelRango, PanelPagina { orden: OrdenMasVendidos; total_valor: string; filas: PanelMasVendido[] }
+
+export interface PanelReabastecer extends PanelGenerado, PanelRango, PanelPagina {
   filas: { referencia: PanelReferencia; vendidas: number; existencia: number; cobertura_dias: number; minimo_efectivo: number | null; motivo: 'agotada' | 'bajo_minimo' | 'cobertura_corta' }[]
 }
 
@@ -1131,7 +1136,7 @@ export interface PanelRotacionFila {
   sobrestock: boolean
   compras: string | null
 }
-export interface PanelRotacion extends PanelGenerado, PanelRango { agrupar: 'categoria' | 'proveedor'; filas: PanelRotacionFila[] }
+export interface PanelRotacion extends PanelGenerado, PanelRango, PanelPagina { agrupar: 'categoria' | 'proveedor'; filas: PanelRotacionFila[] }
 
 export interface PanelControl extends PanelGenerado, PanelRango {
   ajustes: { tipo: 'baja' | 'alta' | 'reintegro'; motivo: string; unidades: number; valor_costo: string; unidades_sin_costo: number }[]

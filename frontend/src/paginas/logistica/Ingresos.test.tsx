@@ -127,14 +127,15 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.textContent).toBe('—')
   })
 
-  it('la última columna se llama «Acciones» y el botón dice «Abrir» (con icono) y lleva a la factura', async () => {
+  it('la última columna se llama «Acciones» y «Abrir» es un icono con su título y lleva a la factura', async () => {
     montar()
     await screen.findByText('F-100')
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
     expect(encabezados.at(-1)).toBe('Acciones')
     expect(document.querySelector('.tabla-compras thead th.col-acciones .solo-lector')).toBeNull() // visible, no solo para el lector
     const abrir = screen.getByRole('link', { name: /Abrir Factura F-100/ })
-    expect(abrir.textContent).toContain('Abrir')
+    expect(abrir.getAttribute('title')).toBe('Abrir')
+    expect(abrir.className).toContain('icono-accion')
     expect(abrir.querySelector('svg')).not.toBeNull()
     expect(abrir.getAttribute('href')).toBe('/logistica/ingresos/1')
   })

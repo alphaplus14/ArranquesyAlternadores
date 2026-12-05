@@ -62,7 +62,7 @@ export function TablaMovimientos({ movimientos, vacio, titular, onAnular }: {
     <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table>
         <thead>
-          <tr><th>Fecha</th><th className="cifra">Valor</th><th>Medio</th><th>Referencia</th><th>Registró</th><th>Estado</th>{onAnular && <th className="boton-fila-columna">Acciones</th>}</tr>
+          <tr><th>Fecha</th><th className="cifra">Valor</th><th>Medio</th><th>Referencia</th><th>Registró</th><th>Estado</th>{onAnular && <th className="boton-fila-columna boton-fila-icono">Acciones</th>}</tr>
         </thead>
         <tbody>
           {movimientos.map((m) => (
@@ -82,10 +82,11 @@ export function TablaMovimientos({ movimientos, vacio, titular, onAnular }: {
                   : 'Vigente'}
               </td>
               {onAnular && (
-                <td className="boton-fila-columna">
+                <td className="boton-fila-columna boton-fila-icono">
                   {!m.anulacion && (
                     <BotonFila
                       variante="anular"
+                      soloIcono
                       descripcion={`Anular el pago de ${pesos(m.valor)} del ${fechaCorta(m.fecha)}${titular ? ` de ${titular}` : ''}`}
                       onClick={() => onAnular(m)}
                     />

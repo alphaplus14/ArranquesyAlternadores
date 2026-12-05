@@ -38,8 +38,9 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
   controla?: string
 }) {
   const icono = ICONO[variante]
+  const tonoIcono = PELIGRO.includes(variante) ? ' peligro' : variante === 'activar' ? ' ok' : variante === 'editar' || variante === 'ver' ? ' editar' : ''
   const clase = soloIcono
-    ? 'icono-accion'
+    ? `icono-accion${tonoIcono}`
     : `boton ${variante === 'pagar' || variante === 'guardar' ? 'primario' : 'secundario'} boton-fila${PELIGRO.includes(variante) ? ' boton-fila-anular' : ''}${compacto ? ' boton-fila-compacto' : ''}`
   const contenido = soloIcono
     ? <Icono nombre={icono ?? 'editar'} />

@@ -4,6 +4,7 @@ import { useProveedores } from '../hooks/useCatalogos'
 import { useAuth } from '../auth/AuthProvider'
 import { filtrarProveedores, normalizarNit, normalizarTexto } from './filtroProveedores'
 import DialogoProveedor from './DialogoProveedor'
+import { ATRIBUTO_ESCAPE_LOCAL } from './dialogoCierre'
 
 /** Opciones visibles a la vez; con más, se pide seguir escribiendo. */
 const MAXIMO = 50
@@ -222,6 +223,7 @@ export default function SelectorProveedor({
           aria-label={ariaLabel}
           autoComplete="off"
           autoFocus={autoFocus}
+          {...(abierta ? { [ATRIBUTO_ESCAPE_LOCAL]: '' } : {})}
           required={required}
           placeholder={placeholder ?? opcionTodos ?? (verDetalle ? 'Nombre o NIT' : 'Proveedor')}
           value={texto ?? seleccionado?.nombre ?? ''}

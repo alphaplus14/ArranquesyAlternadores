@@ -117,7 +117,7 @@ export default function Clientes() {
         </div>
         <div role="region" aria-label="Clientes (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table className="tabla-apilable tabla-clientes">
-          <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Plazo</th><th>Estado</th><th className="boton-fila-columna boton-fila-triple">Acciones</th></tr></thead>
+          <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Plazo</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
           <tbody>
             {filas.map((c) => editando?.id === c.id ? (
               <tr key={c.id}>
@@ -126,7 +126,7 @@ export default function Clientes() {
                 <td data-etiqueta="Teléfono"><input maxLength={30} aria-label="Teléfono" inputMode="tel" {...campoEdicion('telefono')} /></td>
                 <td data-etiqueta="Plazo (días)"><input type="number" min={0} max={365} required aria-label="Plazo en días" {...campoEdicion('plazo_dias')} /></td>
                 <td data-etiqueta="Estado"><span className={c.activo ? 'chip cerrada' : 'chip'}>{c.activo ? 'Activo' : 'Inactivo'}</span></td>
-                <td className="celda-accion boton-fila-columna boton-fila-triple"><span className="boton-fila-acciones">
+                <td className="celda-accion boton-fila-columna boton-fila-icono"><span className="boton-fila-acciones">
                   <BotonFila
                     variante="guardar"
                     descripcion={`Guardar los cambios de ${c.nombre}`}
@@ -143,10 +143,11 @@ export default function Clientes() {
                 <td data-etiqueta="Teléfono">{c.telefono ?? '—'}</td>
                 <td data-etiqueta="Plazo">{c.plazo_dias} días</td>
                 <td data-etiqueta="Estado"><span className={c.activo ? 'chip cerrada' : 'chip'}>{c.activo ? 'Activo' : 'Inactivo'}</span></td>
-                <td className="celda-accion boton-fila-columna boton-fila-triple"><span className="boton-fila-acciones">
-                  <BotonFila variante="ver" to={`/cartera/${c.id}`} etiqueta="Ver cartera" descripcion={`Ver cartera de ${c.nombre}`} />
+                <td className="celda-accion boton-fila-columna boton-fila-icono"><span className="boton-fila-acciones">
+                  <BotonFila variante="ver" soloIcono to={`/cartera/${c.id}`} etiqueta="Ver cartera" descripcion={`Ver cartera de ${c.nombre}`} />
                   <BotonFila
                     variante="editar"
+                    soloIcono
                     descripcion={`Editar · ${c.nombre}`}
                     onClick={() => {
                       guardar.reset()
@@ -155,6 +156,7 @@ export default function Clientes() {
                   />
                   <BotonFila
                     variante={c.activo ? 'desactivar' : 'activar'}
+                    soloIcono
                     descripcion={`${c.activo ? 'Desactivar' : 'Activar'} · ${c.nombre}`}
                     disabled={alternar.isPending}
                     onClick={() => alternar.mutate(c)}

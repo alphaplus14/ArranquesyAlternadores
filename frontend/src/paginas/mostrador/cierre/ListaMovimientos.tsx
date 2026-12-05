@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
+import { type Pagina } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
+import Paginacion from '../../../componentes/Paginacion'
 import { pesos } from '../../../componentes/numeros'
 import { formatearFechaHora } from '../../../utilidades/fechas'
 
@@ -33,6 +35,8 @@ const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo =
 /** "−$ 20.000" / "+$ 200.000"; en cero, sin signo. */
 const conSigno = (signo: '−' | '+', valor: string) => (Number(valor) === 0 ? pesos(valor) : `${signo}${pesos(valor)}`)
 
+const POR_PAGINA = 8
+
 const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
   todos: 'No hay movimientos este día.',
   gastos: 'No hay gastos este día.',
@@ -57,6 +61,7 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
   onAnularAbono?: (a: Abono) => void
 }) {
   const [filtro, setFiltro] = useState<FiltroMovimientos>('todos')
+  const [pagina, setPagina] = useState(1)
   const gastos = totales?.gastos ?? { cantidad: 0, total: '0' }
   const ingresos = totales?.ingresos ?? { cantidad: 0, total: '0' }
   // «Recaudos» = recaudos de documento (SAS, S-76) + abonos de clientes (Henry, S-105). Solo se muestran juntos:
@@ -84,6 +89,11 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
         : f.clase === 'movimiento' && esIngreso(f.m) === (filtro === 'ingresos')
   ))
   const columnas = onAnular || onAnularRecaudo || onAnularAbono ? 5 : 4
+  const total = visibles.length
+  const ultima = Math.max(1, Math.ceil(total / POR_PAGINA))
+  const actual = Math.min(Math.max(1, pagina), ultima)
+  const corte = visibles.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA)
+  const paginaLista: Pagina<FilaMovimiento> = { data: corte, current_page: actual, last_page: ultima, total }
   const filaTotal = (tipo: 'gastos' | 'ingresos' | 'recaudos') => (
     <tr key={tipo} className={`caja-total caja-total-${tipo}`}>
       <th scope="row" colSpan={3}>{tipo === 'gastos' ? 'Total gastos' : tipo === 'ingresos' ? 'Total ingresos' : 'Total recaudos'}</th>
@@ -99,7 +109,7 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
           id="caja-filtro-movimientos"
           etiqueta="Mostrar"
           valor={filtro}
-          onCambio={setFiltro}
+          onCambio={(valor) => { setFiltro(valor); setPagina(1) }}
           opciones={[
             { valor: 'todos', texto: `Todos (${gastos.cantidad + ingresos.cantidad + totalRecaudos.cantidad + cantidadEmpleados})` },
             { valor: 'gastos', texto: <>Gastos ({gastos.cantidad}) · <span className="caja-gasto">{conSigno('−', gastos.total)}</span></> },
@@ -114,7 +124,7 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
       <caption className="solo-lector">Movimientos de caja del día</caption>
       <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
       <tbody>
-        {visibles.map((f) => f.clase === 'recaudo' ? (
+        {corte.map((f) => f.clase === 'recaudo' ? (
           <FilaRecaudo key={`r-${f.r.id}`} r={f.r} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
         ) : f.clase === 'abono' ? (
           <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} conAccion={columnas === 5} onAnular={onAnularAbono} />
@@ -148,6 +158,7 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
       </tfoot>
     </table>
       )}
+      {ultima > 1 && <Paginacion pagina={paginaLista} onCambiar={setPagina} />}
     </div>
   )
 }
@@ -163,7 +174,7 @@ function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; con
       </td>
       <td>{m.cuenta.nombre}</td>
       <td className="col-numero">{esIngreso(m) ? '+' : '−'}{pesos(m.valor)}</td>
-      {conAccion && <td>{onAnular && !m.anulacion && <BotonFila variante="anular" compacto descripcion={`Anular ${m.concepto}`} onClick={() => onAnular(m)} />}</td>}
+      {conAccion && <td>{onAnular && !m.anulacion && <BotonFila variante="anular" soloIcono descripcion={`Anular ${m.concepto}`} onClick={() => onAnular(m)} />}</td>}
     </tr>
   )
 }
@@ -180,7 +191,7 @@ function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccio
       </td>
       <td>{r.cuenta.nombre}</td>
       <td className="col-numero">+{pesos(r.valor)}</td>
-      {conAccion && <td>{onAnular && !r.anulacion && <BotonFila variante="anular" compacto descripcion={`Anular el recaudo ${r.documento}`} onClick={() => onAnular(r)} />}</td>}
+      {conAccion && <td>{onAnular && !r.anulacion && <BotonFila variante="anular" soloIcono descripcion={`Anular el recaudo ${r.documento}`} onClick={() => onAnular(r)} />}</td>}
     </tr>
   )
 }
@@ -206,7 +217,7 @@ function FilaAbonoCaja({ a, conAccion, onAnular }: { a: Abono; conAccion: boolea
       {conAccion && (
         <td>
           {!anulado && onAnular && (a.puede_anular
-            ? <BotonFila variante="anular" compacto descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
+            ? <BotonFila variante="anular" soloIcono descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
             : <small className="ayuda anular-no-disponible" title="Los abonos de días anteriores los anula el administrador.">Solo el administrador puede anularlo</small>)}
         </td>
       )}

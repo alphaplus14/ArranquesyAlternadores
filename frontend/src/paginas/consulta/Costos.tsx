@@ -443,7 +443,7 @@ function TablaCostos({ filas, modo, onReferencia }: { filas: FilaCosto[]; modo: 
           <th scope="col" className="col-numero">Cant.</th>
           <th scope="col" className="col-numero">Costo<small className="costos-th-sub">sin IVA</small></th>
           {!lista && <th scope="col" className="col-numero">Variación<small className="costos-th-sub">vs anterior</small></th>}
-          <th scope="col" className="boton-fila-columna boton-fila-doble">Acciones</th>
+          <th scope="col" className="boton-fila-columna boton-fila-icono">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -541,9 +541,9 @@ function FilaCompra({ f, modo, abierta, onAlternar, onReferencia }: {
           </span>
         </td>
         {modo !== 'lista' && <td data-label="Variación vs anterior" className="col-numero"><Variacion valor={f.variacion} corta /></td>}
-        <td data-label="Acciones" className="boton-fila-columna boton-fila-doble costos-acciones">
+        <td data-label="Acciones" className="boton-fila-columna boton-fila-icono costos-acciones">
           <span className="boton-fila-acciones">
-            <BotonFila variante="abrir" to={`/logistica/ingresos/${f.ingreso_id}`} descripcion={`Abrir ${doc} de ${f.proveedor.nombre}`} />
+            <BotonFila variante="abrir" soloIcono etiqueta="Abrir compra" to={`/logistica/ingresos/${f.ingreso_id}`} descripcion={`Abrir ${doc} de ${f.proveedor.nombre}`} />
             <button
               type="button"
               className={abierta ? 'costos-detalle-boton abierto' : 'costos-detalle-boton'}

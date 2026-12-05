@@ -66,7 +66,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
             <caption className="solo-lector">Cuadre mensual de caja de {mes}</caption>
             <thead>
               <tr>
-                <th className="boton-fila-columna"><span className="solo-lector">Acciones</span></th>
+                <th className="boton-fila-columna">Acciones</th>
                 <th>Día</th>
                 <th className="col-numero">Apertura</th>
                 <th className="col-numero">Efectivo</th><th className="col-numero">Banco</th><th className="col-numero">Datáfono</th><th className="col-numero">Billetera</th>
@@ -106,7 +106,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
         </div>
       )}
       {m && <TablaBilleteras grupos={m.billeteras ?? []} etiquetaNeto="Movimiento del mes" />}
-      <p className="ayuda">Los días sin cierre se calculan en vivo con los movimientos registrados. Use «Ver día» para ver su detalle. El saldo de cada billetera llega hasta el último día mostrado.</p>
+      <p className="ayuda">Los días sin cierre se calculan en vivo con los movimientos registrados. Use el ojo de Acciones para ver el detalle de un día. El saldo de cada billetera llega hasta el último día mostrado.</p>
     </section>
   )
 }
@@ -115,7 +115,7 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
   return (
     <tr className={d.cerrado ? undefined : 'sin-cerrar'}>
       <td className="boton-fila-columna">
-        <BotonFila variante="ver" etiqueta="Ver día" descripcion={`Ver la caja del ${etiquetaDia(d.fecha)} (${d.fecha})`} onClick={() => onVerDia(d.fecha)} />
+        <BotonFila variante="ver" soloIcono etiqueta="Ver día" descripcion={`Ver la caja del ${etiquetaDia(d.fecha)} (${d.fecha})`} onClick={() => onVerDia(d.fecha)} />
       </td>
       <td>
         {etiquetaDia(d.fecha)}

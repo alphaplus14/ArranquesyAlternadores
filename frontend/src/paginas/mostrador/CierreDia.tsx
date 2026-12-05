@@ -7,6 +7,8 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
 import { Alerta } from '../../componentes/CentroAlertas'
 import { DialogoAnular } from '../../componentes/Cartera'
+import Dialogo from '../../componentes/Dialogo'
+import Icono from '../../componentes/Icono'
 import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
 import { AYUDA_ANULAR_RECAUDO, ayudaAnularMovimiento } from './textosAnulacion'
@@ -42,8 +44,8 @@ export default function CierreDia() {
 /**
  * El día de caja; con soloConsulta (admin) no hay escritura salvo "Reabrir" un cierre.
  * Distribución (solo presentación): encabezado en una fila con fecha, estado y apertura; franja de
- * tres tarjetas; zona de trabajo en dos columnas (Movimientos | Por cuenta a la izquierda; efectivo
- * esperado y cierre a la derecha). Con `pantalla` (mostrador) la vista ocupa el alto útil de la
+ * tres tarjetas; los movimientos ocupan el ancho y el efectivo esperado se abre en una tarjeta.
+ * Con `pantalla` (mostrador) la vista ocupa el alto útil de la
  * ventana y cada columna desplaza su propio contenido: en escritorio no hay scroll de página.
  */
 export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean }) {
@@ -63,6 +65,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const [abonandoHenry, setAbonandoHenry] = useState(false)
   const [anulandoAbono, setAnulandoAbono] = useState<Abono | null>(null)
   const [reabriendo, setReabriendo] = useState<CierreCaja | null>(null)
+  const [cuadreAbierto, setCuadreAbierto] = useState(false)
 
   const dia = useQuery({
     queryKey: ['caja', 'dia', fecha],
@@ -139,6 +142,14 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
             )}
 
             <div className="caja-zona">
+              <button type="button" className="caja-cierre-abrir" onClick={() => setCuadreAbierto(true)}>
+                <span className="caja-cierre-abrir-marca" aria-hidden><Icono nombre="caja-diaria" /></span>
+                <span className="caja-cierre-abrir-texto">
+                  <span className="caja-cierre-abrir-titulo">Efectivo esperado y cierre</span>
+                  <strong>{r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}</strong>
+                  <span className="caja-cierre-abrir-pie">{cerrado ? 'Día cerrado. Ver el cuadre.' : 'Ver el cuadre y cerrar el día.'}</span>
+                </span>
+              </button>
               <PanelMovimientos
                 resumen={r}
                 movimientos={d.movimientos}
@@ -161,47 +172,66 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 onAnularAbono={puedeEscribir ? setAnulandoAbono : undefined}
               />
 
-              <section className="tarjeta-pagina caja-panel caja-panel-cierre" aria-labelledby="caja-titulo-cierre">
-                <h2 id="caja-titulo-cierre">Efectivo esperado y cierre</h2>
-                <div className="caja-panel-cuerpo">
-                  <DesgloseEfectivo resumen={r} />
-                  <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
-                  {cerrado && <CierreGuardado cierre={d.cierre!} />}
-                  {cerrado && soloConsulta && (
-                    <div className="acciones acciones-izquierda">
-                      <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
-                    </div>
-                  )}
-                  {d.cierres_reabiertos.length > 0 && (
-                    <details className="caja-historial">
-                      <summary>Cierres reabiertos ({d.cierres_reabiertos.length})</summary>
-                      <ul>
-                        {d.cierres_reabiertos.map((c) => (
-                          <li key={c.id}>
-                            Cerrado por {c.usuario?.name ?? '—'} el {formatearFechaHora(c.cerrado_at)} (contado {pesos(c.efectivo_contado)}, diferencia {pesos(c.diferencia)}).
-                            {' '}Reabierto por {c.reapertura?.usuario?.name ?? '—'} el {formatearFechaHora(c.reapertura?.created_at)}: «{c.reapertura?.motivo}»
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </div>
-                {/* S-158: explica por qué «Cerrar día» está deshabilitado (con el cuadre por registro avisa ResultadoDia). */}
-                {puedeCerrar && ventasBloquean && (
-                  <Alerta tono="atencion">
-                    Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
-                  </Alerta>
-                )}
-                {puedeCerrar && (
-                  <FormularioCierre
-                    key={fecha}
-                    fecha={fecha}
-                    esperado={r.efectivo_esperado ?? '0'}
-                    bloqueado={ventasBloquean}
-                    onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
-                  />
-                )}
-              </section>
+              {/* S-158: estos avisos viven en la página (no dentro de la tarjeta) para abrir el centro al entrar. */}
+              {r.cuadre_por_registro === true && d.ventas_abiertas.length > 0 && (
+                <Alerta tono="atencion">
+                  Hay {d.ventas_abiertas.length} {d.ventas_abiertas.length === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero esas ventas todavía no cuentan en las ventas del día.
+                </Alerta>
+              )}
+              {puedeCerrar && ventasBloquean && (
+                <Alerta tono="atencion">
+                  Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
+                </Alerta>
+              )}
+              {cuadreAbierto && (
+                <Dialogo
+                  titulo="Efectivo esperado y cierre"
+                  descripcion={cerrado ? 'Así quedó el cierre de este día.' : 'Revise el efectivo y, si ya contó el cajón, cierre el día.'}
+                  marca={<Icono nombre="caja-diaria" />}
+                  variante="cierre"
+                  clase="caja-cierre-dialogo"
+                  onCerrar={() => setCuadreAbierto(false)}
+                >
+                  <div className="cierre-cuerpo caja-cierre-cuerpo">
+                    <DesgloseEfectivo resumen={r} />
+                    <ResultadoDia resumen={r} ventasAbiertas={d.ventas_abiertas.length} />
+                    {cerrado && <CierreGuardado cierre={d.cierre!} />}
+                    {cerrado && soloConsulta && (
+                      <div className="acciones acciones-izquierda">
+                        <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
+                      </div>
+                    )}
+                    {d.cierres_reabiertos.length > 0 && (
+                      <details className="caja-historial">
+                        <summary>Cierres reabiertos ({d.cierres_reabiertos.length})</summary>
+                        <ul>
+                          {d.cierres_reabiertos.map((c) => (
+                            <li key={c.id}>
+                              Cerrado por {c.usuario?.name ?? '—'} el {formatearFechaHora(c.cerrado_at)} (contado {pesos(c.efectivo_contado)}, diferencia {pesos(c.diferencia)}).
+                              {' '}Reabierto por {c.reapertura?.usuario?.name ?? '—'} el {formatearFechaHora(c.reapertura?.created_at)}: «{c.reapertura?.motivo}»
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {/* S-158: explica por qué «Cerrar día» está deshabilitado (con el cuadre por registro avisa ResultadoDia). */}
+                    {puedeCerrar && ventasBloquean && (
+                      <Alerta tono="atencion">
+                        Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
+                      </Alerta>
+                    )}
+                    {puedeCerrar && (
+                      <FormularioCierre
+                        key={fecha}
+                        fecha={fecha}
+                        esperado={r.efectivo_esperado ?? '0'}
+                        bloqueado={ventasBloquean}
+                        onCerrado={() => { setCuadreAbierto(false); refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
+                      />
+                    )}
+                  </div>
+                </Dialogo>
+              )}
             </div>
           </div>
         </>

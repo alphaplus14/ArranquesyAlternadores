@@ -31,7 +31,7 @@ export function CierreGuardado({ cierre }: { cierre: CierreCaja }) {
 
 /**
  * Efectivo contado con diferencia en vivo, observación opcional (plegada tras "+ Agregar
- * observación") y "Cerrar día" con confirmación. Va al pie de la tarjeta: siempre visible.
+ * observación") y "Cerrar día" con confirmación. Va dentro de la tarjeta del cuadre.
  */
 export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void }) {
   const [contado, setContado] = useState('')

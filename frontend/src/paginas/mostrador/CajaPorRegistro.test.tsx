@@ -59,14 +59,18 @@ function pintar(soloConsulta = false) {
   render(<QueryClientProvider client={qc}><MemoryRouter><VistaDia soloConsulta={soloConsulta} titulo="Caja del día" pantalla /></MemoryRouter></QueryClientProvider>)
   return userEvent.setup()
 }
+async function abrirCuadre(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(await screen.findByRole('button', { name: /Efectivo esperado y cierre/ }))
+}
 
 beforeEach(() => { get.mockReset(); post.mockReset(); rol.actual = 'mostrador' })
 
 describe('S-157: Caja del día del mostrador con el cuadre por registro', () => {
   it('muestra la barra de Ingreso rápido, el Resultado del día con sus componentes y el comparativo informativo', async () => {
     servir(registro, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }, { id: 10, forma_pago: 'contado', items_count: 1, usuario: 'Caja' }] })
-    pintar()
+    const u = pintar()
     expect(await screen.findByRole('region', { name: 'Ingreso rápido' }, { timeout: 5000 })).toBeTruthy()
+    await abrirCuadre(u)
 
     const resultado = screen.getByRole('region', { name: 'Resultado del día' })
     expect(within(resultado).getByText(/Base de caja/)).toBeTruthy()
@@ -81,7 +85,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     // Aviso de ventas abiertas, sin bloquear el cierre.
     expect(within(resultado).getByRole('status').textContent).toMatch(/2 ventas abiertas con ítems/)
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true) // sin contado todavía, no por las ventas
-    await userEvent.setup().type(screen.getByLabelText(/Efectivo contado/), '505000')
+    await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -89,7 +93,8 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     servir({ ...registro, resultado_dia: { ...registro.resultado_dia, efectivo_contado: '505000.00', efectivo_menos_base: '370000.00', resultado: '600000.00' }, ventas_abiertas_con_items: 0 }, {
       cierre: { id: 4, fecha: hoy, apertura: '135000.00', efectivo_contado: '505000.00', base: '0.00', efectivo_para_cuadre: '505000.00', efectivo_esperado: '505000.00', diferencia: '0.00', observacion: null, cerrado_at: new Date().toISOString(), usuario: { id: 1, name: 'U' }, reapertura: null },
     })
-    pintar()
+    const u = pintar()
+    await abrirCuadre(u)
     const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
     expect(resultado.textContent).toMatch(/600\.000/)
     expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull() // día cerrado: nada que registrar
@@ -98,11 +103,12 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
 
   it('antes de la vigencia no hay Ingreso rápido ni Resultado del día, y las ventas abiertas siguen bloqueando el cierre', async () => {
     servir(base, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }] })
-    pintar()
+    const u = pintar()
     await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
     expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull()
+    await abrirCuadre(u)
     expect(screen.queryByRole('region', { name: 'Resultado del día' })).toBeNull()
-    await userEvent.setup().type(screen.getByLabelText(/Efectivo contado/), '505000')
+    await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
     expect((screen.getByRole('button', { name: 'Cerrar día' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
@@ -113,6 +119,7 @@ describe('S-157: cierre por el admin', () => {
     post.mockResolvedValue({ data: { id: 8 } })
     servir(registro)
     const u = pintar(true)
+    await abrirCuadre(u)
     await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
     expect(screen.queryByRole('region', { name: 'Ingreso rápido' })).toBeNull() // registrar ingresos es del mostrador
     await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
@@ -125,7 +132,8 @@ describe('S-157: cierre por el admin', () => {
   it('un usuario que no es admin en modo consulta no ve el formulario de cierre', async () => {
     rol.actual = 'mostrador'
     servir(registro)
-    pintar(true)
+    const u = pintar(true)
+    await abrirCuadre(u)
     await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: 'Cerrar día' })).toBeNull()
   })
@@ -146,12 +154,13 @@ describe('S-158: las ventas abiertas del cierre llegan al centro de alertas', ()
   it('S-158: con el cuadre por registro, el aviso de ventas abiertas del Resultado del día va al centro como atención persistente y abre el panel', async () => {
     servir(registro, { ventas_abiertas: dosVentas })
     const u = pintarConCentro()
+    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
+    await abrirCuadre(u)
     const resultado = await screen.findByRole('region', { name: 'Resultado del día' }, { timeout: 5000 })
 
     await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent).toMatch(/Hay 2 ventas abiertas con ítems sin cerrar\. No impide cerrar la caja/))
     expect(centro().querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
     expect(within(resultado).queryByText(/ventas abiertas con ítems/)).toBeNull()
-    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
     // No bloquea: tampoco aparece la explicación del cierre bloqueado.
     expect(centro().textContent).not.toMatch(/Ciérrelas o anule sus ítems/)
     await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
@@ -162,20 +171,22 @@ describe('S-158: las ventas abiertas del cierre llegan al centro de alertas', ()
     servir(base, { ventas_abiertas: dosVentas })
     const u = pintarConCentro()
     await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
+    await abrirCuadre(u)
 
     await waitFor(() => expect(centro().querySelector('.alerta.atencion')?.textContent)
       .toContain('Hay ventas abiertas con ítems: #9 (Caja), #12. Ciérrelas o anule sus ítems antes de cerrar el día.'))
     expect(centro().querySelector('.alerta.atencion')?.classList.contains('temporal')).toBe(false)
     expect(within(centro()).queryByRole('button', { name: 'Cerrar aviso' })).toBeNull()
-    await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
     await u.type(screen.getByLabelText(/Efectivo contado/), '505000')
     expect(cerrarDia().disabled).toBe(true) // la regla de bloqueo no cambia
   })
 
   it('S-158: sin el cuadre por registro y sin ventas abiertas no hay explicación de bloqueo', async () => {
     servir(base)
-    pintarConCentro()
+    const u = pintarConCentro()
     await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    await abrirCuadre(u)
     expect(centro().textContent).not.toMatch(/Hay ventas abiertas/)
   })
 })

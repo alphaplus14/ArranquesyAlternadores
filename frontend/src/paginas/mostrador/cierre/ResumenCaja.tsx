@@ -1,9 +1,12 @@
 import { useId, useState, type ReactNode } from 'react'
-import { type ResumenCaja } from '../../../api/tipos'
+import { type Pagina, type ResumenCaja } from '../../../api/tipos'
 import { useAuth } from '../../../auth/AuthProvider'
 import Icono from '../../../componentes/Icono'
+import Paginacion from '../../../componentes/Paginacion'
 import { pesos } from '../../../componentes/numeros'
 import TablaBilleteras from '../../../componentes/caja/TablaBilleteras'
+
+const POR_PAGINA_CUENTAS = 5
 
 const CAMPOS_CUENTA = ['ventas', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
 
@@ -16,9 +19,15 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
   const { usuario } = useAuth()
   const verDueno = usuario?.rol === 'admin' || usuario?.rol === 'contable'
   const [todas, setTodas] = useState(false)
+  const [pagina, setPagina] = useState(1)
   const conValor = r.cuentas.filter((c) => CAMPOS_CUENTA.some((k) => Number(c[k] ?? 0) !== 0)
     || Number(c.abonos_empleados ?? 0) !== 0 || Number(c.prestamos_empleados ?? 0) !== 0)
   const filas = todas ? r.cuentas : conValor
+  const total = filas.length
+  const ultima = Math.max(1, Math.ceil(total / POR_PAGINA_CUENTAS))
+  const actual = Math.min(Math.max(1, pagina), ultima)
+  const corte = filas.slice((actual - 1) * POR_PAGINA_CUENTAS, actual * POR_PAGINA_CUENTAS)
+  const paginaLista: Pagina<ResumenCaja['cuentas'][number]> = { data: corte, current_page: actual, last_page: ultima, total }
 
   return (
     <div className="caja-por-cuenta">
@@ -30,7 +39,8 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
         <span className="caja-credito">Crédito del día <strong>{pesos(r.ventas_credito)}</strong></span>
       </div>
       {filas.length === 0 ? <p className="vacio caja-vacio">Sin movimiento por cuenta</p> : (
-        <table className="tabla-caja">
+        <div className="tabla-desplazable caja-tabla-marco">
+        <table className="tabla-caja caja-tabla-cuentas">
           <caption className="solo-lector">Movimiento del día por cuenta</caption>
           <thead>
             <tr>
@@ -40,7 +50,7 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
             </tr>
           </thead>
           <tbody>
-            {filas.map((c) => (
+            {corte.map((c) => (
               <tr key={c.cuenta_pago_id ?? 'sin'}>
                 <td>{c.nombre}{verDueno && c.propietario && <small className="bloque">{c.propietario}</small>}{c.ventas_sin_detalle && Number(c.ventas_sin_detalle) > 0 && <small className="bloque">Incluye {pesos(c.ventas_sin_detalle)} de ventas sin detalle de pago</small>}</td>
                 <td className="col-numero">{pesos(c.ventas)}</td>
@@ -56,9 +66,11 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
+      {ultima > 1 && <Paginacion pagina={paginaLista} onCambiar={setPagina} />}
       {conValor.length < r.cuentas.length && (
-        <button type="button" className="secundario boton-44 caja-ver-cuentas" onClick={() => setTodas((t) => !t)}>{todas ? 'Ver solo las cuentas con movimiento' : 'Ver todas las cuentas'}</button>
+        <button type="button" className="secundario boton-44 caja-ver-cuentas" onClick={() => { setTodas((t) => !t); setPagina(1) }}>{todas ? 'Ver solo las cuentas con movimiento' : 'Ver todas las cuentas'}</button>
       )}
       {verDueno && <TablaBilleteras grupos={r.billeteras ?? []} etiquetaNeto="Movimiento del día" />}
     </div>

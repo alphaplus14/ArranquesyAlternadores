@@ -125,6 +125,10 @@ describe('centro de alertas: robustez', () => {
     await avanzar(500)
     expect(boton().getAttribute('aria-label')).toBe('Alertas, 1 activa')
     expect(document.querySelectorAll('.centro-lista > li')).toHaveLength(1)
+    await avanzar(2000)
+    expect(boton().getAttribute('aria-label')).toBe('Alertas, 1 activa')
+    await avanzar(900)
+    expect(raiz().classList.contains('vacio')).toBe(true)
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -152,6 +156,41 @@ describe('centro de alertas: robustez', () => {
     clic('render')
     await avanzar(300)
     expect(raiz().classList.contains('abierto')).toBe(false)
+  })
+
+  it('una alerta que ya salió no vuelve a abrir el panel al recargar la página', async () => {
+    function Aviso({ texto }: { texto: string }) {
+      return <Alerta tono="atencion">{texto}</Alerta>
+    }
+    const { unmount } = render(envolver(<Aviso texto="Hay ventas abiertas" />))
+    await avanzar(300)
+    expect(raiz().classList.contains('abierto')).toBe(true)
+    await avanzar(3400)
+    expect(raiz().classList.contains('vacio')).toBe(true)
+    unmount()
+    const recarga = render(envolver(<Aviso texto="Hay ventas abiertas" />))
+    await avanzar(300)
+    expect(raiz().classList.contains('vacio')).toBe(true)
+    expect(raiz().classList.contains('abierto')).toBe(false)
+    recarga.unmount()
+    render(envolver(<Aviso texto="Hay otra venta abierta" />))
+    await avanzar(300)
+    expect(raiz().classList.contains('abierto')).toBe(true)
+  })
+
+  it('cargar el usuario al abrir no borra las alertas ya vistas; cambiar de usuario sí', async () => {
+    sessionStorage.setItem('centro-alertas-vistas', JSON.stringify(['atencion|Atención. Hay ventas abiertas']))
+    const { rerender } = render(envolver(<Alerta tono="atencion">Hay ventas abiertas</Alerta>))
+    await avanzar(300)
+    expect(raiz().classList.contains('vacio')).toBe(true)
+    rerender(envolver(<Alerta tono="atencion">Hay ventas abiertas</Alerta>, '1'))
+    await avanzar(300)
+    expect(raiz().classList.contains('vacio')).toBe(true)
+    expect(sessionStorage.getItem('centro-alertas-vistas')).not.toBeNull()
+    rerender(envolver(<Alerta tono="atencion">Hay ventas abiertas</Alerta>, '2'))
+    await avanzar(300)
+    expect(sessionStorage.getItem('centro-alertas-vistas')).toBeNull()
+    expect(raiz().classList.contains('abierto')).toBe(true)
   })
 
   it('con un diálogo abierto un error nuevo no abre el panel solo: muestra la vista previa', async () => {

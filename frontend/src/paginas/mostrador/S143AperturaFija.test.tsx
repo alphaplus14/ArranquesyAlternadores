@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -58,6 +59,7 @@ describe('S-143: Caja del día con apertura fija', () => {
     pintar()
 
     await waitFor(() => expect(screen.getByText('Apertura $ 135.000 + neto $ 50.000')).toBeTruthy())
+    await userEvent.click(screen.getByRole('button', { name: /Efectivo esperado y cierre/ }))
     expect(screen.getByLabelText(/Efectivo contado \(todo el cajón\)/)).toBeTruthy()
     expect(screen.queryByText(/base incluida/)).toBeNull()
     expect(screen.queryByText(/Base de caja \(no cuenta/)).toBeNull()

@@ -257,7 +257,7 @@ export default function Ingresos() {
                 <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
                 <td className="boton-fila-columna col-acciones">
-                  <BotonFila variante="abrir" to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
+                  <BotonFila variante="abrir" soloIcono to={`/logistica/ingresos/${i.id}`} descripcion={`Abrir ${TIPO[i.tipo] ?? 'documento'} ${i.numero_documento}`} onMouseEnter={() => precargar(i.id)} onFocus={() => precargar(i.id)} />
                 </td>
               </tr>
             ))}

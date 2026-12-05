@@ -258,7 +258,7 @@ export default function CarteraCliente() {
             <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable">
             <table className={cargandoVentas ? 'tabla-apilable tabla-cartera-ventas actualizando' : 'tabla-apilable tabla-cartera-ventas'}>
               <caption className="solo-lector">Ventas a crédito, de la más antigua a la más reciente; los abonos se aplican en ese orden</caption>
-              <thead><tr><th>Venta</th><th>Factura</th><th>Cierre</th><th className="col-numero" title="Total neto de reversos, con IVA incluido">Total (IVA incl.)</th><th>Vence</th><th className="col-numero">Aplicado</th><th className="col-numero">Pendiente</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
+              <thead><tr><th>Venta</th><th>Factura</th><th>Cierre</th><th className="col-numero" title="Total neto de reversos, con IVA incluido">Total (IVA incl.)</th><th>Vence</th><th className="col-numero">Aplicado</th><th className="col-numero">Pendiente</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
               <tbody>
                 {ventas.map((v) => (
                   <tr key={v.id}>
@@ -273,9 +273,9 @@ export default function CarteraCliente() {
                     </td>
                     <td data-etiqueta="Pendiente" className="col-numero"><strong>{pesos(v.pendiente)}</strong></td>
                     <td data-etiqueta="Estado"><ChipEstado v={v} /></td>
-                    <td className="celda-accion boton-fila-columna boton-fila-doble">
+                    <td className="celda-accion boton-fila-columna boton-fila-icono">
                       <span className="boton-fila-acciones">
-                        <BotonFila variante="ver" to={`/mostrador/venta?venta=${v.id}`} etiqueta="Ver venta" descripcion={`Ver la venta ${nombreVenta(v)}`} />
+                        <BotonFila variante="ver" soloIcono to={`/mostrador/venta?venta=${v.id}`} etiqueta="Ver venta" descripcion={`Ver la venta ${nombreVenta(v)}`} />
                         {Number(v.pendiente) > 0 && c.activo && (
                           <BotonFila
                             variante="pagar"
@@ -303,7 +303,7 @@ export default function CarteraCliente() {
               <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable">
               <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta actualizando' : 'tabla-apilable tabla-cuenta'}>
                 <caption className="solo-lector">Estado de cuenta en orden de fecha con saldo acumulado</caption>
-                <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
+                <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
                 <tbody>
                   {(rango.desde !== null) && (
                     <tr className="fila-saldo-inicial">
@@ -338,9 +338,9 @@ export default function CarteraCliente() {
                       <td data-etiqueta="Cargo" className="col-numero">{Number(m.cargo) > 0 ? pesos(m.cargo) : ''}</td>
                       <td data-etiqueta="Abono" className="col-numero"><span className={m.anulado ? 'valor-tachado' : undefined}>{Number(m.abono) > 0 ? pesos(m.abono) : ''}</span></td>
                       <td data-etiqueta="Saldo" className="col-numero"><strong>{textoSaldo(m.saldo)}</strong></td>
-                      <td className="celda-accion boton-fila-columna boton-fila-doble">
+                      <td className="celda-accion boton-fila-columna boton-fila-icono">
                         {m.venta_id ? (
-                          <BotonFila variante="ver" to={`/mostrador/venta?venta=${m.venta_id}`} etiqueta="Ver venta" descripcion={`Ver la venta #${m.venta_id}`} />
+                          <BotonFila variante="ver" soloIcono to={`/mostrador/venta?venta=${m.venta_id}`} etiqueta="Ver venta" descripcion={`Ver la venta #${m.venta_id}`} />
                         ) : null}
                         <AccionAnularAbono m={m} cajaCerrada={!!cuenta.data?.caja_hoy_cerrada} esAdmin={esAdmin} onAnular={() => { setAviso(null); setAnulando(m) }} />
                       </td>
@@ -418,11 +418,11 @@ export function AccionAnularAbono({ m, cajaCerrada, esAdmin, onAnular }: { m: Mo
   if (cajaCerrada) {
     return (
       <span className="anular-no-disponible" title="La caja de hoy está cerrada: no se anulan abonos.">
-        <BotonFila variante="anular" disabled descripcion={`Anular el abono de ${pesos(m.abono)}: la caja de hoy está cerrada`} />
+        <BotonFila variante="anular" soloIcono disabled descripcion={`Anular el abono de ${pesos(m.abono)}: la caja de hoy está cerrada`} />
         <small className="ayuda">La caja de hoy está cerrada</small>
       </span>
     )
   }
-  return <BotonFila variante="anular" descripcion={`Anular el abono de ${pesos(m.abono)} del ${fechaCorta(m.dia)}`} onClick={onAnular} />
+  return <BotonFila variante="anular" soloIcono descripcion={`Anular el abono de ${pesos(m.abono)} del ${fechaCorta(m.dia)}`} onClick={onAnular} />
 }
 

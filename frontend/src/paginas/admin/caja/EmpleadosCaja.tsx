@@ -62,7 +62,7 @@ export default function EmpleadosCaja() {
 
       <div role="region" aria-label="Empleados y movimientos (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table className="tabla-apilable tabla-empleados">
-        <thead><tr><th>Nombre</th><th className="col-numero">Saldo</th><th>Último movimiento</th><th>Estado</th><th className="boton-fila-columna boton-fila-triple">Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th className="col-numero">Saldo</th><th>Último movimiento</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
         <tbody>
           {filas.map((e) => (
             <tr key={e.id} className={e.activo ? '' : 'reversado'}>
@@ -70,11 +70,12 @@ export default function EmpleadosCaja() {
               <td data-etiqueta="Saldo" className="col-numero">{pesos(e.saldo)}</td>
               <td data-etiqueta="Último movimiento">{e.ultimo_movimiento ? fechaCorta(e.ultimo_movimiento) : '—'}</td>
               <td data-etiqueta="Estado"><span className={e.activo ? 'chip cerrada' : 'chip'}>{e.activo ? 'Activo' : 'Inactivo'}</span></td>
-              <td className="celda-accion boton-fila-columna boton-fila-triple">
+              <td className="celda-accion boton-fila-columna boton-fila-icono">
                 <span className="boton-fila-acciones">
-                  <BotonFila variante="ver" etiqueta="Estado de cuenta" descripcion={`Estado de cuenta · ${e.nombre}`} onClick={() => setDetalle(e)} />
+                  <BotonFila variante="ver" soloIcono etiqueta="Estado de cuenta" descripcion={`Estado de cuenta · ${e.nombre}`} onClick={() => setDetalle(e)} />
                   <BotonFila
                     variante={e.activo ? 'desactivar' : 'activar'}
+                    soloIcono
                     descripcion={`${e.activo ? 'Desactivar' : 'Activar'} · ${e.nombre}`}
                     disabled={alternar.isPending}
                     onClick={() => alternar.mutate(e)}
@@ -205,7 +206,7 @@ function DialogoEstadoCuenta({ empleado, onCerrar, onCambio }: { empleado: Emple
               <td data-etiqueta="Saldo" className="col-numero"><strong>{pesos(f.saldo)}</strong></td>
               <td className="celda-accion">
                 {f.tipo !== 'anulacion' && !f.anulado && (
-                  <BotonFila variante="anular" compacto descripcion={`Anular el movimiento de ${f.fecha}`} onClick={() => setAnulando(f)} />
+                  <BotonFila variante="anular" soloIcono descripcion={`Anular el movimiento de ${f.fecha}`} onClick={() => setAnulando(f)} />
                 )}
               </td>
             </tr>

@@ -531,7 +531,7 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
       onLimpiar={onLimpiar}
       columnas={9}
       vacio="No hay abonos en el período."
-      cabeza={<><th>Fecha</th><th>Cliente</th><th>Documento</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Fecha</th><th>Cliente</th><th>Documento</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((a) => (
         <tr key={a.id} className={a.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(a.fecha)}</td>
@@ -549,8 +549,8 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna">
-            {a.cliente && <BotonFila variante="ver" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
+          <td className="boton-fila-columna boton-fila-icono">
+            {a.cliente && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -573,7 +573,7 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
       onLimpiar={onLimpiar}
       columnas={6}
       vacio="No hay abonos en el período."
-      cabeza={<><th>Cliente</th><th className="cifra">Abonos</th><th className="cifra">Total recuperado</th><th>Último abono</th><th className="cifra">Saldo actual</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Cliente</th><th className="cifra">Abonos</th><th className="cifra">Total recuperado</th><th>Último abono</th><th className="cifra">Saldo actual</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((c) => (
         <tr key={c.cliente.id}>
           <td>{c.cliente.nombre}{c.cliente.documento && <small className="bloque">{c.cliente.documento}</small>}</td>
@@ -581,7 +581,7 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
           <td className="cifra"><strong>{pesos(c.recuperado)}</strong></td>
           <td>{fechaCorta(c.ultimo_abono)}</td>
           <td className="cifra">{pesos(c.saldo_actual)}</td>
-          <td className="boton-fila-columna"><BotonFila variante="ver" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
+          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
         </tr>
       ))}
       total={(
@@ -645,7 +645,7 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
       onLimpiar={onLimpiar}
       columnas={10}
       vacio="No hay pagos en el período."
-      cabeza={<><th>Fecha</th><th>Proveedor</th><th>Documento pagado</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th className="cifra">Pendiente del documento</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Fecha</th><th>Proveedor</th><th>Documento pagado</th><th>Cuenta</th><th>Referencia</th><th className="cifra">Valor</th><th className="cifra">Pendiente del documento</th><th>Usuario</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.id} className={p.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(p.fecha)}</td>
@@ -664,8 +664,8 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna">
-            {p.proveedor && <BotonFila variante="ver" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
+          <td className="boton-fila-columna boton-fila-icono">
+            {p.proveedor && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -731,7 +731,7 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
       onLimpiar={onLimpiar}
       columnas={6}
       vacio="No hay pagos en el período."
-      cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo pendiente</th><th className="boton-fila-columna">Acciones</th></>}
+      cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo pendiente</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.proveedor.id}>
           <td>{p.proveedor.nombre}{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
@@ -739,7 +739,7 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
           <td className="cifra"><strong>{pesos(p.pagado)}</strong></td>
           <td>{p.ultimo_pago ? fechaCorta(p.ultimo_pago) : '—'}</td>
           <td className="cifra">{pendiente(p.pendiente_actual)}</td>
-          <td className="boton-fila-columna"><BotonFila variante="ver" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
+          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
         </tr>
       ))}
       total={(

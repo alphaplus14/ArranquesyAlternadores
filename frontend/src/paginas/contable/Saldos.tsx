@@ -187,7 +187,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 <th className="cifra">Saldo</th>
                 <th className="cifra">Vencido</th>
                 {RANGOS.map((r) => <th key={r} className="cifra">{r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} d`}</th>)}
-                <th className="boton-fila-columna">Acciones</th>
+                <th className="boton-fila-columna boton-fila-icono">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -202,8 +202,8 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                     <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>
                     <td className="cifra">{pesos(fila.vencido)}</td>
                     {RANGOS.map((r) => <td key={r} className="cifra">{pesos(fila.rangos[r])}</td>)}
-                    <td className="boton-fila-columna">
-                      {titular && <BotonFila variante="ver" to={`${t.detalle}/${titular.id}`} etiqueta="Ver cuenta" descripcion={`Ver cuenta de ${titular.nombre}`} />}
+                    <td className="boton-fila-columna boton-fila-icono">
+                      {titular && <BotonFila variante="ver" soloIcono to={`${t.detalle}/${titular.id}`} etiqueta="Ver cuenta" descripcion={`Ver cuenta de ${titular.nombre}`} />}
                     </td>
                   </tr>
                 )

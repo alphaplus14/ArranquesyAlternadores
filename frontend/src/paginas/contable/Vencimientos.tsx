@@ -109,7 +109,7 @@ export default function Vencimientos() {
             <thead>
               <tr>
                 <th>Estado</th><th>Tipo</th><th>Proveedor o cliente</th><th>Documento</th><th>Vence</th>
-                <th className="cifra">Valor</th><th className="cifra">Pendiente</th><th className="boton-fila-columna boton-fila-doble">Acciones</th>
+                <th className="cifra">Valor</th><th className="cifra">Pendiente</th><th className="boton-fila-columna boton-fila-icono">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -126,15 +126,17 @@ export default function Vencimientos() {
                   <td>{fechaCorta(f.vence_el)}</td>
                   <td className="cifra">{pesos(f.valor)}</td>
                   <td className="cifra"><strong>{pesos(f.pendiente)}</strong></td>
-                  <td className="boton-fila-columna boton-fila-doble">
+                  <td className="boton-fila-columna boton-fila-icono">
                     <span className="boton-fila-acciones">
                       <BotonFila
                         variante="ver"
+                        soloIcono
+                        etiqueta="Ver cuenta"
                         to={`${f.tipo === 'por_pagar' ? '/contable/proveedores' : '/contable/clientes'}/${f.titular.id}`}
                         descripcion={`Ver cuenta de ${f.titular.nombre}`}
                       />
                       {f.tipo === 'por_pagar' && (
-                        <BotonFila variante="pagar" descripcion={`Pagar ${f.documento} de ${f.titular.nombre}`} onClick={() => setPagando(f)} />
+                        <BotonFila variante="pagar" soloIcono descripcion={`Pagar ${f.documento} de ${f.titular.nombre}`} onClick={() => setPagando(f)} />
                       )}
                     </span>
                   </td>
