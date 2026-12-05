@@ -25,8 +25,8 @@ class CajaSeeder extends Seeder
     ];
 
     public const CATEGORIAS = [
-        // S-157: «Devolución a cliente» es el egreso en efectivo con el que se registra el dinero devuelto de una venta de contado.
-        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO', 'Devolución a cliente'],
+        // S-160: «Devolución a cliente» ya no se siembra (la devolución se hace desde Venta); la cubre «DEVOLUCION».
+        'vario' => ['EMPRESA', 'PERSONAL', 'ENCOMIENDAS', 'COMISION', 'PROVEEDOR', 'DEVOLUCION', 'CONSIGNACION', 'TERCERO PEDRO'],
         'fijo' => [
             'Servicios públicos (energía empresa)', 'Servicios públicos (agua empresa)', 'Servicios públicos (gas empresa)',
             'Servicios públicos (Internet)', 'Plan celulares', 'Nómina empleados SAS', 'Nómina Lamus', 'Nómina Jhon',
@@ -40,6 +40,8 @@ class CajaSeeder extends Seeder
         'otro_ingreso' => ['SERVICIO DE TORNO', 'MANTENIMIENTO DE ARRANQUE', 'OTROS', 'Arreglo de arranque', 'Revisión de arranque', 'Cablería'],
         // S-157: dinero registrado por el mostrador desde la vigencia del cuadre por registro (cualquier cuenta; no suma a la meta).
         'ingreso_mostrador' => ['Ingreso de mostrador'],
+        // S-157: el total de lo cobrado en efectivo por el mostrador (papelito); un solo movimiento activo por día.
+        'ventas_efectivo_dia' => ['Ventas en efectivo del día (papelito)'],
     ];
 
     public function run(): void

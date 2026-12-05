@@ -12,6 +12,8 @@ namespace App\Enums;
  * - ingreso_mostrador (S-157, provisional): dinero que entra por el mostrador y se registra a mano desde la
  *   vigencia del cuadre por registro, en cualquier cuenta; suma al total por cuenta y, en efectivo, al
  *   efectivo esperado, pero NO al total del día ni a la meta (las ventas ya cuentan por su escaneo).
+ * - ventas_efectivo_dia (S-157): el «papelito», UN movimiento activo por día en efectivo con el total de lo que entró en efectivo
+ *   por el mostrador (incluye arreglos, revisiones y cablería cobrados en efectivo); suma al saldo en caja, no a la meta.
  */
 enum GrupoCaja: string
 {
@@ -21,6 +23,7 @@ enum GrupoCaja: string
     case IngresoExterno = 'ingreso_externo';
     case OtroIngreso = 'otro_ingreso';
     case IngresoMostrador = 'ingreso_mostrador';
+    case VentasEfectivoDia = 'ventas_efectivo_dia';
 
     public function esEgreso(): bool
     {
@@ -42,6 +45,7 @@ enum GrupoCaja: string
             self::IngresoExterno => 'Ingreso externo',
             self::OtroIngreso => 'Otro ingreso',
             self::IngresoMostrador => 'Ingreso de mostrador',
+            self::VentasEfectivoDia => 'Ventas en efectivo del día',
         };
     }
 

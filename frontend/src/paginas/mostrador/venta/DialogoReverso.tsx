@@ -53,7 +53,7 @@ export function DialogoReverso({ ventaId, contadoCerrada = false, pendiente, onL
       <DialogoSeccion>
         {avisoCaja && (
           <p className="aviso atencion" data-testid="aviso-devolucion-caja">
-            Esta devolución <strong>no mueve la caja</strong>. Si le devolvió dinero al cliente, regístrelo en la Caja como egreso en efectivo con la categoría «Devolución a cliente».
+            Esta devolución <strong>no mueve la caja</strong>.
           </p>
         )}
         <label>Motivo (obligatorio)

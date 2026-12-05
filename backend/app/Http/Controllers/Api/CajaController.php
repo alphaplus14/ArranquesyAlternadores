@@ -147,10 +147,10 @@ class CajaController extends Controller
         $cierre = $this->cierres->cerrar($datos['fecha'], (string) $datos['efectivo_contado'], $datos['observacion'] ?? null, $request->user());
         $cuerpo = (new CierreCajaResource($cierre->load('usuario:id,name', 'reapertura')))->resolve($request);
 
-        // S-157: en un día por registro la respuesta trae también el «Resultado del día» y el comparativo informativo.
+        // S-157: en un día por registro la respuesta trae también el cuadre del día (saldo, arqueo, ventas reales), el comparativo informativo y lo «Aparte».
         if ($this->caja->cuadrePorRegistro($datos['fecha'])) {
             $r = $this->caja->resumenDia($datos['fecha'], $request->user()->rol);
-            $cuerpo += array_intersect_key($r, array_flip(['resultado_dia', 'comparativo_ventas', 'ventas_abiertas_con_items']));
+            $cuerpo += array_intersect_key($r, array_flip(['cuadre_dia', 'comparativo_ventas', 'ventas_abiertas_con_items', 'aparte']));
         }
 
         return response()->json($cuerpo, 201);

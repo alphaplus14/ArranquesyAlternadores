@@ -23,7 +23,9 @@ const textoEmpleado = (e: EmpleadoOpcion) =>
  * todo") y sale por una cuenta de pago o por descuento de nómina (forma `nomina`: sin cuenta, no mueve
  * la caja). Lo de "Quedaría en" es informativo: el servidor valida el saldo con el empleado bloqueado.
  */
-export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
+export function DialogoEmpleados({ esperado = null, porRegistro = false, onCerrar, onGuardado }: {
+  /** S-157: sin «efectivo esperado» en los textos. */
+  porRegistro?: boolean
   /** S-143: efectivo esperado de hoy, ya con la base (null si la caja abierta no es la de hoy). */
   esperado?: string | null
   onCerrar: () => void
@@ -57,7 +59,8 @@ export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
   const listo = !!elegido && valorValido && !supera && (tipo === 'prestamo' || cuentaElegida !== '')
 
   // S-143 (ajusta S-98): el préstamo sale de Efectivo; si deja el esperado de hoy por debajo de 0, solo avisa.
-  const usaBase = tipo === 'prestamo' && esperado !== null && valorValido && Number(esperado) - (n ?? 0) < 0
+  // Con el cuadre por registro (RF-25) no se sabe cuánto efectivo hay en el cajón: no se avisa.
+  const usaBase = !porRegistro && tipo === 'prestamo' && esperado !== null && valorValido && Number(esperado) - (n ?? 0) < 0
 
   const guardar = useMutation({
     mutationFn: async () => (await api.post<{ aviso_base?: boolean }>(`/empleados/${empleadoId}/${tipo === 'prestamo' ? 'prestamos' : 'abonos'}`, {
@@ -132,6 +135,7 @@ export function DialogoEmpleados({ esperado = null, onCerrar, onGuardado }: {
             <span className="etiqueta-campo">Valor<span className="obligatorio" aria-hidden="true">*</span></span>
             <span className="empleado-valor">
               <CampoMoneda
+                entero
                 required
                 placeholder="Ej: 50.000"
                 value={valor}

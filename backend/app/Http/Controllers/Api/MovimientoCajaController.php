@@ -35,10 +35,12 @@ class MovimientoCajaController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        // S-158: el concepto es opcional SOLO en un gasto fijo (se guarda el nombre de la categoría); en los demás tipos sigue siendo obligatorio.
+        $esFijo = CategoriaCaja::query()->whereKey($request->input('categoria_caja_id'))->where('grupo', GrupoCaja::Fijo->value)->exists();
         $datos = $request->validate([
             'fecha' => ['nullable', 'date_format:Y-m-d'],
             'categoria_caja_id' => ['required', 'integer'],
-            'concepto' => ['required', 'string', 'min:2', 'max:150'],
+            'concepto' => [$esFijo ? 'nullable' : 'required', 'string', 'min:2', 'max:150'],
             'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
             'cuenta_pago_id' => ['required', 'integer'],
             'referencia' => ['nullable', 'string', 'max:60'],
@@ -84,6 +86,29 @@ class MovimientoCajaController extends Controller
             ->response()->setStatusCode(201);
     }
 
+    /** S-157: ids de las cuentas distintas de efectivo, de la más a la menos usada en los últimos 30 días (para los chips del ingreso). */
+    public function cuentasMasUsadas(): JsonResponse
+    {
+        return response()->json(['data' => $this->movimientos->cuentasMasUsadas()]);
+    }
+
+    /** S-157 (provisional): «Ventas en efectivo del día (papelito)»: un solo movimiento activo por día; cambiarlo anula el anterior. */
+    public function totalDiario(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
+        ], [
+            'valor.required' => 'Escriba el total de ventas en efectivo del día.',
+            'valor.numeric' => 'El valor debe ser un número.',
+            'valor.gt' => 'El valor debe ser mayor que 0.',
+        ]);
+
+        $movimiento = $this->movimientos->registrarTotalDiario($datos, $request->user());
+
+        return (new MovimientoCajaResource($movimiento->load('categoria:id,nombre', 'cuenta:id,nombre,tipo', 'usuario:id,name', 'anulacion')))
+            ->response()->setStatusCode(201);
+    }
+
     public function anular(Request $request, MovimientoCaja $movimiento): JsonResponse
     {
         $datos = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']], [
@@ -105,7 +130,7 @@ class MovimientoCajaController extends Controller
         return response()->json([
             'data' => CategoriaCaja::query()
                 ->when(! $todas, fn ($q) => $q->where('activa', true))
-                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador')")
+                ->orderByRaw("FIELD(grupo, 'vario', 'fijo', 'financiero', 'ingreso_externo', 'otro_ingreso', 'ingreso_mostrador', 'ventas_efectivo_dia')")
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'grupo', 'activa']),
         ]);

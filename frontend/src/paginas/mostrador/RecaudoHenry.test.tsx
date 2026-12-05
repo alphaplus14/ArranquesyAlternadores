@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -14,7 +16,7 @@ vi.mock('../../api/cliente', async (original) => {
 })
 
 import DialogoRecaudoHenry from '../../componentes/caja/DialogoRecaudoHenry'
-import { PanelMovimientos } from './CierreDia'
+import { BarraAccionesCaja, PanelMovimientos } from './CierreDia'
 
 function conConsultas(hijo: ReactNode) {
   return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{hijo}</QueryClientProvider>
@@ -187,26 +189,38 @@ const abono = (extra: Partial<Abono> = {}): Abono => ({
   usuario: { id: 3, name: 'Mostrador' }, cliente: { id: 1, nombre: 'Talleres Henry' }, puede_anular: true, anulado: false, anulacion: null, ...extra,
 })
 
-function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0]> = {}) {
+function panel(extra: Partial<Parameters<typeof PanelMovimientos>[0] & Parameters<typeof BarraAccionesCaja>[0]> = {}) {
   const props = {
     resumen, movimientos: [], recaudos: [recaudo], abonos: [abono()], abonosTotales: { cantidad: 1, total: '30000.00' }, movimientosEmpleado: [],
     onAgregar: vi.fn(), onRecaudo: vi.fn(), onHenry: vi.fn(), onEmpleados: vi.fn(), onAnular: vi.fn(), onAnularRecaudo: vi.fn(), onAnularAbono: vi.fn(), ...extra,
   }
-  render(<PanelMovimientos {...props} />)
+  // RF-26: las acciones van en su barra (debajo del título), fuera de la tarjeta de movimientos.
+  render(<><BarraAccionesCaja {...props} /><PanelMovimientos {...props} /></>)
   return { usuario: userEvent.setup(), props }
 }
 
 describe('S-105: botones de la Caja', () => {
-  it('Empleados, Recaudo de cartera SAS, Recaudo de cartera Henry y Agregar movimiento, en ese orden', () => {
+  it('Empleados, Recaudo SAS, Recaudo Henry, Registrar ingreso y Registrar gasto, con el texto largo en el title', () => {
     panel()
     const nombres = screen.getAllByRole('button').map((b) => b.textContent ?? '')
-    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo de cartera SAS', 'Recaudo de cartera Henry', 'Agregar movimiento'])
+    expect(nombres.slice(0, 4)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar gasto'])
+  })
+
+  it('«+ Registrar gasto» usa la clase de gasto (rojo ladrillo, --fill-gasto), no «Agregar movimiento»', () => {
+    panel()
+    const gasto = screen.getByRole('button', { name: '+ Registrar gasto' })
+    expect(gasto.className).toContain('boton-gasto')
+    expect(gasto.className).toContain('boton-44')
+    expect(screen.queryByText('Agregar movimiento')).toBeNull()
+    const hoja = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(hoja).toMatch(/\.boton-gasto \{[^}]*var\(--fill-gasto\)[^}]*var\(--on-gasto\)/)
+    expect(hoja).toMatch(/\.boton-gasto:hover:not\(:disabled\) \{[^}]*var\(--fill-gasto-hover\)/)
   })
 
   it('con el día cerrado o en otra fecha, los recaudos se ven deshabilitados con su motivo', () => {
     panel({ motivoRecaudo: 'El día está cerrado', motivoHenry: 'Los abonos se registran con la fecha de hoy' })
-    const sas = screen.getByRole('button', { name: /Recaudo de cartera SAS/ }) as HTMLButtonElement
-    const henry = screen.getByRole('button', { name: /Recaudo de cartera Henry/ }) as HTMLButtonElement
+    const sas = screen.getByRole('button', { name: /Recaudo SAS/ }) as HTMLButtonElement
+    const henry = screen.getByRole('button', { name: /Recaudo Henry/ }) as HTMLButtonElement
     expect(sas.disabled).toBe(true)
     expect(sas.title).toBe('El día está cerrado')
     expect(henry.disabled).toBe(true)
@@ -215,15 +229,15 @@ describe('S-105: botones de la Caja', () => {
 
   it('habilitados, cada botón abre lo suyo', async () => {
     const { usuario, props } = panel()
-    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera SAS' }))
-    await usuario.click(screen.getByRole('button', { name: 'Recaudo de cartera Henry' }))
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo SAS' }))
+    await usuario.click(screen.getByRole('button', { name: 'Recaudo Henry' }))
     expect(props.onRecaudo).toHaveBeenCalledTimes(1)
     expect(props.onHenry).toHaveBeenCalledTimes(1)
   })
 
   it('sin los manejadores (admin, solo consulta) no hay botones de recaudo', () => {
     panel({ onAgregar: undefined, onRecaudo: undefined, onHenry: undefined, onEmpleados: undefined, onAnular: undefined, onAnularRecaudo: undefined, onAnularAbono: undefined })
-    expect(screen.queryByRole('button', { name: /Recaudo de cartera/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Recaudo (SAS|Henry)/ })).toBeNull()
   })
 })
 
@@ -232,7 +246,7 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     const { usuario } = panel()
     await usuario.click(screen.getByRole('radio', { name: /Recaudos \(2\)/ }))
 
-    const tabla = screen.getByRole('table')
+    const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
     expect(within(tabla).getByText('SAS')).toBeTruthy()
     expect(within(tabla).getByText('Henry')).toBeTruthy()
     expect(within(tabla).getByText(/Abono · Talleres Henry · factura FE-1042/)).toBeTruthy()

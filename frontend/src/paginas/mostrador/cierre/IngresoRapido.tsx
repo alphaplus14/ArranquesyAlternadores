@@ -1,148 +1,276 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../../api/cliente'
-import { etiquetaCuenta, type MovimientoCaja } from '../../../api/tipos'
+import { useAuth } from '../../../auth/AuthProvider'
+import { etiquetaCuenta } from '../../../api/tipos'
 import { useAviso } from '../../../componentes/Avisos'
-import { AvisoPagina } from '../../../componentes/AvisoPagina'
+import BotonCancelar from '../../../componentes/BotonCancelar'
 import CampoMoneda from '../../../componentes/CampoMoneda'
+import ControlSegmentado from '../../../componentes/ControlSegmentado'
+import Dialogo, { DialogoSeccion } from '../../../componentes/Dialogo'
 import { leerNumero, pesos } from '../../../componentes/numeros'
-import { useCategoriasCaja, useCuentasPago } from '../../../hooks/useCatalogos'
-import ConfirmarEnFila from '../venta/ConfirmarEnFila'
+import { useCuentasMasUsadas, useCuentasPago } from '../../../hooks/useCatalogos'
 
-/** Los «otros ingresos» de un clic (suman a la meta): su categoría se busca por nombre; «Otro» usa OTROS. */
-const OTROS = [
-  { texto: 'Arreglo de arranque', categoria: 'Arreglo de arranque' },
-  { texto: 'Revisión', categoria: 'Revisión de arranque' },
-  { texto: 'Cablería', categoria: 'Cablería' },
-  { texto: 'Otro', categoria: 'OTROS' },
-] as const
+/** Chips visibles: las 4 cuentas más usadas; el resto va en «Otras ▾». */
+const CHIPS = 4
+const ALTO_MENU = 240
+const AVISO_MS = 3000
+type Segmento = 'cuenta' | 'externo'
+const SEGMENTOS: Array<{ valor: Segmento; texto: string }> = [
+  { valor: 'cuenta', texto: 'Por cuenta' },
+  { valor: 'externo', texto: 'Ingreso externo' },
+]
+const AYUDA = 'Ventas por banco, datáfono, llaves o transferencia. El efectivo se cuenta al cerrar el día.'
 
-const MOTIVO_ANULAR = 'Ingreso registrado por error'
+/** «Registrar otro» recuerda la última elección de cada usuario (localStorage, con try/catch: sin almacenamiento arranca desmarcado). */
+const claveOtro = (usuarioId?: number) => `caja.registrar-otro.${usuarioId ?? 'anon'}`
+function leerOtro(usuarioId?: number): boolean {
+  try { return window.localStorage.getItem(claveOtro(usuarioId)) === '1' } catch { return false }
+}
+function guardarOtro(usuarioId: number | undefined, valor: boolean) {
+  try { window.localStorage.setItem(claveOtro(usuarioId), valor ? '1' : '0') } catch { /* sin almacenamiento: no se recuerda */ }
+}
 
 /**
- * RF-26 (S-157, provisional): barra de «Ingreso rápido» de la caja del día. Monto (separador es-CO), chips de cuenta
- * (Efectivo preseleccionado), nota opcional (máx. 120) y Enter registra un «Ingreso de mostrador» y devuelve el foco al
- * monto; no suma a la meta. Los botones de abajo registran un «otro ingreso» (arreglo, revisión, cablería u otro) con el
- * mismo monto y cuenta, y sí suman a la meta. Debajo, los ingresos del día con «Anular» en dos pasos en la misma fila.
+ * RF-26 (S-157, provisional): modal «Registrar ingreso» de la Caja. Vertical y angosta: Cuenta (chips), Monto con «$», Nota, resumen en
+ * vivo y pie con «Registrar otro» a la izquierda y Cancelar / Registrar ingreso a la derecha. SOLO cuentas que no son efectivo (el
+ * efectivo se cuenta al cerrar el día). Los chips son las 4 cuentas más usadas de los últimos 30 días (las ordena el servidor); queda
+ * seleccionada la primera y siempre hay exactamente una. «Otras ▾» va justo después de los chips y muestra la elegida («✓ Nequi ▾»).
+ * Con «Registrar otro» marcado, tras registrar limpia monto y nota, conserva la cuenta, enfoca Monto y avisa dentro de la modal;
+ * sin marcar, registra y cierra. No suma a la meta. Anular un ingreso se hace desde Movimientos.
  */
-export function IngresoRapido({ fecha, movimientos, onCambio }: { fecha: string; movimientos: MovimientoCaja[]; onCambio: () => void }) {
+export function IngresoRapido({ onCerrar, onCambio }: { onCerrar: () => void; onCambio: () => void }) {
   const qc = useQueryClient()
   const avisos = useAviso()
+  const { usuario } = useAuth()
   const cuentas = useCuentasPago()
-  const categorias = useCategoriasCaja()
+  const masUsadas = useCuentasMasUsadas()
   const monto = useRef<HTMLInputElement>(null)
+  const chipsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const avisoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [valor, setValor] = useState('')
   const [nota, setNota] = useState('')
   const [cuentaId, setCuentaId] = useState<number | null>(null)
-  const [anulando, setAnulando] = useState<number | null>(null)
+  const [segmento, setSegmento] = useState<Segmento>('cuenta')
+  const [verOtras, setVerOtras] = useState(false)
+  const [otro, setOtro] = useState(() => leerOtro(usuario?.id))
+  const botonOtras = useRef<HTMLButtonElement | null>(null)
+  const menu = useRef<HTMLUListElement | null>(null)
+  const [posMenu, setPosMenu] = useState<CSSProperties | null>(null)
+  const [registrado, setRegistrado] = useState<string | null>(null)
 
-  const lista = cuentas.data ?? []
-  const efectivo = lista.find((c) => c.tipo === 'efectivo')?.id ?? null
-  const cuenta = cuentaId !== null && lista.some((c) => c.id === cuentaId) ? cuentaId : efectivo
+  // Solo cuentas activas que no son efectivo, en el orden de uso del servidor (sin datos, el servidor ya manda el orden fijo).
+  const noEfectivo = (cuentas.data ?? []).filter((c) => c.tipo !== 'efectivo')
+  const orden = masUsadas.data ?? []
+  const masUsadasPrimero = [...noEfectivo].sort((a, b) => {
+    const i = orden.indexOf(a.id), j = orden.indexOf(b.id)
+    return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) || a.id - b.id
+  })
+  // «Por cuenta» nunca ofrece el efectivo (se cuenta al cerrar el día); el ingreso externo no lleva cuenta (S-160).
+  const lista = masUsadasPrimero
+  const chips = lista.slice(0, CHIPS)
+  const otras = lista.slice(CHIPS)
+  // Siempre hay exactamente una cuenta elegida: la que se tocó o, si no, la más usada.
+  const cuenta = cuentaId !== null && lista.some((c) => c.id === cuentaId) ? cuentaId : (lista[0]?.id ?? null)
+  const nombreCuenta = lista.find((c) => c.id === cuenta)?.nombre ?? 'la cuenta'
+  const elegidaEnOtras = otras.find((c) => c.id === cuenta)
   const n = leerNumero(valor)
   const valorMalo = valor.trim() !== '' && (n === null || Number.isNaN(n) || n <= 0)
-  const listo = n !== null && !Number.isNaN(n) && n > 0 && cuenta !== null
-
-  const terminar = (texto: string) => {
-    setValor('')
-    setNota('')
-    onCambio()
-    qc.invalidateQueries({ queryKey: ['caja'] })
-    avisos.mostrar('ok', texto, undefined, 5000)
-    setTimeout(() => monto.current?.focus(), 0)
-  }
-  const nombreCuenta = lista.find((c) => c.id === cuenta)?.nombre ?? 'la cuenta'
+  // S-159: el ingreso externo no lleva cuenta (el servidor lo guarda siempre en efectivo, Caja General).
+  const listo = n !== null && !Number.isNaN(n) && n > 0 && (segmento === 'externo' || cuenta !== null)
+  const resumen = n !== null && !Number.isNaN(n) && n > 0
+    ? (segmento === 'externo' ? `Se registrará ${pesos(n)} como ingreso externo en efectivo`
+      : `Se registrará ${pesos(n)} en ${nombreCuenta}`)
+    : null
 
   const registrar = useMutation({
-    mutationFn: async () => (await api.post('/caja/ingresos-mostrador', { valor: n, cuenta_pago_id: cuenta, nota: nota.trim() || null })).data,
-    onSuccess: () => terminar(`Ingreso de ${pesos(n ?? 0)} registrado en ${nombreCuenta}.`),
-  })
-  const registrarOtro = useMutation({
-    mutationFn: async (o: (typeof OTROS)[number]) => {
-      const categoria = (categorias.data ?? []).find((c) => c.grupo === 'otro_ingreso' && c.nombre.toLowerCase() === o.categoria.toLowerCase())
-      if (!categoria) throw new Error(`No existe la categoría «${o.categoria}»: pídale al administrador que la cree.`)
-      return (await api.post('/caja/movimientos', {
-        fecha, categoria_caja_id: categoria.id, concepto: nota.trim() || o.texto, valor: n, cuenta_pago_id: cuenta,
-      })).data
+    mutationFn: async () => {
+      if (segmento === 'externo') return (await api.post('/caja/ingresos-externos', { valor: n, nota: nota.trim() || null })).data
+      return (await api.post('/caja/ingresos-mostrador', { valor: n, cuenta_pago_id: cuenta, nota: nota.trim() || null })).data
     },
-    onSuccess: (_d, o) => terminar(`${o.texto}: ${pesos(n ?? 0)} registrado en ${nombreCuenta}.`),
-  })
-  const anular = useMutation({
-    mutationFn: async (id: number) => (await api.post(`/caja/movimientos/${id}/anulaciones`, { motivo: MOTIVO_ANULAR })).data,
-    onSuccess: () => { setAnulando(null); onCambio(); qc.invalidateQueries({ queryKey: ['caja'] }); avisos.mostrar('ok', 'Ingreso anulado.', undefined, 5000); setTimeout(() => monto.current?.focus(), 0) },
-    onError: () => setAnulando(null),
+    onSuccess: () => {
+      const texto = segmento === 'externo' ? `Registrado: ${pesos(n ?? 0)} como ingreso externo en efectivo`
+        : `Registrado: ${pesos(n ?? 0)} en ${nombreCuenta}`
+      onCambio()
+      qc.invalidateQueries({ queryKey: ['caja'] })
+      if (otro) {
+        setValor('')
+        setNota('')
+        setRegistrado(texto)
+        setTimeout(() => monto.current?.focus(), 0)
+        if (avisoTimer.current) clearTimeout(avisoTimer.current)
+        avisoTimer.current = setTimeout(() => setRegistrado(null), AVISO_MS) // el aviso desaparece solo
+      } else {
+        avisos.mostrar('ok', `${texto}.`, undefined, 5000)
+        onCerrar()
+      }
+    },
   })
 
-  const ocupado = registrar.isPending || registrarOtro.isPending
-  const enviar = (e: FormEvent) => { e.preventDefault(); if (listo && !ocupado) registrar.mutate() }
-  const error = registrar.isError ? mensajeError(registrar.error) : registrarOtro.isError ? mensajeError(registrarOtro.error) : anular.isError ? mensajeError(anular.error) : null
-  const ingresos = useMemo(() => movimientos.filter((m) => m.grupo === 'ingreso_mostrador' || m.grupo === 'otro_ingreso'), [movimientos])
+  const enviar = () => { if (listo && !registrar.isPending) registrar.mutate() }
+  const error = registrar.isError ? mensajeError(registrar.error) : null
+  const elegir = (id: number) => { setCuentaId(id); setVerOtras(false); setRegistrado(null); botonOtras.current?.focus() }
+  /** Posiciona el menú (position: fixed, en un portal): hacia abajo si cabe; si no, hacia arriba. Ancho mínimo = el del botón. */
+  const abrirOtras = () => {
+    const r = botonOtras.current?.getBoundingClientRect()
+    if (!r) return
+    const alto = Math.min(ALTO_MENU, otras.length * 40 + 8)
+    const abajo = window.innerHeight - r.bottom - 8
+    const arriba = r.top - 8
+    const haciaArriba = abajo < alto && arriba > abajo
+    setPosMenu(haciaArriba
+      ? { left: r.left, minWidth: r.width, bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(ALTO_MENU, arriba) }
+      : { left: r.left, minWidth: r.width, top: r.bottom + 4, maxHeight: Math.min(ALTO_MENU, Math.max(abajo, 80)) })
+    setVerOtras(true)
+  }
+  const cerrarOtras = (foco = true) => { setVerOtras(false); if (foco) botonOtras.current?.focus() }
+  // Al abrir, el foco va a la cuenta elegida del menú (o a la primera); clic fuera, scroll o cambio de tamaño lo cierran.
+  useEffect(() => {
+    if (!verOtras) return
+    const opciones = menu.current?.querySelectorAll<HTMLButtonElement>('button[role="option"]')
+    ;(opciones && ([...opciones].find((o) => o.getAttribute('aria-selected') === 'true') ?? opciones[0]))?.focus()
+    const fuera = (e: PointerEvent) => {
+      const x = e.target as Node
+      if (!menu.current?.contains(x) && !botonOtras.current?.contains(x)) setVerOtras(false)
+    }
+    const cerrar = () => setVerOtras(false)
+    document.addEventListener('pointerdown', fuera)
+    window.addEventListener('resize', cerrar)
+    return () => { document.removeEventListener('pointerdown', fuera); window.removeEventListener('resize', cerrar) }
+  }, [verOtras])
+  useEffect(() => () => { if (avisoTimer.current) clearTimeout(avisoTimer.current) }, [])
+  const teclasMenu = (e: KeyboardEvent<HTMLUListElement>) => {
+    const opciones = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button[role="option"]') ?? [])]
+    const i = opciones.findIndex((o) => o === document.activeElement)
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarOtras() }
+    else if (e.key === 'Tab') setVerOtras(false)
+    else if (e.key === 'ArrowDown') { e.preventDefault(); opciones[(i + 1) % opciones.length]?.focus() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); opciones[(i - 1 + opciones.length) % opciones.length]?.focus() }
+    else if (e.key === 'Home') { e.preventDefault(); opciones[0]?.focus() }
+    else if (e.key === 'End') { e.preventDefault(); opciones[opciones.length - 1]?.focus() }
+  }
+  // Flechas entre chips (el de «Otras» cuenta como último); Enter y espacio eligen por ser botones.
+  const flechas = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const total = chipsRef.current.filter(Boolean).length
+    const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (paso === 0 || total === 0) return
+    e.preventDefault()
+    chipsRef.current[(i + paso + total) % total]?.focus()
+  }
 
   return (
-    <section className="tarjeta-pagina ingreso-rapido" aria-label="Ingreso rápido">
-      <form className="ingreso-rapido-form" onSubmit={enviar}>
-        <label className="ingreso-rapido-monto">
-          <span className="etiqueta-campo">Monto</span>
-          <CampoMoneda
-            ref={monto}
-            autoFocus
-            autoComplete="off"
-            placeholder="Ej: 85.000"
-            value={valor}
-            aria-invalid={valorMalo}
-            onChange={(e) => { setValor(e.target.value); registrar.reset(); registrarOtro.reset() }}
-          />
-        </label>
-        <div className="ingreso-rapido-cuentas" role="radiogroup" aria-label="Cuenta">
-          {lista.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={c.id === cuenta}
-              className={c.id === cuenta ? 'chip-cuenta activa' : 'chip-cuenta'}
-              title={etiquetaCuenta(c)}
-              onClick={() => setCuentaId(c.id)}
-            >{c.nombre}</button>
-          ))}
-        </div>
-        <label className="ingreso-rapido-nota">
-          <span className="etiqueta-campo">Nota (opcional)</span>
-          <input maxLength={120} value={nota} onChange={(e) => setNota(e.target.value)} />
-        </label>
-        <button type="submit" className="primario boton-44" disabled={!listo || ocupado}>{registrar.isPending ? 'Registrando…' : 'Registrar ingreso'}</button>
-      </form>
-      <div className="ingreso-rapido-otros" role="group" aria-label="Otros ingresos (suman a la meta)">
-        <span className="ayuda">Otros ingresos (suman a la meta):</span>
-        {OTROS.map((o) => (
-          <button key={o.texto} type="button" className="secundario compacto" disabled={!listo || ocupado} onClick={() => registrarOtro.mutate(o)}>{o.texto}</button>
-        ))}
-      </div>
-      {valorMalo && <small className="ayuda error">El monto debe ser mayor que 0.</small>}
-      {error && <AvisoPagina tono="error">{error}</AvisoPagina>}
-      {ingresos.length > 0 && (
-        <ul className="lista ingreso-rapido-lista" aria-label="Ingresos del día">
-          {ingresos.map((m) => (
-            <li key={m.id} className={m.anulacion ? 'anulado' : undefined}>
-              <span className="ingreso-rapido-texto">
-                <strong>{pesos(m.valor)}</strong> · {m.cuenta.nombre} · {m.grupo === 'ingreso_mostrador' ? (m.concepto === m.categoria.nombre ? 'Ingreso de mostrador' : m.concepto) : `${m.categoria.nombre}`}
-                {m.anulacion && <small className="bloque">Anulado: {m.anulacion.motivo}</small>}
-              </span>
-              {!m.anulacion && (
-                <ConfirmarEnFila
-                  confirmando={anulando === m.id}
-                  pendiente={anular.isPending}
-                  nombre={`¿Anular el ingreso de ${pesos(m.valor)} en ${m.cuenta.nombre}?`}
-                  pregunta={<>¿Anular?</>}
-                  onCancelar={() => setAnulando(null)}
-                  onConfirmar={() => anular.mutate(m.id)}
-                  boton={<button type="button" className="secundario compacto" aria-label={`Anular el ingreso de ${pesos(m.valor)} en ${m.cuenta.nombre}`} onClick={() => setAnulando(m.id)}>Anular</button>}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+    <Dialogo
+      titulo="Registrar ingreso"
+      variante="ingresorapido"
+      confirmarSalida={false}
+      pendiente={registrar.isPending}
+      onCerrar={onCerrar}
+      onEnviar={enviar}
+      pie={(
+        <>
+          <label className="pie-izquierda ingreso-otro">
+            <input type="checkbox" checked={otro} onChange={(e) => { setOtro(e.target.checked); guardarOtro(usuario?.id, e.target.checked) }} />
+            <span>Registrar otro</span>
+          </label>
+          <BotonCancelar />
+          <button type="submit" className="primario" disabled={!listo || registrar.isPending}>{registrar.isPending ? 'Registrando…' : 'Registrar ingreso'}</button>
+        </>
       )}
-    </section>
+    >
+      <DialogoSeccion>
+        <div className="ingreso-rapido-pila">
+          <ControlSegmentado
+            id="ingreso-segmento"
+            etiqueta="Tipo de ingreso"
+            ancho="completo"
+            opciones={SEGMENTOS}
+            valor={segmento}
+            onCambio={(v) => { setSegmento(v); setRegistrado(null); setVerOtras(false); registrar.reset() }}
+          />
+
+          {segmento === 'externo' ? (
+            <p className="ingreso-fija" aria-label="Destino del ingreso">Caja General · en efectivo</p>
+          ) : (
+          <div className="ingreso-campo">
+            <span className="etiqueta-campo" id="ingreso-cuenta-etiqueta">Cuenta</span>
+            <div className="ingreso-rapido-cuentas" role="group" aria-labelledby="ingreso-cuenta-etiqueta">
+              {chips.map((c, i) => (
+                <button
+                  key={c.id}
+                  ref={(b) => { chipsRef.current[i] = b }}
+                  type="button"
+                  aria-pressed={c.id === cuenta}
+                  className={c.id === cuenta ? 'chip-cuenta activa' : 'chip-cuenta'}
+                  title={etiquetaCuenta(c)}
+                  onClick={() => elegir(c.id)}
+                  onKeyDown={(e) => flechas(e, i)}
+                >{c.id === cuenta && <span className="chip-check" aria-hidden="true">✓</span>}<span className="chip-nombre">{c.nombre}</span></button>
+              ))}
+              {otras.length > 0 && (
+                <div className="chip-otras">
+                  <button
+                    ref={(b) => { chipsRef.current[chips.length] = b; botonOtras.current = b }}
+                    type="button"
+                    className={elegidaEnOtras ? 'chip-cuenta activa' : 'chip-cuenta'}
+                    aria-haspopup="listbox"
+                    aria-expanded={verOtras}
+                    aria-pressed={!!elegidaEnOtras}
+                    data-escape-local={verOtras ? '' : undefined}
+                    onClick={() => (verOtras ? cerrarOtras(false) : abrirOtras())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown' && !verOtras) { e.preventDefault(); abrirOtras() }
+                      else if (e.key === 'Escape' && verOtras) { e.preventDefault(); e.stopPropagation(); cerrarOtras() }
+                      else flechas(e, chips.length)
+                    }}
+                  >{elegidaEnOtras && <span className="chip-check" aria-hidden="true">✓</span>}<span className="chip-nombre">{elegidaEnOtras?.nombre ?? 'Otras'}</span><span aria-hidden="true"> ▾</span></button>
+                  {/* Portal en <body>: fuera del contenedor con overflow de la modal, por encima de ella (z-index 90). */}
+                  {verOtras && posMenu && createPortal(
+                    <ul ref={menu} className="chip-otras-lista" role="listbox" aria-label="Otras cuentas" style={posMenu} data-escape-local="" onKeyDown={teclasMenu}>
+                      {otras.map((c) => (
+                        <li key={c.id} role="none">
+                          <button type="button" role="option" aria-selected={c.id === cuenta} title={etiquetaCuenta(c)} onClick={() => elegir(c.id)}>{c.nombre}</button>
+                        </li>
+                      ))}
+                    </ul>,
+                    document.body,
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          )}
+
+          <label className="ingreso-campo ingreso-rapido-monto">
+            <span className="etiqueta-campo">Monto</span>
+            <span className="ingreso-monto-caja">
+              <span className="ingreso-monto-prefijo" aria-hidden="true">$</span>
+              <CampoMoneda
+                entero
+                ref={monto}
+                autoFocus
+                autoComplete="off"
+                placeholder="Ej: 85.000"
+                value={valor}
+                aria-invalid={valorMalo}
+                onChange={(e) => { setValor(e.target.value); setRegistrado(null); registrar.reset() }}
+              />
+            </span>
+          </label>
+
+          <label className="ingreso-campo ingreso-rapido-nota">
+            <span className="etiqueta-campo">Nota (opcional)</span>
+            <input maxLength={120} value={nota} onChange={(e) => setNota(e.target.value)} />
+          </label>
+
+          <small className="ayuda ingreso-resumen" aria-live="polite">
+            {resumen ?? (segmento === 'cuenta' ? AYUDA : null)}
+          </small>
+          {valorMalo && <small className="ayuda error">El monto debe ser mayor que 0.</small>}
+          {registrado && <div className="aviso exito ingreso-registrado" role="status">{registrado}</div>}
+          {error && <div className="aviso error" role="alert">{error}</div>}
+        </div>
+      </DialogoSeccion>
+    </Dialogo>
   )
 }

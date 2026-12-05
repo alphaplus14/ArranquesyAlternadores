@@ -52,6 +52,11 @@
   --peligro-relleno: #D80808;
   --peligro-relleno-borde: #D80808;
   --peligro-relleno-hover: #B00607;
+  /* RF-25: rojo ladrillo SOLO de los botones «Registrar gasto» (no de los montos de gasto). Blanco sobre el relleno: 6,57:1. */
+  --fill-gasto: #B42318;
+  --fill-gasto-hover: #912018;
+  --fill-gasto-activo: #7A1A12;
+  --on-gasto: #FFFFFF;
   --ok-borde: #A9D9BE;
   --vencida-fondo: #FFF6F6;
   --chip-digitado-fondo: #F3E8FF; --chip-digitado-texto: #5B2EA6;
@@ -178,6 +183,11 @@ html[data-tema='oscuro'] {
   --peligro-relleno: #CB2D2D;
   --peligro-relleno-borde: #FF8F8F;
   --peligro-relleno-hover: #AD2222;
+  /* Blanco sobre #D92D20: 4,83:1. */
+  --fill-gasto: #D92D20;
+  --fill-gasto-hover: #B42318;
+  --fill-gasto-activo: #912018;
+  --on-gasto: #FFFFFF;
   --ok-borde: #2F6B4C;
   --ok-fondo: #12301F;
   --error-fondo: #3B1A1E;
@@ -513,7 +523,14 @@ button.peligro:disabled, .peligro[aria-disabled='true'] {
 a.boton.primario, a.boton.primario:visited, a.boton.primario:hover { color: var(--acento-texto-sobre-acento); text-decoration: none; }
 a.boton.primario:hover { background: var(--primario-relleno-hover); border-color: var(--marca-borde); }
 a.boton { min-height: 44px; white-space: nowrap; box-sizing: border-box; }
-.primario:active:not(:disabled), .peligro:active:not(:disabled) { transform: translateY(1px); }
+.primario:active:not(:disabled), .peligro:active:not(:disabled), .boton-gasto:active:not(:disabled) { transform: translateY(1px); }
+/* RF-25: «+ Registrar gasto» (barra de acciones) y «Registrar gasto» (pie de la modal): rojo ladrillo sólido; borde 1px del relleno; foco con el anillo global de los botones. */
+.boton-gasto { background: var(--fill-gasto); border-color: var(--fill-gasto); color: var(--on-gasto); }
+.boton-gasto:hover:not(:disabled) { background: var(--fill-gasto-hover); border-color: var(--fill-gasto-hover); }
+.boton-gasto:active:not(:disabled) { background: var(--fill-gasto-activo); border-color: var(--fill-gasto-activo); }
+button.boton-gasto:disabled, .boton-gasto[aria-disabled='true'] {
+  opacity: 1; background: var(--error-fondo); border-color: color-mix(in srgb, var(--peligro) 45%, var(--campo-fondo)); color: var(--peligro-deshabilitado);
+}
 .enlace { border: none; background: none; padding: 0; color: var(--primario); text-decoration: underline; cursor: pointer; font: inherit; }
 .enlace:hover { color: var(--primario-hover); }
 
@@ -2497,6 +2514,7 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-vista .apertura-caja { padding: 14px 18px; }
 .caja-vista .apertura-caja h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .caja-trabajo { display: flex; flex-direction: column; gap: 12px; }
+.caja-trabajo > * { margin-top: 0; margin-bottom: 0; }
 .caja-atenuada { opacity: 0.55; }
 .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .caja-medidas .medida { grid-column: auto; min-height: 0; padding: 10px 16px; }
@@ -2529,14 +2547,24 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-panel-cabeza > button { margin-bottom: 6px; }
 .caja-pestanas.pestanas { border-bottom: 0; padding: 0; }
 .caja-pestanas button.pestana { padding: 10px 12px 8px; }
-.caja-panel-cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
+.caja-panel-cuerpo { flex: 0 1 auto; min-height: 0; }
+.caja-panel-cierre .caja-panel-cuerpo { overflow: visible; max-height: none; }
 .caja-panel-cuerpo .tabla-caja { margin-top: 4px; }
-.caja-vacio { padding: 14px; }
+.caja-vacio { padding: 8px 0; margin: 0; }
 /* S-75: filtro Todos / Gastos / Ingresos y pie de totales siempre visible dentro del panel. */
 .caja-movimientos { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .caja-filtro .etiqueta-campo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.caja-filtro .segmentado { flex-wrap: wrap; }
-.caja-filtro .segmentado > [role="radio"] { flex: 1 1 auto; white-space: nowrap; }
+/* RF-26: las 5 opciones SIEMPRE en una sola línea (ancho completo, compactas). Si el panel es muy angosto (< ~760 px) el selector
+   se desplaza en horizontal por dentro, sin barra visible, en vez de partirse en dos filas. El elegido no cambia de ancho (ranura fija del ✓). */
+.caja-filtro { min-width: 0; }
+.caja-filtro .campo-segmentado, .caja-filtro .segmentado { width: 100%; box-sizing: border-box; min-width: 0; }
+.caja-filtro .segmentado { flex-wrap: nowrap; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.caja-filtro .segmentado::-webkit-scrollbar { display: none; }
+.caja-filtro .segmentado > [role="radio"] { flex: 1 1 auto; min-width: max-content; height: 40px; min-height: 40px; padding: 4px 10px; gap: 4px; white-space: nowrap; font-size: 0.85rem; }
+.caja-filtro .segmento-marca { width: 16px; height: 16px; }
+.caja-filtro .segmento-marca svg { width: 14px; height: 14px; }
+.caja-filtro .segmento-texto { white-space: nowrap; }
+.caja-filtro .caja-gasto, .caja-filtro .caja-ingreso { font-size: 0.9em; }
 .caja-gasto { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); font-variant-numeric: tabular-nums; }
 .caja-ingreso { color: var(--ok); font-variant-numeric: tabular-nums; }
 .caja-tabla-movimientos tfoot { position: sticky; bottom: 0; z-index: 1; }
@@ -2545,8 +2573,8 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-tabla-movimientos tfoot td.col-numero { text-align: right; }
 .caja-tabla-movimientos tfoot tr:first-child > * { box-shadow: inset 0 2px 0 var(--borde); }
 .caja-tabla-movimientos tfoot tr + tr > * { box-shadow: inset 0 1px 0 var(--borde); }
-/* S-76: recaudo de documentos (botón junto a "Agregar movimiento" y consulta del contable). */
-.recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+/* S-76: recaudo de documentos (botón junto a "Registrar gasto" y consulta del contable). */
+.recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin: 0; }
 .caja-total-recaudos td.col-numero { color: var(--ok); }
 .recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recaudo-buscar { flex: 1 1 240px; }
@@ -2608,7 +2636,12 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .caja-ver-cuentas { align-self: flex-start; margin: 8px 0 0; }
 .caja-desglose-detalle { margin: 0 0 8px; font-size: 0.9rem; }
 .caja-panel-cierre .cierre-guardado { margin-top: 8px; }
-.caja-form-cierre { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 2px solid var(--borde); }
+.caja-form-cierre { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 2px solid var(--borde); }
+.caja-form-cierre #caja-contado { min-height: 48px; font-size: 1.15rem; font-weight: 600; border-width: 2px; }
+.caja-form-cierre .caja-diferencia { display: block; padding: 6px 10px; border-radius: 8px; background: var(--suave-fondo); font-weight: 600; }
+.caja-form-cierre .caja-diferencia.cuadra { background: var(--ok-fondo); color: var(--ok); }
+.caja-form-cierre .caja-diferencia.descuadra { background: var(--amarillo-suave); color: var(--peligro-texto); }
+.caja-panel-cierre .desglose-efectivo > div { min-height: 32px; align-items: center; }
 .caja-form-cierre input { width: 100%; box-sizing: border-box; min-height: 40px; }
 .caja-agregar-observacion { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; }
 .caja-agregar-observacion svg, .caja-quitar-observacion svg { flex: none; }
@@ -2618,7 +2651,9 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .caja-observacion-fila { display: flex; gap: 8px; align-items: stretch; }
 .caja-observacion-fila input { flex: 1; min-width: 0; min-height: 44px; }
 .caja-quitar-observacion { flex: none; display: inline-flex; align-items: center; gap: 6px; }
-.caja-boton-cerrar { width: 100%; margin-top: 6px; }
+.caja-boton-cerrar { width: 100%; margin-top: 4px; }
+/* RF-25: sin alturas fijas. Si la pantalla es baja scrollea la PÁGINA; solo la lista de movimientos tiene scroll propio (cabecera
+   fija) y el panel de cierre se ve completo (sticky solo si cabe entero en el alto visible). */
 @media (min-width: 1100px) {
   .caja-vista-pantalla { height: calc(100vh - 4rem - 40px); min-height: 540px; }
   .caja-vista-pantalla > .caja-trabajo { flex: 1; min-height: 0; }
@@ -3754,22 +3789,183 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ficha-vacias-descartar button { min-height: 32px; }
 
 /* S-157: barra de «Ingreso rápido» de la caja (cuadre por registro). Va en el flujo, sin superponerse a nada. */
-.ingreso-rapido { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; flex: 0 0 auto; }
-.ingreso-rapido-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-.ingreso-rapido-monto { flex: 0 1 180px; min-width: 130px; }
-.ingreso-rapido-nota { flex: 1 1 200px; min-width: 140px; }
-.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-cuenta { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--fondo-tarjeta); color: inherit; cursor: pointer; font: inherit; }
-.chip-cuenta.activa { background: var(--boton-fondo, #1d4ed8); border-color: var(--boton-fondo, #1d4ed8); color: #fff; font-weight: 600; }
-.ingreso-rapido-otros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ingreso-rapido-lista { margin: 0; padding: 0; list-style: none; max-height: 9.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.ingreso-rapido-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--borde-suave, var(--borde-fuerte)); }
-.ingreso-rapido-lista li.anulado .ingreso-rapido-texto { text-decoration: line-through; color: var(--texto-suave); }
-.ingreso-rapido-lista li.anulado small { text-decoration: none; display: block; }
-.ingreso-rapido-lista .quitar-confirmar { flex-wrap: nowrap; white-space: nowrap; }
-.ingreso-rapido-lista .quitar-pregunta { color: var(--peligro-texto); font-weight: 700; font-size: 0.85rem; max-width: none; }
+/* Fila 1 = Monto | chips (una sola línea, con «Otras ▾»); fila 2 = Nota (flexible) | Registrar; fila 3 = otros ingresos. */
+.chip-otras-lista { position: fixed; z-index: 90; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--fondo-elevado, var(--fondo-tarjeta)); border: 1px solid var(--borde-fuerte); border-radius: 8px; box-shadow: var(--sombra-barra); }
+.chip-otras-lista button { width: 100%; text-align: left; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.chip-otras-lista button:hover, .chip-otras-lista button[aria-selected='true'] { background: var(--suave-fondo); font-weight: 600; }
 
 /* S-157: «Resultado del día» y comparativo informativo del cierre (cuadre por registro). */
 .caja-resultado { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde-fuerte); }
 .caja-resultado h3, .caja-comparativo h4 { margin: 0; }
 .caja-comparativo { display: flex; flex-direction: column; gap: 4px; }
+
+/* RF-25 / RF-26 (S-157): «Cuadre del día» (papelito, ventas por otras cuentas, crédito) y bloque de resultado. */
+.cuadre-dia { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; }
+.cuadre-bloque { display: flex; flex-direction: column; gap: 6px; }
+.cuadre-bloque h3 { margin: 0; font-size: 1rem; }
+.cuadre-papelito { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.cuadre-papelito label { flex: 0 1 260px; min-width: 180px; }
+.cuadre-papelito input, .cuadre-fila-nueva input, .cuadre-fila-nueva select { min-height: 40px; box-sizing: border-box; width: 100%; }
+.cuadre-papelito .primario, .cuadre-fila-nueva .primario { min-height: 40px; }
+.cuadre-tabla { width: 100%; }
+.cuadre-tabla tfoot td { padding: 8px 0 0; background: transparent; }
+.cuadre-tabla tr.anulado td { text-decoration: line-through; color: var(--suave); }
+.cuadre-tabla tr.anulado td small { text-decoration: none; display: block; }
+.cuadre-fila-nueva { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+@media (max-width: 899px) { .cuadre-fila-nueva { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cuadre-credito { margin: 0; }
+.cuadre-ver-barra { align-self: flex-start; }
+.caja-arqueo.cuadra dd, .caja-arqueo.cuadra dt { color: var(--ok); }
+.caja-arqueo.descuadra dd, .caja-arqueo.descuadra dt { color: var(--peligro-texto); }
+.caja-aparte { display: flex; flex-direction: column; gap: 4px; }
+.caja-aparte h4 { margin: 0; }
+.caja-aparte-detalle dt, .caja-aparte-detalle dd { color: var(--suave); font-size: 0.9em; }
+
+/* RF-26: «Por cuenta» sin scroll horizontal (ancho fijo, desglose desplegable) y lista de movimientos que se ajusta al panel. */
+.caja-panel-cuerpo { overflow-x: hidden; }
+.tabla-por-cuenta { table-layout: fixed; width: 100%; }
+.tabla-por-cuenta col.col-cuenta { width: 40%; }
+.tabla-por-cuenta col.col-valor { width: 20%; }
+.tabla-por-cuenta th, .tabla-por-cuenta td { padding: 8px 8px; overflow: hidden; }
+.tabla-por-cuenta .celda-cuenta { display: table-cell; text-align: left; font-weight: 600; }
+.tabla-por-cuenta .texto-cuenta { display: inline-block; max-width: calc(100% - 2.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.tabla-por-cuenta small.texto-cuenta { display: block; max-width: 100%; padding-left: 2rem; }
+.tabla-por-cuenta .boton-despliegue { width: 28px; height: 28px; margin-right: 4px; padding: 0; vertical-align: middle; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo-tarjeta); color: inherit; cursor: pointer; }
+.tabla-por-cuenta .boton-despliegue:disabled { opacity: 0.4; cursor: default; }
+.tabla-por-cuenta .boton-despliegue svg { transition: transform 150ms ease-out; }
+.tabla-por-cuenta .boton-despliegue[aria-expanded='true'] svg { transform: rotate(180deg); }
+.tabla-por-cuenta .fila-desglose td { background: var(--suave-fondo); font-size: 0.9em; padding-top: 5px; padding-bottom: 5px; }
+.tabla-por-cuenta .fila-desglose td:first-child { padding-left: 2.6rem; }
+.tabla-por-cuenta td.col-numero { overflow: visible; }
+.caja-tabla-movimientos { table-layout: fixed; width: 100%; }
+.caja-tabla-movimientos th:nth-child(1) { width: 20%; }
+.caja-tabla-movimientos th:nth-child(2) { width: 38%; }
+.caja-tabla-movimientos th:nth-child(3) { width: 17%; }
+.caja-tabla-movimientos th:nth-child(4) { width: 17%; }
+.caja-tabla-movimientos th:nth-child(5) { width: 8%; }
+.caja-tabla-movimientos td, .caja-tabla-movimientos th { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .tabla-por-cuenta .boton-despliegue svg { transition: none; } }
+
+/* RF-26: barra de acciones propia, bajo el título y a la derecha. Pasa a la línea siguiente si no cabe: sin scroll ni recorte. */
+.caja-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; }
+.caja-acciones > button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; }
+/* Tabla de movimientos: columnas fijas, textos largos con puntos suspensivos (el texto completo va en title). */
+.caja-tabla-movimientos td { overflow: hidden; text-overflow: ellipsis; }
+.caja-tabla-movimientos td small.bloque { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-tabla-movimientos td:nth-child(2) { white-space: nowrap; }
+.caja-tabla-movimientos td:nth-child(5) { text-align: center; }
+/* RF-25: panel «Cuadre y cierre» (modo nuevo): resultado destacado y secciones plegadas. */
+.cuadre-resultado { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); }
+.cuadre-resultado-etiqueta { font-size: 0.85rem; color: var(--texto-suave, inherit); }
+.cuadre-resultado-valor { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cuadre-plegable { border: 1px solid var(--borde); border-radius: 8px; }
+.cuadre-plegable > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.cuadre-plegable-cuerpo { padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.cuadre-plegable-cuerpo h4 { margin: 4px 0 0; font-size: 0.9rem; }
+
+/* El cuadre se abre en un diálogo: la zona de la caja queda en una sola columna (el botón, las acciones y Movimientos). */
+.caja-columna-izquierda { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.caja-panel-cierre { min-width: 0; box-sizing: border-box; }
+/* Filtros de Movimientos: cinco segmentos iguales (flex 1, min-width 0); conteo en la primera línea y monto, más pequeño, en la segunda. */
+.caja-filtro .segmentado { overflow: hidden; }
+.caja-filtro .segmentado > [role="radio"] { flex: 1 1 0; min-width: 0; height: auto; min-height: 44px; padding: 3px 4px; gap: 0; }
+.caja-filtro .segmento-marca { display: none; }
+.caja-filtro .segmento-texto { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; line-height: 1.2; }
+.caja-filtro .caja-filtro-conteo, .caja-filtro .caja-filtro-monto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-filtro .caja-filtro-monto { font-size: 0.75rem; font-weight: 500; }
+
+/* RF-26: botones de acciones a todo el ancho de la columna (5 iguales, flex 1 1 0, mismo alto). Si la columna es angosta pasan a
+   dos filas y cada fila sigue llenando el ancho. El texto se centra y, si no cabe, termina en puntos suspensivos (title con el texto). */
+.caja-acciones { justify-content: stretch; width: 100%; box-sizing: border-box; }
+.caja-acciones > button { flex: 1 1 auto; min-width: max-content; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-inline: 10px; }
+.caja-acciones .caja-accion-texto { white-space: nowrap; }
+/* Movimientos: columnas con <colgroup> (la tabla y la de totales alinean igual); los totales viven fuera de la zona con scroll. */
+.caja-tabla-movimientos col:nth-child(1) { width: 20%; }
+.caja-tabla-movimientos col:nth-child(2) { width: 38%; }
+.caja-tabla-movimientos col:nth-child(3) { width: 17%; }
+.caja-tabla-movimientos col:nth-child(4) { width: 17%; }
+.caja-tabla-movimientos col:nth-child(5) { width: 8%; }
+.caja-tabla-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; }
+.caja-tabla-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-elevado, var(--suave-fondo)); }
+.caja-totales-caja { flex: none; overflow-y: hidden; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; border-top: 2px solid var(--borde); }
+.caja-tabla-totales { margin: 0; }
+.caja-tabla-totales tfoot { position: static; }
+.cuadre-zona-scroll { display: flex; flex-direction: column; gap: 8px; }
+.caja-cierre-pie { display: flex; flex-direction: column; gap: 8px; flex: none; }
+
+/* RF-26 / RF-25: sin scroll de ventana en la Caja del mostrador. La página mide el alto libre (100dvh − cabecera − relleno, y la
+   franja de días sin cerrar si está); tarjetas y barra son fijas, y solo la zona interna de cada tarjeta se desplaza. Con la ventana
+   baja (< 600 px) o angosta (< 1100 px, una columna) vuelve el scroll normal de la página para no dejar nada inalcanzable. */
+@media (min-width: 1100px) and (min-height: 601px) {
+  .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); min-height: 0; overflow: hidden; }
+  .contenido:has(> .franja-caja) .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 56px); }
+  .caja-vista-pantalla > .caja-encabezado { flex: none; }
+  .caja-vista-pantalla > .caja-trabajo { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .caja-medidas { flex: none; }
+  .caja-vista-pantalla .caja-zona { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .caja-vista-pantalla .caja-columna-izquierda { min-height: 0; }
+  .caja-vista-pantalla .caja-acciones { flex: none; }
+  .caja-vista-pantalla .caja-columna-izquierda > .caja-panel-movimientos { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .caja-vista-pantalla .caja-panel-movimientos .caja-panel-cuerpo { flex: 1 1 auto; min-height: 0; max-height: none; overflow: hidden; display: flex; flex-direction: column; }
+  .caja-vista-pantalla .caja-panel-movimientos .caja-cuerpo-scroll { overflow-y: auto; scrollbar-width: thin; }
+  .caja-vista-pantalla .caja-movimientos { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .caja-filtro { flex: none; }
+  .caja-vista-pantalla .caja-panel-cierre { position: static; min-height: 0; overflow: hidden; }
+  .caja-vista-pantalla .caja-panel-cierre > h2 { flex: none; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo { flex: 0 0 auto; overflow: visible; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo:empty { display: none; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-panel-cuerpo:has(> .cuadre-zona-scroll) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .caja-vista-pantalla .caja-panel-cierre .caja-form-cierre { flex: 1 1 auto; min-height: 0; }
+  .caja-vista-pantalla .cuadre-zona-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}
+
+/* RF-26: las tres tarjetas viven en la columna izquierda (partes iguales, más angostas) y «Cuadre y cierre» sube hasta su altura. */
+.caja-columna-izquierda > .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.caja-columna-izquierda .caja-medidas .medida { padding: 6px 10px; gap: 8px; min-width: 0; overflow: hidden; }
+.caja-columna-izquierda .caja-medidas .medida > div { min-width: 0; flex: 1 1 auto; }
+.caja-columna-izquierda .caja-medidas .medida-etiqueta,
+.caja-columna-izquierda .caja-medidas .medida-numero,
+.caja-columna-izquierda .caja-medidas .medida-pie { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-columna-izquierda .caja-medidas .medida-numero { font-size: 1.2rem; }
+.caja-columna-izquierda .caja-medidas .medida-icono { flex: none; width: 1.75rem; height: 1.75rem; }
+@media (max-width: 1279px) {
+  .caja-columna-izquierda .caja-medidas .medida-icono { display: none; }
+}
+.cuadre-plegable > summary { gap: 8px; }
+.cuadre-plegable-sub { font-weight: 400; font-size: 0.75rem; color: var(--suave); }
+
+/* RF-26: modal «Registrar ingreso» en vertical (520–560 px). Chips pegados a la izquierda con «Otras ▾» justo después. */
+.ingreso-rapido-pila { display: flex; flex-direction: column; gap: 16px; }
+.ingreso-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ingreso-rapido-cuentas { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; min-width: 0; }
+.chip-otras { position: relative; flex: 0 0 auto; min-width: max-content; }
+.chip-cuenta {
+  flex: 0 0 auto; min-width: max-content; min-height: 40px; box-sizing: border-box; padding: 4px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; font: inherit;
+  border: 1px solid var(--borde-fuerte, var(--borde)); background: var(--fondo-tarjeta, var(--fondo-elevado)); color: inherit;
+}
+.chip-cuenta:hover:not(.activa) { background: var(--suave-fondo); border-color: var(--primario); }
+.chip-cuenta:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+/* Seleccionado inequívoco: relleno de marca, texto sobre marca, borde de marca y ✓; mismas variables en claro y oscuro. */
+.chip-cuenta.activa { background: var(--primario-relleno); border-color: var(--marca-borde); color: var(--acento-texto-sobre-acento); font-weight: 600; }
+.chip-cuenta.activa:hover { background: var(--primario-relleno-hover); }
+.chip-check { flex: none; font-weight: 700; }
+.ingreso-monto-caja { position: relative; display: block; }
+.ingreso-monto-prefijo { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--suave); font-weight: 600; pointer-events: none; }
+.ingreso-monto-caja input { width: 100%; box-sizing: border-box; min-height: 44px; padding-left: 28px; font-size: 1.1rem; font-weight: 600; }
+.ingreso-rapido-nota input { width: 100%; box-sizing: border-box; min-height: 44px; }
+.ingreso-resumen { display: block; min-height: 1.2em; }
+.ingreso-rapido-modal .modal-pie { align-items: center; gap: 8px; }
+.ingreso-rapido-modal .modal-pie button { height: 40px; min-height: 40px; box-sizing: border-box; }
+.ingreso-otro { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin-right: auto; }
+.ingreso-otro input { width: 18px; height: 18px; margin: 0; }
+
+/* RF-26: modal de ingreso más ancha (640–680 px) y chips con el nombre COMPLETO (nunca ellipsis); si el viewport es angosto, pasan a otra línea. */
+.ingreso-rapido-modal { width: min(680px, calc(100vw - 32px)); max-width: 680px; }
+.chip-nombre { overflow: visible; white-space: nowrap; }
+
+/* S-159: línea informativa del «Ingreso externo» y alto común del contenido para que la modal no salte entre tipos. */
+.ingreso-fija { margin: 0; padding: 10px 12px; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--suave-fondo); font-weight: 600; }
+.ingreso-rapido-pila { min-height: 330px; }
+
+

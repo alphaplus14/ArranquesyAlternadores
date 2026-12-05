@@ -118,7 +118,7 @@ it('RF-24 / RF-25 / S-157 (b): desde la vigencia el contado cierra sin pagos, si
         ->and(s157Dia())->toMatchArray(['ventas_credito' => '70000.00', 'total_ingreso_dia' => s157M(3 * $p + 70000), 'efectivo_neto_dia' => '0.00']);
 });
 
-it('RF-26 / RF-07 / S-157 (f): la devolución de contado no mueve la caja; el egreso «Devolución a cliente» sí', function () {
+it('RF-26 / RF-07 / S-157 (f): la devolución de contado no mueve la caja; un egreso «DEVOLUCION» sí (S-160)', function () {
     s157Vigencia('2026-12-10')->assertOk();
     [$id, $items] = s157VentaAbierta(2);
     $p = s157Precio();
@@ -132,16 +132,10 @@ it('RF-26 / RF-07 / S-157 (f): la devolución de contado no mueve la caja; el eg
         ->and($dia['total_ingreso_dia'])->toBe(s157M($p)); // el índice sí descuenta la devolución (S-149)
 
     // Si se devolvió dinero, se registra a mano como egreso en efectivo.
-    $categoria = categoriaCaja('Devolución a cliente');
+    $categoria = categoriaCaja('DEVOLUCION');
     expect($categoria->grupo->value)->toBe('vario');
-    movimientoCaja('Devolución a cliente', $p)->assertCreated();
+    movimientoCaja('DEVOLUCION', $p)->assertCreated();
     expect(s157Dia())->toMatchArray(['efectivo_neto_dia' => s157M(-$p), 'efectivo_esperado' => s157M(135000 - $p)]);
-});
-
-it('RF-25 / S-157 (f2): la categoría «Devolución a cliente» se siembra una sola vez, también al repetir el seeder', function () {
-    $this->seed(Database\Seeders\CajaSeeder::class);
-    $this->seed(Database\Seeders\CajaSeeder::class);
-    expect(App\Models\CategoriaCaja::where('nombre', 'Devolución a cliente')->where('grupo', 'vario')->count())->toBe(1);
 });
 
 it('RF-25 / S-157 (j): la vigencia solo la cambia el admin, queda auditada y no admite fechas pasadas', function () {

@@ -36,8 +36,13 @@ function s157Activar(string $desde = '2026-12-10'): void
 function s157Ingreso($valor, ?CuentaPago $cuenta = null, ?string $nota = null)
 {
     return test()->postJson('/api/caja/ingresos-mostrador', array_filter([
-        'valor' => $valor, 'cuenta_pago_id' => ($cuenta ?? cuentaEfectivo())->id, 'nota' => $nota,
+        'valor' => $valor, 'cuenta_pago_id' => ($cuenta ?? cuentaBanco())->id, 'nota' => $nota,
     ], fn ($v) => $v !== null));
+}
+
+function s157Papelito($valor)
+{
+    return test()->postJson('/api/caja/total-diario', ['valor' => $valor])->assertCreated();
 }
 
 function s157Resumen(string $fecha = '2026-12-10'): array
@@ -50,11 +55,11 @@ function s157Cuenta(array $resumen, CuentaPago $cuenta): array
     return collect($resumen['cuentas'])->firstWhere('cuenta_pago_id', $cuenta->id);
 }
 
-it('RF-26 / S-157: el grupo y las categorías nuevas se siembran, y «Devolución a cliente» sigue en vario', function () {
+it('RF-26 / S-157: el grupo y las categorías nuevas se siembran, y «Devolución a cliente» ya no se siembra (S-160)', function () {
     $porGrupo = CategoriaCaja::all()->groupBy(fn ($c) => $c->grupo->value);
     expect($porGrupo['ingreso_mostrador']->pluck('nombre')->all())->toBe(['Ingreso de mostrador'])
         ->and($porGrupo['otro_ingreso']->pluck('nombre')->all())->toContain('Arreglo de arranque', 'Revisión de arranque', 'Cablería')
-        ->and($porGrupo['vario']->pluck('nombre')->all())->toContain('Devolución a cliente');
+        ->and($porGrupo['vario']->pluck('nombre')->all())->toContain('DEVOLUCION')->not->toContain('Devolución a cliente');
     $this->seed(Database\Seeders\CajaSeeder::class); // idempotente
     expect(CategoriaCaja::where('nombre', 'Arreglo de arranque')->count())->toBe(1);
 });
@@ -70,36 +75,54 @@ it('RF-26 / S-157: el ingreso de mostrador solo existe desde la vigencia y siemp
     s157Ingreso(50000)->assertCreated()->assertJsonPath('grupo', 'ingreso_mostrador')->assertJsonPath('fecha', '2026-12-11');
     // Por el endpoint general tampoco se registra con otra fecha.
     $this->postJson('/api/caja/movimientos', [
-        'fecha' => '2026-12-10', 'categoria_caja_id' => categoriaCaja('Ingreso de mostrador')->id, 'concepto' => 'xx', 'valor' => 1000, 'cuenta_pago_id' => cuentaEfectivo()->id,
+        'fecha' => '2026-12-10', 'categoria_caja_id' => categoriaCaja('Ingreso de mostrador')->id, 'concepto' => 'xx', 'valor' => 1000, 'cuenta_pago_id' => cuentaBanco()->id,
     ])->assertStatus(422)->assertJsonPath('campo', 'fecha');
 });
 
-it('RF-26 / RF-25 / S-157 (c): en efectivo sube el efectivo esperado; en banco o datáfono solo el total por cuenta; ninguno suma a la meta', function () {
+it('RF-26 / RF-25 / S-157 (c): el ingreso de mostrador rechaza el efectivo (422); por banco, datáfono o billetera solo suma a su cuenta; ninguno suma a la meta', function () {
     s157Activar();
     actuarComo(Rol::Mostrador);
     $banco = cuentaBanco();
     $datafono = CuentaPago::where('nombre', 'Datáfono')->firstOrFail();
 
-    s157Ingreso(100000, null, 'Regulador Mazda')->assertCreated()->assertJsonPath('concepto', 'Regulador Mazda')->assertJsonPath('valor', '100000.00');
+    // El efectivo no se registra aquí: se cuenta al cerrar el día (y no queda nada guardado).
+    s157Ingreso(100000, cuentaEfectivo(), 'Regulador Mazda')->assertStatus(422)->assertJsonPath('campo', 'cuenta_pago_id')
+        ->assertJsonPath('message', 'El efectivo no se registra aquí: se cuenta al cerrar el día.');
+    $this->postJson('/api/caja/movimientos', [
+        'categoria_caja_id' => categoriaCaja('Ingreso de mostrador')->id, 'concepto' => 'xx', 'valor' => 1000, 'cuenta_pago_id' => cuentaEfectivo()->id,
+    ])->assertStatus(422)->assertJsonPath('campo', 'cuenta_pago_id');
+    expect(MovimientoCaja::count())->toBe(0);
+
+    s157Ingreso(100000, $banco, 'Regulador Mazda')->assertCreated()->assertJsonPath('concepto', 'Regulador Mazda')->assertJsonPath('valor', '100000.00');
     s157Ingreso(60000, $banco)->assertCreated()->assertJsonPath('concepto', 'Ingreso de mostrador');
     s157Ingreso(40000, $datafono)->assertCreated();
 
     $dia = s157Resumen();
     expect($dia)->toMatchArray([
         'ingresos_mostrador' => '200000.00',
-        'efectivo_neto_dia' => '100000.00',     // solo lo que entró en efectivo
-        'efectivo_esperado' => '235000.00',     // base 135.000 + 100.000
+        'efectivo_neto_dia' => '0.00',          // nada entra al efectivo
+        'efectivo_esperado' => '135000.00',     // solo la base
         'total_ingreso_dia' => '0.00',          // no suma a la meta
     ])
-        ->and($dia['efectivo']['ingresos_mostrador'])->toBe('100000.00')
+        ->and($dia['efectivo']['ingresos_mostrador'])->toBe('0.00')
         ->and($dia['faltante_meta'])->toBe('2000000.00');
-    expect(s157Cuenta($dia, cuentaEfectivo())['ingresos_mostrador'])->toBe('100000.00')
-        ->and(s157Cuenta($dia, cuentaEfectivo())['neto'])->toBe('100000.00')
-        ->and(s157Cuenta($dia, $banco)['ingresos_mostrador'])->toBe('60000.00')
-        ->and(s157Cuenta($dia, $banco)['neto'])->toBe('60000.00')
-        ->and(s157Cuenta($dia, $datafono)['neto'])->toBe('40000.00');
+    expect(s157Cuenta($dia, $banco)['ingresos_mostrador'])->toBe('160000.00')
+        ->and(s157Cuenta($dia, $banco)['neto'])->toBe('160000.00')
+        ->and(s157Cuenta($dia, $datafono)['neto'])->toBe('40000.00')
+        ->and(s157Cuenta($dia, cuentaEfectivo())['neto'])->toBe('0.00');
     // Aparece en los totales de «Ingresos» de la pestaña Movimientos.
     expect($dia['totales_movimientos']['ingresos'])->toBe(['cantidad' => 3, 'total' => '200000.00']);
+    // Las ventas reales suman ventas en efectivo calculadas (papelito) + todos los ingresos por cuenta + crédito, sin ajuste.
+    s157Papelito(500000);
+    expect(s157Resumen()['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '500000.00', 'credito' => '0.00', 'total' => '700000.00']);
+
+    // Un registro antiguo en efectivo (anterior a esta regla) se conserva tal cual: se ve y suma al efectivo como siempre.
+    MovimientoCaja::create([
+        'fecha' => '2026-12-10', 'categoria_caja_id' => categoriaCaja('Ingreso de mostrador')->id, 'grupo' => 'ingreso_mostrador', 'concepto' => 'Antiguo',
+        'valor' => 25000, 'cuenta_pago_id' => cuentaEfectivo()->id, 'usuario_id' => auth()->id(),
+    ]);
+    expect(s157Resumen()['efectivo']['ingresos_mostrador'])->toBe('25000.00');
+    $this->getJson('/api/caja/movimientos?fecha=2026-12-10')->assertOk()->assertJsonFragment(['concepto' => 'Antiguo']);
 
     // Cualquier cuenta activa: una llave (billetera) también; una inactiva, no.
     $llave = CuentaPago::where('nombre', 'Llave Dahianna')->firstOrFail();
@@ -122,7 +145,7 @@ it('RF-26 / RF-25 / S-157 (d): un «otro ingreso» (arreglo, revisión, cablerí
     expect($dia)->toMatchArray([
         'otros_ingresos' => '110000.00',
         'total_ingreso_dia' => '110000.00',   // los otros ingresos suman; el ingreso de mostrador (50.000) no
-        'efectivo_neto_dia' => '80000.00',    // cablería + revisión + ingreso de mostrador en efectivo
+        'efectivo_neto_dia' => '0.00',        // cablería y revisión (efectivo) van dentro del papelito; el ingreso de mostrador es por banco
         'faltante_meta' => '1890000.00',
     ]);
 });
@@ -149,18 +172,18 @@ it('RF-26 / S-53 / S-157 (g): anular un ingreso exige motivo y el día abierto; 
     s157Activar();
     actuarComo(Rol::Mostrador);
     $id = s157Ingreso(90000)->assertCreated()->json('id');
-    expect(s157Resumen()['efectivo_esperado'])->toBe('225000.00');
+    expect(s157Resumen()['ingresos_mostrador'])->toBe('90000.00');
 
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", [])->assertStatus(422)->assertJsonValidationErrors('motivo');
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'ab'])->assertStatus(422);
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'Digité mal el monto'])->assertCreated()
         ->assertJsonPath('anulacion.motivo', 'Digité mal el monto');
-    expect(s157Resumen())->toMatchArray(['efectivo_esperado' => '135000.00', 'ingresos_mostrador' => '0.00']);
+    expect(s157Resumen())->toMatchArray(['efectivo_esperado' => '135000.00', 'ingresos_mostrador' => '0.00']); // el anulado deja de sumar
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'Otra vez'])->assertStatus(422); // una sola vez
 
     // Con el día cerrado no se anula ni se registra.
     $otro = s157Ingreso(30000)->assertCreated()->json('id');
-    $this->postJson('/api/caja/cierres', ['fecha' => '2026-12-10', 'efectivo_contado' => 165000])->assertCreated();
+    $this->postJson('/api/caja/cierres', ['fecha' => '2026-12-10', 'efectivo_contado' => 135000])->assertCreated();
     $this->postJson("/api/caja/movimientos/{$otro}/anulaciones", ['motivo' => 'Ya cerrado'])->assertStatus(422);
     s157Ingreso(10000)->assertStatus(422);
     expect(MovimientoCaja::count())->toBe(2); // las filas nunca se borran
@@ -170,13 +193,17 @@ it('RF-26 / S-53 / S-157 (g): anular un ingreso exige motivo y el día abierto; 
     expect($borrables->all())->toBe([]);
 });
 
-it('RF-26 / S-157: solo el mostrador registra; admin, logística y contable reciben 403 (el admin sí consulta)', function () {
-    s157Activar();
-    foreach ([Rol::Admin, Rol::Logistica, Rol::Contable] as $rol) {
+it('RF-26 / S-157: mostrador y admin registran (el admin, solo desde la vigencia); logística y contable reciben 403', function () {
+    foreach ([Rol::Logistica, Rol::Contable] as $rol) {
         actuarComo($rol);
         s157Ingreso(1000)->assertForbidden();
     }
+    // Antes de la vigencia el admin no captura (y el ingreso de mostrador no existe todavía).
     actuarComo(Rol::Admin);
+    s157Ingreso(1000)->assertForbidden();
+    s157Activar();
+    actuarComo(Rol::Admin);
+    s157Ingreso(1000)->assertCreated();
     $this->getJson('/api/caja/dias/2026-12-10')->assertOk();
 });
 
@@ -207,11 +234,62 @@ it('RF-26 / S-88 / S-157 (i): el mostrador no ve dueños ni saldos de billeteras
 it('RF-25 / S-157: el cuadre mensual trae la columna de ingresos de mostrador por día y en los totales', function () {
     s157Activar();
     actuarComo(Rol::Mostrador);
-    s157Ingreso(40000)->assertCreated();
+    s157Ingreso(40000, CuentaPago::where('nombre', 'Datáfono')->firstOrFail())->assertCreated();
     s157Ingreso(10000, cuentaBanco())->assertCreated();
     actuarComo(Rol::Admin);
     $mes = $this->getJson('/api/caja/meses/2026-12')->assertOk()->json();
     $dia = collect($mes['dias'])->firstWhere('fecha', '2026-12-10');
-    expect($dia['ingresos_mostrador'])->toBe('50000.00')->and($dia['total_ingreso_dia'])->toBe('0.00')->and($dia['efectivo_neto_dia'])->toBe('40000.00')
+    expect($dia['ingresos_mostrador'])->toBe('50000.00')->and($dia['total_ingreso_dia'])->toBe('0.00')->and($dia['efectivo_neto_dia'])->toBe('0.00')
         ->and($mes['totales']['ingresos_mostrador'])->toBe('50000.00');
+});
+
+it('RF-26 / S-157: las cuentas más usadas salen del servidor (últimos 30 días, sin efectivo ni anulados); sin datos, el orden fijo', function () {
+    s157Activar();
+    actuarComo(Rol::Mostrador);
+    $fijo = fn () => collect($this->getJson('/api/caja/cuentas-mas-usadas')->assertOk()->json('data'))
+        ->map(fn ($id) => CuentaPago::findOrFail($id)->nombre)->all();
+
+    // Sin datos: Bancolombia, Caja Social, Datáfono, Llave Evelin y luego las demás; nunca el efectivo.
+    expect(array_slice($fijo(), 0, 4))->toBe(['Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin'])->and($fijo())->not->toContain('Efectivo');
+
+    // Con uso: Nequi (3), Datáfono (1) primero; un ingreso anulado no cuenta.
+    $nequi = CuentaPago::where('nombre', 'Nequi')->firstOrFail();
+    $datafono = CuentaPago::where('nombre', 'Datáfono')->firstOrFail();
+    foreach ([1, 2, 3] as $_) {
+        s157Ingreso(10000, $nequi)->assertCreated();
+    }
+    s157Ingreso(10000, $datafono)->assertCreated();
+    $dash = s157Ingreso(10000, CuentaPago::where('nombre', 'Daviplata')->firstOrFail())->assertCreated()->json('id');
+    $this->postJson("/api/caja/movimientos/{$dash}/anulaciones", ['motivo' => 'Registrado por error'])->assertCreated();
+    expect(array_slice($fijo(), 0, 4))->toBe(['Nequi', 'Datáfono', 'Bancolombia', 'Caja Social']);
+
+    // Un ingreso de hace más de 30 días ya no pesa.
+    Carbon::setTestNow('2027-02-01 15:00:00');
+    expect(array_slice($fijo(), 0, 4))->toBe(['Bancolombia', 'Caja Social', 'Datáfono', 'Llave Evelin']);
+
+    actuarComo(Rol::Logistica);
+    $this->getJson('/api/caja/cuentas-mas-usadas')->assertForbidden();
+});
+
+it('RF-25 / RF-26 / S-52 / S-157: el ingreso externo solo en efectivo (422 con otra cuenta); un «otro ingreso» en efectivo no se duplica en las ventas reales y uno por cuenta sí suma', function () {
+    s157Activar();
+    actuarComo(Rol::Mostrador);
+    $banco = cuentaBanco();
+
+    // Ingreso externo (Caja General): solo efectivo.
+    movimientoCaja('CAJA GRAL', 2000000, $banco)->assertStatus(422)->assertJsonPath('campo', 'cuenta_pago_id');
+    movimientoCaja('CAJA GRAL', 2000000)->assertCreated()->assertJsonPath('grupo', 'ingreso_externo');
+
+    // Otro ingreso: en efectivo (ya va dentro del efectivo contado) y por banco (suma a «ventas por bancos y otras cuentas»).
+    movimientoCaja('Cablería', 20000)->assertCreated()->assertJsonPath('grupo', 'otro_ingreso');
+    movimientoCaja('Arreglo de arranque', 30000, $banco)->assertCreated();
+
+    $dia = s157Resumen();
+    expect($dia['otros_ingresos'])->toBe('50000.00')
+        ->and($dia['total_ingreso_dia'])->toBe('50000.00')                                      // ambos suman a la meta
+        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['otros_ingresos'])->toBe('30000.00') // solo el de banco
+        ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['total'])->toBe('30000.00')
+        ->and($dia['cuadre_dia']['ingresos_externos'])->toBe('2000000.00');
+    // El de efectivo no está en «otras cuentas»: ya está dentro del efectivo contado, así que las ventas reales no lo cuentan dos veces.
+    expect(bcsub($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['total'], '30000.00', 2))->toBe('0.00');
 });

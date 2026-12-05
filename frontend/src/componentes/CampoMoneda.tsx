@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ClipboardEvent, type InputHTMLAttributes, type Ref } from 'react'
-import { formatearDinero, formatoNumero, leerNumero } from './numeros'
+import { formatearDinero, formatearEntero, formatoNumero, leerEntero, leerNumero } from './numeros'
 
 /** Dígitos y coma antes de `pos`: lo que el cursor debe tener a su izquierda tras formatear. */
 const significativos = (texto: string, pos: number) => texto.slice(0, pos).replace(/[^\d,]/g, '').length
@@ -18,10 +18,12 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onC
   value: string
   onChange: (e: { target: { value: string } }) => void
   ref?: Ref<HTMLInputElement>
+  /** Pesos enteros: solo dígitos con punto de miles, sin decimales ni negativos, teclado numérico; el pegado se limpia a entero. */
+  entero?: boolean
 }
 
 /** Campo de precio, costo o valor en pesos con separador de miles (S-67). */
-export default function CampoMoneda({ value, onChange, ref, onPaste, ...resto }: Props) {
+export default function CampoMoneda({ value, onChange, ref, onPaste, entero = false, ...resto }: Props) {
   const campo = useRef<HTMLInputElement | null>(null)
   const cursor = useRef<number | null>(null)
 
@@ -43,7 +45,7 @@ export default function CampoMoneda({ value, onChange, ref, onPaste, ...resto }:
       crudo = crudo.slice(0, pos - 1) + crudo.slice(pos)
       pos -= 1
     }
-    const formateado = formatearDinero(crudo)
+    const formateado = entero ? formatearEntero(crudo) : formatearDinero(crudo)
     cursor.current = posicionTras(formateado, significativos(crudo, pos))
     onChange({ target: { value: formateado } })
   }
@@ -52,7 +54,8 @@ export default function CampoMoneda({ value, onChange, ref, onPaste, ...resto }:
   const pegar = (e: ClipboardEvent<HTMLInputElement>) => {
     onPaste?.(e)
     if (e.defaultPrevented) return
-    const n = leerNumero(e.clipboardData.getData('text'))
+    const texto = e.clipboardData.getData('text')
+    const n = entero ? leerEntero(texto) : leerNumero(texto)
     if (n === null || Number.isNaN(n)) return
     e.preventDefault()
     const formateado = formatoNumero(n)
@@ -65,7 +68,7 @@ export default function CampoMoneda({ value, onChange, ref, onPaste, ...resto }:
       {...resto}
       ref={asignarRef}
       type="text"
-      inputMode="decimal"
+      inputMode={entero ? 'numeric' : 'decimal'}
       autoComplete="off"
       value={value}
       onPaste={pegar}

@@ -112,7 +112,7 @@ it('RF-26 / S-54 / S-157: el admin consulta y cierra pero no registra ni anula; 
     $this->getJson('/api/caja/movimientos?fecha=2026-11-20')->assertOk()->assertJsonCount(1, 'data');
     $this->getJson('/api/caja/dias/2026-11-20')->assertOk();
     movimientoCaja('EMPRESA', 1000)->assertForbidden();
-    $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'No'])->assertForbidden();
+    $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'No debería poder'])->assertForbidden();
     // S-157 (cambia S-54): el admin SÍ registra el cierre; la reapertura sigue siendo solo suya.
     $this->postJson('/api/caja/cierres', ['fecha' => '2026-11-20', 'efectivo_contado' => 0])->assertCreated();
 
@@ -135,4 +135,21 @@ it('RF-24 a RF-26: no hay rutas DELETE de caja, cuentas, categorías, cierres ni
         ->filter(fn ($uri) => str_contains($uri, 'caja') || str_contains($uri, 'cuentas-pago') || str_contains($uri, 'cierres') || str_contains($uri, 'pagos'));
 
     expect($borrables->all())->toBe([]);
+});
+
+it('RF-26 / S-158: en un gasto fijo el concepto es opcional (se guarda el nombre de la categoría); en los demás tipos sigue siendo obligatorio', function () {
+    actuarComo(Rol::Mostrador);
+    $fijo = CategoriaCaja::where('grupo', 'fijo')->firstOrFail();
+
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => ''])->assertCreated()->assertJsonPath('concepto', $fijo->nombre)->assertJsonPath('grupo', 'fijo');
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => '   '])->assertCreated()->assertJsonPath('concepto', $fijo->nombre);
+    movimientoCaja($fijo->nombre, 80000, extra: ['concepto' => 'Recibo de noviembre'])->assertCreated()->assertJsonPath('concepto', 'Recibo de noviembre');
+    expect(MovimientoCaja::where('concepto', '')->orWhereNull('concepto')->count())->toBe(0); // nunca una fila sin texto
+
+    // Los demás tipos mantienen su regla: gasto, cuota bancaria, ingreso externo y otro ingreso exigen concepto.
+    foreach (['EMPRESA', 'Banco Agrario', 'CAJA GRAL', 'SERVICIO DE TORNO'] as $categoria) {
+        movimientoCaja($categoria, 1000, extra: ['concepto' => ''])->assertUnprocessable()->assertJsonValidationErrors('concepto');
+    }
+    // Sigue siendo un 422 de validación si el concepto, de venir, es demasiado corto.
+    movimientoCaja($fijo->nombre, 1000, extra: ['concepto' => 'a'])->assertUnprocessable()->assertJsonValidationErrors('concepto');
 });

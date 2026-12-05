@@ -1,4 +1,5 @@
 import BotonFila from '../../../componentes/BotonFila'
+import CampoMoneda from '../../../componentes/CampoMoneda'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
@@ -142,7 +143,7 @@ function DialogoNuevoEmpleado({ onCerrar, onCreado }: { onCerrar: () => void; on
         </label>
         <label>
           <span className="etiqueta-campo">Saldo de apertura (opcional)</span>
-          <input inputMode="numeric" placeholder="$ 0" value={saldo} aria-invalid={saldoInvalido || !!errores.saldo_apertura} aria-describedby="saldo-apertura-ayuda" onChange={(e) => { setSaldo(e.target.value); crear.reset() }} />
+          <CampoMoneda entero placeholder="$ 0" value={saldo} aria-invalid={saldoInvalido || !!errores.saldo_apertura} aria-describedby="saldo-apertura-ayuda" onChange={(e) => { setSaldo(e.target.value); crear.reset() }} />
           {/* S-55: antes era el subtítulo de la cabecera (se truncaba); ahora va completo bajo su campo. */}
           <small id="saldo-apertura-ayuda" className="ayuda">Es lo que ya debía antes de usar el sistema: no mueve la caja y solo se registra ahora.</small>
           {saldoInvalido && <small className="ayuda error">Escriba un valor en pesos enteros mayor que 0.</small>}

@@ -1,49 +1,69 @@
+import { useId, type ReactNode } from 'react'
 import { type ResumenCaja } from '../../../api/tipos'
+import { calcularVentas } from './calculoVentas'
 import { pesos } from '../../../componentes/numeros'
-import { Alerta } from '../../../componentes/CentroAlertas'
 
-/**
- * RF-25 (S-157, provisional): con el cuadre por registro, el cierre muestra el «Resultado del día» (réplica del Excel:
- * (efectivo contado − base) + recibido por cuentas que no son efectivo − gastos registrados), con cada componente aparte, y
- * un comparativo SOLO informativo entre las ventas del sistema y los ingresos de mostrador registrados. Lo calcula el servidor.
- */
-export function ResultadoDia({ resumen: r, ventasAbiertas }: { resumen: ResumenCaja; ventasAbiertas?: number }) {
-  const res = r.resultado_dia
-  const cmp = r.comparativo_ventas
-  const abiertas = ventasAbiertas ?? r.ventas_abiertas_con_items ?? 0
-  if (!r.cuadre_por_registro || !res) return null
+function Plegable({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <section className="caja-resultado" aria-label="Resultado del día">
-      <h3>Resultado del día</h3>
-      <dl className="desglose-efectivo caja-resultado-detalle">
-        <div>
-          <dt>Efectivo contado (todo el cajón)</dt>
-          <dd>{res.efectivo_contado !== null ? pesos(res.efectivo_contado) : <span className="ayuda">se cuenta al cerrar</span>}</dd>
-        </div>
-        <div><dt>− Base de caja (se queda en el cajón)</dt><dd>{pesos(res.base)}</dd></div>
-        <div className="subtotal"><dt>= Efectivo del día</dt><dd>{res.efectivo_menos_base !== null ? pesos(res.efectivo_menos_base) : '—'}</dd></div>
-        <div><dt>+ Ingresos de mostrador por otras cuentas</dt><dd>{pesos(res.recibido_otras_cuentas.ingresos_mostrador)}</dd></div>
-        <div><dt>+ Otros ingresos por otras cuentas</dt><dd>{pesos(res.recibido_otras_cuentas.otros_ingresos)}</dd></div>
-        <div className="subtotal"><dt>= Recibido por cuentas que no son efectivo</dt><dd>{pesos(res.recibido_otras_cuentas.total)}</dd></div>
-        <div><dt>− Gastos registrados del día</dt><dd>{pesos(res.gastos)}</dd></div>
-        <div className="total"><dt>Resultado del día</dt><dd>{res.resultado !== null ? pesos(res.resultado) : '—'}</dd></div>
-      </dl>
-      {cmp && (
-        <div className="caja-comparativo" role="group" aria-label="Comparativo informativo">
-          <h4>Comparativo (solo informativo)</h4>
-          <dl className="desglose-efectivo">
-            <div><dt>Ventas del día en el sistema (contado + crédito)</dt><dd>{pesos(cmp.ventas_sistema)}</dd></div>
-            <div><dt>Ingresos de mostrador registrados</dt><dd>{pesos(cmp.ingresos_mostrador)}</dd></div>
-            <div className="subtotal"><dt>Diferencia (ventas − ingresos registrados)</dt><dd>{pesos(cmp.diferencia)}</dd></div>
-          </dl>
-          <p className="ayuda">Puede diferir por crédito, SAS/Henry o ítems aún sin descargar. No bloquea el cierre.</p>
-        </div>
-      )}
-      {abiertas > 0 && (
-        <Alerta tono="atencion">
-          Hay {abiertas} {abiertas === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero esas ventas todavía no cuentan en las ventas del día.
-        </Alerta>
-      )}
-    </section>
+    <details className="cuadre-plegable" id={id}>
+      <summary>{titulo}{subtitulo && <small className="cuadre-plegable-sub">{subtitulo}</small>}</summary>
+      <div className="cuadre-plegable-cuerpo">{children}</div>
+    </details>
+  )
+}
+
+/** Resultado destacado y las dos secciones plegadas («Cómo se calcula» y «Para revisar»), solo informativas. */
+export function CuadreVentas({ resumen: r, contado }: { resumen: ResumenCaja; contado: number | null; ventasAbiertas?: number }) {
+  const c = r.cuadre_dia
+  if (!r.cuadre_por_registro || !c) return null
+  const v = calcularVentas(r, contado)
+  const aparte = r.aparte
+  // El comparativo usa las ventas reales calculadas con el contado; sin contado, no hay con qué comparar.
+  const escaneadas = r.comparativo_ventas ? Number(r.comparativo_ventas.ventas_escaneadas) : null
+  return (
+    <>
+      <div className="cuadre-resultado" role="group" aria-label="Ventas en efectivo del día (calculado)">
+        <span className="cuadre-resultado-etiqueta">Ventas en efectivo del día (calculado)</span>
+        <strong className="cuadre-resultado-valor">{v ? pesos(v.efectivo) : '—'}</strong>
+      </div>
+
+      {/* Zona central con scroll propio: el resultado (arriba) y «Agregar observación» / «Cerrar día» (abajo) no se mueven. */}
+      <div className="cuadre-zona-scroll">
+      <Plegable titulo="Cómo se calcula">
+        <dl className="desglose-efectivo">
+          <div><dt>Contado</dt><dd>{v ? pesos(v.contado) : '—'}</dd></div>
+          <div><dt>− Base fija</dt><dd>{pesos(c.base)}</dd></div>
+          <div><dt>− Efectivo externo (Caja General)</dt><dd>{pesos(c.ingresos_externos)}</dd></div>
+          <div><dt>+ Gastos en efectivo</dt><dd>{pesos(c.gastos)}</dd></div>
+          <div className="subtotal"><dt>= Ventas en efectivo</dt><dd>{v ? pesos(v.efectivo) : '—'}</dd></div>
+          <div><dt>+ Ventas por bancos y otras cuentas</dt><dd>{pesos(c.ventas_reales.otras_cuentas.total)}</dd></div>
+          <div><dt>+ Ventas a crédito</dt><dd>{pesos(c.ventas_reales.credito)}</dd></div>
+          <div className="total"><dt>= Ventas reales</dt><dd>{v ? pesos(v.reales) : '—'}</dd></div>
+        </dl>
+      </Plegable>
+
+      <Plegable titulo="Para revisar" subtitulo="No afecta el cierre">
+        <h4>Ventas del sistema vs. reales</h4>
+        <dl className="desglose-efectivo">
+          <div><dt>Ventas descargadas en el sistema (contado + crédito)</dt><dd>{escaneadas !== null ? pesos(escaneadas) : '—'}</dd></div>
+          <div><dt>Ventas reales</dt><dd>{v ? pesos(v.reales) : '—'}</dd></div>
+          <div className="subtotal"><dt>Diferencia (descargadas − reales)</dt><dd>{v && escaneadas !== null ? pesos(escaneadas - v.reales) : '—'}</dd></div>
+        </dl>
+        <p className="ayuda">Puede diferir por precios, crédito, SAS/Henry o ítems aún sin descargar. No bloquea el cierre.</p>
+        {aparte && (
+          <div role="group" aria-label="Fuera del cajón">
+            <h4>Fuera del cajón</h4>
+            <dl className="desglose-efectivo">
+              <div><dt>Recaudos de cartera</dt><dd>{pesos(aparte.recaudos_cartera.total)}</dd></div>
+              <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.recaudos_cartera.efectivo)} / {pesos(aparte.recaudos_cartera.otras_cuentas)}</dd></div>
+              <div><dt>Pagos a proveedores</dt><dd>{pesos(aparte.pagos_proveedores.total)}</dd></div>
+              <div className="caja-aparte-detalle"><dt>· en efectivo / otras cuentas</dt><dd>{pesos(aparte.pagos_proveedores.efectivo)} / {pesos(aparte.pagos_proveedores.otras_cuentas)}</dd></div>
+            </dl>
+          </div>
+        )}
+      </Plegable>
+      </div>
+    </>
   )
 }

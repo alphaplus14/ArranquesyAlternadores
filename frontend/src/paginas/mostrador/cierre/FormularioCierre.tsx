@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { AvisoPagina } from '../../../componentes/AvisoPagina'
 import { api, mensajeError } from '../../../api/cliente'
@@ -9,8 +9,17 @@ import CampoMoneda from '../../../componentes/CampoMoneda'
 import { formatoNumero, leerNumero, pesos } from '../../../componentes/numeros'
 import { formatearFecha } from '../../../utilidades/fechas'
 
-export function CierreGuardado({ cierre }: { cierre: CierreCaja }) {
+/** `porRegistro` (S-157): solo el efectivo contado y la observación; no hay «esperado» ni diferencia de arqueo. */
+export function CierreGuardado({ cierre, porRegistro = false }: { cierre: CierreCaja; porRegistro?: boolean }) {
   const dif = Number(cierre.diferencia)
+  if (porRegistro) {
+    return (
+      <dl className="desglose-efectivo cierre-guardado">
+        <div><dt>Efectivo contado en caja</dt><dd>{pesos(cierre.efectivo_contado)}</dd></div>
+        {cierre.observacion && <div><dt>Observación</dt><dd>{cierre.observacion}</dd></div>}
+      </dl>
+    )
+  }
   return (
     <dl className="desglose-efectivo cierre-guardado">
       {cierre.apertura !== null && <div><dt>Apertura</dt><dd>{pesos(cierre.apertura)}</dd></div>}
@@ -33,7 +42,7 @@ export function CierreGuardado({ cierre }: { cierre: CierreCaja }) {
  * Efectivo contado con diferencia en vivo, observación opcional (plegada tras "+ Agregar
  * observación") y "Cerrar día" con confirmación. Va dentro de la tarjeta del cuadre.
  */
-export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void }) {
+export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porRegistro = false, intermedio }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void; porRegistro?: boolean; /** Va entre el campo y la observación; recibe el contado digitado (null si está vacío o mal). */ intermedio?: (contado: number | null) => ReactNode }) {
   const [contado, setContado] = useState('')
   const [observacion, setObservacion] = useState('')
   const [conObservacion, setConObservacion] = useState(false)
@@ -65,20 +74,26 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado }: { fe
   return (
     <>
     <form className="caja-form-cierre" onSubmit={(e) => { e.preventDefault(); if (e.target !== e.currentTarget) return; if (valido && !bloqueado && !cerrar.isPending) setConfirmando(true) }}>
-      <label htmlFor="caja-contado" className="etiqueta-campo">Efectivo contado (todo el cajón)<span className="obligatorio" aria-hidden="true">*</span></label>
+      <label htmlFor="caja-contado" className="etiqueta-campo">{porRegistro ? 'Efectivo contado en caja' : 'Efectivo contado (todo el cajón)'}<span className="obligatorio" aria-hidden="true">*</span></label>
       <CampoMoneda
+        entero
         id="caja-contado"
-        placeholder={`Ej: ${formatoNumero(Number(esperado))}`}
+        autoFocus={porRegistro}
+        placeholder={porRegistro ? 'Ej: 1.250.000' : `Ej: ${formatoNumero(Number(esperado))}`}
         value={contado}
         aria-invalid={contado.trim() !== '' && !valido}
-        aria-describedby="cierre-diferencia"
+        aria-describedby={porRegistro ? undefined : 'cierre-diferencia'}
         onChange={(e) => { setContado(e.target.value); cerrar.reset() }}
       />
-      <small id="cierre-diferencia" className={diferencia !== null && diferencia !== 0 ? 'ayuda error' : 'ayuda'} role="status">
+      {porRegistro && intermedio?.(valido ? n : null)}
+      {!porRegistro && <small id="cierre-diferencia" className={`${diferencia !== null && diferencia !== 0 ? 'ayuda error' : 'ayuda'} caja-diferencia${diferencia === 0 ? ' cuadra' : diferencia !== null ? ' descuadra' : ''}`} role="status">
         {contado.trim() !== '' && !valido ? 'Escriba un valor en pesos, 0 o mayor.'
           : diferencia === null ? `En el cajón debe haber ${pesos(esperado)}`
             : diferencia === 0 ? 'Cuadra con el efectivo esperado.' : `${diferencia > 0 ? 'Sobran' : 'Faltan'} ${pesos(Math.abs(diferencia))}.`}
-      </small>
+      </small>}
+      {porRegistro && contado.trim() !== '' && !valido && <small className="ayuda error">Escriba un valor en pesos, 0 o mayor.</small>}
+      {/* RF-25: «Agregar observación» y «Cerrar día» quedan fijos al pie de la tarjeta, fuera de la zona con scroll. */}
+      <div className="caja-cierre-pie">
       {verObservacion ? (
         <div className="caja-observacion">
           <label htmlFor="caja-observacion" className="etiqueta-campo">Observación (opcional)</label>
@@ -108,11 +123,12 @@ export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado }: { fe
       )}
       {cerrar.isError && !confirmando && <AvisoPagina tono="error">{mensajeError(cerrar.error)}</AvisoPagina>}
       <button type="submit" className="primario boton-44 caja-boton-cerrar" disabled={!valido || bloqueado || cerrar.isPending}>Cerrar día</button>
+      </div>
     </form>
       {confirmando && (
         <Confirmar
           titulo={`Cerrar la caja del ${formatearFecha(fecha)}`}
-          texto={`Efectivo contado ${pesos(n ?? 0)}; esperado ${pesos(esperado)}; diferencia ${pesos(diferencia ?? 0)}. Después de cerrar, el día queda en solo lectura (solo el administrador lo reabre).`}
+          texto={`Efectivo contado ${pesos(n ?? 0)}${porRegistro ? '' : `; esperado ${pesos(esperado)}; diferencia ${pesos(diferencia ?? 0)}`}. Después de cerrar, el día queda en solo lectura (solo el administrador lo reabre).`}
           accion="Cerrar día"
           pendiente={cerrar.isPending}
           error={cerrar.isError ? mensajeError(cerrar.error) : null}
