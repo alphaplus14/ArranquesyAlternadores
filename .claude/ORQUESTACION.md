@@ -52,6 +52,7 @@ Entrega: commits pequeños en tu rama, sin push, y el reporte con el formato de 
 
 - Worktrees en `C:\dev\arranques-wt` (variable `ARRANQUES_WT`), fuera de OneDrive. Cada uno tiene su `.env` y su base `inventario_test_<nombre>`. `agentes.sh tests` nunca toca `inventario` ni `inventario_test`. En la carpeta principal usa `inventario_test`.
 - `.claude/settings.local.json` (no se versiona) da permiso de edición en esa carpeta. En otro equipo hay que crear el suyo con su ruta.
+- Agentes en paneles de herdr: `claude --permission-mode auto` (acordado con Franklin el 5-dic-2026), cada uno en su worktree y sin push.
 - Datos al 3-dic-2026 (verificar antes de usarlos): backend 1167 tests (1166 en verde, 1 saltado; `agentes.sh tests --parallel`, unos 4 min); frontend 643 en verde. El último RF es RF-30 (RF-31 retirado, RF-32 sin reutilizar) y el último supuesto, S-158.
 - Al mezclar `origin/cesar`: César renumera y puede reusar un S-xx de esta rama (pasó con S-120 → S-158). Después del merge, comparar filas de `docs/supuestos.md`, reglas de `CLAUDE.md` y READMEs contra el padre propio (`git show <merge>^1:<archivo>`), y correr las dos suites antes de seguir.
 - Node 25 en este equipo: Vitest usa el Storage de jsdom vía `src/configuracionPruebas.ts`; no quitarlo.
