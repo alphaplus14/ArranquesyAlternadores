@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useDiasPendientes } from '../hooks/useDiasPendientes'
@@ -20,6 +20,26 @@ export default function FranjaDiasSinCerrar() {
   const pendientes = useDiasPendientes(puede)
   const [oculta, setOculta] = useState(false)
   const dias = pendientes.data
+  const franja = useRef<HTMLDivElement>(null)
+  const visible = puede && !!dias && dias.length > 0 && !oculta
+  // Las pantallas de alto fijo descuentan el alto REAL de la franja (con su margen), que cambia si el texto pasa a dos líneas.
+  // Al cerrarla o desmontarla se quita la variable y recuperan el espacio.
+  useLayoutEffect(() => {
+    const nodo = franja.current
+    if (!visible || !nodo) return
+    const raiz = document.documentElement
+    const medir = () => {
+      const alto = nodo.offsetHeight + (parseFloat(getComputedStyle(nodo).marginBottom) || 0)
+      raiz.style.setProperty('--alto-franja', `${Math.ceil(alto)}px`)
+    }
+    medir()
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(nodo)
+    return () => {
+      observador?.disconnect()
+      raiz.style.removeProperty('--alto-franja')
+    }
+  }, [visible])
   if (!puede || !dias || dias.length === 0 || oculta) return null
 
   const admin = usuario?.rol === 'admin'
@@ -30,7 +50,7 @@ export default function FranjaDiasSinCerrar() {
   const destino = `${admin ? RUTA_CAJA_ADMIN : RUTA_CAJA}?fecha=${primero.fecha}`
 
   return (
-    <div className="franja-caja" role="status">
+    <div ref={franja} className="franja-caja" role="status">
       <span className="franja-caja-texto">
         {texto}
         {primero.requiere_reabrir && <small> · Para cerrar el {corta(primero.fecha)} el administrador debe reabrir antes el último cierre.</small>}

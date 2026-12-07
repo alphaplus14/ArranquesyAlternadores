@@ -33,6 +33,18 @@ describe('Franja de días sin cerrar (S-122)', () => {
     vi.mocked(api.get).mockClear()
   })
 
+  it('publica su alto real en --alto-franja y lo quita al cerrarla, para que la página recupere el espacio', async () => {
+    const alto = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(66)
+    respuesta.dias = [dia('2026-11-29')]
+    montar()
+    await screen.findByRole('status')
+    expect(document.documentElement.style.getPropertyValue('--alto-franja')).toBe('66px')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ocultar el aviso por ahora' }))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--alto-franja')).toBe('')
+    alto.mockRestore()
+  })
+
   it('sin días pendientes no se ve nada', async () => {
     montar()
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/caja/dias-pendientes'))

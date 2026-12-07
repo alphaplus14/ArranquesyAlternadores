@@ -66,7 +66,7 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
 
   it('la página mide el alto libre y no se desplaza; la fila del grid ocupa el resto con min-height 0', () => {
     expect(bloque).toMatch(/\.caja-vista-pantalla \{ height: calc\(100dvh - 4rem - 2 \* var\(--relleno-cuerpo, 20px\)\); min-height: 0; overflow: hidden; \}/)
-    expect(bloque).toMatch(/franja-caja\) \.caja-vista-pantalla \{ height: calc\([^)]*\) - 56px\)/) // cede el alto de la franja
+    expect(bloque).toMatch(/franja-caja\) \.caja-vista-pantalla \{ height: calc\(.*- var\(--alto-franja, 56px\)\); \}/) // cede el alto MEDIDO de la franja
     expect(bloque).toMatch(/\.caja-zona \{ flex: 1 1 auto; min-height: 0; grid-template-rows: minmax\(0, 1fr\)/)
     expect(bloque).toMatch(/\.caja-medidas \{ flex: none; \}/)   // tarjetas superiores fijas
     expect(bloque).toMatch(/\.caja-acciones \{ flex: none; \}/)   // barra de acciones fija
