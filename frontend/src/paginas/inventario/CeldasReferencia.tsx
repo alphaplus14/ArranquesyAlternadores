@@ -8,6 +8,7 @@ import '../consulta/costos.css'
 import type { Modo } from './listado'
 import { sinPrecio } from './listado'
 import { CeldaUltimoCosto } from './CeldaUltimoCosto'
+import { MenuFila } from './MenuFila'
 
 export interface PropsCeldasReferencia {
   r: Referencia
@@ -34,25 +35,21 @@ export interface PropsCeldasReferencia {
 export function CeldasReferencia({ r, descripcionUniversal, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
   // La hija que repite la descripción de su universal se atenúa (no se oculta: sigue siendo buscable).
   const repiteUniversal = !!descripcionUniversal && descripcionUniversal.trim().toUpperCase() === r.descripcion.trim().toUpperCase()
+  // Un hueco por acción aunque no aplique: los iconos quedan en la misma columna en todas las filas.
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
-      {onVerMovimientos && (
+      {onVerMovimientos ? (
         <button type="button" className="icono-accion" aria-label={`Ver movimientos de ${r.codigo_referencia}`} title="Ver movimientos (doble clic en la fila)" onClick={() => onVerMovimientos(r)}>
           <Icono nombre="inventario" />
         </button>
-      )}
-      {r.activo !== false && (
-        <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
-          <Icono nombre="editar" />
-        </button>
-      )}
+      ) : <span className="hueco-accion" />}
       {r.activo === false ? (
         <button type="button" className="icono-accion ok" aria-label={`Reactivar ${r.codigo_referencia}`} title="Reactivar" disabled={cambiandoEstado} onClick={() => onCambiarEstado(r, 'reactivar')}>
           <Icono nombre="reactivar" />
         </button>
       ) : (
-        <button type="button" className="icono-accion peligro" aria-label={`Desactivar ${r.codigo_referencia}`} title="Desactivar" onClick={() => onPedirDesactivar(r.id)}>
-          <Icono nombre="prohibido" />
+        <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
+          <Icono nombre="editar" />
         </button>
       )}
       {esAdmin && (
@@ -60,6 +57,9 @@ export function CeldasReferencia({ r, descripcionUniversal, verCostos, esAdmin, 
           <Icono nombre="auditoria" />
         </Link>
       )}
+      {r.activo === false
+        ? <span className="hueco-accion" />
+        : <MenuFila etiqueta={`Más acciones de ${r.codigo_referencia}`} opciones={[{ texto: 'Desactivar', peligro: true, onElegir: () => onPedirDesactivar(r.id) }]} />}
     </div>
   )
 

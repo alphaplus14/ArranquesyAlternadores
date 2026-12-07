@@ -1656,6 +1656,12 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .pagina-inventario .costos-celda :is(a, button.enlace) { text-decoration: none; }
 .pagina-inventario .costos-celda :is(a, button.enlace):is(:hover, :focus-visible) { text-decoration: underline; }
 .listado-tarjetas .tabla-fila > [role='cell'].celda-referencia { align-self: auto; }
+/* Acciones sin borde: aparece al señalar o al enfocar con teclado. */
+.pagina-inventario .acciones-fila :is(a, button).icono-accion { border-color: transparent; background: transparent; }
+.pagina-inventario .acciones-fila :is(a, button).icono-accion:is(:hover, :focus-visible, [aria-expanded='true']):not(:disabled) { border-color: var(--borde-fuerte); background: var(--suave-fondo); }
+.hueco-accion { width: 2.25rem; height: 2.25rem; flex: none; }
+.listado-tarjetas .hueco-accion { display: none; }
+.menu-fila { position: fixed; z-index: 60; min-width: 160px; padding: 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-elevado); box-shadow: var(--sombra-pop); }
 .listado-tarjetas .tabla-rejilla .una-linea { white-space: nowrap; }
 
 /* S-24: diálogos apilados ("Nuevo proveedor", "Nueva categoría") sobre otro diálogo. */

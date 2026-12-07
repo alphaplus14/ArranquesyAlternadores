@@ -77,3 +77,49 @@ describe('Inventario: filas (RF-02)', () => {
     expect(screen.getByRole('columnheader', { name: 'Precio' }).getAttribute('title')).toBe('IVA incluido')
   })
 })
+
+describe('Inventario: acciones por fila (RF-02)', () => {
+  it('«Desactivar» solo aparece dentro del menú y mantiene su confirmación', async () => {
+    await montar()
+    const u = userEvent.setup()
+    expect(screen.queryByRole('button', { name: /^Desactivar/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Desactivar' })).toBeNull()
+
+    await u.click(screen.getByRole('button', { name: 'Más acciones de ARR-12V' }))
+    await u.click(screen.getByRole('menuitem', { name: 'Desactivar' }))
+    expect(post).not.toHaveBeenCalled()
+    const confirmacion = screen.getByRole('group', { name: 'Desactivar ARR-12V' })
+    await u.click(within(confirmacion).getByRole('button', { name: 'Sí' }))
+    expect(post).toHaveBeenCalledWith('/referencias/1/desactivar')
+  })
+
+  it('el menú se abre con teclado, enfoca la opción y Escape devuelve el foco al botón', async () => {
+    await montar()
+    const u = userEvent.setup()
+    const boton = screen.getByRole('button', { name: 'Más acciones de ARR-12V' })
+    boton.focus()
+    await u.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Desactivar' }))
+    await u.keyboard('{ArrowDown}{End}{Home}')
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Desactivar' }))
+    await u.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(boton)
+  })
+
+  it('todas las filas reservan los mismos huecos; la inactiva ofrece Reactivar y no tiene menú', async () => {
+    await montar()
+    for (const codigo of ['ARR-12V', 'ARR-VIEJO']) {
+      expect(fila(codigo).querySelector('.acciones-fila')?.children).toHaveLength(3)
+    }
+    expect(within(fila('ARR-VIEJO')).getByRole('button', { name: 'Reactivar ARR-VIEJO' })).toBeTruthy()
+    expect(within(fila('ARR-VIEJO')).queryByRole('button', { name: /Más acciones/ })).toBeNull()
+  })
+
+  it('el mostrador no ve acciones de edición', async () => {
+    rol.actual = 'mostrador'
+    await montar()
+    expect(screen.queryByRole('columnheader', { name: 'Acciones' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Editar|Reactivar|Más acciones|Ver movimientos)/ })).toBeNull()
+  })
+})

@@ -65,11 +65,11 @@ export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmi
       {puedeGestionar && fijo && <div role="cell" />}
       {puedeGestionar && !fijo && (
         <div role="cell" className="acciones-fila">
-          {onVerMovimientos && (
+          {onVerMovimientos ? (
             <button type="button" className="icono-accion" aria-label={`Ver movimientos del universal ${u.codigo}`} title="Ver movimientos (doble clic en la fila)" onClick={(e) => { e.stopPropagation(); onVerMovimientos(u) }}>
               <Icono nombre="inventario" />
             </button>
-          )}
+          ) : <span className="hueco-accion" />}
           <button type="button" className="icono-accion" aria-label={`Editar universal ${u.codigo}`} title="Editar universal" onClick={(e) => { e.stopPropagation(); onEditarUniversal(u) }}>
             <Icono nombre="editar" />
           </button>
@@ -78,6 +78,8 @@ export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmi
               <Icono nombre="auditoria" />
             </Link>
           )}
+          {/* El universal no tiene menú «⋯»: su hueco mantiene la alineación con las referencias. */}
+          <span className="hueco-accion" />
         </div>
       )}
     </>
