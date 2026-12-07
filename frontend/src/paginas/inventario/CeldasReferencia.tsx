@@ -11,6 +11,8 @@ import { CeldaUltimoCosto } from './CeldaUltimoCosto'
 
 export interface PropsCeldasReferencia {
   r: Referencia
+  /** Solo en las hijas de un universal. */
+  descripcionUniversal?: string | null
   modo: Modo
   verCostos: ReturnType<typeof useVerCostos>
   esAdmin: boolean
@@ -29,7 +31,9 @@ export interface PropsCeldasReferencia {
 }
 
 /** Celdas de una referencia (suelta o hija) y sus acciones, según el rol. */
-export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+export function CeldasReferencia({ r, descripcionUniversal, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+  // La hija que repite la descripción de su universal se atenúa (no se oculta: sigue siendo buscable).
+  const repiteUniversal = !!descripcionUniversal && descripcionUniversal.trim().toUpperCase() === r.descripcion.trim().toUpperCase()
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
       {onVerMovimientos && (
@@ -62,14 +66,16 @@ export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGest
   return (
     <>
       <div role="cell" className="corta celda-referencia" title={r.codigo_fabricante ? `${r.codigo_referencia} · código de barras ${r.codigo_fabricante}` : r.codigo_referencia}>
-        <strong className="nombre-fila">{r.codigo_referencia}</strong>
-        {r.activo === false && <span className="chip inactiva">Inactiva</span>}
-        {r.calidad && <> <ChipCalidad calidad={r.calidad} /></>}
+        <span className="referencia-linea">
+          <strong className="nombre-fila">{r.codigo_referencia}</strong>
+          <ChipCalidad calidad={r.calidad} />
+          {r.activo === false && <span className="chip inactiva">Inactiva</span>}
+        </span>
         {r.codigo_fabricante && r.codigo_fabricante.toUpperCase() !== r.codigo_referencia.toUpperCase() && (
           <small className="codigo-barras" aria-label={`Código de barras ${r.codigo_fabricante}`}>▮ {r.codigo_fabricante}</small>
         )}
       </div>
-      <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={r.descripcion}>{r.descripcion}</div>
+      <div role="cell" data-etiqueta="Descripción" className={`dos-lineas${repiteUniversal ? ' descripcion-repetida' : ''}`} title={r.descripcion}>{r.descripcion}</div>
       <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
       <div role="cell" data-etiqueta="Precio" className="col-numero">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
       {verCostos.ultimo && (

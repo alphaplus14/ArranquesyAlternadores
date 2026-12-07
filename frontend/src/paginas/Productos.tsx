@@ -455,7 +455,7 @@ export default function Productos() {
             <div role="columnheader">Referencia</div>
             <div role="columnheader">Descripción</div>
             <div role="columnheader">Proveedor</div>
-            <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
+            <div role="columnheader" className="col-numero" title="IVA incluido">Precio</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
             <div role="columnheader" className="col-numero">Existencia</div>
             {puedeGestionar && <div role="columnheader" className="col-acciones">Acciones</div>}
@@ -510,6 +510,7 @@ export default function Productos() {
                       >
                         <CeldasReferencia
                           r={r}
+                          descripcionUniversal={hija ? f.u.descripcion : undefined}
                           modo={modo}
                           verCostos={verCostos}
                           esAdmin={esAdmin}

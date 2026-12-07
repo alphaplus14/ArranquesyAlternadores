@@ -1641,6 +1641,23 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .tabla-rejilla .celda-referencia { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; white-space: normal; }
 .tabla-rejilla .celda-referencia strong { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* RF-02: filas de Inventario con el mismo alto (ALTO_FILA). Línea 1: código y calidad, sin saltar; línea 2, el código de
+   barras o de fabricante. Sin segunda línea, la primera queda centrada. */
+.pagina-inventario .tabla-fila > [role='cell'].celda-referencia:not(.celda-universal) { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 3px; }
+.pagina-inventario .tabla-fila:not(.fila-universal) > .celda-referencia { align-self: stretch; }
+.referencia-linea { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; white-space: nowrap; }
+.referencia-linea > strong { flex: 0 1 auto; font-weight: 600; }
+.referencia-linea > .chip { flex: none; margin: 0; }
+.pagina-inventario .celda-referencia .codigo-barras { flex-basis: auto; max-width: 100%; }
+.pagina-inventario .tabla-rejilla .col-numero { font-variant-numeric: tabular-nums; }
+.pagina-inventario .tabla-rejilla .una-linea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pagina-inventario .tabla-rejilla .descripcion-repetida { color: var(--suave); }
+/* El costo sigue siendo enlace (o botón para el mostrador): el subrayado solo al señalarlo o enfocarlo. */
+.pagina-inventario .costos-celda :is(a, button.enlace) { text-decoration: none; }
+.pagina-inventario .costos-celda :is(a, button.enlace):is(:hover, :focus-visible) { text-decoration: underline; }
+.listado-tarjetas .tabla-fila > [role='cell'].celda-referencia { align-self: auto; }
+.listado-tarjetas .tabla-rejilla .una-linea { white-space: nowrap; }
+
 /* S-24: diálogos apilados ("Nuevo proveedor", "Nueva categoría") sobre otro diálogo. */
 .modal-apilado { z-index: 70; align-items: center; padding: 32px 16px; }
 .dialogo-apilado { max-width: 460px; display: flex; flex-direction: column; max-height: calc(100dvh - 64px); }

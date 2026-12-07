@@ -51,7 +51,7 @@ export function CeldasUniversal({ u, fijo = false, desplegado, verCostos, esAdmi
         <strong className="nombre-fila">{u.codigo}</strong>
         <span className="chip chip-universal">{refs}</span>
       </div>
-      <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
+      <div role="cell" data-etiqueta="Descripción" className="una-linea" title={u.descripcion ?? undefined}>{u.descripcion ?? '—'}</div>
       <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={u.proveedores.map((p) => p.nombre).join(', ')}>{textoProveedores(u)}</div>
       {/* S-82 (ajuste): precio y costo son de cada referencia: en el universal quedan vacíos. */}
       <div role="cell" className="col-numero celda-vacia" />
