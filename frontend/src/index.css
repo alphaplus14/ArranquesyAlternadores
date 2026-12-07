@@ -2765,6 +2765,14 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .barra-compras > .barra-filtros-check, .barra-compras > .barra-filtros-limpiar,
 .barra-lista > .barra-filtros-check, .barra-lista > .barra-filtros-limpiar { align-self: flex-end; }
 .barra-compras .filtro-periodo { margin: 0; }
+/* Dos filas cortas: el corte obliga el salto después de «Orden» (el margen negativo anula la separación que añadiría su línea vacía). */
+.barra-compras > .barra-corte { flex: 0 0 100%; height: 0; margin-top: -10px; }
+.barra-compras > .chip-filtro { align-self: flex-end; min-height: 44px; }
+.barra-compras > .barra-filtros-resultados { order: 1; margin: 0 0 0 auto; align-self: flex-end; line-height: 44px; white-space: nowrap; }
+@media (min-width: 900px) {
+  .barra-compras > .barra-filtros-busqueda { flex: 1 1 11rem; min-width: 11rem; }
+  .barra-compras .selector.filtro { width: 12rem; min-width: 0; }
+}
 .barra-compras .filtro-mes:disabled { opacity: 0.6; cursor: not-allowed; }
 .barra-compras .barra-filtros-campo > .ayuda.error { margin: 0; }
 @media (max-width: 899px) {
@@ -3038,9 +3046,9 @@ td, th { font-variant-numeric: tabular-nums; }
   .tabla-compras .celda-recorte { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabla-compras .celda-nombre { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabla-compras td.col-proveedor { white-space: nowrap; overflow: hidden; }
-  .tabla-compras .celda-documento { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .tabla-compras .celda-documento .celda-recorte { flex: 0 1 auto; }
-  .tabla-compras .celda-documento .chip { flex: none; }
+  /* «Corregida» (RF-28) va debajo del número: la fila ya tiene alto para dos líneas. */
+  .tabla-compras .celda-documento { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+  .tabla-compras .celda-documento .celda-recorte { max-width: 100%; }
 }
 
 /* Título de sección: color de texto (el rojo se reserva para errores y peligro). */
@@ -3890,3 +3898,12 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   .tarjeta-tabla table .acciones-ghost :is(a, button):is(.boton, .icono-accion, .costos-detalle-boton) { border-color: transparent; background: transparent; }
   .tarjeta-tabla table .acciones-ghost :is(a, button):is(.boton, .icono-accion, .costos-detalle-boton):is(:hover, :focus-visible) { border-color: var(--borde-fuerte); background: var(--suave-fondo); }
 }
+
+/* Compras: jerarquía de la tabla. Documento y proveedor en seminegrita; Creado, Usuario y las unidades en 0, en tenue. */
+.tabla-compras tbody .col-documento .celda-recorte, .tabla-compras tbody .col-proveedor .celda-nombre { font-weight: 600; }
+.tabla-compras tbody td.col-documento .chip.corregida { margin: 0; padding: 0 8px; font-size: 0.72rem; line-height: 18px; }
+.tabla-compras tbody td.col-creado, .tabla-compras tbody td.col-usuario, .tabla-compras tbody td.col-unidades.cero { color: var(--suave); }
+.tabla-compras tbody tr:focus-within td { background: var(--fondo-hover); }
+.tabla-compras td.col-acciones .icono-accion { margin: 0 auto; }
+/* Todas las filas de la misma altura, con o sin «Asesor» o «Corregida»: menos relleno vertical para que quepan las dos líneas. */
+@media (min-width: 769px) { .tabla-compras tbody td { padding-top: 6px; padding-bottom: 6px; } }

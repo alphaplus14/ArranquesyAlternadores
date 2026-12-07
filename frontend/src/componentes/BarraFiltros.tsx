@@ -125,9 +125,10 @@ export function CampoFiltro({ etiqueta, children, ancho }: { etiqueta: string; c
   )
 }
 
-/** "Mostrando N de M". */
-export function TextoResultados({ mostrando, total, de = 'resultados' }: { mostrando: number; total: number; de?: string }) {
-  return <p className="ayuda barra-filtros-resultados" aria-live="polite">Mostrando {mostrando.toLocaleString('es-CO')} de {total.toLocaleString('es-CO')} {de}.</p>
+/** "Mostrando N de M"; con `corto` (Compras, dentro de la barra) solo «N de M …». */
+export function TextoResultados({ mostrando, total, de = 'resultados', corto = false }: { mostrando: number; total: number; de?: string; corto?: boolean }) {
+  const cifras = `${mostrando.toLocaleString('es-CO')} de ${total.toLocaleString('es-CO')} ${de}`
+  return <p className="ayuda barra-filtros-resultados" aria-live="polite">{corto ? cifras : `Mostrando ${cifras}.`}</p>
 }
 
 /** Estado vacío: con filtros activos ofrece limpiarlos. */

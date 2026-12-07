@@ -115,9 +115,10 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
     expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
-    expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[1]).toBe('2026-12-01') // S-129: solo el día, en hora de Bogotá
-    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toContain('2026-12-01 15:46') // la hora queda en el tooltip (20:46 UTC)
+    expect(celdas[0]).toBe('20/11/2026') // el día del documento, en dd/mm/aaaa
+    expect(celdas[1]).toBe('01/12/2026') // S-129: solo el día, en hora de Bogotá
+    const titulo = document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')!.getAttribute('title')!.replace(/\s/g, ' ')
+    expect(titulo).toContain('01/12/2026 3:46') // la hora queda en el tooltip (20:46 UTC)
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {
@@ -127,14 +128,15 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.textContent).toBe('—')
   })
 
-  it('la última columna se llama «Acciones» y el botón dice «Abrir» (con icono) y lleva a la factura', async () => {
+  it('la última columna se llama «Acciones» y cada fila tiene un solo chevron que lleva al documento', async () => {
     montar()
     await screen.findByText('F-100')
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
     expect(encabezados.at(-1)).toBe('Acciones')
     expect(document.querySelector('.tabla-compras thead th.col-acciones .solo-lector')).toBeNull() // visible, no solo para el lector
-    const abrir = screen.getByRole('link', { name: /Abrir Factura F-100/ })
-    expect(abrir.textContent).toContain('Abrir')
+    const abrir = screen.getByRole('link', { name: 'Abrir documento F-100' })
+    expect(abrir.textContent).toBe('')
+    expect(document.querySelectorAll('.tabla-compras tbody tr:first-child a, .tabla-compras tbody tr:first-child button')).toHaveLength(1)
     expect(abrir.querySelector('svg')).not.toBeNull()
     expect(abrir.getAttribute('href')).toBe('/logistica/ingresos/1')
   })
@@ -148,5 +150,39 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.orden).toBe('creados'))
     expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('creados')
     expect(screen.queryByText(/filtros? activos?/)).toBeNull() // el orden no cuenta como filtro
+  })
+})
+
+describe('Compras: jerarquía de la tabla y de la barra', () => {
+  const conFilas = (filas: unknown[]) => get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina(filas) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+
+  it('«Solo corregidas» es un chip que se activa, envía corregidos=1 y se puede desactivar', async () => {
+    montar()
+    await screen.findByText('F-100')
+    const u = userEvent.setup()
+    expect(screen.queryByRole('checkbox', { name: 'Solo corregidas' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false')
+    await u.click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.corregidos).toBe(1))
+    expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('true')
+    await u.click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false'))
+  })
+
+  it('el estado usa la insignia compartida: Borrador en ámbar y Confirmado en verde', async () => {
+    conFilas([{ ...fila, id: 1, estado: 'borrador', numero_documento: 'B-1' }, { ...fila, id: 2, estado: 'confirmado', numero_documento: 'C-1' }])
+    montar()
+    await screen.findByText('B-1')
+    expect(screen.getByText('Borrador', { selector: '.insignia' }).className).toContain('por-vencer')
+    expect(screen.getByText('Confirmado', { selector: '.insignia' }).className).toContain('al-dia')
+  })
+
+  it('«Corregida» va debajo del número, las unidades en 0 quedan tenues y el conteo es corto', async () => {
+    conFilas([{ ...fila, corregido: true, unidades: null }])
+    montar()
+    await screen.findByText('F-100')
+    expect(Array.from(document.querySelector('.celda-documento')!.children).map((h) => h.textContent)).toEqual(['F-100', 'Corregida'])
+    expect(document.querySelector('td.col-unidades.cero')?.textContent).toBe('0')
+    expect(screen.getByText('1 de 1 documentos')).toBeTruthy()
   })
 })
