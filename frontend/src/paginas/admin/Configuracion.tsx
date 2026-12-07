@@ -221,8 +221,8 @@ function BaseCaja() {
           {error ?? `${pesos(n ?? 0)}. Es la apertura de la caja de cada día, sin importar lo que quedó del día anterior: ${cuadre.data?.activo_hoy ? 'en el cajón debe haber esta base más el saldo en caja del día' : 'el efectivo esperado es esta base más el efectivo neto del día'}. Un cambio vale para los días sin cerrar y no reescribe los cierres anteriores.`}
         </p>
         {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
-        {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}
-        {guardado && <div className="aviso ok" role="status">Guardado.</div>}
+        {guardar.isError && <AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina>}
+        {guardado && <AvisoPagina tono="ok">{"Guardado."}</AvisoPagina>}
         <div className="acciones acciones-izquierda">
           <button className="primario boton-44" disabled={actual.isLoading || guardar.isPending || sinCambios || error !== null}>Guardar</button>
           <Link to="/admin/auditoria?tabla=configuraciones">Ver cambios anteriores</Link>
@@ -277,8 +277,8 @@ function CuadrePorRegistro() {
         {!yaRige && actual.data?.desde && <p className="ayuda" role="status">Empezará a regir el {formatearFecha(actual.data.desde)}; hasta entonces todo sigue como siempre.</p>}
         {error && <p className="ayuda error">{error}</p>}
         {actual.isError && <div className="aviso error">{mensajeError(actual.error)}</div>}
-        {guardar.isError && <div className="aviso error">{mensajeError(guardar.error)}</div>}
-        {guardado && <div className="aviso ok" role="status">Guardado.</div>}
+        {guardar.isError && <AvisoPagina tono="error">{mensajeError(guardar.error)}</AvisoPagina>}
+        {guardado && <AvisoPagina tono="ok">{"Guardado."}</AvisoPagina>}
         <div className="acciones acciones-izquierda">
           <button className="primario boton-44" disabled={actual.isLoading || guardar.isPending || sinCambios || error !== null || yaRige}>Guardar</button>
           <Link to="/admin/auditoria?tabla=configuraciones">Ver cambios anteriores</Link>

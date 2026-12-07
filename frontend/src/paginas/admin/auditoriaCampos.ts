@@ -4,7 +4,7 @@ import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 /**
  * RF-11: presentación del historial de auditoría. Solo traduce y da formato; los valores guardados
  * (valor_anterior y valor_nuevo) no se cambian. Un campo que no esté aquí se muestra con su
- * nombre técnico.
+ * nombre técnico vuelto legible (S-160: sin guiones bajos ni «_id»).
  */
 
 /** Nombres legibles de los campos auditados (todas las tablas con `Auditable`). */
@@ -76,7 +76,7 @@ export const ETIQUETAS_CAMPO: Record<string, string> = {
   empleado_id: 'Empleado',
 }
 
-export const etiquetaCampo = (campo: string) => ETIQUETAS_CAMPO[campo] ?? campo
+export const etiquetaCampo = (campo: string) => ETIQUETAS_CAMPO[campo] ?? capitalizar(campo.replace(/_id$/, ''))
 
 const DINERO = new Set([
   'precio_venta', 'total', 'subtotal', 'iva', 'descuento_documento', 'costo_unitario', 'precio_unitario',

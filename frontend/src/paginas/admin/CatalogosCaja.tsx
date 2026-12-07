@@ -1,11 +1,22 @@
 import BotonFila from '../../componentes/BotonFila'
+import Paginacion from '../../componentes/Paginacion'
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { api, mensajeError } from '../../api/cliente'
-import { GRUPOS_CAJA, NOMBRE_GRUPO_CAJA, NOMBRE_TIPO_CUENTA, type CategoriaCaja, type GrupoCaja, type TipoCuentaPago } from '../../api/tipos'
+import { GRUPOS_CAJA, NOMBRE_GRUPO_CAJA, NOMBRE_TIPO_CUENTA, type CategoriaCaja, type GrupoCaja, type Pagina, type TipoCuentaPago } from '../../api/tipos'
 import { useAvisoTexto } from '../../componentes/Avisos'
 import { useCategoriasCaja, useCuentasPago, usePropietarios } from '../../hooks/useCatalogos'
+
+const POR_PAGINA = 8
+
+function cortar<T>(filas: T[], pagina: number): { visibles: T[]; pagina: Pagina<T> } {
+  const total = filas.length
+  const last_page = Math.max(1, Math.ceil(total / POR_PAGINA))
+  const current_page = Math.min(Math.max(1, pagina), last_page)
+  const visibles = filas.slice((current_page - 1) * POR_PAGINA, current_page * POR_PAGINA)
+  return { visibles, pagina: { data: visibles, current_page, last_page, total } }
+}
 
 const TIPOS: TipoCuentaPago[] = ['efectivo', 'banco', 'datafono', 'billetera']
 
@@ -27,6 +38,7 @@ function Cuentas() {
   const cuentas = useCuentasPago(true)
   const duenos = usePropietarios(true)
   const [nombre, setNombre] = useState('')
+  const [pagina, setPagina] = useState(1)
   const [tipo, setTipo] = useState<TipoCuentaPago>('banco')
   const [dueno, setDueno] = useState('')
   const [duenoNuevo, setDuenoNuevo] = useState('')
@@ -54,6 +66,7 @@ function Cuentas() {
   })
   useAvisoTexto(editar.isError ? mensajeError(editar.error) : null)
   const faltaDueno = tipo === 'billetera' && dueno === 'nuevo' && duenoNuevo.trim().length < 2
+  const lista = cortar(cuentas.data ?? [], pagina)
 
   return (
     <section className="tarjeta-pagina">
@@ -81,11 +94,11 @@ function Cuentas() {
       </form>
       {tipo === 'billetera' && <p className="ayuda">El nombre distingue la cuenta (Nequi Dayana, Daviplata Dayana). El dueño agrupa los saldos.</p>}
       {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
-      <div role="region" aria-label="Catálogo de la caja (desplazable)" tabIndex={0} className="tabla-desplazable">
-      <table className="tabla-caja">
-        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Paga a proveedores</th><th>Estado</th><th><span className="solo-lector">Acciones</span></th></tr></thead>
+      <div className="tabla-contenedor-simple">
+      <table className="tabla-caja tabla-apilable">
+        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Dueño</th><th>Paga a proveedores</th><th>Estado</th><th className="col-acciones">Acciones</th></tr></thead>
         <tbody>
-          {(cuentas.data ?? []).map((c) => (
+          {lista.visibles.map((c) => (
             <FilaEditable
               key={c.id}
               nombre={c.nombre}
@@ -121,6 +134,7 @@ function Cuentas() {
         </tbody>
       </table>
       </div>
+      {(lista.pagina.total ?? 0) > 0 && <Paginacion pagina={lista.pagina} onCambiar={setPagina} />}
     </section>
   )
 }
@@ -129,6 +143,7 @@ function Categorias() {
   const qc = useQueryClient()
   const categorias = useCategoriasCaja(true)
   const [nombre, setNombre] = useState('')
+  const [pagina, setPagina] = useState(1)
   const [grupo, setGrupo] = useState<GrupoCaja>('vario')
   const refrescar = () => qc.invalidateQueries({ queryKey: ['caja-categorias'] })
 
@@ -141,6 +156,8 @@ function Categorias() {
     onSuccess: refrescar,
   })
   useAvisoTexto(editar.isError ? mensajeError(editar.error) : null)
+  const filas = GRUPOS_CAJA.flatMap((g) => (categorias.data ?? []).filter((c) => c.grupo === g))
+  const lista = cortar(filas, pagina)
 
   return (
     <section className="tarjeta-pagina">
@@ -155,30 +172,25 @@ function Categorias() {
         <button type="submit" className="primario" disabled={nombre.trim().length < 2 || crear.isPending}>Agregar</button>
       </form>
       {crear.isError && <AvisoPagina tono="error">{mensajeError(crear.error)}</AvisoPagina>}
-      {GRUPOS_CAJA.map((g) => {
-        const filas = (categorias.data ?? []).filter((c) => c.grupo === g)
-        return (
-          <details key={g} className="grupo-categorias" open={g === 'vario'}>
-            <summary>{NOMBRE_GRUPO_CAJA[g]} <span className="pestana-cuenta">{filas.length}</span></summary>
-            <div role="region" aria-label="Catálogo de la caja (desplazable)" tabIndex={0} className="tabla-desplazable">
-            <table className="tabla-caja">
-              <tbody>
-                {filas.map((c) => (
-                  <FilaEditable
-                    key={c.id}
-                    nombre={c.nombre}
-                    activa={c.activa}
-                    pendiente={editar.isPending}
-                    onRenombrar={(n) => editar.mutate({ id: c.id, cambios: { nombre: n } })}
-                    onActivar={(a) => editar.mutate({ id: c.id, cambios: { activa: a } })}
-                  />
-                ))}
-              </tbody>
-            </table>
-            </div>
-          </details>
-        )
-      })}
+      <div className="tabla-contenedor-simple">
+      <table className="tabla-caja tabla-apilable">
+        <thead><tr><th>Categoría</th><th>Grupo</th><th>Estado</th><th className="col-acciones">Acciones</th></tr></thead>
+        <tbody>
+          {lista.visibles.map((c) => (
+            <FilaEditable
+              key={c.id}
+              nombre={c.nombre}
+              detalle={NOMBRE_GRUPO_CAJA[c.grupo]}
+              activa={c.activa}
+              pendiente={editar.isPending}
+              onRenombrar={(n) => editar.mutate({ id: c.id, cambios: { nombre: n } })}
+              onActivar={(a) => editar.mutate({ id: c.id, cambios: { activa: a } })}
+            />
+          ))}
+        </tbody>
+      </table>
+      </div>
+      {(lista.pagina.total ?? 0) > 0 && <Paginacion pagina={lista.pagina} onCambiar={setPagina} />}
     </section>
   )
 }
@@ -199,7 +211,7 @@ function FilaEditable({ nombre, detalle, dueno, paga, activa, pendiente, onRenom
 
   return (
     <tr className={activa ? undefined : 'inactiva'}>
-      <td>
+      <td data-etiqueta={dueno !== undefined ? 'Cuenta' : 'Categoría'}>
         {editando ? (
           <form className="alta-en-linea" onSubmit={(e) => { e.preventDefault(); if (texto.trim().length >= 2) { onRenombrar(texto.trim()); setEditando(false) } }}>
             <label><span className="solo-lector">Nuevo nombre</span><input autoFocus maxLength={100} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
@@ -208,13 +220,13 @@ function FilaEditable({ nombre, detalle, dueno, paga, activa, pendiente, onRenom
           </form>
         ) : nombre}
       </td>
-      {detalle !== undefined && <td>{detalle}</td>}
-      {dueno !== undefined && <td>{dueno}</td>}
-      {paga !== undefined && <td>{paga}</td>}
-      <td><span className={activa ? 'chip cerrada' : 'chip'}>{activa ? 'Activa' : 'Inactiva'}</span></td>
-      <td className="acciones-fila boton-fila-columna boton-fila-doble">
-        {!editando && <BotonFila variante="editar" etiqueta="Renombrar" descripcion={`Renombrar · ${nombre}`} onClick={() => setEditando(true)} />}
-        <BotonFila variante={activa ? 'desactivar' : 'activar'} descripcion={`${activa ? 'Desactivar' : 'Activar'} · ${nombre}`} disabled={pendiente} onClick={() => onActivar(!activa)} />
+      {detalle !== undefined && <td data-etiqueta={dueno !== undefined ? 'Tipo' : 'Grupo'}>{detalle}</td>}
+      {dueno !== undefined && <td data-etiqueta="Dueño">{dueno}</td>}
+      {paga !== undefined && <td data-etiqueta="Paga a proveedores">{paga}</td>}
+      <td data-etiqueta="Estado"><span className={activa ? 'chip cerrada' : 'chip'}>{activa ? 'Activa' : 'Inactiva'}</span></td>
+      <td className="acciones-fila" data-etiqueta="Acciones">
+        {!editando && <BotonFila variante="editar" soloIcono etiqueta="Renombrar" descripcion={`Renombrar · ${nombre}`} onClick={() => { setTexto(nombre); setEditando(true) }} />}
+        <BotonFila variante={activa ? 'desactivar' : 'activar'} soloIcono descripcion={`${activa ? 'Desactivar' : 'Activar'} · ${nombre}`} disabled={pendiente} onClick={() => onActivar(!activa)} />
       </td>
     </tr>
   )

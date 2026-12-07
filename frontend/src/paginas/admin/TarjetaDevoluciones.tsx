@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import type { ResumenDevoluciones } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
 import Icono from '../../componentes/Icono'
 import { pesos } from '../../componentes/numeros'
 import { hoyEnBogota } from '../../utilidades/periodos'
+import { muestraDevoluciones } from './panelMuestra'
 
 /**
  * S-149 (RF-23, RF-07, RF-29): tarjeta «Devoluciones del mes» del panel del admin. Las cifras salen del MISMO servicio
@@ -18,14 +19,17 @@ const pct = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('es-
 
 export default function TarjetaDevoluciones() {
   const navegar = useNavigate()
+  const [params] = useSearchParams()
+  const ejemplo = params.get('muestra') === '1'
   const hoy = hoyEnBogota()
   const desde = `${hoy.slice(0, 8)}01`
   const consulta = useQuery({
     queryKey: ['panel', 'devoluciones', desde, hoy],
     queryFn: async () => (await api.get<ResumenDevoluciones>('/panel/devoluciones', { params: { desde, hasta: hoy } })).data,
     staleTime: CINCO_MINUTOS,
+    enabled: !ejemplo,
   })
-  const r = consulta.data
+  const r = ejemplo ? muestraDevoluciones() : consulta.data
   const v = r?.variacion_valor
   const variacion = !r || !v ? null
     : v.estado === 'normal' && v.porcentaje !== null ? `${v.porcentaje > 0 ? '▲' : v.porcentaje < 0 ? '▼' : '='} ${pct(Math.abs(v.porcentaje))} en valor contra el mes anterior`

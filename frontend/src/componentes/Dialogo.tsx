@@ -76,6 +76,7 @@ export default function Dialogo({
   onCerrar,
   pendiente = false,
   variante = 'cuenta',
+  clase,
   alertdialog = false,
   modificado,
   confirmarSalida = true,
@@ -93,6 +94,8 @@ export default function Dialogo({
   /** Con una petición en curso, la X, Esc, el fondo y Cancelar no cierran. */
   pendiente?: boolean
   variante?: VarianteDialogo
+  /** Clase extra de la caja (la tarjeta), para una pantalla que pide su propio aspecto. */
+  clase?: string
   alertdialog?: boolean
   /** Fuerza si hay cambios sin guardar (modales con listas u otro estado que no son campos). */
   modificado?: boolean
@@ -131,7 +134,7 @@ export default function Dialogo({
   )
 
   const props = {
-    className: CAJA[variante],
+    className: [CAJA[variante], clase].filter(Boolean).join(' '),
     role: alertdialog ? 'alertdialog' as const : 'dialog' as const,
     'aria-modal': true as const,
     'aria-labelledby': tituloId,

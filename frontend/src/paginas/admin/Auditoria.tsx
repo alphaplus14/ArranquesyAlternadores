@@ -27,7 +27,7 @@ const TABLAS_AUDITORIA = [
   { valor: 'ingreso_items', etiqueta: 'Ítems de ingreso', detalle: 'Ítems de compras' },
   { valor: 'users', etiqueta: 'Usuarios', detalle: 'Accesos del sistema' },
   { valor: 'venta_items', etiqueta: 'Ítems de venta', detalle: 'Precios en ventas a crédito' },
-  { valor: 'configuraciones', etiqueta: 'Configuración', detalle: 'Stock mínimo general (RF-22)' },
+  { valor: 'configuraciones', etiqueta: 'Configuración', detalle: 'Stock mínimo general, base de caja y otros valores' },
 ] as const
 
 /** RF-11: valor anterior, valor nuevo, usuario y fecha de cada edición. */
