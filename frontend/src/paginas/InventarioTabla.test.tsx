@@ -123,3 +123,11 @@ describe('Inventario: acciones por fila (RF-02)', () => {
     expect(screen.queryByRole('button', { name: /^(Editar|Reactivar|Más acciones|Ver movimientos)/ })).toBeNull()
   })
 })
+
+describe('Inventario: encabezado fijo y buscador (RF-02)', () => {
+  it('el scroll compensa el alto del encabezado y el buscador muestra el texto nuevo', async () => {
+    await montar()
+    expect(screen.getByRole('table', { name: 'Productos' }).style.scrollPaddingTop).toBe('44px')
+    expect(screen.getByLabelText('Escanear o buscar productos').getAttribute('placeholder')).toBe('Escanee o busque por código o referencia')
+  })
+})

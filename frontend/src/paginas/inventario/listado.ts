@@ -5,6 +5,8 @@ import '../consulta/costos.css'
 /** Filas por petición. El tope del API es 100; el DOM solo pinta las visibles. */
 export const POR_PAGINA = 100
 export const ALTO_FILA = 60
+/** Alto del encabezado fijo (`.tabla-cabeza`): lo que el scroll debe compensar para no tapar filas. */
+export const ALTO_CABEZA = 44
 /** S-128: la alerta verde de una lectura o de un guardado se quita sola a los 5 s (las de error y «sin coincidencia», nunca). */
 export const AVISO_OK_MS = 5000
 /** Duración de su salida suave (debe coincidir con la transición de `.aviso-saliendo`). */

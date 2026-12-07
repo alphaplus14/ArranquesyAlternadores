@@ -1648,7 +1648,7 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .referencia-linea { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; white-space: nowrap; }
 .referencia-linea > strong { flex: 0 1 auto; font-weight: 600; }
 .referencia-linea > .chip { flex: none; margin: 0; }
-.pagina-inventario .celda-referencia .codigo-barras { flex-basis: auto; max-width: 100%; }
+.pagina-inventario .tabla-rejilla .celda-referencia .codigo-barras { flex-basis: auto; max-width: 100%; }
 .pagina-inventario .tabla-rejilla .col-numero { font-variant-numeric: tabular-nums; }
 .pagina-inventario .tabla-rejilla .una-linea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pagina-inventario .tabla-rejilla .descripcion-repetida { color: var(--suave); }
@@ -1661,6 +1661,18 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .pagina-inventario .acciones-fila :is(a, button).icono-accion:is(:hover, :focus-visible, [aria-expanded='true']):not(:disabled) { border-color: var(--borde-fuerte); background: var(--suave-fondo); }
 .hueco-accion { width: 2.25rem; height: 2.25rem; flex: none; }
 .listado-tarjetas .hueco-accion { display: none; }
+/* Aire bajo la última fila para que no quede pegada al borde de la tarjeta. */
+.pagina-inventario .tabla-viva.llena::after { content: ''; display: block; height: 12px; }
+/* Portátil (p. ej. 1366 px): la barra cabe en una línea; filtros más angostos y el buscador toma lo que sobra. */
+.pagina-inventario .barra-busqueda .campo-unico .escaner:placeholder-shown { padding-right: 12px; }
+@media (min-width: 1100px) and (max-width: 1599px) {
+  .pagina-inventario .barra-busqueda { gap: 8px; }
+  .pagina-inventario .barra-busqueda > .campo-unico { flex: 1 1 240px; }
+  .pagina-inventario .barra-busqueda > .selector.filtro { flex: 0 1 160px; width: 160px; }
+  .pagina-inventario .barra-busqueda .campo-unico .escaner { font-size: 1rem; }
+}
+/* La flecha del universal con --acento no se veía en oscuro. */
+.pagina-inventario .flecha-universal { color: var(--primario); }
 .menu-fila { position: fixed; z-index: 60; min-width: 160px; padding: 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-elevado); box-shadow: var(--sombra-pop); }
 .listado-tarjetas .tabla-rejilla .una-linea { white-space: nowrap; }
 
