@@ -123,3 +123,64 @@ describe('Detalle de un producto (S-118)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+describe('RF-02: tabla del desglose en el modal ancho', () => {
+  const abrirDesglose = async () => {
+    const fila = { descripcion: 'x', ultimo_costo: { valor: '120000.00' } }
+    get.mockImplementation(async (url: string) => {
+      if (url === '/reportes/agotados') return { data: pagina([agotada]) }
+      if (url === '/referencias/7') return { data: { ...detalleRef, codigo_universal_id: 4 } }
+      if (url === '/codigos-universales/4') {
+        return { data: {
+          id: 4, codigo: 'IM204', descripcion: 'REGULADOR', stock_minimo: 2, categoria: null, existencia_total: 5,
+          referencias: [
+            { ...fila, id: 8, codigo_referencia: 'ARR-8-LARGO', proveedor: { id: 2, nombre: 'Proveedor de nombre muy largo S.A.S.' }, calidad: 'generico', existencia: 5, ultimo_costo: null },
+            { ...fila, id: 7, codigo_referencia: 'ARR-7', proveedor: { id: 1, nombre: 'Prov Uno' }, calidad: 'fino', existencia: 0 },
+          ],
+        } }
+      }
+      return { data: [] }
+    })
+    abrir()
+    await screen.findByText('ARR-7')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ver el detalle de ARR-7' }))
+    const d = await screen.findByRole('dialog')
+    const tabla = await within(d).findByRole('table')
+    const filaDe = (codigo: string) => within(tabla).getByText(codigo).closest('tr') as HTMLTableRowElement
+    return { d, tabla, filaDe }
+  }
+
+  it('usa la variante ancha; el código no se parte y el proveedor conserva el nombre completo en el título', async () => {
+    const { d, filaDe } = await abrirDesglose()
+    expect(d.classList.contains('detalle-producto-modal')).toBe(true)
+    const fila = filaDe('ARR-8-LARGO')
+    // `td.col-codigo` es la clase global de «sin partir» (white-space: nowrap).
+    expect(fila.cells[0].classList.contains('col-codigo')).toBe(true)
+    expect(fila.cells[1].title).toBe('Proveedor de nombre muy largo S.A.S.')
+  })
+
+  it('Existencia y Costo van a la derecha, encabezados incluidos; el 0 va en rojo', async () => {
+    const { tabla, filaDe } = await abrirDesglose()
+    for (const nombre of ['Existencia', 'Costo']) {
+      expect(within(tabla).getByRole('columnheader', { name: nombre }).classList.contains('col-numero')).toBe(true)
+    }
+    const cero = filaDe('ARR-7')
+    expect(cero.cells[3].classList.contains('col-numero')).toBe(true)
+    expect(cero.cells[4].classList.contains('col-numero')).toBe(true)
+    expect(cero.cells[3].classList.contains('agotado')).toBe(true)
+    expect(filaDe('ARR-8-LARGO').cells[3].classList.contains('agotado')).toBe(false)
+  })
+
+  it('resalta solo la referencia que abrió el modal', async () => {
+    const { filaDe } = await abrirDesglose()
+    expect(filaDe('ARR-7').classList.contains('resaltada')).toBe(true)
+    expect(filaDe('ARR-8-LARGO').classList.contains('resaltada')).toBe(false)
+  })
+
+  it('solo «Fino» lleva insignia; «Genérico» es texto tenue', async () => {
+    const { filaDe } = await abrirDesglose()
+    expect(filaDe('ARR-7').cells[2].querySelector('.chip')?.textContent).toBe('Fino')
+    expect(filaDe('ARR-8-LARGO').cells[2].querySelector('.chip')).toBeNull()
+    expect(filaDe('ARR-8-LARGO').cells[2].querySelector('.calidad-tenue')?.textContent).toBe('Genérico')
+  })
+})

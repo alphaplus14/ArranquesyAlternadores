@@ -5,7 +5,34 @@
 .detalle-dato dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .detalle-desglose { margin-top: 18px; }
 .detalle-desglose h3 { font-size: 1rem; margin: 0 0 8px; }
-.detalle-desglose tr.resaltada td { background: var(--acento-suave); }
+/* RF-02: modal de Agotados y mínimos, más ancho; solo el cuerpo desplaza y «Cerrar» queda a la vista. Todo va bajo
+   `.detalle-producto-modal`: `.detalle-producto` también la usa el diálogo de Compras. */
+.ficha-modal.detalle-producto-modal { width: min(960px, 100vw - 2rem); max-width: 960px; max-height: calc(100vh - 4rem); overflow: hidden; }
+.detalle-producto-modal > :is(.modal-cabeza, .modal-pie) { flex: none; }
+.detalle-producto-modal > .modal-seccion { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.detalle-producto-modal > .modal-seccion > * { flex-shrink: 0; }
+.detalle-producto-modal .detalle-producto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.detalle-producto-modal .detalle-desglose .calidad-tenue { color: var(--suave); font-size: 0.85rem; }
+.detalle-producto-modal .detalle-desglose .costos-sin-dato { color: var(--suave); font-size: 0.8rem; white-space: nowrap; }
+/* La referencia que abrió el modal. `:not(#_)` gana a la cebra y al hover globales de las tablas. */
+.detalle-producto-modal .detalle-desglose tbody tr.resaltada td:not(#_) { background: var(--resaltada-fondo); font-weight: 500; }
+.detalle-producto-modal .detalle-desglose tbody tr.resaltada td.agotado:not(#_) { font-weight: 700; }
+@media (min-width: 640px) {
+  .detalle-producto-modal .detalle-desglose :is(th, td) { padding-left: 10px; padding-right: 10px; }
+  .detalle-producto-modal .detalle-desglose tbody td { height: 48px; box-sizing: border-box; white-space: nowrap; }
+  .detalle-producto-modal .detalle-desglose th.col-numero { text-align: right; }
+  .detalle-producto-modal .detalle-desglose th:first-child { width: 1%; }
+  /* El proveedor toma el espacio que sobra y se recorta con «…» (el nombre completo va en el `title`). */
+  .detalle-producto-modal .detalle-desglose th:nth-child(2) { width: 100%; }
+  .detalle-producto-modal .detalle-desglose td.col-proveedor { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .detalle-producto-modal .detalle-desglose th.col-calidad { width: 5.5rem; }
+  .detalle-producto-modal .detalle-desglose th.col-existencia { width: 6rem; }
+  /* Ancho fijo de Costo, haya o no «Sin compras confirmadas» (el `width` de la celda cede ante el 100 % del proveedor). */
+  .detalle-producto-modal .detalle-desglose th.col-costo::after { content: ''; display: block; width: 8.5rem; }
+}
+@media (max-width: 519px) {
+  .detalle-producto-modal .detalle-producto { grid-template-columns: minmax(0, 1fr); }
+}
 /* Filas de Agotados y de Bajo mínimo que abren el detalle: todo el renglón responde al clic. */
 .tabla-agotados tbody tr, .tabla-bajo-minimo tbody tr { cursor: pointer; }
 .tabla-agotados tbody tr:hover td, .tabla-bajo-minimo tbody tr:hover td { background: var(--suave-fondo); }
