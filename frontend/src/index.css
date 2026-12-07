@@ -3726,6 +3726,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-tabla-movimientos .mov-principal { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caja-tabla-movimientos .mov-tipo small.bloque, .caja-tabla-movimientos .mov-etiquetas { margin-top: 4px; }
 .caja-tabla-movimientos .mov-etiquetas { display: flex; gap: 4px; align-items: center; overflow: hidden; }
+.caja-tabla-movimientos .mov-secundaria { display: block; margin-top: 4px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mov-candado { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--suave); opacity: 0.8; }
 .mov-candado svg { width: 16px; height: 16px; }
 /* RF-25: panel «Cuadre y cierre» (modo nuevo): resultado destacado y secciones plegadas. */

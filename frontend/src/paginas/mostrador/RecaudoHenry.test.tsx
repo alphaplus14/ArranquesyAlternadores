@@ -249,8 +249,10 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
     expect(within(tabla).getByText('SAS')).toBeTruthy()
     expect(within(tabla).getByText('Henry')).toBeTruthy()
-    expect(within(tabla).getByText(/Abono · Talleres Henry · factura FE-1042/)).toBeTruthy()
-    expect(within(tabla).getByText(/Factura N\.º 900/)).toBeTruthy()
+    expect(within(tabla).getByText('Talleres Henry')).toBeTruthy() // abono antiguo, sin recibo
+    expect(within(tabla).getByText(/^Documento FE-1042 · /)).toBeTruthy()
+    expect(within(tabla).getByText(/^Factura 900 · /)).toBeTruthy()
+    expect(tabla.textContent).not.toMatch(/Abono ·|1 docum/)
     const total = within(screen.getByRole('table', { name: 'Totales de movimientos' })).getByText('Total recaudos').closest('tr') as HTMLElement
     expect(total.textContent).toMatch(/\+\$\s*50\.000/)
     expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
@@ -279,5 +281,32 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     expect(screen.getByText(/Anulado por Mostrador: «Error de registro»/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
     expect(screen.queryByRole('img', { name: 'Solo el administrador puede anularlo' })).toBeNull()
+  })
+})
+
+// RF-26 (S-79, S-76): concepto simplificado de los recaudos en la tabla de movimientos.
+describe('RF-26: concepto de los recaudos', () => {
+  const concepto = (texto: RegExp | string) => screen.getByText(texto).closest('td') as HTMLElement
+
+  it('un recibo a un documento: «cliente · Recibo #n» y debajo documento, usuario y hora; nunca «1 documento»', () => {
+    panel({ dia: '2026-11-27', recaudos: [], abonos: [abono({ recibo_id: 4, aplicado_a: 'Recibo #4 · 1 documento' })] })
+    expect(concepto('Talleres Henry · Recibo #4').querySelector('.mov-secundaria')?.textContent).toMatch(/^Documento · Mostrador · \d{1,2}:\d{2}/)
+    expect(document.body.textContent).not.toMatch(/1 docum|Abono ·/)
+  })
+
+  it('un recibo repartido muestra «N documentos» y el saldo a favor', () => {
+    panel({ dia: '2026-11-27', recaudos: [], abonos: [abono({ recibo_id: 5, aplicado_a: 'Recibo #5 · 3 documentos + saldo a favor' })] })
+    expect(concepto('Talleres Henry · Recibo #5').querySelector('.mov-secundaria')?.textContent).toMatch(/^3 documentos \+ saldo a favor · /)
+  })
+
+  it('solo la hora si es del día que se ve; fecha y hora si es de otro', () => {
+    panel({ dia: '2026-11-26', recaudos: [], abonos: [abono({ recibo_id: 4, aplicado_a: 'Recibo #4 · 2 documentos' })] })
+    expect(concepto('Talleres Henry · Recibo #4').querySelector('.mov-secundaria')?.textContent).toMatch(/27\/11\/2026/)
+  })
+
+  it('un recaudo SAS con número de factura y sin él', () => {
+    panel({ dia: '2026-11-27', abonos: [], recaudos: [{ ...recaudo, observacion: 'Cobro en obra' }, { ...recaudo, id: 99, numero_documento: '', documento: '', observacion: null }] })
+    expect(concepto('Cobro en obra').querySelector('.mov-secundaria')?.textContent).toMatch(/^Factura 900 · /)
+    expect(concepto('Cobro anotado').querySelector('.mov-secundaria')?.textContent).not.toMatch(/Factura/)
   })
 })
