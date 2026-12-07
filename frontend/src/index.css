@@ -1830,8 +1830,9 @@ tr.fila-con-error td { background: var(--error-fondo); }
 :is(.pagina-agotados, .pagina-compacta) .medida-etiqueta { margin-bottom: 0; font-size: 0.82rem; }
 :is(.pagina-agotados, .pagina-compacta) .medida-numero { font-size: 1.15rem; }
 :is(.pagina-agotados, .pagina-compacta) .medida-icono { display: none; }
-.agotado-codigo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aviso-universal { color: var(--aviso); font-weight: 600; overflow-wrap: anywhere; cursor: help; }
+/* S-47: la insignia ámbar del universal va en su propia columna, así todas las filas miden lo mismo. */
+.tabla-agotados .col-universal .insignia { white-space: nowrap; cursor: help; }
+.tabla-agotados .col-universal .insignia svg { flex: none; width: 14px; height: 14px; }
 @media (max-width: 639px) {
   .tabla-apilable td[data-etiqueta] > span, .desglose-minimo { text-align: right; overflow-wrap: anywhere; }
   .tabla-bajo-minimo .col-numero { text-align: right; }

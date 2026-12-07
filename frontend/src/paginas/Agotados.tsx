@@ -11,6 +11,7 @@ import { TituloOculto } from '../componentes/TituloOculto'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
 import ChipCalidad from '../componentes/ChipCalidad'
+import InsigniaEstado from '../componentes/InsigniaEstado'
 import ErrorCarga from '../componentes/ErrorCarga'
 import ControlSegmentado from '../componentes/ControlSegmentado'
 import DetalleProducto, { type ProductoAbierto } from './DetalleProducto'
@@ -23,6 +24,18 @@ const VISTAS: { valor: Vista; texto: string }[] = [
   { valor: 'agotados', texto: 'Agotados' },
   { valor: 'bajo-minimo', texto: 'Bajo mínimo' },
 ]
+
+/** S-47: la agotada cuyo universal tiene existencia en otras referencias se marca (no se oculta). */
+function AvisoUniversal({ referencia: r }: { referencia: Referencia }) {
+  if (!r.codigo_universal || (r.universal_existencia ?? 0) <= 0) return null
+  const completo = `Universal ${r.codigo_universal.codigo}: ${r.universal_existencia} en otras referencias`
+  return (
+    <InsigniaEstado variante="por-vencer" icono="info" titulo={completo}>
+      <span aria-hidden="true">{r.universal_existencia} en otras refs.</span>
+      <span className="solo-lector">{completo}</span>
+    </InsigniaEstado>
+  )
+}
 
 /**
  * RF-08 / S-47: referencias activas con existencia 0, de todos los proveedores por defecto (proveedor,
@@ -130,24 +143,15 @@ export default function Agotados() {
               <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">
                   <caption className="solo-lector">Referencias agotadas, por proveedor y código</caption>
-                  <thead><tr><th>Código</th><th>Descripción</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
+                  <thead><tr><th>Código</th><th>Descripción</th><th>Universal</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
                   <tbody>
                     {agotados.filas.map((r) => (
                       <tr key={r.id} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
                         <td data-etiqueta="Código">
-                          <span className="agotado-codigo">
-                            <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
-                            {r.codigo_universal && (r.universal_existencia ?? 0) > 0 && (
-                              <small
-                                className="aviso-universal"
-                                title={`El repuesto no está agotado en conjunto: el universal ${r.codigo_universal.codigo} suma ${r.universal_existencia} en otras referencias (la existencia del universal es la suma de sus referencias).`}
-                              >
-                                Universal {r.codigo_universal.codigo}: {r.universal_existencia} en otras referencias
-                              </small>
-                            )}
-                          </span>
+                          <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
                         </td>
                         <td data-etiqueta="Descripción">{r.descripcion ?? '—'}</td>
+                        <td data-etiqueta="Universal" className="col-universal"><AvisoUniversal referencia={r} /></td>
                         <td data-etiqueta="Proveedor">{r.proveedor?.nombre ?? '—'}</td>
                         <td data-etiqueta="Categoría">{r.categoria?.nombre ?? '—'}</td>
                         <td data-etiqueta="Calidad"><ChipCalidad calidad={r.calidad} /></td>

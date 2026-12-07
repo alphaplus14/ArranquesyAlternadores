@@ -108,3 +108,29 @@ describe('Agotados: filtros activos', () => {
     expect(campo.maxLength).toBe(60)
   })
 })
+
+describe('S-47: universal con existencia en otras referencias', () => {
+  const conUniversal = {
+    ...unaAgotada,
+    data: [
+      { ...unaAgotada.data[0], codigo_universal: { id: 9, codigo: 'IM209' }, universal_existencia: 2 },
+      { ...unaAgotada.data[0], id: 2, codigo_referencia: 'ARR-2', codigo_universal: { id: 8, codigo: 'IM100' }, universal_existencia: 0 },
+    ],
+  }
+
+  it('se marca (no se oculta) con una insignia corta en la columna «Universal» y el texto completo accesible', async () => {
+    get.mockImplementation(async (url: string) => (url === '/reportes/agotados' ? { data: conUniversal } : { data: [] }))
+    abrir()
+    await screen.findByText('ARR-1')
+    expect(screen.getByRole('columnheader', { name: 'Universal' })).toBeTruthy()
+    const corto = screen.getByText('2 en otras refs.')
+    const insignia = corto.parentElement!
+    expect(insignia.className).toContain('insignia por-vencer')
+    expect(insignia.getAttribute('title')).toBe('Universal IM209: 2 en otras referencias')
+    expect(insignia.querySelector('svg[data-icono="info"]')).not.toBeNull()
+    expect(screen.getByText('Universal IM209: 2 en otras referencias').className).toBe('solo-lector')
+    expect(corto.closest('td')!.className).toBe('col-universal')
+    // Sin existencia en otras referencias no hay marca, y la agotada sigue en la lista.
+    expect(screen.getByText('ARR-2').closest('tr')!.querySelector('.insignia')).toBeNull()
+  })
+})

@@ -52,6 +52,7 @@ export type IconoNombre =
   | 'check'
   | 'puntos'
   | 'candado'
+  | 'info'
 
 /** Trazos propios. No hay fuente de iconos ni librería de UI. */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
@@ -63,6 +64,7 @@ export default function Icono({ nombre }: { nombre: IconoNombre }) {
 }
 
 const trazos: Record<IconoNombre, ReactNode> = {
+  info: <g><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.6h.01" /></g>, // S-47: aviso informativo
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   caja: <path d="M3 8l9-4 9 4-9 4-9-4zm0 0v8l9 4 9-4V8M12 12v8" />,
   venta: <path d="M5 6h2l1.4 8.2a1 1 0 0 0 1 .8h7.8a1 1 0 0 0 1-.8L20 8H7M9 20h.01M17 20h.01" />,
