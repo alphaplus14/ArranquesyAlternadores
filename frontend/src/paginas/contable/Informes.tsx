@@ -306,7 +306,7 @@ export default function Informes() {
         </BarraFiltros>
         {info && !(devol && vista === 'analisis') && <TextoResultados mostrando={(data as Pagina<unknown>).data.length} total={info.total} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div ref={refScroll} className={devol && vista === 'analisis' ? 'analisis-devoluciones' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
+        <div ref={refScroll} className={devol && vista === 'analisis' ? 'analisis-devoluciones' : recaudo ? 'tabla-desplazable tabla-viva llena sin-scroll-x' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && recuperada && vista === 'detalle' && <TablaRecuperadoDetalle datos={data as PaginaInforme<FilaAbonoRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && recuperada && vista === 'por_cliente' && <TablaRecuperadoClientes datos={data as PaginaInforme<FilaClienteRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}

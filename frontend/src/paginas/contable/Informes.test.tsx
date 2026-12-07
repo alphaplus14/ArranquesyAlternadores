@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -355,6 +356,69 @@ describe('S-146: Recaudo de cartera', () => {
   })
 })
 
+
+describe('RF-29 / S-146: Recaudo de cartera sin scroll horizontal', () => {
+  const servir = (filas: unknown[], totales: Partial<typeof totalesRecaudo> = {}) => get.mockImplementation(async (url: string) => (url === '/reportes/recaudo-cartera'
+    ? { data: { data: filas, meta: { current_page: 1, last_page: 1, per_page: 50, total: filas.length }, totales: { ...totalesRecaudo, ...totales } } }
+    : { data: [] }))
+  const tabla = async () => {
+    const { container } = abrir('/contable/informes?informe=recaudo-cartera')
+    await waitFor(() => expect(container.querySelector('.tabla-recaudo-cartera tbody tr')).not.toBeNull())
+    return container
+  }
+  const encabezados = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-recaudo-cartera thead th')).map((n) => n.textContent)
+  const anchoFila = (fila: Element) => Array.from(fila.children).reduce((n, td) => n + (td as HTMLTableCellElement).colSpan, 0)
+
+  it('sin saldo a favor en ninguna fila ni en el total, esa columna no sale; «Referencia» nunca es columna', async () => {
+    servir([{ ...filaSas, nota: null }, { ...filaAbono, referencia: null, saldo_a_favor: '0.00' }], { saldo_a_favor: '0.00' })
+    const c = await tabla()
+    expect(encabezados(c)).toEqual(['Fecha', 'Origen', 'Cliente o tercero', 'Documento(s)', 'Cuenta', 'Valor', 'Aplicado a facturas', 'Registrado por'])
+    expect(c.querySelectorAll('.tabla-recaudo-cartera col')).toHaveLength(8)
+    expect(c.querySelector('.tabla-recaudo-cartera .tenue')).toBeNull()
+    c.querySelectorAll('.tabla-recaudo-cartera tr').forEach((fila) => expect(anchoFila(fila)).toBe(8))
+  })
+
+  it('con saldo a favor sale la columna; la referencia y la nota van bajo «Cuenta»', async () => {
+    servir([filaSas, filaAbono])
+    const c = await tabla()
+    expect(encabezados(c)).toContain('Saldo a favor')
+    expect(encabezados(c)).not.toContain('Referencia')
+    expect(c.querySelectorAll('.tabla-recaudo-cartera col')).toHaveLength(9)
+    expect(screen.getByText('TRF-1').closest('td')?.textContent).toBe('EfectivoTRF-1')
+    expect(screen.getByText('cobro').closest('td')?.textContent).toBe('Efectivocobro')
+    c.querySelectorAll('.tabla-recaudo-cartera tr').forEach((fila) => expect(anchoFila(fila)).toBe(9))
+  })
+
+  it('la columna se decide con el total de lo filtrado, aunque la página no traiga saldo a favor', async () => {
+    servir([filaSas], { saldo_a_favor: '100000.00' })
+    expect(encabezados(await tabla())).toContain('Saldo a favor')
+  })
+
+  it('los totales quedan bajo «Valor» y «Aplicado a facturas», y el título trae los documentos completos', async () => {
+    servir([filaSas, filaAbono])
+    const c = await tabla()
+    const total = c.querySelector('.fila-total')!.children
+    expect((total[0] as HTMLTableCellElement).colSpan).toBe(5)
+    expect(total[1].textContent).toMatch(/850\.000/)
+    expect(total[2].textContent).toMatch(/700\.000/)
+    expect(total[3].textContent).toMatch(/100\.000/)
+    expect(c.querySelector('td.suma')?.querySelectorAll('span')).toHaveLength(2)
+    expect(c.querySelector('summary')?.getAttribute('title')).toBe('Recibo #4 · 2 documentos: Factura FE-1, Factura FE-2')
+    expect(screen.getByTitle('Factura FE-777')).toBeTruthy()
+  })
+
+  it('el contenedor no tiene overflow-x en escritorio (solo por debajo de 900 px) y los otros informes no cambian', async () => {
+    servir([filaAbono])
+    const c = await tabla()
+    expect(c.querySelector('.tabla-desplazable')?.classList.contains('sin-scroll-x')).toBe(true)
+    const css = readFileSync('src/paginas/contable/recaudo-cartera.css', 'utf8')
+    expect(css).toMatch(/\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: hidden;/)
+    expect(css).toMatch(/@media \(max-width: 899px\) \{\s*\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: auto; \}/)
+    expect(css).toMatch(/\.tabla-recaudo-cartera \{ table-layout: fixed;/)
+    const otro = abrir('/contable/informes')
+    expect(otro.container.querySelector('.sin-scroll-x')).toBeNull()
+  })
+})
 
 // S-149 (RF-07, RF-29, RF-30): pestaña «Devoluciones».
 const resumenDev = {
