@@ -75,9 +75,9 @@ export function CeldasReferencia({ r, descripcionUniversal, verCostos, esAdmin, 
           <small className="codigo-barras" aria-label={`Código de barras ${r.codigo_fabricante}`}>▮ {r.codigo_fabricante}</small>
         )}
       </div>
-      <div role="cell" data-etiqueta="Descripción" className={`dos-lineas${repiteUniversal ? ' descripcion-repetida' : ''}`} title={r.descripcion}>{r.descripcion}</div>
-      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
-      <div role="cell" data-etiqueta="Precio" className="col-numero">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
+      <div role="cell" data-etiqueta="Descripción" className={`una-linea${repiteUniversal ? ' descripcion-repetida' : ''}`} title={r.descripcion}>{r.descripcion}</div>
+      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas celda-proveedor" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
+      <div role="cell" data-etiqueta="Precio" className="col-numero celda-precio">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
       {verCostos.ultimo && (
         <div role="cell" data-etiqueta="Costo" className="col-numero costos-celda">
           <CeldaUltimoCosto r={r} conEnlace={verCostos.historial} />

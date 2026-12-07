@@ -1652,8 +1652,17 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .pagina-inventario .tabla-rejilla .col-numero { font-variant-numeric: tabular-nums; }
 .pagina-inventario .tabla-rejilla .una-linea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pagina-inventario .tabla-rejilla .descripcion-repetida { color: var(--suave); }
+/* RF-02: jerarquía de la fila. Un solo peso fuerte (600: código y precio); proveedor y costo, secundarios; lo demás, normal.
+   La existencia en cero conserva su rojo en negrilla (.agotado). */
+.pagina-inventario .tabla-rejilla .celda-precio { font-weight: 600; }
+.pagina-inventario .tabla-rejilla .celda-proveedor { color: var(--texto-suave); }
+.pagina-inventario .tabla-rejilla .costos-celda { color: var(--texto-suave); font-weight: 400; }
+.pagina-inventario .tabla-rejilla .celda-existencia:not(.agotado) > strong { font-weight: 400; }
+.pagina-inventario .tabla-rejilla .celda-existencia.agotado > strong { font-weight: inherit; }
+.pagina-inventario .tabla-rejilla .tabla-fila .chip,
+.pagina-inventario .tabla-rejilla.tabla-fila .chip { font-weight: 500; }
 /* El costo sigue siendo enlace (o botón para el mostrador): el subrayado solo al señalarlo o enfocarlo. */
-.pagina-inventario .costos-celda :is(a, button.enlace) { text-decoration: none; }
+.pagina-inventario .costos-celda :is(a, button.enlace) { text-decoration: none; color: inherit; font-weight: inherit; }
 .pagina-inventario .costos-celda :is(a, button.enlace):is(:hover, :focus-visible) { text-decoration: underline; }
 .listado-tarjetas .tabla-fila > [role='cell'].celda-referencia { align-self: auto; }
 /* Acciones sin borde: aparece al señalar o al enfocar con teclado. */

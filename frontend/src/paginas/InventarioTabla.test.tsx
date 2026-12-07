@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -131,3 +132,36 @@ describe('Inventario: encabezado fijo y buscador (RF-02)', () => {
     expect(screen.getByLabelText('Escanear o buscar productos').getAttribute('placeholder')).toBe('Escanee o busque por código o referencia')
   })
 })
+
+// jsdom no aplica las hojas de estilo: se comprueban las clases de cada celda y las reglas de src/index.css.
+const css = readFileSync('src/index.css', 'utf8')
+const regla = (sel: string) => css.split(/\r?\n/).filter((l) => l.startsWith(sel + ' {')).join(' ')
+const celda = (codigo: string, etiqueta: string) => fila(codigo).querySelector(`[data-etiqueta="${etiqueta}"]`) as HTMLElement
+
+describe('Inventario: jerarquía visual de la fila (RF-02)', () => {
+  it('código y precio en semibold; proveedor y costo atenuados; la descripción en una línea con su título', async () => {
+    await montar()
+    expect(screen.getByText('ARR-12V').parentElement?.className).toBe('referencia-linea')
+    expect(regla('.referencia-linea > strong')).toMatch(/font-weight:\s*600/)
+    expect(celda('ARR-12V', 'Precio').classList.contains('celda-precio')).toBe(true)
+    expect(regla('.pagina-inventario .tabla-rejilla .celda-precio')).toMatch(/font-weight:\s*600/)
+    expect(regla('.pagina-inventario .tabla-rejilla .col-numero')).toMatch(/tabular-nums/)
+    expect(celda('ARR-12V', 'Proveedor').classList.contains('celda-proveedor')).toBe(true)
+    expect(regla('.pagina-inventario .tabla-rejilla .celda-proveedor')).toMatch(/color:\s*var\(--texto-suave\)/)
+    expect(regla('.pagina-inventario .tabla-rejilla .costos-celda')).toMatch(/color:\s*var\(--texto-suave\)/)
+    expect(regla('.pagina-inventario .costos-celda :is(a, button.enlace)')).toMatch(/text-decoration:\s*none/)
+    const descripcion = celda('ARR-12V', 'Descripción')
+    expect(descripcion.classList.contains('una-linea')).toBe(true)
+    expect(descripcion.title).toBe('ARRANQUE 12V')
+  })
+
+  it('la existencia en cero va en rojo y negrilla; con unidades, en peso normal', async () => {
+    get.mockImplementation(async (url: string) => (url === '/inventario' ? pagina([conBarras, { ...sinBarras, existencia: 0 }]) : { data: [] }))
+    await montar()
+    expect(celda('ARR-24V', 'Existencia').classList.contains('agotado')).toBe(true)
+    expect(celda('ARR-12V', 'Existencia').classList.contains('agotado')).toBe(false)
+    expect(regla('.agotado')).toMatch(/color:\s*var\(--peligro\)/)
+    expect(regla('.agotado')).toMatch(/font-weight:\s*700/)
+  })
+})
+
