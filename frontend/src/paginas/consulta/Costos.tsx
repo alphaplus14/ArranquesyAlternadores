@@ -112,7 +112,7 @@ export default function Costos() {
           aria-label="Proveedor"
           value={proveedorId}
           onChange={(v) => elegir({ proveedor: v || null })}
-          opcionTodos="Todos los proveedores"
+          opcionTodos="Todos"
         />
       </div>
     )}
@@ -133,22 +133,21 @@ export default function Costos() {
       <label className="costos-campo">
         <span className="costos-campo-etiqueta">Categoría</span>
         <select className="costos-select" value={categoriaId} onChange={(e) => elegir({ categoria: e.target.value || null })}>
-          <option value="">Todas las categorías</option>
+          <option value="">Todas</option>
           {categorias.data?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
         </select>
       </label>
     )}
     {verFechas && (
-      <>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Desde</span>
-          <input type="date" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
-        </label>
-        <label className="costos-campo">
-          <span className="costos-campo-etiqueta">Hasta</span>
-          <input type="date" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
-        </label>
-      </>
+      // Un solo control «Desde – hasta»; los parámetros de la URL siguen siendo `desde` y `hasta`.
+      <div className="costos-campo costos-campo-periodo" role="group" aria-label="Período">
+        <span className="costos-campo-etiqueta" aria-hidden>Desde – hasta</span>
+        <span className="costos-rango">
+          <input type="date" aria-label="Desde" max={hasta || undefined} value={desde} onChange={(e) => elegir({ desde: e.target.value || null })} />
+          <span aria-hidden>–</span>
+          <input type="date" aria-label="Hasta" min={desde || undefined} value={hasta} onChange={(e) => elegir({ hasta: e.target.value || null })} />
+        </span>
+      </div>
     )}
     </>
   )
@@ -434,7 +433,14 @@ function TablaCostos({ filas, modo, onReferencia }: { filas: FilaCosto[]; modo: 
   const lista = modo === 'lista'
 
   return (
-    <table className="costos-tabla">
+    <table className={lista ? 'costos-tabla' : 'costos-tabla costos-tabla-historial'}>
+      <colgroup>
+        <col className="c-fecha" />
+        {lista ? <><col className="c-referencia" /><col className="c-proveedor" /></> : <col className="c-documento" />}
+        <col className="c-cantidad" /><col className="c-costo" />
+        {!lista && <col className="c-variacion" />}
+        <col className="c-acciones" />
+      </colgroup>
       <thead>
         <tr>
           <th scope="col">Fecha</th>
@@ -494,9 +500,9 @@ function FilaCompra({ f, modo, abierta, onAlternar, onReferencia }: {
   const referencia = (
     <>
       {onReferencia
-        ? <button type="button" className="enlace" title="Ver su historial de costos" onClick={() => onReferencia(f.referencia.id)}>{f.referencia.codigo_referencia}</button>
-        : <span>{f.referencia.codigo_referencia}</span>}
-      {f.referencia.calidad && <> <ChipCalidad calidad={f.referencia.calidad} /></>}
+        ? <button type="button" className="enlace costos-codigo" title="Ver su historial de costos" onClick={() => onReferencia(f.referencia.id)}>{f.referencia.codigo_referencia}</button>
+        : <span className="costos-codigo">{f.referencia.codigo_referencia}</span>}
+      <ChipCalidad calidad={f.referencia.calidad} />
     </>
   )
 
@@ -508,25 +514,31 @@ function FilaCompra({ f, modo, abierta, onAlternar, onReferencia }: {
           <>
             <td data-label="Referencia">
               <span className="costos-celda-pila">
-                <span>{referencia}</span>
+                <span className="costos-linea">{referencia}</span>
                 {f.referencia.descripcion && <small className="costos-ref-descripcion" title={f.referencia.descripcion}>{f.referencia.descripcion}</small>}
               </span>
             </td>
             <td data-label="Proveedor">
               <span className="costos-celda-pila">
-                <span>{f.proveedor.nombre}</span>
-                <small className="costos-secundario">{doc}</small>
-                <EtiquetasFila f={f} />
+                <span className="costos-principal" title={f.proveedor.nombre}>{f.proveedor.nombre}</span>
+                <span className="costos-linea">
+                  <small className="costos-secundario" title={doc}>{doc}</small>
+                  <EtiquetasFila f={f} />
+                </span>
               </span>
             </td>
           </>
         ) : (
           <td data-label="Documento">
             <span className="costos-celda-pila">
-              <span>{doc}</span>
-              <small className="costos-secundario">{f.proveedor.nombre}</small>
-              {modo === 'universal' && <small className="costos-secundario">{referencia}</small>}
-              <EtiquetasFila f={f} />
+              <span className="costos-linea">
+                <span className="costos-principal" title={doc}>{doc}</span>
+                <EtiquetasFila f={f} />
+              </span>
+              <span className="costos-linea">
+                <small className="costos-secundario" title={f.proveedor.nombre}>{f.proveedor.nombre}</small>
+                {modo === 'universal' && <small className="costos-secundario costos-linea">{referencia}</small>}
+              </span>
             </span>
           </td>
         )}
@@ -540,7 +552,7 @@ function FilaCompra({ f, modo, abierta, onAlternar, onReferencia }: {
           </span>
         </td>
         {modo !== 'lista' && <td data-label="Variación vs anterior" className="col-numero"><Variacion valor={f.variacion} corta /></td>}
-        <td data-label="Acciones" className="boton-fila-columna boton-fila-doble costos-acciones">
+        <td data-label="Acciones" className="boton-fila-columna boton-fila-doble costos-acciones acciones-ghost">
           <span className="boton-fila-acciones">
             <BotonFila variante="abrir" to={`/logistica/ingresos/${f.ingreso_id}`} descripcion={`Abrir ${doc} de ${f.proveedor.nombre}`} />
             <button

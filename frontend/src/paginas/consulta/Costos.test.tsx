@@ -107,3 +107,20 @@ describe('RF-32, S-124: Regresar en Costos por producto', () => {
     expect((await screen.findByTestId('ubicacion')).textContent).toBe('/consulta/costos')
   })
 })
+
+describe('Costos: jerarquía de la tabla', () => {
+  it('«Corregida» va en la misma línea que el documento del proveedor', async () => {
+    get.mockImplementation(async (url: string) => (url === '/costos' ? { data: { ...lista, data: [{ ...fila, corregida: true, cubre_remisiones: [] }] } } : url === '/categorias' || url === '/proveedores' ? { data: [] } : { data: { data: [] } }))
+    abrir('/costos')
+    const linea = (await screen.findByText('Factura 22512')).parentElement!
+    expect(linea.className).toBe('costos-linea')
+    expect(linea.textContent).toBe('Factura 22512Último' + 'Corregida')
+  })
+
+  it('«Desde – hasta» es un solo control que escribe los mismos parámetros', async () => {
+    abrir('/costos?desde=2026-11-01')
+    const grupo = await screen.findByRole('group', { name: 'Período' })
+    const [desde, hasta] = Array.from(grupo.querySelectorAll('input'))
+    expect([desde.getAttribute('aria-label'), desde.value, hasta.getAttribute('aria-label')]).toEqual(['Desde', '2026-11-01', 'Hasta'])
+  })
+})
