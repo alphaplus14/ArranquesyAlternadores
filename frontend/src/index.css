@@ -3711,11 +3711,30 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 /* Filas con aire y todas iguales (con o sin segunda línea): 64 px, dos líneas como máximo por celda. */
 .caja-tabla-movimientos tbody td { height: 64px; padding-top: 14px; padding-bottom: 14px; vertical-align: middle; line-height: 1.25; }
 .caja-tabla-movimientos tbody tr:hover td { background: var(--fondo-hover); }
-.caja-tabla-movimientos td.col-numero { font-variant-numeric: tabular-nums; }
+.caja-tabla-movimientos tbody td.col-numero { font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: clip; overflow: visible; }
+.caja-tabla-movimientos tbody td:nth-child(3) { white-space: nowrap; }
 .caja-tabla-movimientos .mov-principal { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caja-tabla-movimientos .mov-etiquetas { margin-top: 4px; }
 .caja-tabla-movimientos .mov-etiquetas { display: flex; gap: 4px; align-items: center; overflow: hidden; }
 .caja-tabla-movimientos .mov-etiquetas small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-tabla-movimientos .mov-etiquetas .chip { flex: none; white-space: nowrap; padding-block: 0; line-height: 16px; font-size: 0.72rem; }
+/* Segunda línea de alto fijo en todas las celdas: las filas miden igual con o sin etiqueta. */
+.caja-tabla-movimientos .mov-etiquetas, .caja-tabla-movimientos .mov-secundaria { height: 18px; line-height: 18px; }
+.caja-tabla-movimientos .mov-etiquetas small, .caja-tabla-movimientos .mov-tipo small.bloque { line-height: 18px; }
+.caja-tabla-movimientos td.mov-tipo { padding-inline: 8px 4px; font-size: 0.9rem; }
+/* En pantallas de portátil el 16 % corta «Recaudo de cartera»: «Tipo» gana ancho y Concepto cede. */
+@media (max-width: 1699px) {
+  .caja-tabla-movimientos th:nth-child(1), .caja-tabla-movimientos col:nth-child(1) { width: 20%; }
+}
+/* Tabla angosta (p. ej. 1366×768): el Valor nunca se recorta; Tipo, Cuenta y Valor ganan ancho y Concepto cede. */
+.caja-movimientos { container-type: inline-size; }
+@container (max-width: 700px) {
+  .caja-tabla-movimientos th:nth-child(1), .caja-tabla-movimientos col:nth-child(1) { width: 23%; }
+  .caja-tabla-movimientos th:nth-child(3), .caja-tabla-movimientos col:nth-child(3) { width: 17%; }
+  .caja-tabla-movimientos th:nth-child(4), .caja-tabla-movimientos col:nth-child(4) { width: 18%; }
+  .caja-tabla-movimientos th, .caja-tabla-movimientos tbody td, .caja-tabla-movimientos td.mov-tipo { padding-inline: 6px; font-size: 0.85rem; }
+  .caja-tabla-movimientos td.mov-tipo .mov-principal { font-size: 0.85rem; }
+}
 .caja-tabla-movimientos .mov-secundaria { display: block; margin-top: 4px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mov-candado { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--suave); opacity: 0.8; }
 .mov-candado svg { width: 16px; height: 16px; }
