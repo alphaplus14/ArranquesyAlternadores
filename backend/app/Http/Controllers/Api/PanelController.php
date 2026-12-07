@@ -28,14 +28,16 @@ class PanelController extends Controller
     public function masVendidos(PanelRequest $request): JsonResponse
     {
         $orden = $request->validated('orden') ?? 'unidades';
-        $limite = (int) ($request->validated('limite') ?? config('panel.mas_vendidos.limite'));
+        $pagina = (int) ($request->validated('page') ?? 1);
 
-        return $this->responder($request, 'mas-vendidos', [$orden, $limite], fn ($f) => $this->panel->masVendidos($f, $orden, $limite));
+        return $this->responder($request, 'mas-vendidos', [$orden, $pagina], fn ($f) => $this->panel->masVendidos($f, $orden, $pagina));
     }
 
     public function reabastecer(PanelRequest $request): JsonResponse
     {
-        return $this->responder($request, 'reabastecer', [], fn ($f) => $this->panel->reabastecer($f));
+        $pagina = (int) ($request->validated('page') ?? 1);
+
+        return $this->responder($request, 'reabastecer', [$pagina], fn ($f) => $this->panel->reabastecer($f, $pagina));
     }
 
     public function sinMovimiento(PanelRequest $request): JsonResponse
@@ -55,8 +57,9 @@ class PanelController extends Controller
     public function rotacion(PanelRequest $request): JsonResponse
     {
         $agrupar = $request->validated('agrupar') ?? 'categoria';
+        $pagina = (int) ($request->validated('page') ?? 1);
 
-        return $this->responder($request, 'rotacion', [$agrupar], fn ($f) => $this->panel->rotacion($f, $agrupar));
+        return $this->responder($request, 'rotacion', [$agrupar, $pagina], fn ($f) => $this->panel->rotacion($f, $agrupar, $pagina));
     }
 
     public function control(PanelRequest $request): JsonResponse

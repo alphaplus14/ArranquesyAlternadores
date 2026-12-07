@@ -121,6 +121,12 @@ it('S-45 (2): más vendidos ordena por unidades, valor y margen; un reverso no c
         ->and($porMargen->json('filas.0.margen'))->toBe('800000.00')
         ->and($porMargen->json('filas.0.margen_porcentaje'))->toBe(80)
         ->and($porMargen->json('filas.2.margen'))->toBe('15000.00');
+
+    config(['panel.mas_vendidos.por_pagina' => 1]);
+    $p2 = panel('mas-vendidos', ['orden' => 'unidades', 'page' => 2])->assertOk();
+    expect($p2->json('total'))->toBe(4)
+        ->and($p2->json('current_page'))->toBe(2)
+        ->and($p2->json('filas.0.referencia.id'))->toBe($c->id);
 });
 
 it('S-45 (3): sin movimiento usa 120 días por defecto, la antigüedad de la nunca vendida, filtros, paginación, universal que rota y el parámetro dias', function () {
@@ -202,6 +208,11 @@ it('S-45 (6): rotación da la cobertura en días por categoría y por proveedor,
     expect($proveedores[$rota->proveedor_id]['cobertura_dias'])->toBe(70)
         ->and($proveedores[$rota->proveedor_id]['compras'])->toBe('500000.00')
         ->and($proveedores[$quieta->proveedor_id]['cobertura_dias'])->toBeNull();
+
+    config(['panel.rotacion.por_pagina' => 1]);
+    $p2 = panel('rotacion', ['agrupar' => 'categoria', 'page' => 2])->assertOk();
+    expect($p2->json('total'))->toBe(2)
+        ->and($p2->json('filas.0.id'))->toBe($quieta->categoria_id);
 });
 
 it('S-45 (7): reabastecer muestra la agotada que se vendía y la que quedó bajo mínimo, no la que casi no rota', function () {
@@ -215,6 +226,11 @@ it('S-45 (7): reabastecer muestra la agotada que se vendía y la que quedó bajo
     expect($filas->keys()->all())->toBe([$agotada->id, $bajo->id])
         ->and($filas[$agotada->id]['motivo'])->toBe('agotada')
         ->and($filas[$bajo->id])->toMatchArray(['motivo' => 'bajo_minimo', 'existencia' => 5, 'minimo_efectivo' => 5, 'cobertura_dias' => 50]);
+
+    config(['panel.reabastecer.por_pagina' => 1]);
+    $p2 = panel('reabastecer', ['page' => 2])->assertOk();
+    expect($p2->json('total'))->toBe(2)
+        ->and($p2->json('filas.0.referencia.id'))->toBe($bajo->id);
 });
 
 it('S-45 (8): control da las bajas con su valor, los reversos, el % digitado y las ventas por usuario', function () {
@@ -260,6 +276,8 @@ it('S-45 (9): margen = base − costo, con precio libre a crédito; sin costo se
 
     $r = panel('resumen')->assertOk();
     expect($r->json('ventas.total'))->toBe('345100.00')
+        ->and($r->json('ventas.unidades'))->toBe(3)
+        ->and($r->json('ventas.variacion_unidades'))->toBeNull()
         ->and($r->json('margen'))->toMatchArray([
             'margen' => '90000.00',
             'margen_porcentaje' => 47.4,

@@ -21,7 +21,7 @@ return [
     'reabastecer' => [
         'min_vendidas' => 3,
         'cobertura_dias' => 15,
-        'limite' => 20,
+        'por_pagina' => 5,
     ],
 
     // S-45 f: sobrestock = cobertura mayor a estos días.
@@ -39,5 +39,7 @@ return [
         'mas-365' => null,
     ],
 
-    'mas_vendidos' => ['limite' => 10, 'limite_maximo' => 50],
+    // Más vendidos y rotación se parten en páginas para que la tabla no crezca con el catálogo.
+    'rotacion' => ['por_pagina' => 5],
+    'mas_vendidos' => ['por_pagina' => 5, 'limite_maximo' => 50],
 ];
