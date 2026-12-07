@@ -1679,8 +1679,9 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .pagina-inventario .barra-busqueda .campo-unico .escaner:placeholder-shown { padding-right: 12px; }
 @media (min-width: 1100px) and (max-width: 1599px) {
   .pagina-inventario .barra-busqueda { gap: 8px; }
-  .pagina-inventario .barra-busqueda > .campo-unico { flex: 1 1 240px; }
-  .pagina-inventario .barra-busqueda > .selector.filtro { flex: 0 0 220px; width: 220px; }
+  .pagina-inventario .barra-busqueda > .campo-unico { flex: 1 1 180px; min-width: 180px; }
+  .pagina-inventario .barra-busqueda .boton-barra { padding-left: 10px; padding-right: 10px; }
+  .pagina-inventario .barra-busqueda > .selector.filtro { flex: 0 0 204px; width: 204px; }
   .pagina-inventario .barra-busqueda .campo-unico .escaner { font-size: 1rem; }
 }
 /* La flecha del universal con --acento no se veía en oscuro. */

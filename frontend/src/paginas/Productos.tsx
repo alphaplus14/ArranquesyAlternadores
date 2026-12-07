@@ -411,7 +411,7 @@ export default function Productos() {
               ref={lectorRef}
               className="escaner"
               defaultValue={q}
-              placeholder={tarjeta.ancho === 0 || tarjeta.ancho >= 1300 ? 'Escanee o busque por código o referencia' : 'Escanee o busque un código'}
+              placeholder={tarjeta.ancho === 0 || tarjeta.ancho >= 1300 ? 'Escanee o busque por código o referencia' : puedeGestionar ? 'Escanee o busque' : 'Escanee o busque un código'}
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
                 // Esc con texto limpia el campo, el filtro y el resaltado.
