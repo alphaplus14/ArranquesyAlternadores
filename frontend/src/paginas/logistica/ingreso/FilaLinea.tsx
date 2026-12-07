@@ -64,8 +64,10 @@ export const FilaLinea = memo(function FilaLinea({ it, borrador, descuentoBloque
       <td data-label="Desc. %" className={!borrador && Number(it.descuento_porcentaje) === 0 ? 'col-numero es-cero' : numero}>{valor('descuento_porcentaje', `${formatoNumero(it.descuento_porcentaje)} %`)}</td>
       <td data-label="IVA %" className={numero}>
         <span>
+          {/* Confirmado: el chip va antes para que el porcentaje quede alineado a la derecha con los demás. */}
+          {exenta && !borrador && <><span className="chip">sin IVA</span> </>}
           {valor('iva_porcentaje', `${formatoNumero(it.iva_porcentaje)} %`)}
-          {exenta && <> <span className="chip">sin IVA</span></>}
+          {exenta && borrador && <> <span className="chip">sin IVA</span></>}
         </span>
       </td>
       <td data-label="Neto" className={borrador ? undefined : 'col-numero col-neto'}>{it.neto === null ? '—' : pesos(it.neto)}</td>
