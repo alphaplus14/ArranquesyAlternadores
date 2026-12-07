@@ -28,6 +28,7 @@ export const FilaLinea = memo(function FilaLinea({ it, borrador, descuentoBloque
 }) {
   const exenta = Number(it.iva_porcentaje) === 0
   const codigo = it.referencia?.codigo_referencia ?? ''
+  const numero = borrador ? undefined : 'col-numero'
 
   /** Valor de una línea en borrador: se ve como celda editable; clic abre la fila completa. */
   const valor = (campo: Campo, texto: string) => {
@@ -51,23 +52,24 @@ export const FilaLinea = memo(function FilaLinea({ it, borrador, descuentoBloque
   }
 
   return (
-    <tr data-item-id={it.id}>
+    // RF-28: en confirmado, una línea quitada queda en cantidad 0 (solo se atenúa y tacha).
+    <tr data-item-id={it.id} className={!borrador && Number(it.cantidad) === 0 ? 'linea-quitada' : undefined}>
       <td data-label="Referencia" className="celda-referencia">
-        <BotonReferencia codigo={codigo} descripcion={it.referencia?.descripcion} onAbrir={() => acciones.verReferencia(it.referencia_id)} />
+        <BotonReferencia codigo={codigo} descripcion={it.referencia?.descripcion} descripcionPrimero={!borrador} onAbrir={() => acciones.verReferencia(it.referencia_id)} />
       </td>
-      <td data-label="Cant.">{valor('cantidad', String(it.cantidad))}</td>
-      <td data-label="Costo">
+      <td data-label="Cant." className={numero}>{valor('cantidad', String(it.cantidad))}</td>
+      <td data-label="Costo" className={numero}>
         {!borrador && Number(it.costo_unitario) <= 0 ? <span className="agotado">Sin costo</span> : valor('costo_unitario', pesos(it.costo_unitario))}
       </td>
-      <td data-label="Desc. %">{valor('descuento_porcentaje', `${formatoNumero(it.descuento_porcentaje)} %`)}</td>
-      <td data-label="IVA %">
+      <td data-label="Desc. %" className={!borrador && Number(it.descuento_porcentaje) === 0 ? 'col-numero es-cero' : numero}>{valor('descuento_porcentaje', `${formatoNumero(it.descuento_porcentaje)} %`)}</td>
+      <td data-label="IVA %" className={numero}>
         <span>
           {valor('iva_porcentaje', `${formatoNumero(it.iva_porcentaje)} %`)}
           {exenta && <> <span className="chip">sin IVA</span></>}
         </span>
       </td>
-      <td data-label="Neto">{it.neto === null ? '—' : pesos(it.neto)}</td>
-      <td data-label="IVA">{it.iva === null ? '—' : pesos(it.iva)}</td>
+      <td data-label="Neto" className={borrador ? undefined : 'col-numero col-neto'}>{it.neto === null ? '—' : pesos(it.neto)}</td>
+      <td data-label="IVA" className={numero}>{it.iva === null ? '—' : pesos(it.iva)}</td>
       {borrador && <td data-label="" className="acciones-linea">
         {confirmandoQuitar ? (
           <span className="confirmar-quitar" role="group" aria-label={`Quitar ${codigo}`} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); acciones.cancelarQuitar() } }}>
