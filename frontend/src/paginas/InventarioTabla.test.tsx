@@ -163,5 +163,16 @@ describe('Inventario: jerarquía visual de la fila (RF-02)', () => {
     expect(regla('.agotado')).toMatch(/color:\s*var\(--peligro\)/)
     expect(regla('.agotado')).toMatch(/font-weight:\s*700/)
   })
+
+  it('filas con altura mínima de 60 px, la primera sin quedar bajo el encabezado y aire al final', async () => {
+    await montar()
+    expect(regla('.pagina-inventario .tabla-rejilla.tabla-fila')).toMatch(/min-height:\s*60px/)
+    // El encabezado fijo mide lo que compensa el scroll, y la primera fila está en el flujo, debajo de él.
+    const tabla = screen.getByRole('table', { name: 'Productos' })
+    expect(tabla.style.scrollPaddingTop).toBe('44px')
+    expect(css).toMatch(/\.tabla-cabeza \{\s*position: sticky; top: 0;[^}]*height: 44px;/)
+    expect(tabla.firstElementChild?.classList.contains('tabla-cabeza')).toBe(true)
+    expect(regla('.pagina-inventario .tabla-viva.llena::after')).toMatch(/height:\s*12px/)
+  })
 })
 

@@ -1672,12 +1672,15 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 .listado-tarjetas .hueco-accion { display: none; }
 /* Aire bajo la última fila para que no quede pegada al borde de la tarjeta. */
 .pagina-inventario .tabla-viva.llena::after { content: ''; display: block; height: 12px; }
-/* Portátil (p. ej. 1366 px): la barra cabe en una línea; filtros más angostos y el buscador toma lo que sobra. */
+/* RF-02: filas uniformes con o sin segunda línea y hover también en las referencias de un universal. */
+.pagina-inventario .tabla-rejilla.tabla-fila { min-height: 60px; }
+.pagina-inventario .tabla-fila.fila-hija:not(.resaltada):hover { background: var(--fondo-hover); }
+/* Portátil (p. ej. 1366 px): la barra cabe en una línea; los filtros muestran su texto completo y el buscador toma lo que sobra. */
 .pagina-inventario .barra-busqueda .campo-unico .escaner:placeholder-shown { padding-right: 12px; }
 @media (min-width: 1100px) and (max-width: 1599px) {
   .pagina-inventario .barra-busqueda { gap: 8px; }
   .pagina-inventario .barra-busqueda > .campo-unico { flex: 1 1 240px; }
-  .pagina-inventario .barra-busqueda > .selector.filtro { flex: 0 1 160px; width: 160px; }
+  .pagina-inventario .barra-busqueda > .selector.filtro { flex: 0 0 220px; width: 220px; }
   .pagina-inventario .barra-busqueda .campo-unico .escaner { font-size: 1rem; }
 }
 /* La flecha del universal con --acento no se veía en oscuro. */
