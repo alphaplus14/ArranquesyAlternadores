@@ -3883,4 +3883,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .ingreso-fija { margin: 0; padding: 10px 12px; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--suave-fondo); font-weight: 600; }
 .ingreso-rapido-pila { min-height: 330px; }
 
-
+/* Acciones de fila «ghost» (Costos y Compras): sin borde ni fondo hasta pasar el puntero o enfocar. Desde 769 px;
+   en pantallas angostas se conservan los botones con borde (son tarjetas y táctil). */
+@media (min-width: 769px) {
+  /* `.tarjeta-tabla table`: peso suficiente para que un tema por rol (que se carga después) no vuelva a rellenarlos. */
+  .tarjeta-tabla table .acciones-ghost :is(a, button):is(.boton, .icono-accion, .costos-detalle-boton) { border-color: transparent; background: transparent; }
+  .tarjeta-tabla table .acciones-ghost :is(a, button):is(.boton, .icono-accion, .costos-detalle-boton):is(:hover, :focus-visible) { border-color: var(--borde-fuerte); background: var(--suave-fondo); }
+}
