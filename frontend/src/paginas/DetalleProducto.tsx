@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { api } from '../api/cliente'
 import { NOMBRE_CALIDAD, type Calidad, type Opcion, type Referencia, type UltimoCosto } from '../api/tipos'
 import ChipCalidad from '../componentes/ChipCalidad'
@@ -59,6 +60,8 @@ function MinimoTexto({ minimo, origen, universal }: { minimo: number | null | un
  */
 export default function DetalleProducto({ producto, onCerrar }: { producto: ProductoAbierto; onCerrar: () => void }) {
   const esReferencia = producto.tipo === 'referencia'
+  // RF-02: al aparecer la fila de la referencia que abrió el modal, queda a la vista dentro del scroll de la tabla.
+  const verFila = useCallback((fila: HTMLTableRowElement | null) => { fila?.scrollIntoView?.({ block: 'nearest' }) }, [])
 
   const ref = useQuery({
     queryKey: ['detalle-producto', 'referencia', producto.id],
@@ -90,8 +93,6 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
 
         {esReferencia && r && (
           <dl className="detalle-producto">
-            <Dato etiqueta="Código">{r.codigo_referencia}</Dato>
-            <Dato etiqueta="Descripción">{r.descripcion || '—'}</Dato>
             <Dato etiqueta="Proveedor">{r.proveedor?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Categoría">{r.categoria?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Calidad">{r.calidad ? <ChipCalidad calidad={r.calidad} /> : '—'}</Dato>
@@ -110,8 +111,6 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
 
         {!esReferencia && u && (
           <dl className="detalle-producto">
-            <Dato etiqueta="Código universal">{u.codigo}</Dato>
-            <Dato etiqueta="Descripción">{u.descripcion || '—'}</Dato>
             <Dato etiqueta="Categoría">{u.categoria?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Existencia (suma de sus referencias)">{u.existencia_total}</Dato>
             <Dato etiqueta="Stock mínimo"><MinimoTexto minimo={u.stock_minimo} universal={false} /></Dato>
@@ -132,7 +131,7 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
                 </thead>
                 <tbody>
                   {u.referencias.map((x) => (
-                    <tr key={x.id} className={esReferencia && x.id === producto.id ? 'resaltada' : undefined} aria-current={esReferencia && x.id === producto.id ? 'true' : undefined}>
+                    <tr key={x.id} ref={esReferencia && x.id === producto.id ? verFila : undefined} className={esReferencia && x.id === producto.id ? 'resaltada' : undefined} aria-current={esReferencia && x.id === producto.id ? 'true' : undefined}>
                       <td data-etiqueta="Código" className="col-codigo"><strong className="nombre-fila">{x.codigo_referencia}</strong></td>
                       <td data-etiqueta="Proveedor" className="col-proveedor" title={x.proveedor.nombre}>{x.proveedor.nombre}</td>
                       <td data-etiqueta="Calidad" className="col-calidad">

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -54,13 +55,15 @@ describe('Detalle de un producto (S-118)', () => {
     expect(pedidos('/referencias/7')[0][1].params).toEqual({ con_costo: 1 })
   })
 
-  it('muestra código, descripción, proveedor, categoría, calidad, existencia, mínimo, precio con IVA y costo', async () => {
+  it('muestra código y descripción en el título, y proveedor, categoría, calidad, existencia, mínimo, precio con IVA y costo', async () => {
     abrir()
     await screen.findByText('ARR-7')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Ver el detalle de ARR-7' }))
     const d = await screen.findByRole('dialog')
     expect(await within(d).findByText('Prov Uno')).toBeTruthy()
-    for (const t of ['Código', 'Descripción', 'Proveedor', 'Categoría', 'Calidad', 'Existencia', 'Stock mínimo', 'Precio de venta (IVA incluido)', 'Costo (último de compra, sin IVA)']) {
+    expect(within(d).getByRole('heading', { name: 'ARR-7' })).toBeTruthy()
+    expect(within(d).getByText('ARRANQUE 12V')).toBeTruthy()
+    for (const t of ['Proveedor', 'Categoría', 'Calidad', 'Existencia', 'Stock mínimo', 'Precio de venta (IVA incluido)', 'Costo (último de compra, sin IVA)']) {
       expect(within(d).getByText(t)).toBeTruthy()
     }
     expect(within(d).getByText('Arranques')).toBeTruthy()
@@ -182,5 +185,68 @@ describe('RF-02: tabla del desglose en el modal ancho', () => {
     expect(filaDe('ARR-7').cells[2].querySelector('.chip')?.textContent).toBe('Fino')
     expect(filaDe('ARR-8-LARGO').cells[2].querySelector('.chip')).toBeNull()
     expect(filaDe('ARR-8-LARGO').cells[2].querySelector('.calidad-tenue')?.textContent).toBe('Genérico')
+  })
+})
+
+const css = readFileSync('src/paginas/detalleProducto.css', 'utf8').split(/\r?\n/)
+// Reglas fuera de @media (sin sangría) cuyo selector es exactamente ese.
+const regla = (sel: string) => css.filter((l) => l.startsWith(sel + ' {')).join(' ')
+
+describe('RF-02: scroll solo en la tabla del desglose', () => {
+  const abrirModal = async (universal: boolean) => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/reportes/agotados') return { data: pagina([agotada]) }
+      if (url === '/referencias/7') return { data: { ...detalleRef, codigo_universal_id: universal ? 4 : null } }
+      if (url === '/codigos-universales/4') {
+        return { data: {
+          id: 4, codigo: 'IM204', descripcion: 'REGULADOR', stock_minimo: 2, categoria: null, existencia_total: 12,
+          referencias: Array.from({ length: 13 }, (_, i) => ({
+            id: i === 12 ? 7 : 100 + i, codigo_referencia: i === 12 ? 'ARR-7' : `OTRA-${i}`, descripcion: 'x',
+            proveedor: { id: 1, nombre: 'Prov Uno' }, calidad: null, existencia: i === 12 ? 0 : 1,
+          })),
+        } }
+      }
+      return { data: [] }
+    })
+    abrir()
+    await screen.findByText('ARR-7')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ver el detalle de ARR-7' }))
+    const d = await screen.findByRole('dialog')
+    await within(d).findByText('Proveedor', { selector: 'dt' })
+    return d
+  }
+
+  it('el cuerpo del modal no tiene scroll; la tabla sí, con el encabezado fijo', () => {
+    expect(regla('.detalle-producto-modal > .modal-seccion')).toMatch(/min-height:\s*0/)
+    expect(regla('.detalle-producto-modal > .modal-seccion')).not.toMatch(/overflow/)
+    expect(regla('.detalle-producto-modal .detalle-desglose .tabla-desplazable')).toMatch(/min-height:\s*0;\s*overflow-y:\s*auto/)
+    expect(regla('.detalle-producto-modal .detalle-desglose thead th')).toMatch(/position:\s*sticky;\s*top:\s*0/)
+    expect(regla('.detalle-producto-modal .detalle-desglose thead th')).toMatch(/background:\s*var\(--encabezado-tabla\)/)
+  })
+
+  it('la cuadrícula no repite Código ni Descripción, ni en una referencia ni en un universal', async () => {
+    const d = await abrirModal(true)
+    const etiquetas = Array.from(d.querySelectorAll('.detalle-producto dt')).map((t) => t.textContent)
+    expect(etiquetas).toEqual(['Proveedor', 'Categoría', 'Calidad', 'Existencia', 'Stock mínimo', 'Precio de venta (IVA incluido)', 'Costo (último de compra, sin IVA)'])
+  })
+
+  it('al montar el desglose deja a la vista la fila de la referencia que abrió el modal', async () => {
+    const original = Element.prototype.scrollIntoView
+    const aVista = vi.fn()
+    Element.prototype.scrollIntoView = aVista
+    try {
+      const d = await abrirModal(true)
+      await within(d).findByRole('table')
+      expect(aVista).toHaveBeenCalledTimes(1)
+      expect(aVista).toHaveBeenCalledWith({ block: 'nearest' })
+      expect((aVista.mock.contexts[0] as HTMLElement).classList.contains('resaltada')).toBe(true)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('un producto sin universal no tiene tabla de desglose', async () => {
+    const d = await abrirModal(false)
+    expect(within(d).queryByRole('table')).toBeNull()
   })
 })
