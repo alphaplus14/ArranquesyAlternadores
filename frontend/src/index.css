@@ -2421,23 +2421,12 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-filtro .caja-gasto, .caja-filtro .caja-ingreso { font-size: 0.9em; }
 .caja-gasto { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); font-variant-numeric: tabular-nums; }
 .caja-ingreso { color: var(--ok); font-variant-numeric: tabular-nums; }
-.caja-tabla-movimientos tfoot { position: sticky; bottom: 0; z-index: 1; }
-/* Con border-collapse, un borde no viaja con el pie fijo: los separadores son sombras internas. */
-.caja-tabla-movimientos tfoot th, .caja-tabla-movimientos tfoot td { border: 0; background: var(--suave-fondo); font-weight: 700; text-align: left; }
-.caja-tabla-movimientos tfoot td.col-numero { text-align: right; }
-.caja-tabla-movimientos tfoot tr:first-child > * { box-shadow: inset 0 2px 0 var(--borde); }
-.caja-tabla-movimientos tfoot tr + tr > * { box-shadow: inset 0 1px 0 var(--borde); }
 /* S-76: recaudo de documentos (botón junto a "Registrar gasto" y consulta del contable). */
 .recaudo-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin: 0; }
-.caja-total-recaudos td.col-numero { color: var(--ok); }
 .recaudo-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recaudo-buscar { flex: 1 1 240px; }
 .recaudo-buscar input { width: 100%; box-sizing: border-box; }
-.caja-total-gastos td.col-numero { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
-.caja-total-ingresos td.col-numero { color: var(--ok); }
 /* RF-27: préstamos y abonos de empleados en la caja del día del mostrador. */
-.empleado-total-prestamos td.col-numero { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
-.empleado-total-abonos td.col-numero { color: var(--ok); }
 .empleado-total-nomina { font-weight: 400; color: var(--suave); }
 .empleado-nomina { font-size: 0.75rem; padding: 1px 8px; }
 td.empleado-valor-nomina { color: var(--suave); }
@@ -3724,8 +3713,9 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-tabla-movimientos tbody tr:hover td { background: var(--fondo-hover); }
 .caja-tabla-movimientos td.col-numero { font-variant-numeric: tabular-nums; }
 .caja-tabla-movimientos .mov-principal { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.caja-tabla-movimientos .mov-tipo small.bloque, .caja-tabla-movimientos .mov-etiquetas { margin-top: 4px; }
+.caja-tabla-movimientos .mov-etiquetas { margin-top: 4px; }
 .caja-tabla-movimientos .mov-etiquetas { display: flex; gap: 4px; align-items: center; overflow: hidden; }
+.caja-tabla-movimientos .mov-etiquetas small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caja-tabla-movimientos .mov-secundaria { display: block; margin-top: 4px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mov-candado { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--suave); opacity: 0.8; }
 .mov-candado svg { width: 16px; height: 16px; }
@@ -3771,9 +3761,18 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-tabla-scroll tbody tr { scroll-margin-top: var(--alto-encabezado-mov); }
 .caja-tabla-scroll thead th { box-sizing: border-box; height: var(--alto-encabezado-mov); }
 .caja-tabla-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-elevado, var(--suave-fondo)); }
-.caja-totales-caja { flex: none; overflow-y: hidden; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; border-top: 2px solid var(--borde); }
-.caja-tabla-totales { margin: 0; }
-.caja-tabla-totales tfoot { position: static; }
+.caja-totales-caja { flex: none; display: flex; margin: 0; background: var(--suave-fondo); border-top: 2px solid var(--borde); }
+.caja-totales-caja .caja-total { flex: 1 1 0; min-width: 0; padding: 6px 12px; text-align: right; }
+.caja-totales-caja .caja-total + .caja-total { border-left: 1px solid var(--borde); }
+.caja-totales-caja dt { color: var(--suave); font-size: 0.76rem; font-weight: 600; }
+.caja-totales-caja dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caja-total-gastos dd, .empleado-total-prestamos dd { color: color-mix(in srgb, var(--peligro) 70%, var(--texto)); }
+.caja-total-ingresos dd, .caja-total-recaudos dd, .empleado-total-abonos dd { color: var(--ok); }
+.caja-totales-caja dd.empleado-total-nomina { color: var(--suave); font-weight: 500; font-size: 0.8rem; }
+/* Anuladas: legibles, en tenue; solo el valor va tachado (nunca la fila entera). */
+.caja-tabla-movimientos tr.reversado td { color: var(--suave); text-decoration: none; }
+.caja-tabla-movimientos tr.reversado td.col-numero { text-decoration: line-through; }
+.chip-anulado { background: var(--suave-fondo); color: var(--suave); border: 1px solid var(--borde); font-weight: 600; text-decoration: none; }
 .cuadre-zona-scroll { display: flex; flex-direction: column; gap: 8px; }
 .caja-cierre-pie { display: flex; flex-direction: column; gap: 8px; flex: none; }
 

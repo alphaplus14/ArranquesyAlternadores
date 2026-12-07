@@ -95,7 +95,7 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     render(<ListaMovimientos movimientos={movs} recaudos={[]} abonos={[]} movimientosEmpleado={[]} totales={totales} onAnular={() => {}} />)
     const zona = document.querySelector('.caja-tabla-scroll') as HTMLElement
     expect(within(zona).getAllByRole('row')).toHaveLength(41) // encabezado + 40 filas
-    const totalesTabla = screen.getByRole('table', { name: 'Totales de movimientos' })
+    const totalesTabla = screen.getByLabelText('Totales de movimientos')
     expect(zona.contains(totalesTabla)).toBe(false)
     expect(within(totalesTabla).getByText('Total gastos')).toBeTruthy()
     expect(zona.contains(screen.getByRole('radiogroup', { name: 'Mostrar' }))).toBe(false)

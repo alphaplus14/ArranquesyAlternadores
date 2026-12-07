@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
@@ -113,12 +113,13 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
         : f.clase === 'movimiento' && esIngreso(f.m) === (filtro === 'ingresos')
   ))
   const columnas = onAnular || onAnularRecaudo || onAnularAbono ? 5 : 4
-  const filaTotal = (tipo: 'gastos' | 'ingresos' | 'recaudos') => (
-    <tr key={tipo} className={`caja-total caja-total-${tipo}`}>
-      <th scope="row" colSpan={3}>{tipo === 'gastos' ? 'Total gastos' : tipo === 'ingresos' ? 'Total ingresos' : 'Total recaudos'}</th>
-      <td className="col-numero">{tipo === 'gastos' ? conSigno('−', gastos.total) : conSigno('+', (tipo === 'ingresos' ? ingresos : totalRecaudos).total)}</td>
-      {columnas === 5 && <td />}
-    </tr>
+  /** Una cifra del pie: etiqueta pequeña arriba y cifra abajo (mismos valores, signos y colores). */
+  const total = (clave: string, etiqueta: string, cifra: string, extra?: ReactNode) => (
+    <div key={clave} className={`caja-total ${clave}`}>
+      <dt>{etiqueta}</dt>
+      <dd>{cifra}</dd>
+      {extra}
+    </div>
   )
 
   return (
@@ -159,33 +160,16 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
               </tbody>
             </table>
           </div>
-          <div className="caja-totales-caja">
-          <table className="tabla-caja caja-tabla-movimientos caja-tabla-totales" aria-label="Totales de movimientos">
-            <colgroup>{Array.from({ length: columnas }, (_, i) => <col key={i} />)}</colgroup>
-            <tfoot>
-              {(filtro === 'todos' || filtro === 'gastos') && filaTotal('gastos')}
-              {(filtro === 'todos' || filtro === 'ingresos') && filaTotal('ingresos')}
-              {(filtro === 'todos' || filtro === 'recaudos') && filaTotal('recaudos')}
-              {filtro === 'empleados' && (
-                <>
-                  <tr className="caja-total empleado-total-prestamos">
-                    <th scope="row" colSpan={3}>Total préstamos</th>
-                    <td className="col-numero">{conSigno('−', emp.prestamos.total)}</td>
-                    {columnas === 5 && <td />}
-                  </tr>
-                  <tr className="caja-total empleado-total-abonos">
-                    <th scope="row" colSpan={3}>
-                      Total abonos
-                      {emp.abonos_nomina.cantidad > 0 && <small className="bloque empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</small>}
-                    </th>
-                    <td className="col-numero">{conSigno('+', emp.abonos_caja.total)}</td>
-                    {columnas === 5 && <td />}
-                  </tr>
-                </>
-              )}
-            </tfoot>
-          </table>
-          </div>
+          {/* Una sola fila fija con las cifras lado a lado, fuera de la zona con scroll. */}
+          <dl className="caja-totales-caja" aria-label="Totales de movimientos">
+            {(filtro === 'todos' || filtro === 'gastos') && total('caja-total-gastos', 'Total gastos', conSigno('−', gastos.total))}
+            {(filtro === 'todos' || filtro === 'ingresos') && total('caja-total-ingresos', 'Total ingresos', conSigno('+', ingresos.total))}
+            {(filtro === 'todos' || filtro === 'recaudos') && total('caja-total-recaudos', 'Total recaudos', conSigno('+', totalRecaudos.total))}
+            {filtro === 'empleados' && total('empleado-total-prestamos', 'Total préstamos', conSigno('−', emp.prestamos.total))}
+            {filtro === 'empleados' && total('empleado-total-abonos', 'Total abonos', conSigno('+', emp.abonos_caja.total), emp.abonos_nomina.cantidad > 0 && (
+              <dd className="empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</dd>
+            ))}
+          </dl>
         </>
       )}
     </div>
@@ -195,7 +179,7 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
 function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; conAccion: boolean; onAnular?: (m: MovimientoCaja) => void }) {
   return (
     <tr className={m.anulacion ? 'reversado' : undefined}>
-      <td className="mov-tipo" title={`${m.grupo_nombre} · ${m.categoria.nombre}`}><span className="mov-principal">{m.grupo_nombre}</span><small className="bloque">{m.categoria.nombre}</small></td>
+      <td className="mov-tipo" title={`${m.grupo_nombre} · ${m.categoria.nombre}`}><span className="mov-principal">{m.grupo_nombre}</span><span className="mov-etiquetas"><small>{m.categoria.nombre}</small>{m.anulacion && <Anulado />}</span></td>
       <Concepto principal={m.concepto} secundaria={[m.referencia && `Ref. ${m.referencia}`, m.usuario.name, formatearFechaHora(m.created_at)]} anulacion={m.anulacion} />
       <td title={m.cuenta.nombre}>{m.cuenta.nombre}</td>
       <td className="col-numero">{esIngreso(m) ? '+' : '−'}{pesos(m.valor)}</td>
@@ -208,7 +192,7 @@ function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; con
 function FilaRecaudo({ r, dia, conAccion, onAnular }: { r: RecaudoDocumento; dia?: string; conAccion: boolean; onAnular?: (r: RecaudoDocumento) => void }) {
   return (
     <tr className={r.anulacion ? 'reversado recaudo-fila' : 'recaudo-fila'}>
-      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Factura de Contapyme: solo se anota el cobro">SAS</span></span></td>
+      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Factura de Contapyme: solo se anota el cobro">SAS</span>{r.anulacion && <Anulado />}</span></td>
       {/* El recaudo SAS no guarda cliente ni número de recibo: la línea principal es su observación. */}
       <Concepto
         principal={r.observacion || 'Cobro anotado'}
@@ -221,6 +205,8 @@ function FilaRecaudo({ r, dia, conAccion, onAnular }: { r: RecaudoDocumento; dia
     </tr>
   )
 }
+
+const Anulado = () => <span className="chip chip-anulado">Anulado</span>
 
 /** La columna de acciones nunca lleva texto largo: el motivo por el que no se puede anular va en el tooltip del candado. */
 function Candado({ motivo }: { motivo: string }) {
@@ -236,7 +222,7 @@ function FilaAbonoCaja({ a, dia, conAccion, onAnular }: { a: Abono; dia?: string
   const anulado = a.anulado === true
   return (
     <tr className={anulado ? 'reversado recaudo-fila' : 'recaudo-fila'}>
-      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Abono de un cliente con cartera en el sistema">Henry</span></span></td>
+      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Abono de un cliente con cartera en el sistema">Henry</span>{anulado && <Anulado />}</span></td>
       <Concepto
         principal={[a.cliente?.nombre ?? 'Cliente', a.recibo_id ? `Recibo #${a.recibo_id}` : null].filter(Boolean).join(' · ')}
         secundaria={[documentosDelAbono(a), a.referencia && `Ref. ${a.referencia}`, a.usuario?.name ?? '—', cuando(a.created_at, dia)]}
@@ -266,7 +252,7 @@ function FilaEmpleado({ e, conAccion }: { e: MovimientoEmpleadoDia; conAccion: b
     <tr className={e.anulacion ? 'reversado empleado-fila' : 'empleado-fila'}>
       <td className="mov-tipo">
         <span className="mov-principal" title={prestamo ? 'Préstamo a empleado' : 'Abono de empleado'}>{prestamo ? 'Préstamo a empleado' : 'Abono de empleado'}</span>
-        {nomina && <span className="mov-etiquetas"><span className="chip empleado-nomina">Nómina</span></span>}
+        {(nomina || e.anulacion) && <span className="mov-etiquetas">{nomina && <span className="chip empleado-nomina">Nómina</span>}{e.anulacion && <Anulado />}</span>}
       </td>
       <Concepto principal={e.empleado.nombre} secundaria={[e.nota, e.usuario.name, formatearFechaHora(e.created_at)]} anulacion={e.anulacion} />
       <td>{e.cuenta?.nombre ?? '—'}</td>

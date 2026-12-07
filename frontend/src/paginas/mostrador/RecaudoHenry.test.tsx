@@ -253,7 +253,7 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     expect(within(tabla).getByText(/^Documento FE-1042 · /)).toBeTruthy()
     expect(within(tabla).getByText(/^Factura 900 · /)).toBeTruthy()
     expect(tabla.textContent).not.toMatch(/Abono ·|1 docum/)
-    const total = within(screen.getByRole('table', { name: 'Totales de movimientos' })).getByText('Total recaudos').closest('tr') as HTMLElement
+    const total = within(screen.getByLabelText('Totales de movimientos')).getByText('Total recaudos').closest('div') as HTMLElement
     expect(total.textContent).toMatch(/\+\$\s*50\.000/)
     expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
   })
@@ -308,5 +308,27 @@ describe('RF-26: concepto de los recaudos', () => {
     panel({ dia: '2026-11-27', abonos: [], recaudos: [{ ...recaudo, observacion: 'Cobro en obra' }, { ...recaudo, id: 99, numero_documento: '', documento: '', observacion: null }] })
     expect(concepto('Cobro en obra').querySelector('.mov-secundaria')?.textContent).toMatch(/^Factura 900 · /)
     expect(concepto('Cobro anotado').querySelector('.mov-secundaria')?.textContent).not.toMatch(/Factura/)
+  })
+})
+
+// RF-25: filas anuladas legibles y pie de totales compacto.
+describe('RF-25: anulados y totales de movimientos', () => {
+  it('una fila anulada lleva la etiqueta «Anulado», el motivo en la línea secundaria y tachado solo en el valor', () => {
+    panel({ recaudos: [], abonos: [abono({ anulado: true, puede_anular: false, anulacion: { id: 1, motivo: 'no es', created_at: '2026-11-27T16:00:00Z', usuario: { id: 3, name: 'Mostrador' } } })] })
+    const fila = screen.getByText('Anulado').closest('tr') as HTMLElement
+    expect(fila.className).toContain('reversado')
+    expect(fila.querySelector('.mov-secundaria')?.textContent).toBe('Anulado por Mostrador: «no es»')
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/\.caja-tabla-movimientos tr\.reversado td \{[^}]*text-decoration: none/)
+    expect(css).toMatch(/\.caja-tabla-movimientos tr\.reversado td\.col-numero \{ text-decoration: line-through; \}/)
+  })
+
+  it('el pie muestra los tres totales en una sola fila, con los mismos valores y signos', () => {
+    panel()
+    const pie = screen.getByLabelText('Totales de movimientos')
+    expect([...pie.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Total gastos', 'Total ingresos', 'Total recaudos'])
+    expect(pie.querySelector('.caja-total-recaudos dd')?.textContent).toMatch(/\+\$\s*50\.000/)
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/\.caja-totales-caja \{ flex: none; display: flex;/)
   })
 })
