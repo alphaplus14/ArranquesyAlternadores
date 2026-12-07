@@ -3703,11 +3703,11 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-por-cuenta .fila-desglose td:first-child { padding-left: 2.6rem; }
 .tabla-por-cuenta td.col-numero { overflow: visible; }
 .caja-tabla-movimientos { table-layout: fixed; width: 100%; }
-.caja-tabla-movimientos th:nth-child(1) { width: 20%; }
-.caja-tabla-movimientos th:nth-child(2) { width: 38%; }
-.caja-tabla-movimientos th:nth-child(3) { width: 17%; }
-.caja-tabla-movimientos th:nth-child(4) { width: 17%; }
-.caja-tabla-movimientos th:nth-child(5) { width: 8%; }
+/* Anchos: Tipo 16 %, Concepto el resto, Cuenta 15 %, Valor 14 % y Acciones 56 px (sin texto largo). */
+.caja-tabla-movimientos th:nth-child(1) { width: 16%; }
+.caja-tabla-movimientos th:nth-child(3) { width: 15%; }
+.caja-tabla-movimientos th:nth-child(4) { width: 14%; }
+.caja-tabla-movimientos th:nth-child(5) { width: 56px; }
 .caja-tabla-movimientos td, .caja-tabla-movimientos th { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .tabla-por-cuenta .boton-despliegue svg { transition: none; } }
 
@@ -3718,7 +3718,16 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-tabla-movimientos td { overflow: hidden; text-overflow: ellipsis; }
 .caja-tabla-movimientos td small.bloque { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caja-tabla-movimientos td:nth-child(2) { white-space: nowrap; }
-.caja-tabla-movimientos td:nth-child(5) { text-align: center; }
+.caja-tabla-movimientos td:nth-child(5) { text-align: center; padding-inline: 4px; }
+/* Filas con aire y todas iguales (con o sin segunda línea): 64 px, dos líneas como máximo por celda. */
+.caja-tabla-movimientos tbody td { height: 64px; padding-top: 14px; padding-bottom: 14px; vertical-align: middle; line-height: 1.25; }
+.caja-tabla-movimientos tbody tr:hover td { background: var(--fondo-hover); }
+.caja-tabla-movimientos td.col-numero { font-variant-numeric: tabular-nums; }
+.caja-tabla-movimientos .mov-principal { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-tabla-movimientos .mov-tipo small.bloque, .caja-tabla-movimientos .mov-etiquetas { margin-top: 4px; }
+.caja-tabla-movimientos .mov-etiquetas { display: flex; gap: 4px; align-items: center; overflow: hidden; }
+.mov-candado { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--suave); opacity: 0.8; }
+.mov-candado svg { width: 16px; height: 16px; }
 /* RF-25: panel «Cuadre y cierre» (modo nuevo): resultado destacado y secciones plegadas. */
 .cuadre-resultado { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--suave-fondo); }
 .cuadre-resultado-etiqueta { font-size: 0.85rem; color: var(--texto-suave, inherit); }
@@ -3753,12 +3762,13 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .caja-acciones > button { flex: 1 1 auto; min-width: max-content; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-inline: 10px; }
 .caja-acciones .caja-accion-texto { white-space: nowrap; }
 /* Movimientos: columnas con <colgroup> (la tabla y la de totales alinean igual); los totales viven fuera de la zona con scroll. */
-.caja-tabla-movimientos col:nth-child(1) { width: 20%; }
-.caja-tabla-movimientos col:nth-child(2) { width: 38%; }
-.caja-tabla-movimientos col:nth-child(3) { width: 17%; }
-.caja-tabla-movimientos col:nth-child(4) { width: 17%; }
-.caja-tabla-movimientos col:nth-child(5) { width: 8%; }
-.caja-tabla-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; }
+.caja-tabla-movimientos col:nth-child(1) { width: 16%; }
+.caja-tabla-movimientos col:nth-child(3) { width: 15%; }
+.caja-tabla-movimientos col:nth-child(4) { width: 14%; }
+.caja-tabla-movimientos col:nth-child(5) { width: 56px; }
+.caja-tabla-scroll { --alto-encabezado-mov: 40px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; scroll-padding-top: var(--alto-encabezado-mov); padding-bottom: 12px; }
+.caja-tabla-scroll tbody tr { scroll-margin-top: var(--alto-encabezado-mov); }
+.caja-tabla-scroll thead th { box-sizing: border-box; height: var(--alto-encabezado-mov); }
 .caja-tabla-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-elevado, var(--suave-fondo)); }
 .caja-totales-caja { flex: none; overflow-y: hidden; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; border-top: 2px solid var(--borde); }
 .caja-tabla-totales { margin: 0; }

@@ -262,10 +262,13 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     expect(vigente.props.onAnularAbono).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }))
   })
 
-  it('un abono de un día anterior dice que lo anula el administrador', () => {
+  it('un abono de un día anterior: candado con el motivo en tooltip y aria-label, sin texto largo en la celda', () => {
     panel({ abonos: [abono({ puede_anular: false })] })
     expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
-    expect(screen.getByText('Solo el administrador puede anularlo')).toBeTruthy()
+    expect(screen.queryByText('Solo el administrador puede anularlo')).toBeNull()
+    const candado = screen.getByRole('img', { name: 'Solo el administrador puede anularlo' })
+    expect(candado.getAttribute('title')).toBe('Solo el administrador puede anularlo')
+    expect(candado.textContent).toBe('')
   })
 
   it('un abono anulado sigue visible, sin acción', () => {
@@ -275,6 +278,6 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     })
     expect(screen.getByText(/Anulado por Mostrador: «Error de registro»/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
-    expect(screen.queryByText('Solo el administrador puede anularlo')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Solo el administrador puede anularlo' })).toBeNull()
   })
 })

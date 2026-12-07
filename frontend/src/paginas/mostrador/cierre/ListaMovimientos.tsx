@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
+import Icono from '../../../componentes/Icono'
 import { pesos } from '../../../componentes/numeros'
 import { formatearFechaHora } from '../../../utilidades/fechas'
 
@@ -166,7 +167,7 @@ export function ListaMovimientos({ movimientos, recaudos, abonos, abonosTotales,
 function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; conAccion: boolean; onAnular?: (m: MovimientoCaja) => void }) {
   return (
     <tr className={m.anulacion ? 'reversado' : undefined}>
-      <td title={`${m.grupo_nombre} · ${m.categoria.nombre}`}>{m.grupo_nombre}<small className="bloque">{m.categoria.nombre}</small></td>
+      <td className="mov-tipo" title={`${m.grupo_nombre} · ${m.categoria.nombre}`}><span className="mov-principal">{m.grupo_nombre}</span><small className="bloque">{m.categoria.nombre}</small></td>
       <td title={m.concepto}>
         {m.concepto}{m.referencia && <small className="bloque">Ref. {m.referencia}</small>}
         <small className="bloque">{m.usuario.name} · {formatearFechaHora(m.created_at)}</small>
@@ -183,7 +184,7 @@ function FilaMovimientoCaja({ m, conAccion, onAnular }: { m: MovimientoCaja; con
 function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccion: boolean; onAnular?: (r: RecaudoDocumento) => void }) {
   return (
     <tr className={r.anulacion ? 'reversado recaudo-fila' : 'recaudo-fila'}>
-      <td>Recaudo de cartera <span className="chip chip-origen" title="Factura de Contapyme: solo se anota el cobro">SAS</span><small className="bloque">{r.documento}</small></td>
+      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Factura de Contapyme: solo se anota el cobro">SAS</span></span><small className="bloque">{r.documento}</small></td>
       <td>
         {r.observacion && <span className="recaudo-observacion">{r.observacion}</span>}
         <small className="bloque">{r.usuario.name} · {formatearFechaHora(r.created_at)}</small>
@@ -196,6 +197,11 @@ function FilaRecaudo({ r, conAccion, onAnular }: { r: RecaudoDocumento; conAccio
   )
 }
 
+/** La columna de acciones nunca lleva texto largo: el motivo por el que no se puede anular va en el tooltip del candado. */
+function Candado({ motivo }: { motivo: string }) {
+  return <span className="mov-candado" role="img" aria-label={motivo} title={motivo}><Icono nombre="candado" /></span>
+}
+
 /**
  * S-105: abono de un cliente con cartera en el sistema («Henry») en la lista del día. Es un abono real
  * (ya cuenta en el recaudo del cuadre); «Anular» sigue la regla de S-104 que informa `puede_anular`: el
@@ -205,7 +211,7 @@ function FilaAbonoCaja({ a, conAccion, onAnular }: { a: Abono; conAccion: boolea
   const anulado = a.anulado === true
   return (
     <tr className={anulado ? 'reversado recaudo-fila' : 'recaudo-fila'}>
-      <td>Recaudo de cartera <span className="chip chip-origen" title="Abono de un cliente con cartera en el sistema">Henry</span></td>
+      <td className="mov-tipo"><span className="mov-principal" title="Recaudo de cartera">Recaudo de cartera</span><span className="mov-etiquetas"><span className="chip chip-origen" title="Abono de un cliente con cartera en el sistema">Henry</span></span></td>
       <td>
         Abono · {a.cliente?.nombre ?? 'Cliente'} · {textoDocumentoAbono(a).replace(/^la /, '')}
         {a.referencia && <small className="bloque">Ref. {a.referencia}</small>}
@@ -218,7 +224,7 @@ function FilaAbonoCaja({ a, conAccion, onAnular }: { a: Abono; conAccion: boolea
         <td>
           {!anulado && onAnular && (a.puede_anular
             ? <BotonFila variante="anular" soloIcono descripcion={`Anular el abono de ${pesos(a.valor)} de ${a.cliente?.nombre ?? 'el cliente'}`} onClick={() => onAnular(a)} />
-            : <small className="ayuda anular-no-disponible" title="Los abonos de días anteriores los anula el administrador.">Solo el administrador puede anularlo</small>)}
+            : <Candado motivo="Solo el administrador puede anularlo" />)}
         </td>
       )}
     </tr>
@@ -234,9 +240,9 @@ function FilaEmpleado({ e, conAccion }: { e: MovimientoEmpleadoDia; conAccion: b
   const nomina = e.forma === 'nomina'
   return (
     <tr className={e.anulacion ? 'reversado empleado-fila' : 'empleado-fila'}>
-      <td>
-        {prestamo ? 'Préstamo a empleado' : 'Abono de empleado'}
-        {nomina && <small className="bloque"><span className="chip empleado-nomina">Nómina</span></small>}
+      <td className="mov-tipo">
+        <span className="mov-principal" title={prestamo ? 'Préstamo a empleado' : 'Abono de empleado'}>{prestamo ? 'Préstamo a empleado' : 'Abono de empleado'}</span>
+        {nomina && <span className="mov-etiquetas"><span className="chip empleado-nomina">Nómina</span></span>}
       </td>
       <td>
         {e.empleado.nombre}

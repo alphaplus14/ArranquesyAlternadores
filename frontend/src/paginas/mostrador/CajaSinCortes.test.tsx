@@ -32,9 +32,14 @@ describe('RF-26: barra de acciones y tabla de movimientos sin cortes', () => {
     expect(regla('.caja-tabla-movimientos')).toMatch(/width:\s*100%/)
     expect(regla('.caja-panel-cuerpo')).toMatch(/overflow-x:\s*hidden/)
     expect(regla('.caja-tabla-movimientos td')).toMatch(/text-overflow:\s*ellipsis/)
-    // Cinco columnas: Tipo, Concepto, Cuenta, Valor y Acción suman 100 %.
-    const anchos = [1, 2, 3, 4, 5].map((n) => Number(/width:\s*(\d+)%/.exec(regla(`.caja-tabla-movimientos th:nth-child(${n})`))?.[1]))
-    expect(anchos.reduce((a, b) => a + b, 0)).toBe(100)
+    // Anchos definidos: Tipo 16 %, Cuenta 15 %, Valor 14 % y Acciones 56 px; Concepto (2) se queda con el resto.
+    const ancho = (n: number) => /width:\s*([\d.]+(?:%|px))/.exec(regla(`.caja-tabla-movimientos th:nth-child(${n})`))?.[1]
+    expect([1, 2, 3, 4, 5].map(ancho)).toEqual(['16%', undefined, '15%', '14%', '56px'])
+    expect(regla('.caja-tabla-movimientos tbody td')).toMatch(/height:\s*64px/)
+    // El encabezado fijo se compensa para que ninguna fila (tampoco la primera) quede tapada, y hay aire antes del pie.
+    expect(regla('.caja-tabla-scroll')).toMatch(/scroll-padding-top:\s*var\(--alto-encabezado-mov\)/)
+    expect(regla('.caja-tabla-scroll tbody tr')).toMatch(/scroll-margin-top:\s*var\(--alto-encabezado-mov\)/)
+    expect(regla('.caja-tabla-scroll')).toMatch(/padding-bottom:\s*12px/)
   })
 })
 
