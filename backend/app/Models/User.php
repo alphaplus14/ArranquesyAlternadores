@@ -54,10 +54,13 @@ class User extends Authenticatable
         ];
     }
 
-    /** S-70: las preferencias de pantalla no son datos del negocio: no se auditan. */
+    /**
+     * S-70: las preferencias de pantalla no son datos del negocio: no se auditan. S-168: tampoco hasta qué evento de la
+     * actividad vio el admin (`actividad_vista_id`).
+     */
     protected function camposSinAuditoria(): array
     {
-        return ['preferencias'];
+        return ['preferencias', 'actividad_vista_id'];
     }
 
     /** S-70: solo estos roles tienen preferencias de pantalla (el mostrador se ve igual para todos). */

@@ -12,6 +12,7 @@ final class NombreModelo
     /** @var array<string, string> clase (sin namespace) => nombre con artículo */
     private const NOMBRES = [
         'AbonoAnulacion' => 'la anulación del abono',
+        'Actividad' => 'el registro de actividad',
         'AbonoCliente' => 'el abono',
         'AjusteInventario' => 'el ajuste',
         'AjusteItem' => 'la unidad del ajuste',
