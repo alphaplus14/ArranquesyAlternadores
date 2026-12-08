@@ -177,12 +177,32 @@ describe('Compras: jerarquía de la tabla y de la barra', () => {
     expect(screen.getByText('Confirmado', { selector: '.insignia' }).className).toContain('al-dia')
   })
 
-  it('«Corregida» va debajo del número, las unidades en 0 quedan tenues y el conteo es corto', async () => {
+  it('«Corregida» va debajo del número, las unidades en 0 quedan tenues', async () => {
     conFilas([{ ...fila, corregido: true, unidades: null }])
     montar()
     await screen.findByText('F-100')
     expect(Array.from(document.querySelector('.celda-documento')!.children).map((h) => h.textContent)).toEqual(['F-100', 'Corregida'])
     expect(document.querySelector('td.col-unidades.cero')?.textContent).toBe('0')
-    expect(screen.getByText('1 de 1 documentos')).toBeTruthy()
+  })
+
+  it('el conteo va solo en el pie, con el total filtrado del servidor y no con las filas de la página', async () => {
+    get.mockImplementation(async (url: string, o?: { params?: Record<string, unknown> }) => {
+      if (url === '/ingresos/meses') return { data: { data: [{ mes: '2026-11', total: 40 }] } }
+      if (url !== '/ingresos') return { data: [] }
+      const total = o?.params?.corregidos ? 3 : 40
+      return { data: { data: [fila], current_page: 1, last_page: 2, per_page: 25, total, from: 1, to: 1 } }
+    })
+    montar('/?q=F-1&proveedor=7&estado=confirmado&tipo=factura&mes=2026-11')
+    expect(await screen.findByText('40 registros')).toBeTruthy()
+    expect(llamadas('/ingresos')[0][1].params).toMatchObject({ q: 'F-1', proveedor_id: '7', estado: 'confirmado', tipo: 'factura', mes: '2026-11' })
+    expect(screen.queryByText(/de [\d.]+ documentos/)).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    expect(await screen.findByText('3 registros')).toBeTruthy()
+  })
+
+  it('con rango personalizado el pie muestra el total de ese rango', async () => {
+    montar('/?desde=2026-11-01&hasta=2026-11-30')
+    expect(await screen.findByText('1 registro')).toBeTruthy()
+    expect(llamadas('/ingresos')[0][1].params).toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30' })
   })
 })

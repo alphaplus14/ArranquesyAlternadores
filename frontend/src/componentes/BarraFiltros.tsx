@@ -125,10 +125,12 @@ export function CampoFiltro({ etiqueta, children, ancho }: { etiqueta: string; c
   )
 }
 
-/** "Mostrando N de M"; con `corto` (Compras, dentro de la barra) solo «N de M …». */
-export function TextoResultados({ mostrando, total, de = 'resultados', corto = false }: { mostrando: number; total: number; de?: string; corto?: boolean }) {
-  const cifras = `${mostrando.toLocaleString('es-CO')} de ${total.toLocaleString('es-CO')} ${de}`
-  return <p className="ayuda barra-filtros-resultados" aria-live="polite">{corto ? cifras : `Mostrando ${cifras}.`}</p>
+/**
+ * "Mostrando N de M". El total visible es el del paginador, así que aquí solo se anuncia al lector de pantalla;
+ * `visible` es para la tabla sin paginador o cuando M no es el total del paginador.
+ */
+export function TextoResultados({ mostrando, total, de = 'resultados', visible = false }: { mostrando: number; total: number; de?: string; visible?: boolean }) {
+  return <p className={visible ? 'ayuda barra-filtros-resultados' : 'solo-lector'} aria-live="polite">{`Mostrando ${mostrando.toLocaleString('es-CO')} de ${total.toLocaleString('es-CO')} ${de}.`}</p>
 }
 
 /** Estado vacío: con filtros activos ofrece limpiarlos. */

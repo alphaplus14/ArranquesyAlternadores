@@ -27,7 +27,7 @@ type FiltroTipo = 'todos' | TipoDocumentoVenta
  * S-76, S-148: recaudos de facturas de Contapyme registrados en la caja del mostrador (a crédito, que no son
  * ventas a crédito del sistema); los de remisión que ya existían se siguen listando como historial. Solo lectura y solo en pantalla.
  * Los totales cubren todo el rango filtrado, sin los anulados. S-89: barra común (atajos de período,
- * filtros en la URL, "Limpiar filtros" y "Mostrando N de M").
+ * filtros en la URL, "Limpiar filtros" y total en el paginador).
  */
 export default function Recaudos() {
   const mes = rangoAtajo('este_mes')

@@ -2001,16 +2001,18 @@ tr.fila-con-error td { background: var(--error-fondo); }
 .origen-minimo { color: var(--suave); }
 .tabla-bajo-minimo td, .tabla-bajo-minimo th { vertical-align: top; }
 /* S-47: agotada cuyo universal aún tiene existencia en otras referencias (regla 2). */
-.tabla-agotados td { vertical-align: top; }
-/* Resumen compacto (Agotados y mínimos, y las pantallas del contable con `.pagina-compacta`): cifras en una fila, sin icono, para dar el alto a la tabla. */
-:is(.pagina-agotados, .pagina-compacta) .resumen { margin-bottom: 8px; }
-:is(.pagina-agotados, .pagina-compacta) .resumen.abierto .medidas { padding: 8px 12px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-:is(.pagina-agotados, .pagina-compacta) .medida { grid-column: auto; min-height: 0; padding: 6px 12px; }
-:is(.pagina-agotados, .pagina-compacta) .medida-etiqueta { margin-bottom: 0; font-size: 0.82rem; }
-:is(.pagina-agotados, .pagina-compacta) .medida-numero { font-size: 1.15rem; }
-:is(.pagina-agotados, .pagina-compacta) .medida-icono { display: none; }
-.agotado-codigo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aviso-universal { color: var(--aviso); font-weight: 600; overflow-wrap: anywhere; cursor: help; }
+/* Resumen compacto (pantallas del contable con `.pagina-compacta`): cifras en una fila, sin icono, para dar el alto a la tabla. */
+.pagina-compacta .resumen { margin-bottom: 8px; }
+.pagina-compacta .resumen.abierto .medidas { padding: 8px 12px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.pagina-compacta .medida { grid-column: auto; min-height: 0; padding: 6px 12px; }
+.pagina-compacta .medida-etiqueta { margin-bottom: 0; font-size: 0.82rem; }
+.pagina-compacta .medida-numero { font-size: 1.15rem; }
+.pagina-compacta .medida-icono { display: none; }
+/* S-47: la insignia ámbar del universal va en su propia columna, así todas las filas miden lo mismo. */
+/* La celda es relativa: el texto `.solo-lector` (absoluto) no se sale del scroll de la tabla ni alarga la página. */
+.tabla-agotados .col-universal { position: relative; }
+.tabla-agotados .col-universal .insignia { white-space: nowrap; cursor: help; }
+.tabla-agotados .col-universal .insignia svg { flex: none; width: 14px; height: 14px; }
 @media (max-width: 639px) {
   .tabla-apilable td[data-etiqueta] > span, .desglose-minimo { text-align: right; overflow-wrap: anywhere; }
   .tabla-bajo-minimo .col-numero { text-align: right; }
@@ -2994,7 +2996,6 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Dos filas cortas: el corte obliga el salto después de «Orden» (el margen negativo anula la separación que añadiría su línea vacía). */
 .barra-compras > .barra-corte { flex: 0 0 100%; height: 0; margin-top: -10px; }
 .barra-compras > .chip-filtro { align-self: flex-end; min-height: 44px; }
-.barra-compras > .barra-filtros-resultados { order: 1; margin: 0 0 0 auto; align-self: flex-end; line-height: 44px; white-space: nowrap; }
 @media (min-width: 900px) {
   .barra-compras > .barra-filtros-busqueda { flex: 1 1 11rem; min-width: 11rem; }
   .barra-compras .selector.filtro { width: 12rem; min-width: 0; }
@@ -3333,6 +3334,10 @@ p.vacio.vacio-recuadro {
 :is(.pagina-agotados, .pagina-compacta) .barra-filtros { margin: 0 0 8px; gap: 8px 12px; }
 :is(.pagina-agotados, .pagina-compacta) .barra-filtros-campo { min-width: 9rem; }
 .pagina-agotados .barra-filtros-busqueda { min-width: 14rem; }
+/* RF-08: la tarjeta toma todo el alto libre aun con pocas filas, y la paginación (con el conteo) queda al pie. */
+.pagina-agotados.pagina-tabla-fija > .tarjeta-tabla { flex: 1 1 auto; margin-bottom: 0; }
+.pagina-agotados.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 1 1 auto; }
+.pagina-agotados.pagina-tabla-fija > .tarjeta-tabla > .paginacion { margin-top: auto; }
 .pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }
 
 /*
@@ -3415,11 +3420,12 @@ p.vacio.vacio-recuadro {
 /* Detalle de ingreso: título en peso 600 y un poco menor; segunda línea con el proveedor destacado, la fecha y el asesor del mismo tamaño. */
 .ingreso-titulo h1 { font-size: 1.4rem; line-height: 1.2; font-weight: 600; color: var(--texto); margin: 0; }
 .ingreso-titulo-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.ingreso-titulo-fila .estado-ingreso { font-weight: 600; }
-.ingreso-subtitulo { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.2; color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.ingreso-titulo-fila .estado-ingreso { display: inline-flex; font-weight: 600; }
+.ingreso-titulo-fila .estado-ingreso svg { width: 14px; height: 14px; flex: none; }
+.ingreso-subtitulo { margin: 2px 0 0; font-size: 0.95rem; line-height: 1.2; color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ingreso-subtitulo strong { font-weight: 600; color: var(--texto); }
-.ingreso-subtitulo .dato-ingreso { display: inline-flex; align-items: center; gap: 6px; }
-.ingreso-subtitulo .dato-ingreso svg { width: 16px; height: 16px; flex: none; color: var(--suave); }
+.ingreso-subtitulo .dato-ingreso { display: inline-flex; align-items: center; gap: 8px; }
+.ingreso-subtitulo .dato-ingreso + .dato-ingreso::before { content: '·'; color: var(--texto-tenue); }
 .ingreso-subtitulo .asesor-etiqueta { color: var(--texto-tenue); }
 .ingreso-subtitulo .asesor-nombre { color: var(--suave); }
 
@@ -3442,7 +3448,7 @@ a.boton-volver, button.boton-volver { min-height: 40px; }
 /* Botón «Regresar» en la línea de la franja «Resumen». */
 .resumen-fila { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
 .resumen-fila > .resumen { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
-:is(.pagina-agotados, .pagina-compacta) .resumen-fila { margin-bottom: 8px; }
+.pagina-compacta .resumen-fila { margin-bottom: 8px; }
 
 /* RF-09 / RF-28: resumen de totales del ingreso (borrador, confirmado y corrección): siete columnas de igual ancho (el
    Total, un poco más ancha y con fondo suave), todo centrado y con una línea fina vertical entre columnas. Cada concepto
@@ -4124,3 +4130,52 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-compras td.col-acciones .icono-accion { margin: 0 auto; }
 /* Todas las filas de la misma altura, con o sin «Asesor» o «Corregida»: menos relleno vertical para que quepan las dos líneas. */
 @media (min-width: 769px) { .tabla-compras tbody td { padding-top: 6px; padding-bottom: 6px; } }
+
+/* RF-08: Agotados y Bajo mínimo. Descripción en seminegrita; código y categoría en secundario. */
+.pagina-agotados :is(.tabla-agotados, .tabla-bajo-minimo) tbody td.col-descripcion { font-weight: 600; }
+.pagina-agotados :is(.tabla-agotados, .tabla-bajo-minimo) tbody td.col-categoria, .calidad-tenue { color: var(--suave); }
+.pagina-agotados :is(.tabla-agotados, .tabla-bajo-minimo) tbody td.col-codigo button.abrir-producto { color: var(--suave); font-weight: 400; text-decoration: none; }
+.pagina-agotados :is(.tabla-agotados, .tabla-bajo-minimo) tbody td.col-codigo button.abrir-producto:hover { color: var(--primario); }
+.calidad-tenue { font-size: 0.85rem; font-weight: 400; }
+/* Filas de ~48 px (en Bajo mínimo, un universal crece con su desglose por referencia, que siempre se muestra). */
+.pagina-agotados :is(.tabla-agotados, .tabla-bajo-minimo) tbody tr:not(.fila-grupo) td { height: 48px; vertical-align: middle; }
+.pagina-agotados .tabla-agotados tbody tr.fila-grupo { cursor: default; }
+.pagina-agotados .tabla-agotados tbody tr.fila-grupo th {
+  position: static; height: 34px; padding: 0 10px; box-sizing: border-box; text-align: left; text-transform: none; letter-spacing: 0;
+  font-size: 0.9rem; background: var(--primario-suave); color: var(--texto); box-shadow: none;
+}
+.fila-grupo th strong { font-weight: 600; }
+.fila-grupo th span { font-weight: 400; color: var(--suave); }
+@media (min-width: 640px) {
+  .tabla-agotados { table-layout: fixed; width: 100%; }
+  .tabla-agotados col.c-codigo { width: 16%; }
+  .tabla-agotados col.c-descripcion { width: auto; }
+  .tabla-agotados col.c-universal { width: 11rem; }
+  .tabla-agotados col.c-categoria { width: 20%; }
+  .tabla-agotados col.c-calidad { width: 7rem; }
+  .pagina-agotados .tabla-agotados tbody tr:not(.fila-grupo) td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pagina-agotados .tabla-agotados tbody td.col-codigo button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* «Agotados / Bajo mínimo»: la opción activa va rellena, claramente distinta de la inactiva (claro y oscuro). */
+.pagina-agotados button.segmento.elegido { background: var(--primario-relleno); border-color: var(--marca-borde); color: var(--acento-texto-sobre-acento); font-weight: 600; }
+/* RF-20: jerarquía visual del detalle de un ingreso confirmado (solo presentación). */
+.encabezado-volver > .ingreso-acciones { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.condiciones-chips .chip-vence { display: inline-flex; align-items: center; gap: 6px; }
+.condiciones-chips .chip-vence svg { width: 14px; height: 14px; flex: none; }
+.condiciones-chips .chip-tenue { background: transparent; border: 1px solid var(--borde); color: var(--suave); font-weight: 400; }
+.totales-confirmado .resumen-totales-concepto > strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.totales-confirmado .resumen-totales-concepto.es-cero > strong { font-weight: 400; }
+.totales-confirmado .resumen-totales-total > * { background: var(--primario-suave); }
+.totales-confirmado .resumen-totales-total > strong { font-size: 1.4rem; font-weight: 700; }
+.totales-confirmado .resumen-totales-total.es-cero > strong { font-weight: 400; }
+.detalle-compra > .panel.ingreso-confirmado { padding-bottom: var(--espacio-tarjeta); }
+.detalle-compra > .panel.ingreso-confirmado > .ingreso-tabla-confirmada { margin-bottom: 0; scroll-padding-top: 2.75rem; }
+.detalle-compra .tabla-lineas.confirmado th.col-numero,
+.detalle-compra .tabla-lineas.confirmado td.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.detalle-compra .tabla-lineas.confirmado tbody td { height: 56px; padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
+.detalle-compra .tabla-lineas.confirmado td.col-neto { font-weight: 600; }
+.detalle-compra .tabla-lineas.confirmado td.es-cero { color: var(--suave); }
+.detalle-compra .tabla-lineas.confirmado .ref-descripcion { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.detalle-compra .tabla-lineas.confirmado .ref-codigo { color: var(--suave); font-size: 0.78rem; font-weight: 400; }
+.detalle-compra .tabla-lineas.confirmado tr.linea-quitada td,
+.detalle-compra .tabla-lineas.confirmado tr.linea-quitada td :is(span, small, button) { color: var(--suave); text-decoration: line-through; }

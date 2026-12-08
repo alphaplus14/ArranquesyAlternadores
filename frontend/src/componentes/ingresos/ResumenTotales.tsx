@@ -55,7 +55,7 @@ export default function ResumenTotales({ conceptos, total, conAntes = false, eti
   const columna = (c: ConceptoResumen, esTotal: boolean, posicion: number) => {
     const clases = ['resumen-totales-concepto', esTotal ? 'resumen-totales-total' : '', c.numero === 0 ? 'es-cero' : ''].filter(Boolean).join(' ')
     return (
-      <div key={c.clave} className={clases} style={{ ['--col' as string]: posicion }}>
+      <div key={c.clave} data-clave={c.clave} className={clases} style={{ ['--col' as string]: posicion }}>
         <span>{c.etiqueta}</span>
         <strong>{c.valor}</strong>
         {reservaFila && secundaria(c)}

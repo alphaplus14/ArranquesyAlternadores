@@ -508,3 +508,6 @@ html.app-admin .actividad-mas { display: flex; justify-content: center; padding-
 @media (max-width: 639px) {
   html.app-admin .filtros-actividad label { flex: 1 1 100%; }
 }
+
+/* S-70: tamaños de letra de las tablas que usan los estilos del admin (acotados al admin: no cambian los demás roles). */
+html.app-admin { --letra-tabla: 1rem; --letra-tabla-sec: 0.8rem; --letra-tabla-th: 0.75rem; }

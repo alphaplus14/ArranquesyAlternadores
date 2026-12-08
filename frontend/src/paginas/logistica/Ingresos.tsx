@@ -6,7 +6,7 @@ import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
-import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
+import type { FormaPago, Ingreso, Pagina, TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
 import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
@@ -14,7 +14,7 @@ import ControlSegmentado, { type OpcionSegmento } from '../../componentes/Contro
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
-import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import BarraFiltros, { CampoFiltro, VacioFiltros } from '../../componentes/BarraFiltros'
 import { useProveedores } from '../../hooks/useCatalogos'
 import Paginacion from '../../componentes/Paginacion'
 import Icono from '../../componentes/Icono'
@@ -131,7 +131,6 @@ export default function Ingresos() {
 
   const resultado = lista.data
   const filas = resultado?.data ?? []
-  const info = resultado ? infoPagina(resultado) : null
   const limpiarTodo = () => { setPersonalAbierta(false); limpiar() }
   const precargar = (id: number) => {
     const clave = String(id)
@@ -184,7 +183,7 @@ export default function Ingresos() {
               <option value="editados">Más recientemente editados</option>
             </select>
           </CampoFiltro>
-          {/* Corte de fila: arriba buscar y filtrar; abajo el período, «Solo corregidas» y el conteo. */}
+          {/* Corte de fila: arriba buscar y filtrar; abajo el período y «Solo corregidas». */}
           <span className="barra-corte" aria-hidden />
           <CampoFiltro etiqueta="Mes">
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
@@ -228,7 +227,6 @@ export default function Ingresos() {
             {f.corregidos === '1' && <span className="chip-check" aria-hidden>✓</span>}
             Solo corregidas
           </button>
-          {info && <TextoResultados corto mostrando={filas.length} total={info.total} de="documentos" />}
         </BarraFiltros>
         {!resultado && lista.isError ? (
           <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />

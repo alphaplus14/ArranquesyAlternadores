@@ -949,6 +949,8 @@ export interface FilaVentaCredito {
   total: string
   /** S-89: anulada (todos sus ítems reversados o, en solo valor, con reverso). */
   anulada?: boolean
+  /** S-165: lo que aún debe hoy ('0.00' si está pagada o anulada). */
+  saldo_pendiente: string
 }
 
 export interface FilaCartera extends ResumenSaldo {

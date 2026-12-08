@@ -15,6 +15,7 @@ import { formatoNumero, pesos } from '../../componentes/numeros'
 import { useScanner } from '../../hooks/useScanner'
 import { useBuscadorReferencias } from '../../componentes/ingresos/BuscadorReferencias'
 import Icono from '../../componentes/Icono'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useAltoLector } from './useAltoLector'
 import { CAMPOS, cambiosDe, erroresDe, valoresDe, type Campo, type Fila, type LineaEditable } from './lineaIngreso'
 import { codigoAmbiguo, codigoInexistente, type Ambiguo } from './ingreso/ambiguo'
@@ -278,6 +279,7 @@ export default function IngresoDetalle() {
   // S-66 (ajuste): el borrador muestra el total visible (nunca negativo); confirmado, el de siempre.
   const pendiente = i.totales ? Number(i.totales.descuento_pendiente) : 0
   const descuentoDoc = Number(i.descuento_documento)
+  const sinDescuento = descuentoDoc <= 0 && condicionDe(0, i.items.map((it) => Number(it.descuento_porcentaje))) === 'ninguno'
 
 
   /** Quitar: directo con cantidad 1 y sin costo; si no, confirmación breve en la fila. */
@@ -296,21 +298,35 @@ export default function IngresoDetalle() {
           <div className="ingreso-titulo-fila">
             <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
             {/* Estado que la pantalla ya conoce (no se consulta nada nuevo): corrigiendo, borrador o confirmada. */}
-            {corrigiendo
-              ? <span className="chip borrador estado-ingreso">En corrección</span>
-              : i.estado === 'confirmado'
-                ? <span className="chip confirmado estado-ingreso">Confirmada</span>
-                : <span className="chip estado-ingreso">Borrador</span>}
+            <span className="estado-ingreso">
+              {corrigiendo
+                ? <InsigniaEstado variante="por-vencer">En corrección</InsigniaEstado>
+                : i.estado === 'confirmado'
+                  ? <InsigniaEstado variante="al-dia" icono="check">Confirmada</InsigniaEstado>
+                  : <InsigniaEstado variante="por-vencer">Borrador</InsigniaEstado>}
+            </span>
           </div>
-          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor, cada uno con su icono y sin separadores. */}
+          {/* Solo presentación: proveedor, fecha dd/mm/aaaa y asesor, separados por «·» (CSS). */}
           <p className="ingreso-subtitulo">
-            <span className="dato-ingreso"><Icono nombre="edificio" /><strong>{i.proveedor?.nombre}</strong></span>
-            <span className="dato-ingreso"><Icono nombre="calendario" /><span className="fecha-ingreso">{fechaCorta(i.fecha)}</span></span>
+            <span className="dato-ingreso"><strong>{i.proveedor?.nombre}</strong></span>
+            <span className="dato-ingreso fecha-ingreso">{fechaCorta(i.fecha)}</span>
             {i.proveedor?.asesor && (
-              <span className="dato-ingreso asesor-linea"><Icono nombre="persona" /><span><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span></span>
+              <span className="dato-ingreso asesor-linea"><span><span className="asesor-etiqueta">Asesor:</span> <span className="asesor-nombre">{i.proveedor.asesor}</span></span></span>
             )}
           </p>
         </div>
+        {!borrador && !corrigiendo && (
+          <div className="ingreso-acciones">
+            {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). */}
+            <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>
+            {(i.correcciones?.length ?? 0) > 0 && (
+              <button type="button" className="secundario" aria-haspopup="dialog" onClick={() => setVerCorrecciones(true)}>
+                Correcciones ({i.correcciones?.length})
+              </button>
+            )}
+            <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>
+          </div>
+        )}
       </div>
       {corregido && !corrigiendo && (
         <Alerta tono="ok">
@@ -333,17 +349,21 @@ export default function IngresoDetalle() {
           />
         </Suspense>
       )}
-      <div ref={panelRef} className={borrador ? 'panel ingreso-con-barra' : 'panel'} hidden={corrigiendo}>
+      <div ref={panelRef} className={borrador ? 'panel ingreso-con-barra' : 'panel ingreso-confirmado'} hidden={corrigiendo}>
         <div className="condiciones-documento">
           <ul className="condiciones-chips" aria-label="Condiciones del documento">
             {i.forma_pago === 'credito' ? (
               <>
-                <li><span className="chip credito">Crédito</span></li>
-                <li>{i.vence_el ? <span className="chip">Vence {fechaCorta(i.vence_el)}</span> : <span className="chip atencion">Falta el vencimiento</span>}</li>
+                <li>{borrador ? <span className="chip credito">Crédito</span> : <InsigniaEstado variante="lejana">Crédito</InsigniaEstado>}</li>
+                <li>
+                  {i.vence_el
+                    ? <span className="chip chip-vence">{!borrador && <Icono nombre="calendario" />}Vence {fechaCorta(i.vence_el)}</span>
+                    : <span className="chip atencion">Falta el vencimiento</span>}
+                </li>
               </>
-            ) : <li><span className="chip">Contado</span></li>}
+            ) : <li>{borrador ? <span className="chip">Contado</span> : <InsigniaEstado variante="al-dia">Contado</InsigniaEstado>}</li>}
             <li>
-              <span className="chip">
+              <span className={!borrador && sinDescuento ? 'chip chip-tenue' : 'chip'}>
                 {i.descuento_documento_porcentaje !== null && Number(i.descuento_documento_porcentaje) > 0
                   ? `Descuento ${formatoNumero(i.descuento_documento_porcentaje)} % (${pesos(i.descuento_documento)})`
                   : descuentoDoc > 0 ? `Descuento ${pesos(i.descuento_documento)}`
@@ -400,10 +420,16 @@ export default function IngresoDetalle() {
             faltan {pesos(i.totales.descuento_pendiente)} por aplicar. Agregue ítems o corrija el descuento antes de confirmar.
           </Alerta>
         )}
-        <div role="region" aria-label="Líneas del ingreso (desplazable)" tabIndex={0} className="tabla-desplazable ingreso-tabla">
+        <div role="region" aria-label="Líneas del ingreso (desplazable)" tabIndex={0} className={borrador ? 'tabla-desplazable ingreso-tabla' : 'tabla-desplazable ingreso-tabla ingreso-tabla-confirmada'}>
         {/* S-96: la columna de acciones solo existe en el borrador ("Quitar"); confirmado no hay acciones por fila. */}
         <table ref={tablaRef} className={borrador ? 'tabla-lineas' : 'tabla-lineas confirmado'} aria-label={`Ítems de ${i.tipo === 'factura' ? 'la factura' : 'la remisión'} ${i.numero_documento}`}>
-          <thead><tr><th>Referencia</th><th>Cant.</th><th>Costo</th><th>Desc. %</th><th>IVA %</th><th>Neto</th><th>IVA</th>{borrador && <th>Acciones</th>}</tr></thead>
+          <thead>
+            <tr>
+              <th>Referencia</th>
+              {['Cant.', 'Costo', 'Desc. %', 'IVA %', 'Neto', 'IVA'].map((t) => <th key={t} className={borrador ? undefined : 'col-numero'}>{t}</th>)}
+              {borrador && <th>Acciones</th>}
+            </tr>
+          </thead>
           <tbody>
             {i.items.map((it) => {
               if (borrador && fila?.itemId === it.id) {
@@ -437,7 +463,7 @@ export default function IngresoDetalle() {
         </table>
         </div>
 
-        {borrador ? (
+        {borrador && (
           // Barra fija al pie del área visible: con muchas líneas el botón sigue a la vista.
           <div className="ingreso-barra">
             <span className="ingreso-barra-resumen">
@@ -448,17 +474,6 @@ export default function IngresoDetalle() {
                 Confirmar ingreso y crear unidades
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="acciones">
-            {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). */}
-            <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>
-            {(i.correcciones?.length ?? 0) > 0 && (
-              <button type="button" className="secundario" aria-haspopup="dialog" onClick={() => setVerCorrecciones(true)}>
-                Correcciones ({i.correcciones?.length})
-              </button>
-            )}
-            <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>
           </div>
         )}
       </div>

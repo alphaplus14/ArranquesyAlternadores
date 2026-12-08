@@ -236,7 +236,35 @@ class ReporteService
                 || ltrim($q, '#') === (string) $f['id'])->values();
         }
 
+        // S-165: lo que cada venta aún debe HOY, para las alertas de vencimiento (0 si está pagada o anulada).
+        $pendientes = $this->pendientePorVenta($filas->pluck('cliente.id')->unique()->values()->all());
+        $filas = $filas->map(fn ($f) => [...$f, 'saldo_pendiente' => $pendientes[$f['id']] ?? '0.00']);
+
         return ['filas' => $filas, 'totales' => $this->sumar($filas, ['base', 'iva', 'total'])];
+    }
+
+    /**
+     * Saldo pendiente a hoy por venta a crédito, con el mismo cálculo de Vencimientos (S-79, S-140):
+     * lo dirigido a la venta y, de los abonos antiguos sin documento, lo que le toque por FIFO.
+     *
+     * @param  list<int>  $clienteIds
+     * @return array<int, string>
+     */
+    private function pendientePorVenta(array $clienteIds): array
+    {
+        if ($clienteIds === []) {
+            return [];
+        }
+        $hoy = Carbon::today();
+        $libre = $this->cartera->abonadoLibre($clienteIds, $hoy);
+        $pendientes = [];
+        foreach ($this->cartera->ventasCredito($clienteIds, $hoy) as $clienteId => $documentos) {
+            foreach (Antiguedad::calcular($documentos, $libre[$clienteId] ?? '0', $hoy)->documentos as $d) {
+                $pendientes[$d['id']] = $d['pendiente'];
+            }
+        }
+
+        return $pendientes;
     }
 
     /**

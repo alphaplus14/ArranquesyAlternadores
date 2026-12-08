@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { hoyEnBogota } from '../../utilidades/periodos'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -363,6 +365,92 @@ describe('S-146: Recaudo de cartera', () => {
   })
 })
 
+
+// RF-29: patrón común de tres informes (columnas agrupadas y total al final; S-165 y S-166).
+describe('RF-29: jerarquía de Recaudo de cartera, Remisiones y Ventas a crédito', () => {
+  const servir = (ruta: string, filas: unknown[], totales: unknown, total = filas.length) => get.mockImplementation(async (url: string) => (url === ruta
+    ? { data: { data: filas, meta: { current_page: 1, last_page: 1, per_page: 50, total }, totales } }
+    : { data: [] }))
+  const montar = async (informe: string) => {
+    const { container } = abrir(`/contable/informes?informe=${informe}`)
+    await waitFor(() => expect(container.querySelector('.tabla-informe tbody tr')).not.toBeNull())
+    return container
+  }
+  const encabezados = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-informe thead th')).map((n) => n.textContent)
+  const celdas = (c: HTMLElement, fila = 0) => Array.from(c.querySelectorAll('.tabla-informe tbody tr')[fila].children).map((n) => n.textContent)
+  const totales = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-informe .fila-total')).map((f) => Array.from(f.children).map((n) => n.textContent))
+  const enDias = (n: number) => new Date(Date.parse(hoyEnBogota()) + n * 86_400_000).toISOString().slice(0, 10)
+  const venta = (id: number, vence: number, saldo: string, extra = {}) => ({
+    id, cliente: { id: 1, nombre: 'Talleres Henry' }, fecha: '2026-12-01', vence_el: enDias(vence), factura_contapyme: 'A1', documento: 'Factura N.º A1',
+    items: 0, base: null, iva: null, total: '119000.00', anulada: false, saldo_pendiente: saldo, ...extra,
+  })
+
+  it('Recaudo: cuatro columnas y los totales al final de la tabla', async () => {
+    servir('/reportes/recaudo-cartera', [filaSas, filaAbono], totalesRecaudo)
+    const c = await montar('recaudo-cartera')
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(encabezados(c)).toEqual(['Cliente', 'Documento', 'Cuenta', 'Valor'])
+    const [total, subtotal] = totales(c)
+    expect(total[0]).toBe('Total recaudado')
+    expect(total[1]).toMatch(/850\.000.*Aplicado \$\s*700\.000.*A favor \$\s*100\.000/)
+    expect(subtotal[0]).toBe('Abonos de clientes (1) · Recaudo SAS anotado (1)')
+    expect(subtotal[1]).toMatch(/800\.000 \+ \$\s*50\.000/)
+    expect(celdas(c, 1)[0]).toMatch(/Talleres Henry.*Abono.*900123 · 01\/12\/2026 · Registró Ana/)
+    expect(celdas(c, 1)[1]).toMatch(/2 documentos.*Recibo #4/)
+    expect(celdas(c, 1)[2]).toBe('EfectivoTRF-1')
+    expect(celdas(c, 1)[3]).toMatch(/800\.000.*Aplicado \$\s*700\.000.*A favor \$\s*100\.000/)
+    expect(celdas(c, 0)[3]).not.toMatch(/Aplicado/)
+  })
+
+  it('Recaudo: si todo se aplicó, «Aplicado» no aparece ni en la fila ni en el total', async () => {
+    servir('/reportes/recaudo-cartera', [{ ...filaAbono, aplicado: '800000.00', saldo_a_favor: '0.00' }], { ...totalesRecaudo, aplicado_a_facturas: '800000.00', saldo_a_favor: '0.00' })
+    const c = await montar('recaudo-cartera')
+    expect(totales(c)[0][1]).not.toMatch(/Aplicado/)
+    expect(celdas(c)[3]).not.toMatch(/Aplicado|A favor/)
+  })
+
+  it('Recaudo: sigue sin scroll horizontal en escritorio', async () => {
+    servir('/reportes/recaudo-cartera', [filaAbono], totalesRecaudo)
+    const c = await montar('recaudo-cartera')
+    expect(c.querySelector('.tabla-desplazable')?.classList.contains('sin-scroll-x')).toBe(true)
+    expect(readFileSync('src/paginas/contable/tablas-informe.css', 'utf8')).toMatch(/\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: hidden; \}/)
+  })
+
+  it('Remisiones: total al final y ámbar desde 30 días', async () => {
+    const remision = (id: number, dias: number, borrador: unknown = null) => ({
+      id, numero_documento: `R-${id}`, proveedor: { id: 1, nombre: 'Delco Remy' }, fecha: '2026-11-01', forma_pago: 'credito', total: '1000.00', dias, factura_borrador: borrador,
+    })
+    servir('/reportes/remisiones-pendientes', [remision(1, 30, { id: 9, numero_documento: 'FC-9' }), remision(2, 29)], { total: '90000.00' })
+    const c = await montar('remisiones-pendientes')
+    expect(encabezados(c)).toEqual(['Proveedor', 'Fecha', 'Antigüedad', 'Valor provisional'])
+    expect(celdas(c, 0)[0]).toBe('Delco RemyRemisión R-1 · Factura en borrador FC-9')
+    expect(celdas(c, 1)[0]).toBe('Delco RemyRemisión R-2')
+    const filas = c.querySelectorAll('.tabla-informe tbody tr')
+    expect(filas[0].querySelector('.insignia.por-vencer')?.textContent).toBe('30 días')
+    expect(filas[1].querySelector('.insignia')).toBeNull()
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(totales(c)).toEqual([['Total', expect.stringMatching(/90\.000/)]])
+  })
+
+  it('Ventas a crédito: sin Base ni IVA, y el plazo alerta solo con saldo pendiente', async () => {
+    servir('/reportes/ventas-credito', [
+      venta(1, -3, '119000.00'), venta(2, 0, '1.00'), venta(3, 7, '1.00'), venta(4, 8, '1.00'), venta(5, -10, '0.00'),
+      venta(6, -10, '0.00', { anulada: true }),
+    ], { base: '0.00', iva: '0.00', total: '714000.00' })
+    const c = await montar('ventas-credito')
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(totales(c)).toEqual([['Totales', expect.stringMatching(/714\.000/)]])
+    expect(encabezados(c)).toEqual(['Cliente', 'Vence', 'Total'])
+    expect(celdas(c)[0]).toBe('Talleres HenryVenta #1 · Factura N.º A1 · 01/12/2026')
+    const plazo = Array.from(c.querySelectorAll('.tabla-informe tbody tr:not(.fila-total)')).map((f) => [
+      f.children[1].textContent!.slice(10), f.querySelector('.insignia')?.classList[2] ?? null,
+    ])
+    expect(plazo).toEqual([
+      ['vencida hace 3 días', 'vencida'], ['vence hoy', 'por-vencer'], ['en 7 días', 'por-vencer'], ['en 8 días', null], ['Sin saldo', null], ['', null],
+    ])
+    expect(celdas(c, 5)[0]).toMatch(/Anulada/)
+  })
+})
 
 // S-149 (RF-07, RF-29, RF-30): pestaña «Devoluciones».
 const resumenDev = {

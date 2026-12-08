@@ -48,7 +48,7 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
         </CampoFiltro>
       </BarraFiltros>
       {data?.filtrado && <Alerta tono="info">Filtro activo: el saldo mostrado incluye todos los movimientos.</Alerta>}
-      {info && <TextoResultados mostrando={info.total} total={data?.movimientos_periodo ?? info.total} de="movimientos del período" />}
+      {info && <TextoResultados visible mostrando={info.total} total={data?.movimientos_periodo ?? info.total} de="movimientos del período" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable">
         <table aria-busy={isFetching}>

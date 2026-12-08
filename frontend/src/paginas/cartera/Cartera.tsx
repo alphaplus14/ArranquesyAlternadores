@@ -44,7 +44,7 @@ export default function Cartera() {
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
   const filtros = { termino, soloConSaldo, soloVencidos, desde, hasta }
-  const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
+  const { filas, resultado, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
     filtros: { q, soloConSaldo, soloVencidos, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
@@ -162,7 +162,6 @@ export default function Cartera() {
           </div>
         )}
         <Paginacion pagina={resultado} onCambiar={irA} />
-        {info && info.total > 0 && <p className="ayuda">Mostrando {filas.length} de {info.total} clientes.</p>}
       </section>
 
       {abonando?.cliente && (
