@@ -250,6 +250,106 @@ describe('S-147: Comparativo', () => {
   })
 })
 
+// S-147: rediseño de presentación. Identidad fija de cada mes (no solo color) y de cada bloque, y jerarquía de lectura.
+describe('S-147: diseño del Comparativo', () => {
+  it('arriba hay una leyenda de texto con los dos meses: el principal (cuadro lleno) y el de comparación (a rayas)', async () => {
+    montar()
+    const leyenda = await screen.findByRole('list', { name: 'Meses que se comparan' })
+    const [a, b] = within(leyenda).getAllByRole('listitem')
+    expect(a.textContent).toBe('Diciembre 2026Período principal')
+    expect(b.textContent).toBe('Noviembre 2026Se compara con')
+    expect(a.querySelector('.comp-muestra-a[aria-hidden="true"]')).toBeTruthy()
+    expect(b.querySelector('.comp-muestra-b[aria-hidden="true"]')).toBeTruthy()
+    expect(leyenda.closest('section')).toBeNull() // es de toda la pantalla, no de un bloque
+    // La marca de B no es solo otro color: es una trama a rayas; la de A es un relleno liso.
+    expect(css('.comp-muestra-b')).toMatch(/repeating-linear-gradient/)
+    expect(css('.comp-muestra-a')).toMatch(/background:\s*var\(--grafico-a\)/)
+    expect(css('.comparativo .grafico-muestra.comp-b.rayas')).toMatch(/repeating-linear-gradient/)
+  })
+
+  it('la misma marca de cada mes acompaña las cifras, las filas del detalle y las columnas de la tabla de datos', async () => {
+    montar()
+    const compras = (await screen.findByRole('heading', { level: 2, name: 'Compras' })).closest('section')!
+    for (const cifra of document.querySelectorAll('.comp-cifra')) {
+      expect(cifra.querySelector('.comp-cifra-a .comp-muestra-a')).toBeTruthy()
+      expect(cifra.querySelector('.comp-cifra-b .comp-muestra-b')).toBeTruthy()
+    }
+    const fila = within(compras.querySelector<HTMLElement>('.comp-detalle')!).getByText('Documentos').closest('li')!
+    expect(fila.querySelector('.comp-fila-a .comp-muestra-a')).toBeTruthy()
+    expect(fila.querySelector('.comp-fila-b .comp-muestra-b')).toBeTruthy()
+    // Para lectores de pantalla cada valor del detalle dice de qué mes es.
+    expect(fila.querySelector('.comp-fila-a')!.textContent).toBe('dic 2026: 3')
+    expect(fila.querySelector('.comp-fila-b')!.textContent).toBe('nov 2026: 2')
+    const columnas = [...compras.querySelectorAll('.comp-tabla thead th')]
+    expect(columnas.map((th) => th.textContent)).toEqual(['Concepto', 'dic 2026', 'nov 2026'])
+    expect(columnas[1].querySelector('.comp-muestra-a')).toBeTruthy()
+    expect(columnas[2].querySelector('.comp-muestra-b')).toBeTruthy()
+  })
+
+  it('cada bloque tiene su cabecera con icono propio y nombre accesible, y su acento de área', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const esperados: [string, string, string][] = [
+      ['Compras', 'compras', 'ingreso'], ['Ventas', 'ventas', 'venta'], ['Cartera', 'cartera', 'billetera'],
+      ['Proveedores', 'proveedores', 'edificio'], ['Devoluciones', 'devoluciones', 'devolucion'],
+    ]
+    const bloques = [...document.querySelectorAll('section.comp-bloque')]
+    expect(bloques.map((b) => b.getAttribute('data-area'))).toEqual(esperados.map(([, area]) => area))
+    for (const [nombre, area, icono] of esperados) {
+      const region = screen.getByRole('region', { name: nombre })
+      expect(region.getAttribute('data-area')).toBe(area)
+      const titulo = within(region).getByRole('heading', { level: 2, name: nombre })
+      expect(region.getAttribute('aria-labelledby')).toBe(titulo.id)
+      const marca = titulo.querySelector('.comp-area-icono')!
+      expect(marca.getAttribute('aria-hidden')).toBe('true')
+      expect(marca.querySelector(`svg[data-icono="${icono}"]`)).toBeTruthy()
+      expect(css(`.comparativo [data-area='${area}']`)).toMatch(/--comp-area:\s*var\(--comp-/)
+    }
+    expect(css('.comparativo .comp-bloque[data-area]')).toMatch(/border-top:\s*3px solid var\(--comp-area\)/)
+  })
+
+  it('el resumen lleva el icono y el acento del área de cada cifra', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const tarjetas = [...document.querySelectorAll('.comp-resumen .comp-cifra')]
+    expect(tarjetas.map((t) => t.getAttribute('data-area'))).toEqual(['compras', 'ventas', 'cartera', 'proveedores'])
+    expect(tarjetas.map((t) => t.querySelector('.comp-area-icono svg')?.getAttribute('data-icono'))).toEqual(['ingreso', 'venta', 'billetera', 'edificio'])
+    expect(tarjetas.every((t) => t.className.includes('comp-cifra-resumen'))).toBe(true)
+  })
+
+  it('cada bloque tiene una sola cifra principal junto a su gráfico y las secundarias en «Detalle»', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    const principales: Record<string, string> = { Compras: 'Total comprado', Ventas: 'Total vendido (con IVA)', Cartera: 'Recaudo (abonos)', Proveedores: 'Pagado', Devoluciones: 'Valor devuelto' }
+    for (const [bloque, titulo] of Object.entries(principales)) {
+      const region = screen.getByRole('region', { name: bloque })
+      const destacadas = region.querySelectorAll('.comp-cifra-principal')
+      expect(destacadas).toHaveLength(1)
+      expect(destacadas[0].querySelector('.comp-cifra-titulo')!.textContent).toBe(titulo)
+      expect(destacadas[0].closest('.comp-destacado')!.querySelector('.comp-destacado-grafico')).toBeTruthy()
+      expect(within(region).getByRole('heading', { level: 3, name: 'Detalle' })).toBeTruthy()
+    }
+    // Las de Cartera y Proveedores que tienen su propio gráfico llevan título.
+    expect(within(screen.getByRole('region', { name: 'Cartera' })).getByRole('heading', { level: 3, name: 'Por cobrar al cierre' })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Proveedores' })).getByRole('heading', { level: 3, name: 'Por pagar al cierre' })).toBeTruthy()
+  })
+
+  it('la variación sigue neutra (sin colores de bueno o malo) y en las cifras grandes dice contra qué mes compara', async () => {
+    montar()
+    await screen.findByText(/Comparando/)
+    for (const sel of ['.variacion', '.variacion-dif', '.comp-cambio', '.comp-cambio-ref']) {
+      expect(css(sel)).not.toBe('') // la regla existe
+      expect(css(sel)).not.toMatch(/var\(--(exito|ok|peligro|error|alerta|aviso|fill-gasto|vencida|grafico-alerta)\b/)
+    }
+    const compras = document.querySelector('.comp-resumen [data-area="compras"]')!
+    expect(compras.querySelector('.comp-cambio-ref')!.textContent).toBe('frente a nov 2026')
+    // Sin variación que leer («—»), no se agrega la referencia.
+    const cartera = document.querySelector('.comp-resumen [data-area="cartera"]')!
+    expect(cartera.querySelector('.variacion')!.textContent).toBe('—')
+    expect(cartera.querySelector('.comp-cambio-ref')).toBeNull()
+  })
+})
+
 // S-149 (RF-29): bloque «Devoluciones» del Comparativo.
 describe('S-149: bloque Devoluciones', () => {
   it('muestra valor, unidades y tasa de A contra B con la barra A/B, y «Ver informe» abre el informe con el período', async () => {
