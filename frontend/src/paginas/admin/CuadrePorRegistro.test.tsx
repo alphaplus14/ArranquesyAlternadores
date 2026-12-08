@@ -46,6 +46,8 @@ describe('S-157: vigencia del cuadre por registro (Configuración)', () => {
     await u.type(campo, '2026-12-15')
     expect(guardar.disabled).toBe(false)
     await u.click(guardar)
+    // S-119: la vigencia pide confirmación antes de guardar.
+    await u.click(await screen.findByRole('button', { name: 'Sí, programarlo' }))
     await waitFor(() => expect(put).toHaveBeenCalledWith('/configuracion/cuadre-por-registro', { desde: '2026-12-15' }))
   })
 
@@ -78,10 +80,12 @@ describe('S-158: los resultados de guardar de Configuración van al centro de al
     const guardar = tarjeta.querySelector('button.primario') as HTMLButtonElement
 
     await u.click(guardar)
+    await u.click(await screen.findByRole('button', { name: 'Sí, programarlo' })) // S-119: confirmación
     await waitFor(() => expect(centro().querySelector('.alerta.error.temporal')?.textContent).toContain('No se pudo guardar la vigencia.'))
     expect(tarjeta.textContent).not.toContain('No se pudo guardar la vigencia.')
 
     await u.click(guardar)
+    await u.click(await screen.findByRole('button', { name: 'Sí, programarlo' }))
     await waitFor(() => expect(centro().querySelector('.alerta.ok.temporal')?.textContent).toContain('Guardado.'))
     expect(centro().querySelector('.alerta.error')).toBeNull()
     expect(tarjeta.querySelector('.aviso')).toBeNull()
@@ -98,6 +102,7 @@ describe('S-158: los resultados de guardar de Configuración van al centro de al
     await u.clear(campo)
     await u.type(campo, '150000')
     await u.click(tarjeta.querySelector('button.primario') as HTMLButtonElement)
+    await u.click(await screen.findByRole('button', { name: 'Sí, cambiar la base' })) // S-119: confirmación
 
     await waitFor(() => expect(put).toHaveBeenCalledWith('/configuracion/base-caja', { valor: 150000 }))
     await waitFor(() => expect(centro().querySelector('.alerta.ok')?.textContent).toContain('Guardado.'))
