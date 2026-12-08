@@ -571,7 +571,7 @@ export default function Panel() {
         {(c) => <BloqueControl c={c} />}
       </Bloque>
 
-      {fichaId !== null && ficha.isError && <p className="aviso error" role="alert">{mensajeError(ficha.error)}</p>}
+      {fichaId !== null && ficha.isError && <Alerta tono="error">{mensajeError(ficha.error)}</Alerta>}
       {fichaId !== null && ficha.data && (
         <FichaReferencia
           modo="catalogo"
