@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios'
 import { useAuth } from '../auth/AuthProvider'
 import { useAviso } from './Avisos'
 import { useVencimientos } from '../hooks/useVencimientos'
-import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, rutaInicio } from '../rutas'
+import { RUTA_ACTIVIDAD, RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, rutaInicio } from '../rutas'
 import { useVerCostos } from '../hooks/useVerCostos'
 import Logo from './Logo'
 import Icono, { type IconoNombre } from './Icono'
@@ -16,6 +16,7 @@ import { BotonCentroAlertas } from './CentroAlertas'
 import EnlacesLegales from '../paginas/legal/EnlacesLegales'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
+import ActividadCampana from './actividad/ActividadCampana'
 import { esDeDiaAnterior, useVentasAbiertas } from '../hooks/useVentasAbiertas'
 
 interface GrupoMenu {
@@ -126,6 +127,7 @@ export default function Layout() {
         { to: RUTA_AJUSTES, texto: 'Historial de movimientos', icono: 'inventario' }, // RF-21, S-44
         { to: '/agotados', texto: 'Agotados y mínimos', icono: 'agotados' }, // S-28
         ...itemsCostos,
+        { to: RUTA_ACTIVIDAD, texto: 'Actividad', icono: 'historial' }, // S-168
         { to: '/admin/auditoria', texto: 'Auditoría', icono: 'auditoria' },
         { to: RUTA_CORRECCIONES, texto: 'Correcciones de ingresos', icono: 'ingreso' }, // RF-28
       ],
@@ -262,7 +264,8 @@ export default function Layout() {
         </nav>
         <button type="button" className="velo" aria-label="Cerrar el menú" tabIndex={-1} onClick={() => setAbierto(false)} />
         <main className="contenido">
-          {verFranja && <FranjaDiasSinCerrar key={ubicacion.pathname} />}
+          {/* S-168: con el admin la franja no va en el contenido: es una alerta fija de la campana (abajo). */}
+          {verFranja && !esAdmin && <FranjaDiasSinCerrar key={ubicacion.pathname} />}
           {/* Cada pantalla llega en su propio paquete (App.tsx): el menú se queda mientras carga. */}
           {/* Si una pantalla falla, aviso con "Recargar" en vez de dejar todo en blanco. */}
           <ErrorPantalla clave={ubicacion.pathname}>
@@ -272,6 +275,9 @@ export default function Layout() {
           </ErrorPantalla>
         </main>
       </div>
+      {/* S-168: solo el admin tiene la actividad en la campana y ve ahí los días sin cerrar, en cualquier pantalla. */}
+      {esAdmin && usuario && <ActividadCampana miId={usuario.id} />}
+      {esAdmin && <FranjaDiasSinCerrar />}
       {editandoCuenta && <MiCuenta onCerrar={() => setEditandoCuenta(false)} />}
       {editandoPreferencias && <DialogoPreferencias onCerrar={() => setEditandoPreferencias(false)} />}
     </div>

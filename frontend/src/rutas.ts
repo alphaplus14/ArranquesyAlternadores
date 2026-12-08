@@ -40,6 +40,9 @@ export const RUTA_COSTOS = '/consulta/costos'
 /** RF-28: correcciones de ingresos confirmados (solo admin, solo consulta). */
 export const RUTA_CORRECCIONES = '/admin/correcciones'
 
+/** S-168: historial de actividad de los usuarios (solo admin; también en la campana). */
+export const RUTA_ACTIVIDAD = '/admin/actividad'
+
 /** S-159: textos legales públicos, con o sin sesión (datos personales, términos y cookies); contenido en docs/legal/. */
 export const RUTA_POLITICA_DATOS = '/politica-de-datos'
 export const RUTA_TERMINOS = '/terminos'

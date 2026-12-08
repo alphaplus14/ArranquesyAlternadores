@@ -7,6 +7,7 @@ import {
   type OrdenMasVendidos, type Pagina, type PanelAntiguedad, type PanelControl, type PanelMasVendidos, type PanelPagina, type PanelReabastecer,
   type PanelReferencia, type PanelResumen, type PanelRotacion, type PanelSinMovimiento, type PanelVentasPorDia, type Referencia,
 } from '../../api/tipos'
+import { Alerta } from '../../componentes/CentroAlertas'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Icono, { type IconoNombre } from '../../componentes/Icono'
 import FichaReferencia from '../../componentes/FichaReferencia'
@@ -229,11 +230,12 @@ export default function Panel() {
       {/* Primera pantalla: encabezado, medidas y la zona Ventas por día | Reabastecer.
           El resto del panel sigue debajo. Los filtros viven en una tarjeta. */}
       <div className="panel-pantalla">
+      {/* S-168: estado de la pantalla, a la campana como alerta fija (cuenta mientras se vean los números de ejemplo). */}
       {esMuestra && (
-        <p className="aviso atencion panel-muestra" role="status">
-          <span>Está viendo números de ejemplo, para revisar el panel lleno. No son las cifras del negocio.</span>
+        <Alerta tono="atencion" fija className="panel-muestra">
+          <p className="alerta-texto">Está viendo números de ejemplo, para revisar el panel lleno. No son las cifras del negocio.</p>
           <button type="button" className="secundario" onClick={() => cambiar({ muestra: null })}>Volver a los datos reales</button>
-        </p>
+        </Alerta>
       )}
       <div className="pagina-encabezado panel-encabezado">
         <div className="panel-encabezado-texto">

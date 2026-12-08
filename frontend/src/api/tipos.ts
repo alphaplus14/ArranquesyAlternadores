@@ -1768,3 +1768,26 @@ export interface TotalesPagados {
   /** «Por pagar hoy»: a la fecha de hoy, sin importar el período; del proveedor elegido o de todos. */
   pendiente_actual: string
 }
+
+/* ───────────── S-168: historial de actividad del administrador (campana y pantalla Actividad) ───────────── */
+
+export type TipoActividad = 'venta' | 'devolucion' | 'cartera' | 'proveedores' | 'compras' | 'inventario' | 'caja' | 'empleados' | 'catalogo' | 'usuarios' | 'configuracion'
+
+export interface EventoActividad {
+  id: number
+  /** ISO 8601 */
+  creado_en: string
+  /** null = acción automática del sistema. */
+  usuario: { id: number; nombre: string; rol: Rol } | null
+  tipo: TipoActividad
+  accion: string
+  /** Frase lista para mostrar, sin el nombre del usuario al inicio (la pantalla lo antepone). */
+  resumen: string
+  detalle: string | null
+  tabla: string
+  registro_id: number | null
+  importante: boolean
+}
+
+export interface PaginaActividad { data: EventoActividad[]; siguiente: number | null; sin_ver: number; vista_hasta: number | null }
+export interface ResumenActividad { sin_ver: number; ultimo_id: number | null }

@@ -437,3 +437,74 @@ html.app-admin .alta-en-linea { gap: 10px; }
 html.app-admin .pagina-agotados .medidas .medida { border: 1px solid var(--borde); border-left: 3px solid var(--foco); }
 html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+2) { border-left-color: var(--filo-barra); }
 html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+3) { border-left-color: var(--titulo); }
+
+/* ───────────── 25. Campana con actividad y pantalla Actividad (S-168) ───────────── */
+/* Pestañas «Alertas» y «Actividad» en la cabeza del panel. */
+html.app-admin .centro-alertas.con-actividad .centro-panel { width: min(26rem, calc(100vw - 24px)); max-height: min(70vh, 38rem); }
+html.app-admin .centro-pestanas { display: flex; gap: 2px; align-self: stretch; }
+html.app-admin button.centro-pestana {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+  color: var(--texto-tenue); font-weight: 600; font-size: 0.92rem;
+}
+html.app-admin button.centro-pestana:hover:not(:disabled) { background: transparent; color: var(--titulo); }
+html.app-admin button.centro-pestana.activa { color: var(--titulo); border-bottom-color: var(--titulo); }
+html.app-admin button.centro-pestana:focus-visible { outline: 3px solid var(--titulo); outline-offset: -3px; }
+html.app-admin .centro-pestana-numero { color: var(--texto-tenue); font-weight: 600; }
+html.app-admin .centro-pestana-novedades {
+  min-width: 1.4rem; height: 1.4rem; padding: 0 6px; box-sizing: border-box; display: inline-grid; place-items: center;
+  border-radius: 999px; background: var(--titulo); color: var(--titulo-sobre); font-size: 0.75rem; font-weight: 700;
+}
+html.app-admin .centro-seccion { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+html.app-admin .centro-seccion[hidden] { display: none; }
+html.app-admin .centro-seccion > div { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+/* Solo novedades: la campana se distingue sin el amarillo de una alerta (el número dice cuántas). */
+html.app-admin .centro-boton.en-barra.info:not(.error):not(.atencion) { background: var(--titulo-suave); border-color: var(--titulo); }
+/* Alerta fija de días sin cerrar: el texto y debajo «Ver día». */
+html.app-admin .alerta-cuerpo .alerta-accion { display: inline-flex; margin-top: 8px; color: var(--sobre-relleno); text-decoration: none; }
+
+/* Lista de actividad (campana y pantalla). */
+html.app-admin .actividad-campana { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+html.app-admin .actividad-lista { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+html.app-admin .actividad-campana .actividad-lista { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+html.app-admin .actividad-enlace {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 10px 28px 10px 10px;
+  border-radius: var(--radio-control); color: var(--texto); text-decoration: none;
+}
+html.app-admin a.actividad-enlace:hover { background: var(--fondo-hover); }
+html.app-admin a.actividad-enlace:focus-visible { outline: 3px solid var(--titulo); outline-offset: -3px; }
+html.app-admin .actividad-fila.sin-ver .actividad-enlace { background: var(--resaltada-fondo); }
+html.app-admin .actividad-fila.sin-ver a.actividad-enlace:hover { background: var(--fila-hover); }
+html.app-admin .actividad-fila.importante .actividad-enlace { box-shadow: inset 3px 0 0 var(--acento); }
+html.app-admin .actividad-avatar {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px;
+  background: var(--titulo); color: var(--titulo-sobre); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+}
+html.app-admin .actividad-avatar.sistema { background: var(--suave-fondo); color: var(--texto-tenue); }
+html.app-admin .actividad-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html.app-admin .actividad-texto { font-size: var(--letra-tabla); line-height: 1.35; overflow-wrap: anywhere; }
+html.app-admin .actividad-campana .actividad-texto { font-size: 0.9rem; }
+html.app-admin .actividad-texto strong { color: var(--titulo); font-weight: 700; }
+html.app-admin .actividad-detalle {
+  color: var(--texto-tenue); font-size: var(--letra-tabla-sec); white-space: pre-line; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+html.app-admin .actividad-lista-pagina .actividad-detalle { -webkit-line-clamp: unset; line-clamp: unset; display: block; }
+html.app-admin .actividad-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--texto-tenue); font-size: var(--letra-tabla-sec); }
+html.app-admin .actividad-tipo { padding: 1px 8px; border-radius: 999px; background: var(--titulo-suave); color: var(--titulo); font-weight: 600; }
+html.app-admin .actividad-importante { padding: 1px 8px; border-radius: 999px; background: var(--acento-suave); color: var(--peligro-texto); font-weight: 700; }
+html.app-admin .actividad-punto { position: absolute; top: 14px; right: 10px; width: 10px; height: 10px; border-radius: 999px; background: var(--acento); }
+html.app-admin .actividad-pie { flex: none; margin: 0; padding: 10px 14px; border-top: 1px solid var(--borde); background: var(--panel-2); text-align: center; }
+html.app-admin .actividad-pie a { color: var(--titulo); font-weight: 700; }
+
+/* Pantalla Actividad. */
+html.app-admin .filtros-actividad { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-bottom: 12px; }
+html.app-admin .filtros-actividad label { display: flex; flex-direction: column; gap: 4px; }
+html.app-admin .filtros-actividad label.casilla { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
+html.app-admin .actividad-lista-pagina { padding: 0; border-top: 1px solid var(--borde-fila); gap: 0; }
+html.app-admin .actividad-lista-pagina .actividad-fila { border-bottom: 1px solid var(--borde-fila); }
+html.app-admin .actividad-lista-pagina .actividad-enlace { border-radius: 0; }
+html.app-admin .actividad-mas { display: flex; justify-content: center; padding-top: 14px; }
+@media (max-width: 639px) {
+  html.app-admin .filtros-actividad label { flex: 1 1 100%; }
+}
