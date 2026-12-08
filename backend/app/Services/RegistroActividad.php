@@ -68,6 +68,12 @@ class RegistroActividad
         $this->silencio = max(0, $this->silencio - 1);
     }
 
+    /** true mientras corre una operación compuesta: quien arma un evento caro (consultas) lo omite antes de armarlo. */
+    public function callado(): bool
+    {
+        return $this->silencio > 0;
+    }
+
     /**
      * Corre `$operacion` sin registrar eventos (los observadores callan). Quien llama registra después el evento único.
      *

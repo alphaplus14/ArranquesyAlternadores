@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ActividadService
 {
+    public const TOPE_SIN_VER = 100;
+
     /**
      * @param  array{antes_de?: int|null, por_pagina?: int|null, usuario_id?: int|null, tipo?: string|null, desde?: string|null, hasta?: string|null, solo_importantes?: bool|null}  $filtros
      * @return array{data: Collection<int, Actividad>, siguiente: int|null, sin_ver: int, vista_hasta: int|null}
@@ -74,11 +76,15 @@ class ActividadService
         return $vista === null ? null : (int) $vista;
     }
 
+    /** Cuenta hasta TOPE_SIN_VER (la campana muestra «99+»): sin tope, un admin que nunca abre la pestaña contaría toda la tabla cada 30 s. */
     private function sinVer(User $admin, ?int $vista): int
     {
-        return Actividad::query()
+        $ids = Actividad::query()
+            ->select('id')
             ->where('id', '>', (int) $vista)
             ->where(fn ($q) => $q->whereNull('usuario_id')->orWhere('usuario_id', '!=', $admin->id))
-            ->count();
+            ->limit(self::TOPE_SIN_VER);
+
+        return DB::query()->fromSub($ids, 'sin_ver')->count();
     }
 }

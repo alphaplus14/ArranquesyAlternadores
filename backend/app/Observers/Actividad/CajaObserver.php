@@ -147,6 +147,7 @@ class CajaObserver
             GrupoCaja::OtroIngreso => 'otro ingreso',
             GrupoCaja::IngresoMostrador => 'un ingreso de mostrador',
             GrupoCaja::VentasEfectivoDia => 'las ventas en efectivo del día (papelito)',
+            default => 'un movimiento de caja', // un grupo nuevo no debe tumbar (ni deshacer) el registro de caja
         };
     }
 

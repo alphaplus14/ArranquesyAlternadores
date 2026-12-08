@@ -326,6 +326,19 @@ it('S-168: «sin ver» cuenta solo lo de otros (y del sistema) posterior a lo vi
         ->and(DB::table('users')->where('id', $admin->id)->value('updated_at'))->toBe($editadoEn);
 });
 
+it('S-168: «sin ver» se cuenta hasta 100 (la campana muestra «99+»)', function () {
+    $admin = User::factory()->rol(Rol::Admin)->create();
+    $otro = User::factory()->rol(Rol::Mostrador)->create();
+    $registro = app(RegistroActividad::class);
+    foreach (range(1, 105) as $i) {
+        $registro->registrar(TipoActividad::Venta, 'cerro', "cerró la venta #{$i}", 'ventas', $i, usuarioId: $otro->id);
+    }
+    $this->actingAs($admin);
+
+    $this->getJson('/api/actividad/resumen')->assertOk()->assertJsonPath('sin_ver', 100);
+    $this->getJson('/api/actividad')->assertOk()->assertJsonPath('sin_ver', 100);
+});
+
 it('S-168: marcar visto exige un evento existente (mensaje en español)', function () {
     actuarComo(Rol::Admin);
 

@@ -59,6 +59,10 @@ class EventosActividad
      */
     public function reverso(Reverso $reverso, Venta $venta): void
     {
+        if ($this->registro->callado()) {
+            return; // «Quitar todas»: el evento único lo registra quien llama; no armar el texto de cada unidad
+        }
+
         $motivo = $reverso->motivo === ReversoService::MOTIVO_CORRECCION_CAPTURA ? '' : F::motivo($reverso->motivo);
 
         if ($venta->esSoloValor()) {
