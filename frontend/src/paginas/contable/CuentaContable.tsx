@@ -183,7 +183,7 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
           opciones={[{ valor: 'todas', texto: 'Todas' }, { valor: 'vencidas', texto: 'Vencidas' }, { valor: 'por_vencer', texto: 'Por vencer' }]}
         />
       </BarraFiltros>
-      <TextoResultados mostrando={visibles.length} total={documentos.length} de="documentos con saldo" />
+      <TextoResultados visible mostrando={visibles.length} total={documentos.length} de="documentos con saldo" />
       {visibles.length === 0 ? (
         <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros={`${c.tipo === 'proveedor' ? 'Este proveedor' : 'Este cliente'} no tiene facturas con saldo.`} onLimpiar={limpiar} /></p>
       ) : (
