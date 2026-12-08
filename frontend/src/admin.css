@@ -432,11 +432,5 @@ html.app-admin :is(a, button).icono-accion { border-radius: var(--radio-control)
 html.app-admin .tarjeta-pagina > h2 { font-size: 1.2rem; }
 html.app-admin .alta-en-linea { gap: 10px; }
 
-/* ───────────── 24. Agotados y mínimos, Costos por producto ───────────── */
-/* Resumen compacto: las cifras en una fila, cada medida con su filo de color como las tarjetas del panel. */
-html.app-admin .pagina-agotados .medidas .medida { border: 1px solid var(--borde); border-left: 3px solid var(--foco); }
-html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+2) { border-left-color: var(--filo-barra); }
-html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+3) { border-left-color: var(--titulo); }
-
 /* S-70: tamaños de letra de las tablas que usan los estilos del admin (acotados al admin: no cambian los demás roles). */
 html.app-admin { --letra-tabla: 1rem; --letra-tabla-sec: 0.8rem; --letra-tabla-th: 0.75rem; }

@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { api } from '../api/cliente'
-import type { FilaBajoMinimo, Pagina, Referencia } from '../api/tipos'
+import { NOMBRE_CALIDAD, type FilaBajoMinimo, type Pagina, type Referencia } from '../api/tipos'
 import { useCategorias, useProveedores } from '../hooks/useCatalogos'
 import { useListaPaginada } from '../hooks/useListaPaginada'
 import { usePaginaUrl } from '../hooks/usePaginaUrl'
 import { useFiltrosUrl } from '../hooks/useFiltrosUrl'
-import Medida from '../componentes/Medida'
-import Resumen from '../componentes/Resumen'
 import { TituloOculto } from '../componentes/TituloOculto'
 import Paginacion from '../componentes/Paginacion'
 import SelectorProveedor from '../componentes/SelectorProveedor'
@@ -24,6 +22,27 @@ const VISTAS: { valor: Vista; texto: string }[] = [
   { valor: 'agotados', texto: 'Agotados' },
   { valor: 'bajo-minimo', texto: 'Bajo mínimo' },
 ]
+
+/** Solo para mostrar: la categoría con mayúscula inicial (el dato guardado no cambia). */
+const conMayuscula = (texto: string) => texto.charAt(0).toLocaleUpperCase('es-CO') + texto.slice(1)
+
+/** La calidad que distingue es «Fino» (insignia); «Genérico» va en texto tenue y sin calidad no se muestra nada. */
+function Calidad({ calidad }: { calidad: Referencia['calidad'] }) {
+  if (!calidad) return null
+  return calidad === 'fino' ? <ChipCalidad calidad={calidad} /> : <span className="calidad-tenue">{NOMBRE_CALIDAD[calidad]}</span>
+}
+
+/** RF-08: las filas ya vienen ordenadas por proveedor; solo se juntan las consecutivas (no se reordena nada). */
+function porProveedor(filas: Referencia[]) {
+  const grupos: { id: number; nombre: string; filas: Referencia[] }[] = []
+  for (const r of filas) {
+    const id = r.proveedor?.id ?? 0
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && ultimo.id === id) ultimo.filas.push(r)
+    else grupos.push({ id, nombre: r.proveedor?.nombre ?? 'Sin proveedor', filas: [r] })
+  }
+  return grupos
+}
 
 /** S-47: la agotada cuyo universal tiene existencia en otras referencias se marca (no se oculta). */
 function AvisoUniversal({ referencia: r }: { referencia: Referencia }) {
@@ -86,32 +105,15 @@ export default function Agotados() {
   })
 
   const proveedor = proveedores.data?.find((p) => String(p.id) === proveedorId)
-  const categoria = categorias.data?.find((c) => String(c.id) === categoriaId)
   const actual = vista === 'agotados' ? agotados : bajo
-  const info = actual.info
-  const faltanteTotal = bajo.filas.reduce((s, x) => s + x.faltante, 0)
+  const grupos = porProveedor(agotados.filas)
+  // El servidor no manda el total por proveedor: el primer grupo de una página que no es la primera y el último de una que
+  // no es la última pueden estar partidos, y su conteo se aclara como «en esta página».
+  const posiblementePartido = (i: number) => !!agotados.info && ((i === 0 && agotados.info.actual > 1) || (i === grupos.length - 1 && agotados.info.actual < agotados.info.ultima))
 
   return (
     <div className="pila pagina-agotados pagina-tabla-fija">
       <TituloOculto>{vista === 'agotados' ? (proveedor ? `Agotados de ${proveedor.nombre}` : 'Agotados') : 'Bajo mínimo'}</TituloOculto>
-      <Resumen
-        clave="agotados-resumen"
-        compacto={(
-          <>
-            <span>Proveedor <strong>{proveedor?.nombre ?? 'Todos'}</strong></span>
-            <span className={info && info.total > 0 ? 'resumen-agotados' : ''}><strong>{info ? info.total.toLocaleString('es-CO') : '—'}</strong> {vista === 'agotados' ? 'agotados' : 'bajo mínimo'}</span>
-            <span>Pág. <strong>{info ? `${info.actual}/${info.ultima}` : '—'}</strong></span>
-            <span>Categoría <strong>{categoria?.nombre ?? 'Todas'}</strong></span>
-          </>
-        )}
-      >
-        <Medida etiqueta="Proveedor" valor={proveedor?.nombre ?? 'Todos'} tono="azul" icono="catalogo" />
-        <Medida etiqueta={vista === 'agotados' ? 'Agotados' : 'Bajo mínimo'} valor={info ? info.total.toLocaleString('es-CO') : '—'} tono="rojo" icono="agotados" />
-        <Medida etiqueta="Página" valor={info ? `${info.actual} / ${info.ultima}` : '—'} tono="amarillo" icono="auditoria" />
-        {vista === 'agotados'
-          ? <Medida etiqueta="En esta página" valor={agotados.resultado ? agotados.filas.length : '—'} tono="verde" icono="caja" />
-          : <Medida etiqueta="Faltante (página)" valor={bajo.resultado ? faltanteTotal.toLocaleString('es-CO') : '—'} tono="verde" icono="caja" />}
-      </Resumen>
       <section className="tarjeta-pagina tarjeta-tabla">
         {/* Informe | Proveedor | Categoría | Producto | Limpiar, en una línea. */}
         <BarraFiltros clase="barra-lista" activos={activos} onLimpiar={limpiar}>
@@ -143,22 +145,31 @@ export default function Agotados() {
               <div role="region" aria-label="Referencias agotadas o bajo mínimo (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={agotados.cargando}>
                 <table className="tabla-apilable tabla-agotados">
                   <caption className="solo-lector">Referencias agotadas, por proveedor y código</caption>
-                  <thead><tr><th>Código</th><th>Descripción</th><th>Universal</th><th>Proveedor</th><th>Categoría</th><th>Calidad</th><th className="col-numero">Existencia</th></tr></thead>
-                  <tbody>
-                    {agotados.filas.map((r) => (
-                      <tr key={r.id} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
-                        <td data-etiqueta="Código">
-                          <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
-                        </td>
-                        <td data-etiqueta="Descripción">{r.descripcion ?? '—'}</td>
-                        <td data-etiqueta="Universal" className="col-universal"><AvisoUniversal referencia={r} /></td>
-                        <td data-etiqueta="Proveedor">{r.proveedor?.nombre ?? '—'}</td>
-                        <td data-etiqueta="Categoría">{r.categoria?.nombre ?? '—'}</td>
-                        <td data-etiqueta="Calidad"><ChipCalidad calidad={r.calidad} /></td>
-                        <td data-etiqueta="Existencia" className="col-numero agotado">{r.existencia}</td>
-                      </tr>
-                    ))}
-                  </tbody>
+                  <colgroup><col className="c-codigo" /><col className="c-descripcion" /><col className="c-universal" /><col className="c-categoria" /><col className="c-calidad" /></colgroup>
+                  <thead><tr><th>Código</th><th>Descripción</th><th>Universal</th><th>Categoría</th><th>Calidad</th></tr></thead>
+                  {grupos.map((g, i) => (
+                    <tbody key={`${g.id}-${i}`}>
+                      {/* Con un solo proveedor filtrado el encabezado de grupo sobra. */}
+                      {!proveedorId && (
+                        <tr className="fila-grupo">
+                          <th scope="rowgroup" colSpan={5}>
+                            <strong>{g.nombre}</strong> <span>· {g.filas.length}{posiblementePartido(i) ? ' en esta página' : ''}</span>
+                          </th>
+                        </tr>
+                      )}
+                      {g.filas.map((r) => (
+                        <tr key={r.id} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
+                          <td data-etiqueta="Código" className="col-codigo">
+                            <button type="button" className="enlace abrir-producto" title={r.codigo_referencia} aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
+                          </td>
+                          <td data-etiqueta="Descripción" className="col-descripcion" title={r.descripcion ?? undefined}>{r.descripcion ?? '—'}</td>
+                          <td data-etiqueta="Universal" className="col-universal"><AvisoUniversal referencia={r} /></td>
+                          <td data-etiqueta="Categoría" className="col-categoria" title={r.categoria?.nombre}>{r.categoria ? conMayuscula(r.categoria.nombre) : '—'}</td>
+                          <td data-etiqueta="Calidad"><Calidad calidad={r.calidad} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
                 </table>
               </div>
             )}
@@ -179,13 +190,13 @@ export default function Agotados() {
                   <tbody>
                     {bajo.filas.map((fila) => (
                       <tr key={`${fila.tipo}-${fila.id}`} onClick={() => setAbierto({ tipo: fila.tipo, id: fila.id })}>
-                        <td data-etiqueta="Código">
+                        <td data-etiqueta="Código" className="col-codigo">
                           <span>
                             <button type="button" className="enlace abrir-producto" aria-label={`Ver el detalle de ${fila.codigo}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: fila.tipo, id: fila.id }) }}>{fila.codigo}</button>{' '}
-                            {fila.tipo === 'universal' ? <span className="chip">Universal</span> : <ChipCalidad calidad={fila.calidad} />}
+                            {fila.tipo === 'universal' ? <span className="chip">Universal</span> : <Calidad calidad={fila.calidad ?? null} />}
                           </span>
                         </td>
-                        <td data-etiqueta="Descripción">{fila.descripcion ?? '—'}</td>
+                        <td data-etiqueta="Descripción" className="col-descripcion">{fila.descripcion ?? '—'}</td>
                         <td data-etiqueta="Proveedor">
                           {fila.proveedor ? fila.proveedor.nombre : (
                             <ul className="desglose-minimo" aria-label={`Desglose de ${fila.codigo}`}>
@@ -195,7 +206,7 @@ export default function Agotados() {
                             </ul>
                           )}
                         </td>
-                        <td data-etiqueta="Categoría">{fila.categoria.nombre}</td>
+                        <td data-etiqueta="Categoría" className="col-categoria">{conMayuscula(fila.categoria.nombre)}</td>
                         <td data-etiqueta="Existencia" className={fila.existencia === 0 ? 'col-numero agotado' : 'col-numero'}>{fila.existencia}</td>
                         <td data-etiqueta="Mínimo" className="col-numero">
                           <span>{fila.minimo} <small className="origen-minimo">{fila.origen === 'general' ? 'general' : 'propio'}</small></span>
