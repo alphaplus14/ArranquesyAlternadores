@@ -4,7 +4,7 @@ import ResumenCompacto from '../../componentes/ResumenCompacto'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import type { FilaRecaudoCartera, PaginaInforme, TotalesRecaudoCartera } from '../../api/tipos'
-import './recaudo-cartera.css'
+import './tablas-informe.css'
 
 /**
  * S-146 (RF-29, RF-30; abonos de RF-15 y S-140, Henry de S-105, recaudo SAS de S-76): resumen y tabla del informe «Recaudo de
@@ -45,60 +45,60 @@ export function ResumenRecaudo({ totales: t, filtrado }: { totales: TotalesRecau
 
 export function TablaRecaudoCartera({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<FilaRecaudoCartera, TotalesRecaudoCartera>; filtrado: boolean; onLimpiar: () => void }) {
   const t = datos.totales
-  // «Saldo a favor» solo se muestra si hay alguno. El total cubre TODO lo filtrado, así que la columna no salta al paginar.
-  const conSaldo = Number(t.saldo_a_favor) !== 0 || datos.data.some((f) => Number(f.saldo_a_favor ?? 0) !== 0)
-  const columnas = conSaldo ? 9 : 8
   return (
-    <table className={conSaldo ? 'tabla-recaudo-cartera con-saldo' : 'tabla-recaudo-cartera'}>
-      <colgroup>
-        <col className="c-fecha" /><col className="c-origen" /><col className="c-cliente" /><col className="c-documento" /><col className="c-cuenta" />
-        <col className="c-valor" /><col className="c-aplicado" />{conSaldo && <col className="c-saldo" />}<col className="c-usuario" />
-      </colgroup>
+    <table className="tabla-informe tabla-recaudo-cartera">
+      <colgroup><col className="c-titular" /><col className="c-documento" /><col className="c-cuenta" /><col className="c-valor" /></colgroup>
       <thead>
-        <tr>
-          <th>Fecha</th><th>Origen</th><th>Cliente o tercero</th><th>Documento(s)</th><th>Cuenta</th>
-          <th className="cifra">Valor</th><th className="cifra">Aplicado a facturas</th>{conSaldo && <th className="cifra">Saldo a favor</th>}<th>Registrado por</th>
-        </tr>
+        <tr><th>Cliente</th><th>Documento</th><th>Cuenta</th><th className="cifra">Valor</th></tr>
       </thead>
       <tbody>
-        {datos.data.map((f) => (
-          <tr key={f.clave} className={f.anulado ? 'reversado' : undefined}>
-            <td>{fechaCorta(f.fecha)}</td>
-            <td>
-              <span className={`chip origen-${f.origen}`}>{NOMBRE_ORIGEN[f.origen]}</span>
-              {f.anulado && <small className="bloque">Anulado{f.motivo_anulacion ? `: «${f.motivo_anulacion}»` : ''}</small>}
-            </td>
-            <td>{f.cliente ? <><NombreTitular nombre={f.cliente.nombre} />{f.cliente.documento && <small className="bloque recorte" title={f.cliente.documento}>{f.cliente.documento}</small>}</> : '—'}</td>
-            <td className="col-documento">{documentos(f)}</td>
-            <td>
-              <span className="recorte" title={f.cuenta?.nombre}>{f.cuenta?.nombre ?? '—'}</span>
-              {/* La referencia y la nota van bajo la cuenta, sin columna propia, y solo si la fila las trae. */}
-              {f.referencia && <small className="bloque recorte tenue" title={`Referencia: ${f.referencia}`}>{f.referencia}</small>}
-              {f.nota && <small className="bloque recorte tenue" title={f.nota}>{f.nota}</small>}
-            </td>
-            <td className="cifra">{pesos(f.valor)}</td>
-            <td className="cifra">{f.aplicado === null ? '—' : pesos(f.aplicado)}</td>
-            {conSaldo && <td className="cifra">{f.saldo_a_favor === null ? '—' : Number(f.saldo_a_favor) > 0 ? pesos(f.saldo_a_favor) : '—'}</td>}
-            <td className="col-usuario"><span className="recorte" title={f.usuario?.name}>{f.usuario?.name ?? '—'}</span></td>
-          </tr>
-        ))}
+        {datos.data.map((f) => {
+          const apoyo = [f.cliente?.documento, fechaCorta(f.fecha), f.usuario ? `Registró ${f.usuario.name}` : null].filter(Boolean).join(' · ')
+          return (
+            <tr key={f.clave} className={f.anulado ? 'reversado' : undefined}>
+              <td>
+                <span className="titular">
+                  {f.cliente ? <NombreTitular nombre={f.cliente.nombre} /> : <span className="apoyo">Sin cliente</span>}
+                  <span className={`chip origen-${f.origen}`}>{NOMBRE_ORIGEN[f.origen]}</span>
+                </span>
+                <small className="apoyo" title={apoyo}>{apoyo}</small>
+                {f.anulado && <small className="apoyo">Anulado{f.motivo_anulacion ? `: «${f.motivo_anulacion}»` : ''}</small>}
+              </td>
+              <td>{documentos(f)}</td>
+              <td>
+                <span className="linea" title={f.cuenta?.nombre}>{f.cuenta?.nombre ?? '—'}</span>
+                {f.referencia && <small className="apoyo" title={`Referencia: ${f.referencia}`}>{f.referencia}</small>}
+                {f.nota && <small className="apoyo" title={f.nota}>{f.nota}</small>}
+              </td>
+              <td className="cifra valor">
+                {pesos(f.valor)}
+                {f.aplicado !== null && Number(f.aplicado) !== Number(f.valor) && <small className="apoyo">Aplicado {pesos(f.aplicado)}</small>}
+                {Number(f.saldo_a_favor ?? 0) > 0 && <small className="apoyo">A favor {pesos(f.saldo_a_favor!)}</small>}
+              </td>
+            </tr>
+          )
+        })}
         {datos.data.length === 0 && (
-          <tr><td colSpan={columnas} className="vacio"><VacioFiltros hayFiltros={filtrado} sinFiltros="No hay recaudos en este período" onLimpiar={onLimpiar} /></td></tr>
+          <tr><td colSpan={4} className="vacio"><VacioFiltros hayFiltros={filtrado} sinFiltros="No hay recaudos en este período" onLimpiar={onLimpiar} /></td></tr>
         )}
         {datos.data.length > 0 && (
           <>
             <tr className="fila-total">
-              <td colSpan={5}>{filtrado ? 'Total recaudado de lo filtrado' : 'Total recaudado'}</td>
-              <td className="cifra">{pesos(t.total_recaudado)}</td>
-              <td className="cifra">{pesos(t.aplicado_a_facturas)}</td>
-              {conSaldo && <td className="cifra">{pesos(t.saldo_a_favor)}</td>}
-              <td />
+              <td colSpan={3}>{filtrado ? 'Total recaudado de lo filtrado' : 'Total recaudado'}</td>
+              <td className="cifra valor">
+                {pesos(t.total_recaudado)}
+                {/* Solo si no todo lo abonado fue a facturas. */}
+                {Number(t.aplicado_a_facturas) !== Number(t.abonos) && <small className="apoyo">Aplicado {pesos(t.aplicado_a_facturas)}</small>}
+                {Number(t.saldo_a_favor) > 0 && <small className="apoyo">A favor {pesos(t.saldo_a_favor)}</small>}
+              </td>
             </tr>
             <tr className="fila-total fila-subtotal">
-              <td colSpan={5}>Abonos de clientes ({t.cantidad_abonos}) · Recaudo SAS anotado ({t.cantidad_recaudo_sas})</td>
+              <td colSpan={3}>
+                Abonos de clientes ({t.cantidad_abonos}) · Recaudo SAS anotado ({t.cantidad_recaudo_sas})
+                {t.cantidad_anulados > 0 && <small className="apoyo">Anulados aparte: {t.cantidad_anulados} por {pesos(t.total_anulado)}</small>}
+              </td>
               {/* Dos montos: bajan de línea entre sí, nunca dentro de un monto. */}
-              <td className="cifra suma"><span>{pesos(t.abonos)}</span> <span>+ {pesos(t.recaudo_sas)}</span></td>
-              <td colSpan={columnas - 6}>{t.cantidad_anulados > 0 ? `Anulados aparte: ${t.cantidad_anulados} por ${pesos(t.total_anulado)}` : ''}</td>
+              <td className="cifra valor suma"><span>{pesos(t.abonos)}</span> <span>+ {pesos(t.recaudo_sas)}</span></td>
             </tr>
           </>
         )}
@@ -107,22 +107,21 @@ export function TablaRecaudoCartera({ datos, filtrado, onLimpiar }: { datos: Pag
   )
 }
 
-/** Abono: el recibo y sus documentos («N documentos» si son varios); SAS: el número de Contapyme como texto. El título trae el valor completo. */
+/** Abono: sus documentos y debajo el recibo («N documentos» si son varios); SAS: el número de Contapyme como texto. */
 function documentos(f: FilaRecaudoCartera) {
-  const linea = (texto: string) => <span className="recorte" title={texto}>{texto}</span>
+  const linea = (texto: string) => <span className="linea" title={texto}>{texto}</span>
   if (f.origen === 'sas') {
     const d = f.documento_contapyme
     return d ? linea(`${NOMBRE_TIPO[d.tipo]} ${d.numero}`) : '—'
   }
-  const recibo = f.recibo_id ? `Recibo #${f.recibo_id}` : null
   const rotulo = (d: FilaRecaudoCartera['documentos'][number]) => `${d.tipo ? NOMBRE_TIPO[d.tipo] : 'Venta'} ${d.numero ?? `#${d.venta_id}`}`
-  if (f.documentos.length === 0) return linea(recibo ?? 'General')
-  if (f.documentos.length === 1) return <>{recibo && <small className="bloque recorte" title={recibo}>{recibo}</small>}{linea(rotulo(f.documentos[0]))}</>
-  const resumen = `${recibo ? `${recibo} · ` : ''}${f.documentos.length} documentos`
-  return (
-    <details className="recaudo-documentos">
-      <summary title={`${resumen}: ${f.documentos.map(rotulo).join(', ')}`}>{resumen}</summary>
-      <ul>{f.documentos.map((d) => <li key={d.venta_id}>{rotulo(d)}: {pesos(d.valor)}</li>)}</ul>
-    </details>
-  )
+  const principal = f.documentos.length === 0 ? linea('General')
+    : f.documentos.length === 1 ? linea(rotulo(f.documentos[0]))
+      : (
+        <details className="recaudo-documentos">
+          <summary title={f.documentos.map(rotulo).join(', ')}>{f.documentos.length} documentos</summary>
+          <ul>{f.documentos.map((d) => <li key={d.venta_id}>{rotulo(d)}: {pesos(d.valor)}</li>)}</ul>
+        </details>
+      )
+  return <>{principal}{f.recibo_id && <small className="apoyo">Recibo #{f.recibo_id}</small>}</>
 }

@@ -1,0 +1,31 @@
+/* RF-29: patrón común de «Recaudo de cartera», «Remisiones» y «Ventas a crédito». Medidas en rem/em y alto de fila
+   del tema (--espacio-fila): respeta el tamaño de letra y la densidad del usuario. */
+.tabla-informe { table-layout: fixed; width: 100%; }
+.tabla-viva .tabla-informe thead th { background: var(--fondo-tarjeta); color: var(--suave); font-size: 0.75rem; font-weight: 600; white-space: normal; }
+.tabla-informe td { overflow-wrap: break-word; }
+.tabla-informe .titular { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.tabla-informe .titular > .chip { flex: none; }
+.tabla-informe .nombre-titular { display: block; min-width: 0; max-width: 100%; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tabla-informe .apoyo { display: block; color: var(--suave); font-size: 0.8rem; font-weight: 400; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tabla-informe .linea { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tabla-informe .alerta { display: block; margin-top: 2px; }
+.tabla-informe td.valor { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla-informe td.valor .apoyo { overflow: visible; }
+.tabla-informe .recaudo-documentos > summary { cursor: pointer; }
+.tabla-informe tr.fila-subtotal td.valor { font-weight: 400; }
+.tabla-informe td.valor.suma { white-space: normal; }
+.tabla-informe td.suma > span { display: inline-block; white-space: nowrap; }
+
+/* Dinero y plazo en rem: crecen con el tamaño de letra del usuario. La primera columna toma lo que sobra. */
+.tabla-informe col.c-valor { width: 10.5rem; }
+.tabla-recaudo-cartera col.c-documento { width: 22%; }
+.tabla-recaudo-cartera col.c-cuenta { width: 19%; }
+.tabla-remisiones col.c-fecha, .tabla-remisiones col.c-antiguedad { width: 17%; }
+.tabla-ventas-credito col.c-vence { width: 13.5rem; }
+
+/* «Recaudo de cartera» no tiene scroll horizontal; solo en pantallas muy angostas las tablas se desplazan. */
+.tabla-viva.llena.sin-scroll-x { overflow-x: hidden; }
+@media (max-width: 639px) {
+  .tabla-viva.llena.sin-scroll-x { overflow-x: auto; }
+  .tabla-informe { min-width: 34rem; }
+}

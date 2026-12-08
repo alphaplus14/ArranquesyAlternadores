@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { hoyEnBogota } from '../../utilidades/periodos'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -357,66 +358,89 @@ describe('S-146: Recaudo de cartera', () => {
 })
 
 
-describe('RF-29 / S-146: Recaudo de cartera sin scroll horizontal', () => {
-  const servir = (filas: unknown[], totales: Partial<typeof totalesRecaudo> = {}) => get.mockImplementation(async (url: string) => (url === '/reportes/recaudo-cartera'
-    ? { data: { data: filas, meta: { current_page: 1, last_page: 1, per_page: 50, total: filas.length }, totales: { ...totalesRecaudo, ...totales } } }
+// RF-29: patrón común de tres informes (columnas agrupadas y total al final; S-165 y S-166).
+describe('RF-29: jerarquía de Recaudo de cartera, Remisiones y Ventas a crédito', () => {
+  const servir = (ruta: string, filas: unknown[], totales: unknown, total = filas.length) => get.mockImplementation(async (url: string) => (url === ruta
+    ? { data: { data: filas, meta: { current_page: 1, last_page: 1, per_page: 50, total }, totales } }
     : { data: [] }))
-  const tabla = async () => {
-    const { container } = abrir('/contable/informes?informe=recaudo-cartera')
-    await waitFor(() => expect(container.querySelector('.tabla-recaudo-cartera tbody tr')).not.toBeNull())
+  const montar = async (informe: string) => {
+    const { container } = abrir(`/contable/informes?informe=${informe}`)
+    await waitFor(() => expect(container.querySelector('.tabla-informe tbody tr')).not.toBeNull())
     return container
   }
-  const encabezados = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-recaudo-cartera thead th')).map((n) => n.textContent)
-  const anchoFila = (fila: Element) => Array.from(fila.children).reduce((n, td) => n + (td as HTMLTableCellElement).colSpan, 0)
-
-  it('sin saldo a favor en ninguna fila ni en el total, esa columna no sale; «Referencia» nunca es columna', async () => {
-    servir([{ ...filaSas, nota: null }, { ...filaAbono, referencia: null, saldo_a_favor: '0.00' }], { saldo_a_favor: '0.00' })
-    const c = await tabla()
-    expect(encabezados(c)).toEqual(['Fecha', 'Origen', 'Cliente o tercero', 'Documento(s)', 'Cuenta', 'Valor', 'Aplicado a facturas', 'Registrado por'])
-    expect(c.querySelectorAll('.tabla-recaudo-cartera col')).toHaveLength(8)
-    expect(c.querySelector('.tabla-recaudo-cartera .tenue')).toBeNull()
-    c.querySelectorAll('.tabla-recaudo-cartera tr').forEach((fila) => expect(anchoFila(fila)).toBe(8))
+  const encabezados = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-informe thead th')).map((n) => n.textContent)
+  const celdas = (c: HTMLElement, fila = 0) => Array.from(c.querySelectorAll('.tabla-informe tbody tr')[fila].children).map((n) => n.textContent)
+  const totales = (c: HTMLElement) => Array.from(c.querySelectorAll('.tabla-informe .fila-total')).map((f) => Array.from(f.children).map((n) => n.textContent))
+  const enDias = (n: number) => new Date(Date.parse(hoyEnBogota()) + n * 86_400_000).toISOString().slice(0, 10)
+  const venta = (id: number, vence: number, saldo: string, extra = {}) => ({
+    id, cliente: { id: 1, nombre: 'Talleres Henry' }, fecha: '2026-12-01', vence_el: enDias(vence), factura_contapyme: 'A1', documento: 'Factura N.º A1',
+    items: 0, base: null, iva: null, total: '119000.00', anulada: false, saldo_pendiente: saldo, ...extra,
   })
 
-  it('con saldo a favor sale la columna; la referencia y la nota van bajo «Cuenta»', async () => {
-    servir([filaSas, filaAbono])
-    const c = await tabla()
-    expect(encabezados(c)).toContain('Saldo a favor')
-    expect(encabezados(c)).not.toContain('Referencia')
-    expect(c.querySelectorAll('.tabla-recaudo-cartera col')).toHaveLength(9)
-    expect(screen.getByText('TRF-1').closest('td')?.textContent).toBe('EfectivoTRF-1')
-    expect(screen.getByText('cobro').closest('td')?.textContent).toBe('Efectivocobro')
-    c.querySelectorAll('.tabla-recaudo-cartera tr').forEach((fila) => expect(anchoFila(fila)).toBe(9))
+  it('Recaudo: cuatro columnas y los totales al final de la tabla', async () => {
+    servir('/reportes/recaudo-cartera', [filaSas, filaAbono], totalesRecaudo)
+    const c = await montar('recaudo-cartera')
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(encabezados(c)).toEqual(['Cliente', 'Documento', 'Cuenta', 'Valor'])
+    const [total, subtotal] = totales(c)
+    expect(total[0]).toBe('Total recaudado')
+    expect(total[1]).toMatch(/850\.000.*Aplicado \$\s*700\.000.*A favor \$\s*100\.000/)
+    expect(subtotal[0]).toBe('Abonos de clientes (1) · Recaudo SAS anotado (1)')
+    expect(subtotal[1]).toMatch(/800\.000 \+ \$\s*50\.000/)
+    expect(celdas(c, 1)[0]).toMatch(/Talleres Henry.*Abono.*900123 · 01\/12\/2026 · Registró Ana/)
+    expect(celdas(c, 1)[1]).toMatch(/2 documentos.*Recibo #4/)
+    expect(celdas(c, 1)[2]).toBe('EfectivoTRF-1')
+    expect(celdas(c, 1)[3]).toMatch(/800\.000.*Aplicado \$\s*700\.000.*A favor \$\s*100\.000/)
+    expect(celdas(c, 0)[3]).not.toMatch(/Aplicado/)
   })
 
-  it('la columna se decide con el total de lo filtrado, aunque la página no traiga saldo a favor', async () => {
-    servir([filaSas], { saldo_a_favor: '100000.00' })
-    expect(encabezados(await tabla())).toContain('Saldo a favor')
+  it('Recaudo: si todo se aplicó, «Aplicado» no aparece ni en la fila ni en el total', async () => {
+    servir('/reportes/recaudo-cartera', [{ ...filaAbono, aplicado: '800000.00', saldo_a_favor: '0.00' }], { ...totalesRecaudo, aplicado_a_facturas: '800000.00', saldo_a_favor: '0.00' })
+    const c = await montar('recaudo-cartera')
+    expect(totales(c)[0][1]).not.toMatch(/Aplicado/)
+    expect(celdas(c)[3]).not.toMatch(/Aplicado|A favor/)
   })
 
-  it('los totales quedan bajo «Valor» y «Aplicado a facturas», y el título trae los documentos completos', async () => {
-    servir([filaSas, filaAbono])
-    const c = await tabla()
-    const total = c.querySelector('.fila-total')!.children
-    expect((total[0] as HTMLTableCellElement).colSpan).toBe(5)
-    expect(total[1].textContent).toMatch(/850\.000/)
-    expect(total[2].textContent).toMatch(/700\.000/)
-    expect(total[3].textContent).toMatch(/100\.000/)
-    expect(c.querySelector('td.suma')?.querySelectorAll('span')).toHaveLength(2)
-    expect(c.querySelector('summary')?.getAttribute('title')).toBe('Recibo #4 · 2 documentos: Factura FE-1, Factura FE-2')
-    expect(screen.getByTitle('Factura FE-777')).toBeTruthy()
-  })
-
-  it('el contenedor no tiene overflow-x en escritorio (solo por debajo de 900 px) y los otros informes no cambian', async () => {
-    servir([filaAbono])
-    const c = await tabla()
+  it('Recaudo: sigue sin scroll horizontal en escritorio', async () => {
+    servir('/reportes/recaudo-cartera', [filaAbono], totalesRecaudo)
+    const c = await montar('recaudo-cartera')
     expect(c.querySelector('.tabla-desplazable')?.classList.contains('sin-scroll-x')).toBe(true)
-    const css = readFileSync('src/paginas/contable/recaudo-cartera.css', 'utf8')
-    expect(css).toMatch(/\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: hidden;/)
-    expect(css).toMatch(/@media \(max-width: 899px\) \{\s*\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: auto; \}/)
-    expect(css).toMatch(/\.tabla-recaudo-cartera \{ table-layout: fixed;/)
-    const otro = abrir('/contable/informes')
-    expect(otro.container.querySelector('.sin-scroll-x')).toBeNull()
+    expect(readFileSync('src/paginas/contable/tablas-informe.css', 'utf8')).toMatch(/\.tabla-viva\.llena\.sin-scroll-x \{ overflow-x: hidden; \}/)
+  })
+
+  it('Remisiones: total al final y ámbar desde 30 días', async () => {
+    const remision = (id: number, dias: number, borrador: unknown = null) => ({
+      id, numero_documento: `R-${id}`, proveedor: { id: 1, nombre: 'Delco Remy' }, fecha: '2026-11-01', forma_pago: 'credito', total: '1000.00', dias, factura_borrador: borrador,
+    })
+    servir('/reportes/remisiones-pendientes', [remision(1, 30, { id: 9, numero_documento: 'FC-9' }), remision(2, 29)], { total: '90000.00' })
+    const c = await montar('remisiones-pendientes')
+    expect(encabezados(c)).toEqual(['Proveedor', 'Fecha', 'Antigüedad', 'Valor provisional'])
+    expect(celdas(c, 0)[0]).toBe('Delco RemyRemisión R-1 · Factura en borrador FC-9')
+    expect(celdas(c, 1)[0]).toBe('Delco RemyRemisión R-2')
+    const filas = c.querySelectorAll('.tabla-informe tbody tr')
+    expect(filas[0].querySelector('.insignia.por-vencer')?.textContent).toBe('30 días')
+    expect(filas[1].querySelector('.insignia')).toBeNull()
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(totales(c)).toEqual([['Total', expect.stringMatching(/90\.000/)]])
+  })
+
+  it('Ventas a crédito: sin Base ni IVA, y el plazo alerta solo con saldo pendiente', async () => {
+    servir('/reportes/ventas-credito', [
+      venta(1, -3, '119000.00'), venta(2, 0, '1.00'), venta(3, 7, '1.00'), venta(4, 8, '1.00'), venta(5, -10, '0.00'),
+      venta(6, -10, '0.00', { anulada: true }),
+    ], { base: '0.00', iva: '0.00', total: '714000.00' })
+    const c = await montar('ventas-credito')
+    expect(c.querySelector('.total-informe')).toBeNull()
+    expect(totales(c)).toEqual([['Totales', expect.stringMatching(/714\.000/)]])
+    expect(encabezados(c)).toEqual(['Cliente', 'Vence', 'Total'])
+    expect(celdas(c)[0]).toBe('Talleres HenryVenta #1 · Factura N.º A1 · 01/12/2026')
+    const plazo = Array.from(c.querySelectorAll('.tabla-informe tbody tr:not(.fila-total)')).map((f) => [
+      f.children[1].textContent!.slice(10), f.querySelector('.insignia')?.classList[2] ?? null,
+    ])
+    expect(plazo).toEqual([
+      ['vencida hace 3 días', 'vencida'], ['vence hoy', 'por-vencer'], ['en 7 días', 'por-vencer'], ['en 8 días', null], ['Sin saldo', null], ['', null],
+    ])
+    expect(celdas(c, 5)[0]).toMatch(/Anulada/)
   })
 })
 

@@ -25,6 +25,7 @@ import '../../componentes/cartera.css'
 import './informe-pagado.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
+import { TablaRemisiones, TablaVentas } from './VentasYRemisiones'
 import { AnalisisDevoluciones, ResumenDevoluciones, TablaDevoluciones } from './Devoluciones'
 
 type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada' | 'recaudo-cartera' | 'devoluciones' | 'pagos-proveedores'
@@ -400,57 +401,6 @@ function TablaCompras({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fil
         </tr>
       ))}
       total={<tr className="fila-total"><td colSpan={4}>{filtrado ? 'Totales de lo filtrado' : 'Totales'}</td><td className="cifra">{pesos(t.subtotal)}</td><td className="cifra">{pesos(t.descuento)}</td><td className="cifra">{pesos(t.iva)}</td><td className="cifra">{pesos(t.total)}</td></tr>}
-    />
-  )
-}
-
-function TablaVentas({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<FilaVentaCredito>; filtrado: boolean; onLimpiar: () => void }) {
-  const t = datos.totales
-  return (
-    <Tabla
-      filtrado={filtrado}
-      onLimpiar={onLimpiar}
-      columnas={7}
-      vacio="No hay ventas a crédito en el período."
-      cabeza={<><th>Venta</th><th>Fecha</th><th>Vence</th><th>Cliente</th><th className="cifra">Base</th><th className="cifra">IVA</th><th className="cifra">Total</th></>}
-      filas={datos.data.map((f) => (
-        <tr key={f.id}>
-          <td>
-            #{f.id}{f.documento ? <><br /><small>{f.documento}</small></> : f.factura_contapyme && <><br /><small>FE {f.factura_contapyme}</small></>}
-            {f.anulada && <> <span className="chip">Anulada</span></>}
-          </td>
-          <td>{fechaCorta(f.fecha)}</td>
-          <td>{f.vence_el ? fechaCorta(f.vence_el) : '—'}</td>
-          <td><NombreTitular nombre={f.cliente.nombre} /></td>
-          <td className="cifra">{f.base === null ? '—' : pesos(f.base)}</td>
-          <td className="cifra">{f.iva === null ? '—' : pesos(f.iva)}</td>
-          <td className="cifra"><strong>{pesos(f.total)}</strong></td>
-        </tr>
-      ))}
-      total={<tr className="fila-total"><td colSpan={4}>{filtrado ? 'Totales de lo filtrado' : 'Totales'}</td><td className="cifra">{pesos(t.base)}</td><td className="cifra">{pesos(t.iva)}</td><td className="cifra">{pesos(t.total)}</td></tr>}
-    />
-  )
-}
-
-function TablaRemisiones({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<FilaRemisionPendiente>; filtrado: boolean; onLimpiar: () => void }) {
-  return (
-    <Tabla
-      filtrado={filtrado}
-      onLimpiar={onLimpiar}
-      columnas={6}
-      vacio="Todas las remisiones están facturadas."
-      cabeza={<><th>Remisión</th><th>Proveedor</th><th>Fecha</th><th className="cifra">Días</th><th>Factura en borrador</th><th className="cifra">Valor provisional</th></>}
-      filas={datos.data.map((f) => (
-        <tr key={f.id}>
-          <td>{f.numero_documento}</td>
-          <td><NombreTitular nombre={f.proveedor.nombre} /></td>
-          <td>{fechaCorta(f.fecha)}</td>
-          <td className="cifra">{f.dias}</td>
-          <td>{f.factura_borrador?.numero_documento ?? '—'}</td>
-          <td className="cifra">{f.total === null ? '—' : pesos(f.total)}</td>
-        </tr>
-      ))}
-      total={<tr className="fila-total"><td colSpan={5}>{filtrado ? 'Total de lo filtrado' : 'Total'}</td><td className="cifra">{pesos(datos.totales.total)}</td></tr>}
     />
   )
 }
