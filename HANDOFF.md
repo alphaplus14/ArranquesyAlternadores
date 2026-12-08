@@ -1,22 +1,18 @@
-# HANDOFF — Arranques (5-dic-2026, tarde)
+# HANDOFF — Arranques (7-dic-2026, noche)
 
-**Objetivo:** rediseñar el admin según el boceto y hacer los ajustes que salieran al revisarlo.
+**Objetivo:** campana del admin con todas las alertas + historial de actividad (S-166); rediseño de Configuración y del Comparativo.
 
-**Hecho (en `origin/rf-21-modulo-contable`, `0c92b7f`):**
-- Rediseño del admin (S-119): estilos en `admin.css`, bajo `html.app-admin`; menú agrupado; Panel, Caja y listados.
-- Campana de alertas (S-158): en la barra, siempre visible, para todos los roles. Tokens `--titulo*` en `:root`.
-- Tamaño de las tablas igual en todas según la preferencia (S-70): `--letra-tabla`, `--letra-tabla-sec` y `--letra-tabla-th` en `index.css`.
-- Manual del admin en PDF en el escritorio, con el diseño anterior al rediseño. Fuentes en `C:\dev\manual-admin`.
+**Hecho (local en `rf-21-modulo-contable`, sin push):**
+- Configuración rediseñada (`f2388ff`): grupos, índice, valor actual, confirmación en base y cuadre.
+- Comparativo rediseñado (`1934580`): leyenda de meses, icono/acento por bloque, jerarquía; variación neutra (S-147).
+- Frontend: 838/839 (falla solo `FiltroMovimientosUnaLinea`, previo). Lint 0 errores, build OK, contraste OK.
 
 **Pendiente:**
-- 2 tests rotos desde el merge de César: `CuadrePorRegistro` y `FiltroMovimientosUnaLinea`.
-- Manual: volver a sacar las capturas con el rediseño. Confirmar el cuadre por registro con el dueño.
-- Probar en el navegador el mostrador con datos y la campana con un diálogo abierto (el velo la tapa).
-- Avisar a César.
-- Borrar los worktrees `rediseno-admin`, `campana` y `manual-admin` cuando no hagan falta.
+- Revisar e integrar `agente/campana-actividad` (7 commits, S-166; reporte en `C:\dev\arranques-wt\campana-actividad-REPORTE.md`). Rebase sobre `rf-21`, correr Pest + Vitest, `revisor-reglas`.
+- S-162 duplicada en `docs/supuestos.md` (merge con César).
+- Probar en navegador Configuración y Comparativo (también Devoluciones, comparte CSS).
+- Borrar worktrees integrados (39 viejos + `config-diseno`, `comparativo-diseno`).
 
-**Verificar:** en `frontend/`, lint, build, test (735/737) y contraste.
+**Ojo:** paginación subida a 10 GB; memoria justa con varios agentes.
 
-**Ojo:** que Cursor no levante Vite mientras haya agentes, porque se pelean por el 5173. `backend/.env` tiene `localhost:5180` en Sanctum.
-
-**Siguiente paso:** revisar en el celular (http://192.168.1.86:5173).
+**Siguiente paso:** revisar el reporte de la campana e integrarla.
