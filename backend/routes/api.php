@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AbonoController;
+use App\Http\Controllers\Api\ActividadController;
 use App\Http\Controllers\Api\ReciboAbonoController;
 use App\Http\Controllers\Api\AjusteController;
 use App\Http\Controllers\Api\AuditoriaController;
@@ -127,6 +128,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/cuenta', [CuentaController::class, 'update']);
 
         Route::get('/auditoria', [AuditoriaController::class, 'index']);
+
+        // S-168: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
+        Route::get('/actividad', [ActividadController::class, 'index'])->middleware('medir:500')->name('actividad.index');
+        Route::get('/actividad/resumen', [ActividadController::class, 'resumen'])->middleware('medir:300')->name('actividad.resumen');
+        Route::post('/actividad/vista', [ActividadController::class, 'vista'])->name('actividad.vista');
 
         // RF-22: mínimo general del almacén (auditado).
         Route::get('/configuracion/stock-minimo', [ConfiguracionController::class, 'stockMinimo']);
