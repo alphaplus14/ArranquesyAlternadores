@@ -34,7 +34,9 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
       <div className="caja-por-cuenta-titulo">
         <h3>Resumen por cuenta</h3>
         <InfoCaja etiqueta="Qué cuenta para la meta">
-          Ventas a crédito del día: <strong>{pesos(r.ventas_credito)}</strong> (cuentan para la meta, no entran a ninguna cuenta). El recaudo de cartera y los ingresos externos no cuentan para la meta.
+          {r.cuadre_por_registro
+            ? <>La meta cuenta lo que se recibe: el efectivo del día (con los recaudos en efectivo) y lo recibido por cuentas. Las ventas descargadas, las ventas a crédito (<strong>{pesos(r.ventas_credito)}</strong> hoy), los ingresos externos, los movimientos de empleados y los gastos no cuentan.</>
+            : <>Ventas a crédito del día: <strong>{pesos(r.ventas_credito)}</strong> (cuentan para la meta, no entran a ninguna cuenta). El recaudo de cartera y los ingresos externos no cuentan para la meta.</>}
         </InfoCaja>
         <span className="caja-credito">Crédito del día <strong>{pesos(r.ventas_credito)}</strong></span>
       </div>

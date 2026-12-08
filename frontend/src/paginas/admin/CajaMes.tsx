@@ -95,7 +95,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
                   <td className="col-numero">{pesos(m.totales.egresos)}</td>
                   <td className="col-numero">{pesos(m.totales.neto_acumulado_mes)}</td>
                   <td className="col-numero">{pesos(m.totales.meta)}</td>
-                  <td className="col-numero">{pesos(m.totales.faltante_meta)}</td>
+                  <td className="col-numero">{pesos(m.totales.faltante_meta ?? 0)}</td>
                   <td />
                   <td className="col-numero">{signo(m.totales.diferencia)}</td>
                   <td />
@@ -130,11 +130,14 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
       <td className="col-numero">{pesos(d.ventas_billetera)}</td>
       <td className="col-numero">{pesos(d.ventas_credito)}</td>
       <td className="col-numero">{pesos(d.otros_ingresos)}</td>
-      <td className="col-numero"><strong>{pesos(d.total_ingreso_dia)}</strong></td>
+      <td className="col-numero">
+        <strong>{pesos(d.total_ingreso_dia)}</strong>
+        {d.efectivo_pendiente && <small className="suave" title="S-163: sin el efectivo contado del cierre, la meta solo cuenta lo recibido por cuentas"> · sin cierre</small>}
+      </td>
       <td className="col-numero">{pesos(d.egresos)}</td>
       <td className="col-numero">{pesos(d.neto_acumulado_mes)}</td>
       <td className="col-numero">{pesos(d.meta)}</td>
-      <td className={Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{pesos(d.faltante_meta)}</td>
+      <td className={d.faltante_meta !== null && Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{d.faltante_meta === null ? '—' : pesos(d.faltante_meta)}</td>
       <td className="col-numero suave">{d.base !== null && Number(d.base) > 0 ? pesos(d.base) : '—'}</td>
       <td className={d.diferencia !== null && Number(d.diferencia) !== 0 ? 'col-numero antes' : 'col-numero'}>{signo(d.diferencia)}</td>
       <td className="col-observacion" title={d.observacion ?? undefined}><span className="recaudo-recorte">{d.observacion ?? ''}</span></td>

@@ -24,7 +24,7 @@ import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
 import { RUTA_AJUSTES, rutaInicio } from '../rutas'
 import './consulta/costos.css'
-import { AVISO_OK_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { AVISO_OK_MS, POR_PAGINA, ALTO_CABEZA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
@@ -189,9 +189,11 @@ export default function Productos() {
     if (!el || (resaltadas.length === 0 && universalResaltado === null)) return
     const indice = filas.findIndex((f) => (f.clase === 'universal' ? f.u.id === universalResaltado : resaltadas.includes(f.r.id)))
     if (indice < 0) return
-    el.scrollTop = indice * alto
+    // Si es una hija, el universal fijo ocupa la primera fila visible: se deja una fila de aire arriba.
+    const bajoFijo = modo !== 'tarjetas' && filas[indice].clase === 'hija'
+    el.scrollTop = (bajoFijo ? indice - 1 : indice) * alto
     sincronizar()
-  }, [resaltadas, universalResaltado, filas, alto, scroller, sincronizar])
+  }, [resaltadas, universalResaltado, filas, alto, modo, scroller, sincronizar])
 
   const alternar = (u: UniversalInventario) => {
     if (!desplegados.has(u.id)) verAlDesplegar.current = u.id
@@ -412,7 +414,7 @@ export default function Productos() {
               ref={lectorRef}
               className="escaner"
               defaultValue={q}
-              placeholder="Escanee o busque por código, código universal o descripción"
+              placeholder={tarjeta.ancho === 0 || tarjeta.ancho >= 1300 ? 'Escanee o busque por código o referencia' : puedeGestionar ? 'Escanee o busque' : 'Escanee o busque un código'}
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
                 // Esc con texto limpia el campo, el filtro y el resaltado.
@@ -456,12 +458,12 @@ export default function Productos() {
           : <Alerta key={claveAviso} tono={aviso.tipo}>{aviso.texto}</Alerta>)}
 
         <div className="tabla-contenedor">
-        <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>
+        <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll} style={{ scrollPaddingTop: modo === 'tarjetas' ? 0 : ALTO_CABEZA + (universalFijo ? alto : 0) }}>
           <div role="row" className="tabla-rejilla tabla-cabeza">
             <div role="columnheader">Referencia</div>
             <div role="columnheader">Descripción</div>
             <div role="columnheader">Proveedor</div>
-            <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
+            <div role="columnheader" className="col-numero" title="IVA incluido">Precio</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
             <div role="columnheader" className="col-numero">Existencia</div>
             {puedeGestionar && <div role="columnheader" className="col-acciones">Acciones</div>}
@@ -516,6 +518,7 @@ export default function Productos() {
                       >
                         <CeldasReferencia
                           r={r}
+                          descripcionUniversal={hija ? f.u.descripcion : undefined}
                           modo={modo}
                           verCostos={verCostos}
                           esAdmin={esAdmin}

@@ -50,6 +50,8 @@ export type IconoNombre =
   | 'recibo'
   | 'objetivo'
   | 'check'
+  | 'puntos'
+  | 'candado'
 
 /** Trazos propios, trazo continuo al estilo de un tablero (sin fuente de iconos). */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
@@ -81,11 +83,13 @@ const trazos: Record<IconoNombre, ReactNode> = {
   salir: <path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l-4-4 4-4M6 12h10" />,
   ojo: <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
   'ojo-cerrado': <path d="M3 3l18 18M10.6 6.1A10.4 10.4 0 0 1 12 5.8c6.6 0 10 6.2 10 6.2a17 17 0 0 1-3.1 3.6M6.3 6.4C3.9 8.2 2 12 2 12s3.4 6.2 10 6.2a10 10 0 0 0 3.8-.8" />,
+  puntos: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   editar: <path d="M11 4H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />,
   activar: <path d="M5 12.5l5 5L19.5 7" />,
   desactivar: <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM7.2 7.2l9.6 9.6" />,
   clave: <g><circle cx="7.5" cy="15.5" r="3.5" /><path d="M10.6 13.4L21 3M16 8l2 2M19 5l2 2" /></g>,
   chevron: <path d="M6 9l6 6 6-6" />,
+  candado: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,
   tabla: <g><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M4 14.5h16M10 10v9" /></g>,
   configuracion: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
   inventario: <path d="M9 3.5h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8.5 12h7M8.5 16h4.5" />,

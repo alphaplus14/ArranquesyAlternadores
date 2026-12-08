@@ -249,8 +249,10 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
     expect(within(tabla).getByText('SAS')).toBeTruthy()
     expect(within(tabla).getByText('Henry')).toBeTruthy()
-    expect(within(tabla).getByText(/Abono · Talleres Henry · factura FE-1042/)).toBeTruthy()
-    expect(within(tabla).getByText(/Factura N\.º 900/)).toBeTruthy()
+    expect(within(tabla).getByText('Talleres Henry')).toBeTruthy() // abono antiguo, sin recibo
+    expect(within(tabla).getByText(/^Documento FE-1042 · /)).toBeTruthy()
+    expect(within(tabla).getByText(/^Factura 900 · /)).toBeTruthy()
+    expect(tabla.textContent).not.toMatch(/Abono ·|1 docum/)
     const total = within(tabla).getByText('Total recaudos').closest('tr') as HTMLElement
     expect(total.textContent).toMatch(/\+\$\s*50\.000/)
     expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
@@ -262,10 +264,13 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     expect(vigente.props.onAnularAbono).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }))
   })
 
-  it('un abono de un día anterior dice que lo anula el administrador', () => {
+  it('un abono de un día anterior: candado con el motivo en tooltip y aria-label, sin texto largo en la celda', () => {
     panel({ abonos: [abono({ puede_anular: false })] })
     expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
-    expect(screen.getByText('Solo el administrador puede anularlo')).toBeTruthy()
+    expect(screen.queryByText('Solo el administrador puede anularlo')).toBeNull()
+    const candado = screen.getByRole('img', { name: 'Solo el administrador puede anularlo' })
+    expect(candado.getAttribute('title')).toBe('Solo el administrador puede anularlo')
+    expect(candado.textContent).toBe('')
   })
 
   it('un abono anulado sigue visible, sin acción', () => {
@@ -275,6 +280,56 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     })
     expect(screen.getByText(/Anulado por Mostrador: «Error de registro»/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Anular el abono/ })).toBeNull()
-    expect(screen.queryByText('Solo el administrador puede anularlo')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Solo el administrador puede anularlo' })).toBeNull()
+  })
+})
+
+// RF-26 (S-79, S-76): concepto simplificado de los recaudos en la tabla de movimientos.
+describe('RF-26: concepto de los recaudos', () => {
+  const concepto = (texto: RegExp | string) => screen.getByText(texto).closest('td') as HTMLElement
+
+  it('un recibo a un documento: «cliente · Recibo #n» y debajo documento, usuario y hora; nunca «1 documento»', () => {
+    panel({ dia: '2026-11-27', recaudos: [], abonos: [abono({ recibo_id: 4, aplicado_a: 'Recibo #4 · 1 documento' })] })
+    expect(concepto('Talleres Henry · Recibo #4').querySelector('.mov-secundaria')?.textContent).toMatch(/^Documento · Mostrador · \d{1,2}:\d{2}/)
+    expect(document.body.textContent).not.toMatch(/1 docum|Abono ·/)
+  })
+
+  it('un recibo repartido muestra «N documentos» y el saldo a favor', () => {
+    panel({ dia: '2026-11-27', recaudos: [], abonos: [abono({ recibo_id: 5, aplicado_a: 'Recibo #5 · 3 documentos + saldo a favor' })] })
+    expect(concepto('Talleres Henry · Recibo #5').querySelector('.mov-secundaria')?.textContent).toMatch(/^3 documentos \+ saldo a favor · /)
+  })
+
+  it('solo la hora si es del día que se ve; fecha y hora si es de otro', () => {
+    panel({ dia: '2026-11-26', recaudos: [], abonos: [abono({ recibo_id: 4, aplicado_a: 'Recibo #4 · 2 documentos' })] })
+    expect(concepto('Talleres Henry · Recibo #4').querySelector('.mov-secundaria')?.textContent).toMatch(/27\/11\/2026/)
+  })
+
+  it('un recaudo SAS con número de factura y sin él', () => {
+    panel({ dia: '2026-11-27', abonos: [], recaudos: [{ ...recaudo, observacion: 'Cobro en obra' }, { ...recaudo, id: 99, numero_documento: '', documento: '', observacion: null }] })
+    expect(concepto('Cobro en obra').querySelector('.mov-secundaria')?.textContent).toMatch(/^Factura 900 · /)
+    expect(concepto('Cobro anotado').querySelector('.mov-secundaria')?.textContent).not.toMatch(/Factura/)
+  })
+})
+
+// RF-25: filas anuladas legibles y pie de totales compacto.
+describe('RF-25: anulados y totales de movimientos', () => {
+  it('una fila anulada lleva la etiqueta «Anulado», el motivo en la línea secundaria y tachado solo en el valor', () => {
+    panel({ recaudos: [], abonos: [abono({ anulado: true, puede_anular: false, anulacion: { id: 1, motivo: 'no es', created_at: '2026-11-27T16:00:00Z', usuario: { id: 3, name: 'Mostrador' } } })] })
+    const fila = screen.getByText('Anulado').closest('tr') as HTMLElement
+    expect(fila.className).toContain('reversado')
+    expect(fila.querySelector('.mov-secundaria')?.textContent).toBe('Anulado por Mostrador: «no es»')
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/\.caja-tabla-movimientos tr\.reversado td \{[^}]*text-decoration: none/)
+    expect(css).toMatch(/\.caja-tabla-movimientos tr\.reversado td\.col-numero \{ text-decoration: line-through; \}/)
+  })
+
+  it('el pie muestra los tres totales, con los mismos valores y signos', () => {
+    panel()
+    const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
+    expect(within(tabla).getByText('Total gastos')).toBeTruthy()
+    expect(within(tabla).getByText('Total ingresos')).toBeTruthy()
+    expect(within(tabla).getByText('Total recaudos').closest('tr')?.textContent).toMatch(/\+\$\s*50\.000/)
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/\.caja-totales-caja \{ flex: none; display: flex;/)
   })
 })

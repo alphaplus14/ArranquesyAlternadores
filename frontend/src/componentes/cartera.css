@@ -14,9 +14,18 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 @media (max-width: 800px) {
   .antiguedad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* RF-30: estado de un vencimiento y contador del menú. */
-.chip.vencida { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
-.chip.por-vencer { background: var(--aviso-fondo); color: var(--aviso); font-weight: 600; }
+/* RF-30: insignia de estado por urgencia: píldora semibold con punto de 6 px; colores en variables --badge-* del tema. */
+.chip.insignia, .tabla-datos .chip.insignia { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.insignia-punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.insignia.lejana { background: var(--badge-lejana-bg); color: var(--badge-lejana-fg); }
+.chip.insignia.lejana .insignia-punto { background: var(--badge-lejana-dot); }
+.chip.insignia.por-vencer { background: var(--badge-por-vencer-bg); color: var(--badge-por-vencer-fg); }
+.chip.insignia.por-vencer .insignia-punto { background: var(--badge-por-vencer-dot); }
+.chip.insignia.vencida { background: var(--badge-vencida-bg); color: var(--badge-vencida-fg); }
+.chip.insignia.vencida .insignia-punto { background: var(--badge-vencida-dot); }
+.chip.insignia.al-dia { background: var(--badge-al-dia-bg); color: var(--badge-al-dia-fg); }
+.chip.insignia.al-dia .insignia-punto { background: var(--badge-al-dia-dot); }
+.documentos-pendientes td.col-documento { font-weight: 600; color: var(--texto); }
 .documentos-pendientes td .enlace { white-space: nowrap; }
 
 /* S-110: botones de cuenta del pago a proveedor (Efectivo, Bancolombia, Caja Social). */
@@ -26,3 +35,5 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .opcion-cuenta { flex: 1 1 8rem; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--panel); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .opcion-cuenta:has(input:checked) { border: 2px solid var(--primario); background: var(--suave-fondo); }
 .opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--primario); outline-offset: 2px; }
+/* RF-29: nombre de proveedor/cliente en las tablas del módulo contable (componente NombreTitular): semibold (no 700: la cifra de Saldo es la negrilla). */
+.nombre-titular { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; font-weight: 600; color: var(--texto); }

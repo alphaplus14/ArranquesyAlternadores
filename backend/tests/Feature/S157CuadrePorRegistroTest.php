@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     sembrarDemo();
     Carbon::setTestNow('2026-12-10 15:00:00');
+    // S-164: estas pruebas verifican la fórmula de S-162/S-163; la meta sin recaudos rige desde una fecha futura.
+    DB::table('configuraciones')->where('clave', 'caja.meta_sin_recaudos_desde')->update(['valor' => '2099-01-01']);
     config(['caja.base' => 135000]);
     ingresar(referencia('RN-4410'), 10); // unidades de sobra para vender
 });
@@ -98,7 +100,8 @@ it('RF-24 / RF-25 / S-157 (b): desde la vigencia el contado cierra sin pagos, si
         'cuadre_por_registro' => true,
         'cuadre_por_registro_desde' => '2026-12-10',
         'ventas_contado' => s157M(2 * $p),
-        'total_ingreso_dia' => s157M(2 * $p),   // el índice/meta sigue contando la venta
+        'total_ingreso_dia' => '0.00',          // S-163: la meta cuenta el dinero recibido; la venta escaneada no suma
+        'efectivo_pendiente' => true,           // sin contado solo se conoce la parte por cuentas
         'efectivo_neto_dia' => '0.00',        // pero la caja no
         'efectivo_esperado' => '135000.00',
     ]);
@@ -109,13 +112,13 @@ it('RF-24 / RF-25 / S-157 (b): desde la vigencia el contado cierra sin pagos, si
     // Si un cliente viejo manda pagos, se ignoran: no se crean.
     [$otra] = s157VentaAbierta(1);
     cerrarVenta($otra, [['cuenta_pago_id' => cuentaBanco()->id, 'valor' => '50000']])->assertOk();
-    expect(VentaPago::count())->toBe(0)->and(s157Dia()['total_ingreso_dia'])->toBe(s157M(3 * $p));
+    expect(VentaPago::count())->toBe(0)->and(s157Dia()['total_ingreso_dia'])->toBe('0.00'); // S-163: las ventas escaneadas no suman a la meta
 
     // El crédito sigue igual: sin pagos y a la cartera.
     $cliente = App\Models\Cliente::factory()->create();
     [$credito] = ventaCredito($cliente, [70000]);
     expect(Venta::find($credito)->estado->value)->toBe('cerrada')
-        ->and(s157Dia())->toMatchArray(['ventas_credito' => '70000.00', 'total_ingreso_dia' => s157M(3 * $p + 70000), 'efectivo_neto_dia' => '0.00']);
+        ->and(s157Dia())->toMatchArray(['ventas_credito' => '70000.00', 'total_ingreso_dia' => '0.00', 'efectivo_neto_dia' => '0.00']);
 });
 
 it('RF-26 / RF-07 / S-157 (f): la devolución de contado no mueve la caja; un egreso «DEVOLUCION» sí (S-160)', function () {
@@ -129,7 +132,7 @@ it('RF-26 / RF-07 / S-157 (f): la devolución de contado no mueve la caja; un eg
 
     $dia = s157Dia();
     expect($dia)->toMatchArray(['efectivo_neto_dia' => '0.00', 'efectivo_esperado' => '135000.00', 'devoluciones' => s157M($p)])
-        ->and($dia['total_ingreso_dia'])->toBe(s157M($p)); // el índice sí descuenta la devolución (S-149)
+        ->and($dia['total_ingreso_dia'])->toBe('0.00'); // S-163: la meta ya no se basa en las ventas descargadas (ni sus devoluciones)
 
     // Si se devolvió dinero, se registra a mano como egreso en efectivo.
     $categoria = categoriaCaja('DEVOLUCION');
@@ -201,5 +204,5 @@ it('RF-25 / S-157 (k): los días anteriores a la vigencia y sus cierres no cambi
     actuarComo(Rol::Admin);
     $mes = collect($this->getJson('/api/caja/meses/2026-12')->assertOk()->json('dias'))->keyBy('fecha');
     expect($mes['2026-12-09']['efectivo_neto_dia'])->toBe(s157M(2 * $p))->and($mes['2026-12-10']['efectivo_neto_dia'])->toBe('0.00')
-        ->and($mes['2026-12-10']['total_ingreso_dia'])->toBe(s157M($p));
+        ->and($mes['2026-12-10']['total_ingreso_dia'])->toBe('0.00'); // S-163: sin cierre, solo lo recibido por cuentas
 });

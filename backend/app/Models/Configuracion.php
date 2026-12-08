@@ -32,6 +32,13 @@ class Configuracion extends Model
      */
     public const CUADRE_POR_REGISTRO_DESDE = 'caja.cuadre_por_registro_desde';
 
+    /**
+     * RF-24 a RF-26 (S-164, provisional; ajusta S-51 y S-163): fecha (Y-m-d, día de Bogotá) desde la cual la meta del día es
+     * «ventas reales» (ventas en efectivo restando los recaudos + ventas por cuentas + crédito) y los recaudos NO suman a nada de
+     * la meta. Los días anteriores, y todos los del modo anterior al cuadre por registro, conservan su fórmula.
+     */
+    public const META_SIN_RECAUDOS_DESDE = 'caja.meta_sin_recaudos_desde';
+
     protected $table = 'configuraciones';
 
     protected $fillable = ['clave', 'valor'];

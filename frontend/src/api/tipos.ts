@@ -1268,6 +1268,9 @@ export interface ResumenCaja {
   /** S-157 (provisional): este día se cuadra por registro (día >= vigencia). */
   cuadre_por_registro?: boolean
   cuadre_por_registro_desde?: string | null
+  /** S-164: la meta del día son las «ventas reales» y los recaudos no suman a nada (desde `meta_sin_recaudos_desde`). */
+  meta_sin_recaudos?: boolean
+  meta_sin_recaudos_desde?: string
   /** S-157: solo en los días por registro. Lo calcula el servidor; `arqueo` y `efectivo_contado` son null mientras el día no tiene cierre. */
   cuadre_dia?: {
     base: string
@@ -1275,6 +1278,15 @@ export interface ResumenCaja {
     ingresos_mostrador_efectivo: string
     ingresos_externos: string
     gastos: string
+    /** S-162: informativo: el recaudo en efectivo (SAS, Henry y abonos de clientes) ya va dentro de las ventas en efectivo; los de empleados sí se descuentan. */
+    recaudos_efectivo?: string
+    /** S-164: con true, los recaudos en efectivo se RESTAN del contado y la meta son las ventas reales. */
+    meta_sin_recaudos?: boolean
+    abonos_empleados_efectivo?: string
+    prestamos_empleados_efectivo?: string
+    /** S-162: con el día cerrado, contado − base − externo − recaudos − abonos + gastos + préstamos; null sin cierre. */
+    ventas_efectivo_calculadas?: string | null
+    ventas_reales_calculadas?: string | null
     empleados_neto: string
     saldo_en_caja: string
     efectivo_esperado: string
@@ -1283,14 +1295,14 @@ export interface ResumenCaja {
     ventas_reales: {
       papelito: string
       ingresos_mostrador_efectivo: string
-      otras_cuentas: { ingresos_mostrador: string; otros_ingresos: string; total: string }
+      otras_cuentas: { ingresos_mostrador: string; otros_ingresos: string; recaudos?: string; total: string }
       credito: string
       total: string
     }
   }
   /** S-157: SOLO informativo; nunca bloquea el cierre. */
   comparativo_ventas?: { ventas_escaneadas: string; ventas_reales: string; diferencia: string }
-  /** S-157: recaudos de cartera y pagos a proveedores del día; no entran al cuadre del cajón. */
+  /** S-157/S-162: «Cobros y pagos del día»: recaudos de cartera (ya incluidos en las ventas del día) y pagos a proveedores. */
   aparte?: {
     recaudos_cartera: { efectivo: string; otras_cuentas: string; total: string }
     pagos_proveedores: { efectivo: string; otras_cuentas: string; total: string }
@@ -1308,7 +1320,7 @@ export interface ResumenCaja {
   pagos_proveedores: string
   otros_ingresos: string
   ingresos_externos: string
-  /** S-157: ingresos de mostrador registrados (todas las cuentas); no suman a la meta. */
+  /** S-157: ingresos de mostrador registrados (todas las cuentas); desde S-163 los de cuentas distintas de efectivo suman a la meta (dinero recibido). */
   ingresos_mostrador?: string
   egresos: { vario: string; fijo: string; financiero: string; total: string }
   /** RF-27: abonos y préstamos de empleados en efectivo (si existen). */
@@ -1325,7 +1337,12 @@ export interface ResumenCaja {
   /** S-143: lo que debe haber en el cajón = el esperado (la base ya está en la apertura; un cierre de S-98 suma su base aparte). */
   efectivo_en_cajon_esperado: string | null
   meta_venta_diaria: string
-  faltante_meta: string
+  /** S-163: null mientras falta el efectivo contado (día por registro sin cierre); mínimo 0 en ese modo. */
+  faltante_meta: string | null
+  /** S-163: el total del día es solo lo recibido por cuentas hasta que haya efectivo contado. */
+  efectivo_pendiente?: boolean
+  /** S-163: informativo: recaudos del día (efectivo y por cuenta); ya están dentro del total. */
+  recaudos_dia?: string
   /**
    * S-75: totales de la pestaña Movimientos, sin anulados. Gastos = egresos.total; ingresos = otros
    * ingresos + ingresos externos de todas las cuentas. Solo en el resumen del día.
@@ -1413,7 +1430,10 @@ export interface FilaMesCaja {
   /** Informativo: suma del efectivo neto desde el primer día del mes (empieza en 0). */
   neto_acumulado_mes: string
   meta: string
-  faltante_meta: string
+  /** S-163: null mientras el día por registro no tiene efectivo contado (cierre). */
+  faltante_meta: string | null
+  /** S-163: día por registro sin cierre: el total es solo la parte recibida por cuentas. */
+  efectivo_pendiente?: boolean
   observacion: string | null
   cerrado: boolean
 }

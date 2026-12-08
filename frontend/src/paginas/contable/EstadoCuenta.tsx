@@ -37,6 +37,7 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
         activos={activos}
         onLimpiar={limpiar}
+        clase="barra-lista barra-contable"
       >
         <CampoFiltro etiqueta="Tipo de movimiento">
           <select value={f.tipo} onChange={(e) => fijar({ tipo: e.target.value })}>

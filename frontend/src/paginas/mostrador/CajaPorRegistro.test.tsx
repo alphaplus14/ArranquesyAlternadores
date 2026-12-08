@@ -92,22 +92,25 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(verCalculo.open).toBe(false)
     expect(comparativo.open).toBe(false)
 
-    // contado 2.936.000 − base 135.000 − externo 0 + gastos 52.600 = 2.853.600
+    // contado 2.936.000 − base 135.000 + gastos 52.600 = 2.853.600 (el externo, en $ 0, no se muestra)
     await u.type(campo, '2936000')
     expect(resultado.textContent).toMatch(/2\.853\.600/)
     await u.click(within(panel).getByText('Cómo se calcula'))
     expect(verCalculo.open).toBe(true)
-    expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo \(Caja General\)[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
+    expect(verCalculo.textContent).toMatch(/Contado[^]*2\.936\.000[^]*− Base fija[^]*135\.000[^]*\+ Gastos en efectivo[^]*52\.600[^]*= Ventas en efectivo[^]*2\.853\.600[^]*\+ Ventas por bancos y otras cuentas[^]*200\.000[^]*\+ Ventas a crédito[^]*= Ventas reales[^]*3\.053\.600/)
     await u.click(within(panel).getByText('Para revisar'))
     expect(comparativo.open).toBe(true)
     expect(comparativo.textContent).toMatch(/Ventas descargadas en el sistema \(contado \+ crédito\)[^]*900\.000/)
     expect(comparativo.textContent).toMatch(/Diferencia \(descargadas − reales\)[^]*2\.153\.600/)
     expect(comparativo.textContent).toMatch(/Puede diferir por precios, crédito, SAS\/Henry o ítems aún sin descargar\. No bloquea el cierre\./)
-    const aparte = within(comparativo).getByRole('group', { name: 'Fuera del cajón' })
+    const aparte = within(comparativo).getByRole('group', { name: 'Cobros y pagos del día' })
     expect(comparativo.textContent).toMatch(/No afecta el cierre/)
     expect(comparativo.textContent).toMatch(/Ventas del sistema vs\. reales/)
     expect(document.body.textContent).not.toMatch(/Ver cálculo|Comparativo y aparte|Aparte|escaneadas/)
     expect(aparte.textContent).toMatch(/Recaudos de cartera[^]*Pagos a proveedores/)
+    expect(aparte.textContent).toMatch(/Ya están incluidos en las ventas del día y en la meta\./)
+    expect(aparte.textContent).not.toMatch(/no son ventas|No cuentan/)
+    expect(document.body.textContent).not.toMatch(/Fuera del cajón/)
     expect(aparte.textContent).toMatch(/en efectivo \/ otras cuentas/)
     expect(screen.getByText(/2 ventas abiertas con ítems/)).toBeTruthy()
     // «Agregar observación» y «Cerrar día», sin diferencia de arqueo ni faltante/sobrante; las ventas abiertas no bloquean.
@@ -201,6 +204,57 @@ describe('S-157: cierre por el admin', () => {
     const dialogo = await screen.findByRole('alertdialog')
     await u.click(within(dialogo).getByRole('button', { name: 'Cerrar día' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/caja/cierres', expect.objectContaining({ efectivo_contado: 505000 })))
+  })
+
+  it('S-162: «Cómo se calcula» sin línea de recaudos (van dentro de las ventas en efectivo), con empleados y solo las líneas con movimientos', async () => {
+    servir({
+      ...registro,
+      cuadre_dia: { ...registro.cuadre_dia, base: '135000.00', ingresos_externos: '200000.00', gastos: '100000.00', recaudos_efectivo: '500000.00', abonos_empleados_efectivo: '30000.00', prestamos_empleados_efectivo: '50000.00' },
+    })
+    const u = userEvent.setup()
+    pintar()
+    const panel = await abrirCuadre(u)
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '1715000')
+    expect(within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }).textContent).toMatch(/1\.500\.000/) // 1.715.000 − 135.000 − 200.000 − 30.000 + 100.000 + 50.000
+    await u.click(within(panel).getByText('Cómo se calcula'))
+    const calculo = (within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement).textContent ?? ''
+    expect(calculo).toMatch(/Contado[^]*1\.715\.000[^]*− Base fija[^]*135\.000[^]*− Efectivo externo[^]*200\.000[^]*− Abonos de empleados en efectivo[^]*30\.000[^]*\+ Gastos en efectivo[^]*100\.000[^]*\+ Préstamos a empleados en efectivo[^]*50\.000[^]*= Ventas en efectivo/)
+    expect(calculo).not.toMatch(/− Recaudos en efectivo/)
+    expect(calculo).toMatch(/Las ventas en efectivo incluyen los recaudos en efectivo/)
+    expect(within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }).textContent).toMatch(/Incluye recaudos en efectivo\./)
+  })
+
+  it('S-162: las líneas en $ 0 no se muestran (solo Contado, Base fija y los resultados)', async () => {
+    servir({ ...registro, cuadre_dia: { ...registro.cuadre_dia, ingresos_externos: '0.00', gastos: '0.00', recaudos_efectivo: '0.00', abonos_empleados_efectivo: '0.00', prestamos_empleados_efectivo: '0.00' } })
+    const u = userEvent.setup()
+    pintar()
+    const panel = await abrirCuadre(u)
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '135000')
+    await u.click(within(panel).getByText('Cómo se calcula'))
+    const calculo = (within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement).textContent ?? ''
+    expect(calculo).toMatch(/Contado[^]*− Base fija[^]*= Ventas en efectivo/)
+    expect(calculo).not.toMatch(/Abonos de empleados|Préstamos a empleados|Efectivo externo|Gastos en efectivo/)
+  })
+
+  it('S-163: sin efectivo contado, el total es parcial («Falta el efectivo contado») y el faltante muestra «—»; al escribirlo se recalcula', async () => {
+    servir({ ...registro, total_ingreso_dia: '350000.00', faltante_meta: null, efectivo_pendiente: true, recaudos_dia: '1050000.00' })
+    const u = userEvent.setup()
+    pintar()
+    const panel = await abrirCuadre(u)
+    const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(texto)) as HTMLElement
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/350\.000/)
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/Falta el efectivo contado/)
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+
+    // contado 2.936.000 − base 135.000 + gastos 52.600 = 2.853.600 en efectivo; + 200.000 por cuentas = 3.053.600; meta 10.900.000
+    await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '2936000')
+    expect(tarjeta('Total ingreso del día').querySelector('.medida-numero')?.textContent).toMatch(/3\.053\.600/)
+    expect(tarjeta('Total ingreso del día').textContent).not.toMatch(/Falta el efectivo contado/)
+    expect(tarjeta('Total ingreso del día').textContent).toMatch(/incluye recaudos \$\s1\.050\.000/)
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toMatch(/7\.846\.400/)
+
+    await u.clear(within(panel).getByLabelText(/Efectivo contado en caja/))
+    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
   })
 
   it('RF-25: iconos neutros en las tarjetas: objetivo con faltante, check sin faltante, recibo en gastos y nunca el de alerta', async () => {

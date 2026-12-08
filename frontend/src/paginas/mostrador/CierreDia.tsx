@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, mensajeError } from '../../api/cliente'
@@ -25,6 +25,7 @@ import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
 import { CuadreVentas } from './cierre/ResultadoDia'
+import { metaDelDia } from './cierre/calculoVentas'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, FormularioCierre }
@@ -80,6 +81,10 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const puedeCapturar = !!d && !cerrado && (!soloConsulta || (usuario?.rol === 'admin' && r?.cuadre_por_registro === true))
   // RF-26 (S-157): «+ Registrar ingreso» abre el ingreso de mostrador (solo cuentas que no son efectivo) en una modal.
   const [registrandoIngreso, setRegistrandoIngreso] = useState(false)
+  // S-163: efectivo contado que se está escribiendo (solo pantalla); recalcula «Total ingreso del día» y el faltante.
+  const [contadoEscrito, setContadoEscrito] = useState<number | null>(null)
+  useEffect(() => { setContadoEscrito(null) }, [fecha])
+  const meta = r ? metaDelDia(r, contadoEscrito) : { total: 0, faltante: 0, sobre: 0, pendiente: false, pie: '' }
   const puedeIngreso = puedeCapturar && !!d && !!r && r.cuadre_por_registro === true && fecha === d.hoy
   // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
@@ -126,12 +131,12 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
           <div className="caja-trabajo">
 
             <section className="medidas caja-medidas">
-              <Medida etiqueta="Total ingreso del día" valor={pesos(r.total_ingreso_dia)} pie={`Meta ${pesos(r.meta_venta_diaria)}`} tono="azul" icono="panel" />
+              <Medida etiqueta="Total ingreso del día" valor={pesos(meta.total)} pie={meta.pie} tono="azul" icono="panel" />
               <Medida
-                etiqueta={Number(r.faltante_meta) > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
-                valor={pesos(Math.abs(Number(r.faltante_meta)))}
-                tono={Number(r.faltante_meta) > 0 ? 'azul' : 'verde'}
-                icono={Number(r.faltante_meta) > 0 ? 'objetivo' : 'check'}
+                etiqueta={meta.pendiente || meta.faltante > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
+                valor={meta.pendiente ? '—' : pesos(meta.faltante > 0 ? meta.faltante : meta.sobre)}
+                tono={!meta.pendiente && meta.faltante <= 0 ? 'verde' : 'azul'}
+                icono={!meta.pendiente && meta.faltante <= 0 ? 'check' : 'objetivo'}
               />
               {r.cuadre_por_registro && r.cuadre_dia ? (
                 <Medida
@@ -171,6 +176,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
               />
               <PanelMovimientos
+                dia={fecha}
                 resumen={r}
                 movimientos={d.movimientos}
                 recaudos={d.recaudos ?? []}
@@ -232,6 +238,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                         bloqueado={ventasBloquean}
                         porRegistro={r.cuadre_por_registro === true}
                         onCerrado={() => { setCuadreAbierto(false); refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
+                        onContado={setContadoEscrito}
                         intermedio={(contado) => <CuadreVentas resumen={r} contado={contado} ventasAbiertas={d.ventas_abiertas.length} />}
                       />
                     )}
@@ -365,7 +372,8 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
 }
 
 /** Columna izquierda: pestañas "Movimientos" | "Por cuenta"; cada una desplaza su propio contenido. */
-export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAnular, onAnularRecaudo, onAnularAbono }: {
+export function PanelMovimientos({ dia, resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAnular, onAnularRecaudo, onAnularAbono }: {
+  dia?: string
   resumen: ResumenCaja
   movimientos: MovimientoCaja[]
   recaudos: RecaudoDocumento[]
@@ -416,7 +424,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
       </div>
       <div className={pestana === 'movimientos' ? 'caja-panel-cuerpo caja-cuerpo-lista' : 'caja-panel-cuerpo caja-cuerpo-scroll'} role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
-          ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
+          ? <ListaMovimientos dia={dia} movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
           : <ResumenPorCuenta resumen={r} />}
       </div>
     </section>

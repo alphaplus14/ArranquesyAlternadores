@@ -6,7 +6,7 @@ import { infoPagina, type DocumentoPendiente, type PaginaHistorial, type Resumen
 import { useAuth } from '../../auth/AuthProvider'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
-import BotonVolver from '../../componentes/BotonVolver'
+import BotonRegresar from '../../componentes/BotonRegresar'
 import BotonFila from '../../componentes/BotonFila'
 import { Antiguedad, DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
@@ -17,8 +17,11 @@ import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import EstadoCuenta from './EstadoCuenta'
-import { invalidarCartera, urlVolver } from './cartera'
+import { invalidarCartera, urlVolver, varianteVencimiento } from './cartera'
+import { useVencimientos } from '../../hooks/useVencimientos'
 import '../../componentes/cartera.css'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
+import Icono from '../../componentes/Icono'
 import ErrorCarga from '../../componentes/ErrorCarga'
 
 /** Saldo de un titular (proveedor o cliente) con el contrato común de /saldo. */
@@ -104,11 +107,14 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 
   return (
     <div className="pila">
-      <div className="pagina-encabezado encabezado-volver">
-        <BotonVolver to={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} corto={c.tipo === 'cliente' ? 'Cartera' : c.lista.texto} />
+      {/* RF-29: encabezado compacto; el saldo ya está en la tarjeta «Saldo», no se repite en el subtítulo. */}
+      <div className="pagina-encabezado encabezado-volver cuenta-encabezado">
+        <BotonRegresar alternativa={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} />
+        {/* Decorativo: persona para el cliente, edificio para el proveedor. */}
+        <span className="cuenta-icono" aria-hidden="true"><Icono nombre={c.tipo === 'cliente' ? 'persona' : 'edificio'} /></span>
         <div>
-          <h1>{t.nombre}</h1>
-          <p>{t.detalle}{t.detalle ? ' · ' : ''}Saldo a hoy {pesos(data.saldo)}{Number(data.vencido) > 0 ? ` · vencido ${pesos(data.vencido)}` : ''}</p>
+          <h1 title={t.nombre}>{t.nombre}</h1>
+          {t.detalle && <p className="cuenta-datos" title={t.detalle}>{t.detalle}</p>}
         </div>
       </div>
 
@@ -138,7 +144,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
       </div>
 
       <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`}>
-        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} onVerHistorial={() => fijarPestana('historial')} />}
+        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} />}
         {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} />}
         {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} />}
       </div>
@@ -149,11 +155,10 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 type EstadoFactura = 'todas' | 'vencidas' | 'por_vencer'
 
 /** Facturas con saldo: la lista ya viene completa; se filtra en el cliente (estado y número). */
-function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
+function FacturasConSaldo({ config: c, titular, documentos }: {
   config: ConfigCuenta
   titular: string
   documentos: DocumentoPendiente[]
-  onVerHistorial: () => void
 }) {
   const qc = useQueryClient()
   const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
@@ -163,11 +168,13 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
     .filter((d) => f.f_estado === 'todas' || (f.f_estado === 'vencidas' ? d.dias_vencido > 0 : d.dias_vencido === 0))
     .filter((d) => q === '' || nombreDocumento(d).toLowerCase().includes(q) || String(d.numero_documento ?? '').toLowerCase().includes(q))
     .sort((a, b) => (a.vence_el ?? a.fecha).localeCompare(b.vence_el ?? b.fecha) || a.id - b.id)
+  // RF-30: el umbral «por vencer» es el de la bandeja (cartera.aviso_dias); no se escribe a mano.
+  const avisoDias = useVencimientos().data?.aviso_dias
   const pendiente = visibles.reduce((s, d) => s + Number(d.pendiente), 0)
 
   return (
     <section className="tarjeta-pagina">
-      <BarraFiltros busqueda={{ valor: f.f_q, onCambio: (v) => fijar({ f_q: v }), placeholder: 'Número de documento' }} activos={activos} onLimpiar={limpiar}>
+      <BarraFiltros busqueda={{ valor: f.f_q, onCambio: (v) => fijar({ f_q: v }), placeholder: 'Número de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
         <ControlSegmentado<EstadoFactura>
           id={`${c.tipo}-facturas-estado`}
           etiqueta="Estado"
@@ -188,13 +195,13 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
             <tbody>
               {visibles.map((d) => (
                 <tr key={d.id}>
-                  <td>{nombreDocumento(d)}</td>
+                  <td className="col-documento">{nombreDocumento(d)}</td>
                   <td>{fechaCorta(d.fecha)}</td>
                   <td>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
                   <td>
-                    {d.dias_vencido > 0
-                      ? <span className="chip vencida">Vencida · {d.dias_vencido} d</span>
-                      : <span className="chip">{d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}</span>}
+                    <InsigniaEstado variante={varianteVencimiento(d, avisoDias)}>
+                      {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
+                    </InsigniaEstado>
                   </td>
                   <td className="cifra">
                     {pesos(d.valor)}
@@ -217,11 +224,6 @@ function FacturasConSaldo({ config: c, titular, documentos, onVerHistorial }: {
           </table>
         </div>
       )}
-      <p className="ayuda">
-        {c.conPagar ? 'Elija la factura que va a pagar. Un pago parcial deja saldo en la factura. ' : 'Los abonos los registra el mostrador o el administrador desde Cartera. '}
-        <button type="button" className="enlace" onClick={onVerHistorial}>Ver el historial completo</button>
-      </p>
-
       {pagando && (
         <DialogoMovimiento
           titulo="Registrar pago"
@@ -265,10 +267,11 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
   return (
     <section className="tarjeta-pagina">
       <BarraFiltros
-        busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: c.tipo === 'proveedor' ? 'Referencia, nota o n.º de factura' : 'Referencia, nota, n.º de venta o factura' }}
+        busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Referencia, nota o n.º de documento' }}
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
         activos={activos}
         onLimpiar={limpiar}
+        clase="barra-lista barra-contable"
       >
         <ControlSegmentado<EstadoHistorial>
           id={`${c.tipo}-historial-estado`}

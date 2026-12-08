@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQueryClient } from '@tanstack/react-query'
 import { infoPagina, type FilaVencimiento, type TipoVencimiento } from '../../api/tipos'
 import { useVencimientos, type FiltrosVencimientos } from '../../hooks/useVencimientos'
@@ -6,6 +8,7 @@ import ErrorCarga from '../../componentes/ErrorCarga'
 import BarraFiltros, { CampoFiltro, Periodo, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { ATAJOS_VENCIMIENTO } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { DialogoMovimiento } from '../../componentes/Cartera'
 import BotonFila from '../../componentes/BotonFila'
 import Medida from '../../componentes/Medida'
@@ -49,6 +52,7 @@ export default function Vencimientos() {
   // sin filtros que alimenta la insignia del menú (misma clave de caché, sin pedido extra). «Pendiente» sí es de lo filtrado.
   const reales = useVencimientos({}).data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-30: al volver de una cuenta, la tabla queda donde estaba
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
@@ -70,7 +74,7 @@ export default function Vencimientos() {
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
-        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista">
+        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
           <CampoFiltro etiqueta="Tipo">
             <select value={filtro} onChange={(e) => fijar({ tipo: e.target.value })}>
               <option value="todas">Todo</option>
@@ -104,7 +108,7 @@ export default function Vencimientos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
@@ -117,11 +121,11 @@ export default function Vencimientos() {
                 <tr key={`${f.tipo}-${f.documento_id}`}>
                   <td>
                     {f.estado === 'vencida'
-                      ? <span className="chip vencida">Vencida · {f.dias_vencido} {f.dias_vencido === 1 ? 'día' : 'días'}</span>
-                      : <span className="chip por-vencer">{f.dias_para_vencer === 0 ? 'Vence hoy' : f.dias_para_vencer === 1 ? 'Vence mañana' : `En ${f.dias_para_vencer} días`}</span>}
+                      ? <InsigniaEstado variante="vencida">Vencida · {f.dias_vencido} {f.dias_vencido === 1 ? 'día' : 'días'}</InsigniaEstado>
+                      : <InsigniaEstado variante="por-vencer">{f.dias_para_vencer === 0 ? 'Vence hoy' : f.dias_para_vencer === 1 ? 'Vence mañana' : `En ${f.dias_para_vencer} días`}</InsigniaEstado>}
                   </td>
                   <td>{f.tipo === 'por_pagar' ? 'Por pagar' : 'Por cobrar'}</td>
-                  <td>{f.titular.nombre}</td>
+                  <td><NombreTitular nombre={f.titular.nombre} /></td>
                   <td>{f.documento}</td>
                   <td>{fechaCorta(f.vence_el)}</td>
                   <td className="cifra">{pesos(f.valor)}</td>

@@ -70,9 +70,9 @@ describe('S-131: anchos de la tabla de Compras', () => {
     expect(css).toMatch(/@container compras \(max-width: 899px\) \{\n\s*\.tabla-compras th\.col-acciones, \.tabla-compras td\.col-acciones \{ position: sticky; right: 0;/)
   })
 
-  it('relleno horizontal de 10 px, gap de 6 px en el chip «Corregida» y el proveedor con puntos suspensivos y el asesor debajo', () => {
+  it('relleno horizontal de 10 px, «Corregida» apilada bajo el número y el proveedor con puntos suspensivos y el asesor debajo', () => {
     expect(css).toContain('.tabla-compras th, .tabla-compras td { padding: 12px 10px; }')
-    expect(css).toMatch(/\.tabla-compras \.celda-documento \{ display: flex; align-items: center; gap: 6px;/)
+    expect(css).toMatch(/\.tabla-compras \.celda-documento \{ display: flex; flex-direction: column; align-items: flex-start; gap: 2px;/)
     expect(css).toMatch(/\.tabla-compras \.celda-nombre \{[^}]*text-overflow: ellipsis; white-space: nowrap;/)
   })
 })

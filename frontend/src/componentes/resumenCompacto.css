@@ -1,0 +1,35 @@
+/*
+ * RF-29 (S-97): resumen compacto de los informes del contable (`ResumenCompacto`). Una fila de ~48–64 px: indicadores con
+ * etiqueta pequeña y cifra, divisores sutiles y el botón de ocultar a la derecha. Todo con las variables del tema (claro y oscuro).
+ */
+.resumen-compacto { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra-barra); }
+.resumen-compacto-fila { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.resumen-compacto-indicadores { flex: 1 1 auto; display: flex; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.indicador-resumen { flex: 1 1 11rem; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 48px; box-sizing: border-box; }
+.indicador-resumen.principal { flex: 1.6 1 15rem; }
+.indicador-resumen + .indicador-resumen { border-left: 1px solid var(--borde); }
+.indicador-icono { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--primario); }
+.indicador-icono svg { width: 18px; height: 18px; }
+.indicador-texto { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
+.indicador-etiqueta { color: var(--suave); font-size: 0.76rem; font-weight: 500; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.indicador-linea { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.indicador-valor { flex: none; color: var(--texto); font-size: 1.05rem; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.indicador-resumen.principal .indicador-valor { font-size: 1.4rem; font-weight: 700; }
+.indicador-sub { min-width: 0; flex: 0 1 auto; color: var(--suave); font-size: 0.76rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El tono (variable semántica del tema) colorea el icono y, en el principal, la cifra. */
+.tono-azul .indicador-icono { color: var(--primario); }
+.tono-verde .indicador-icono { color: var(--ok); }
+.tono-rojo .indicador-icono { color: var(--peligro); }
+.tono-amarillo .indicador-icono { color: var(--alerta); }
+.principal.tono-verde .indicador-valor { color: var(--ok); }
+.principal.tono-rojo .indicador-valor { color: var(--peligro); }
+.principal.tono-azul .indicador-valor { color: var(--primario); }
+.principal.tono-amarillo .indicador-valor { color: var(--alerta); }
+.resumen-compacto-boton { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 0 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--suave); font: inherit; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+.resumen-compacto-boton:hover { background: var(--fondo-hover); color: var(--texto); }
+.resumen-compacto-chevron { display: grid; place-items: center; transition: transform 160ms ease; }
+.resumen-compacto:not(.oculto) .resumen-compacto-chevron { transform: rotate(180deg); }
+.resumen-compacto.oculto .resumen-compacto-fila { align-items: center; min-height: 36px; padding-left: 14px; }
+.resumen-compacto-titulo { flex: 1 1 auto; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+/* El detalle (total por cuenta, variación) acompaña a la fila, con el mismo margen interior. */
+.resumen-compacto > :not(.resumen-compacto-fila) { margin: 0 14px 8px; }

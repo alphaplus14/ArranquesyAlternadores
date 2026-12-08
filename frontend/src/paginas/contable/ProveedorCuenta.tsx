@@ -20,8 +20,8 @@ export default function ProveedorCuenta() {
         rutaEstado: `/proveedores/${id}/estado-cuenta`,
         rutaAnular: (pago) => `/pagos/${pago}/anulaciones`,
         titular: (d) => {
-          const p = d.proveedor as { nombre: string; nit: string | null }
-          return { nombre: p.nombre, detalle: p.nit ? `NIT ${p.nit}` : '' }
+          const p = d.proveedor as { nombre: string; nit: string | null; plazo_dias?: number | null }
+          return { nombre: p.nombre, detalle: [p.nit && `NIT ${p.nit}`, p.plazo_dias != null && `Plazo ${p.plazo_dias} días`].filter(Boolean).join(' · ') }
         },
         conPagar: true,
       }}

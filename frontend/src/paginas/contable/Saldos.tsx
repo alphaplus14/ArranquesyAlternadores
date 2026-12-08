@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { api } from '../../api/cliente'
@@ -13,6 +14,7 @@ import { hoy } from '../../componentes/fechas'
 import { infoPagina } from '../../api/tipos'
 import { pesos } from '../../componentes/numeros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { guardarVolver } from './cartera'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -104,6 +106,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   })
   const totales = data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver de una cuenta, la tabla queda donde estaba
   const pctVencido = totales && Number(totales.saldo) > 0 ? Math.round((Number(totales.vencido) / Number(totales.saldo)) * 100) : 0
   // La miga de la cuenta vuelve a esta lista con sus filtros.
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
@@ -132,7 +135,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
           busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: t.buscar }}
           activos={activos}
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-contable"
         >
           <CampoFiltro etiqueta="Corte">
             <select value={atajo} onChange={(e) => elegirAtajo(e.target.value as AtajoCorte)}>
@@ -179,7 +182,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
@@ -196,7 +199,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 return (
                   <tr key={titular?.id}>
                     <td>
-                      {titular?.nombre}
+                      {titular && <NombreTitular nombre={titular.nombre} />}
                       {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
                     </td>
                     <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>

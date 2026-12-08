@@ -4,7 +4,9 @@ import '../consulta/costos.css'
 
 /** Filas por petición. El tope del API es 100; el DOM solo pinta las visibles. */
 export const POR_PAGINA = 100
-export const ALTO_FILA = 56
+export const ALTO_FILA = 60
+/** Alto del encabezado fijo (`.tabla-cabeza`): lo que el scroll debe compensar para no tapar filas. */
+export const ALTO_CABEZA = 44
 /** S-128: la alerta verde de una lectura o de un guardado se quita sola a los 5 s (las de error y «sin coincidencia», nunca). */
 export const AVISO_OK_MS = 5000
 
@@ -33,8 +35,8 @@ export function columnasDe(modo: Modo, botones: number, conCosto: boolean) {
   // Referencia, Descripción y Proveedor reparten el ancho en fracciones; Precio, Costo (S-71),
   // Existencia (124 px por el chip "Bajo mínimo", RF-22) y Acciones llevan ancho fijo.
   const costo = conCosto ? ' 112px' : ''
-  if (modo === 'completa') return `minmax(150px, 0.8fr) minmax(0, 1.6fr) minmax(120px, 1fr) 104px${costo} 124px${acciones}`
-  return `minmax(130px, 0.8fr) minmax(0, 1.6fr) minmax(110px, 1fr) 100px${costo} 124px${acciones}`
+  if (modo === 'completa') return `minmax(190px, 0.9fr) minmax(0, 1.6fr) minmax(120px, 1fr) 104px${costo} 124px${acciones}`
+  return `minmax(170px, 0.9fr) minmax(0, 1.6fr) minmax(110px, 1fr) 100px${costo} 124px${acciones}`
 }
 
 /** S-18: ningún precio puede ser 0. Las referencias antiguas en 0 no se pueden vender hasta asignarles uno. */
