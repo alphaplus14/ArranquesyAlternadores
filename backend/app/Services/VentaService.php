@@ -37,6 +37,7 @@ class VentaService
         private readonly InventarioService $inventario,
         private readonly ResolverCodigoService $resolver,
         private readonly CajaService $caja,
+        private readonly EventosActividad $actividad,
     ) {}
 
     /**
@@ -120,7 +121,7 @@ class VentaService
         }
 
         return DB::transaction(function () use ($ids, $actor) {
-            $descartadas = 0;
+            $descartadas = [];
             $ahora = now();
 
             foreach ($ids as $id) {
@@ -144,10 +145,13 @@ class VentaService
                     'usuario_id' => $actor?->id,
                     'created_at' => $ahora,
                 ]);
-                $descartadas++;
+                $descartadas[] = $venta->id;
+            }
+            if ($descartadas !== []) {
+                $this->actividad->ventasDescartadas($descartadas, $actor); // S-168: un evento por descarte
             }
 
-            return $descartadas;
+            return count($descartadas);
         });
     }
 
@@ -312,6 +316,7 @@ class VentaService
                 'usuario_id' => $usuario->id,
                 'created_at' => now(),
             ]);
+            $this->actividad->preciosCambiados($venta, [$item->id => $anterior], $item->precio_unitario, $usuario); // S-168
 
             return $venta;
         });
@@ -359,6 +364,7 @@ class VentaService
             }
 
             $ahora = now();
+            $anteriores = [];
             foreach ($items as $item) {
                 $anterior = $item->precio_unitario;
                 $item->precio_unitario = $precio;
@@ -376,7 +382,9 @@ class VentaService
                     'usuario_id' => $usuario->id,
                     'created_at' => $ahora,
                 ]);
+                $anteriores[$item->id] = $anterior;
             }
+            $this->actividad->preciosCambiados($venta, $anteriores, $precio, $usuario); // S-168: el lote es un solo evento
 
             return $venta;
         });

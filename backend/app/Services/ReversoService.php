@@ -33,6 +33,7 @@ class ReversoService
     public function __construct(
         private readonly InventarioService $inventario,
         private readonly CajaService $caja,
+        private readonly EventosActividad $actividad,
     ) {}
 
     /**
@@ -53,10 +54,14 @@ class ReversoService
                 throw new ReglaInventarioException('Solo se quitan ítems de una venta abierta.', 422);
             }
 
-            return array_map(
+            // S-168: una operación = un evento (los reversos de cada unidad no dejan eventos sueltos).
+            $reversos = $this->actividad->callando(fn () => array_map(
                 fn (int $id) => $this->reversar($venta, TipoReverso::Anulacion, null, $id, $usuario),
                 $ids,
-            );
+            ));
+            $this->actividad->quitoItems($venta, $reversos, $usuario);
+
+            return $reversos;
         });
     }
 
@@ -100,13 +105,16 @@ class ReversoService
                     throw new ReglaInventarioException("La venta #{$venta->id} ya fue anulada.", 422);
                 }
 
-                return Reverso::create([
+                $reverso = Reverso::create([
                     'venta_id' => $venta->id,
                     'tipo' => TipoReverso::Anulacion,
                     'motivo' => $motivo,
                     'valor' => $venta->valor_total,
                     'usuario_id' => $usuario->id,
-                ])->load('items');
+                ]);
+                $this->actividad->reverso($reverso, $venta); // S-168
+
+                return $reverso->load('items');
             }
 
             // S-50 / S-53: revertir una venta de contado ya cerrada devuelve dinero de la caja de hoy.
@@ -163,6 +171,7 @@ class ReversoService
             foreach ($unidades as $unidad) {
                 $this->inventario->devolver($unidad, $reverso, $usuario->id, $metodo);
             }
+            $this->actividad->reverso($reverso, $venta); // S-168: un evento por reverso, ya con sus ítems
 
             return $reverso->load('items');
         });
