@@ -34,7 +34,7 @@ El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/textos.ts`, 
 - **Registro de rendimiento** (`storage/logs/rendimiento-AAAA-MM-DD.log`, 30 días): ruta, milisegundos, objetivo, estado y `usuario_id`. Sin datos de clientes.
 - **Navegador** (no se envía al servidor): en `localStorage`, el tema (`tema_ui`, `tema_habilitado`), si cada resumen está abierto y si «Recientes» se ve en la venta (`ventas_recientes_visible`); en `sessionStorage`, si el centro de alertas quedó abierto (`centro-alertas-abierto`, se borra al cambiar de usuario o salir), la hora de la última recarga tras una actualización (`recarga-por-paquete`) y la lista a la que vuelve «Regresar» en Compras y en el módulo contable (`volver:…`, que puede llevar lo escrito en el buscador). Las alertas no se guardan. Detalle en `politica-cookies.md`.
 - Roles con acceso a clientes: la lista de clientes (`GET /api/clientes`) la ven los cuatro roles; crean clientes admin y mostrador; editan solo admin; cartera, recibos y saldo a favor, admin y mostrador; estado de cuenta, saldos e informes, también el contable. Revisar si conviene recortar la lista para logística.
-- Terceros: ninguno. Contapyme solo como número de factura en texto. Sin analítica; las tipografías van dentro del paquete (`@fontsource`), sin scripts ni fuentes externas. MySQL local en 127.0.0.1:3307.
+- Terceros: ninguno. Contapyme solo como número de factura en texto. Sin analítica; la letra es la del sistema (Segoe UI, S-170): no se descarga ninguna tipografía, sin scripts ni fuentes externas. MySQL local en 127.0.0.1:3307.
 
 ### Qué cambió frente al borrador del 26-nov (S-159)
 
