@@ -9,6 +9,9 @@
      de clase de index.css o de la hoja de una pantalla, que carga después).
    - Reglas de diseño del admin (.cursor/rules/design-rules.mdc): botones con fondo sólido, tablas paginadas,
      acciones de fila como iconos con texto al pasar el mouse, bordes redondeados y responsive.
+   - Tipografía y aspecto común (S-170): este archivo cambia colores, bordes y espaciado, pero NO la familia
+     de letra (todo usa `--fuente` de index.css, también títulos, cifras y códigos) ni la barra superior
+     (sin líneas de color: la misma de los demás roles). Lo vigila src/tipografia.test.ts.
    ========================================================================== */
 
 /* ───────────── 1. Tokens ───────────── */
@@ -51,7 +54,8 @@ html.app-admin {
   --acento-suave: #FDECEC;
   --acento-suave-hover: #F9DCDC;
   --foco: #F5C400;
-  /* Filo de la barra superior: el rojo del logo, fijo aunque el admin elija otra paleta de acento (S-70). */
+  /* Filo rojo de las medidas (Inventario, Agotados, Empleados): el rojo del logo, fijo aunque el admin elija
+     otra paleta de acento (S-70). Desde S-170 ya no va en la barra superior. */
   --filo-barra: #CC1111;
   /* Códigos de referencia en las tablas: en rojo, con la misma letra de todo (5,74:1 sobre blanco; 5,28:1 sobre el amarillo suave). */
   --codigo: #CC1111;
@@ -87,8 +91,8 @@ html.app-admin {
   --sombra-pop: 0 12px 32px rgba(10, 27, 102, 0.16);
   --hover-sutil: rgba(20, 26, 51, 0.06);
   --velo-menu: rgba(20, 26, 51, 0.3);
-  /* Barra superior: 56 px más la línea amarilla de 3 px. */
-  --alto-barra: 59px;
+  /* Barra superior: 56 px, sin líneas de color (S-170). */
+  --alto-barra: 56px;
   --ancho-menu: 236px;
   font-feature-settings: 'tnum' 1;
 }
@@ -208,13 +212,10 @@ html.app-admin .aviso { border-radius: 10px; }
    Fase 2: barra superior y menú lateral (S-119).
    ========================================================================== */
 
-/* ───────────── 13. Barra superior: blanca, 56 px, línea amarilla de 3 px y filo rojo de 2 px ───────────── */
-html.app-admin .barra-superior {
-  height: var(--alto-barra); padding: 0 18px; gap: 14px;
-  background: var(--fondo-tarjeta);
-  border-bottom: 3px solid var(--foco);
-  box-shadow: 0 2px 0 var(--filo-barra);
-}
+/* ───────────── 13. Barra superior: la de los demás roles (blanca, con su sombra suave), en 56 px ─────────────
+   S-170: sin la línea amarilla ni el filo rojo de antes. Solo cambian el alto y el espaciado, porque el menú
+   lateral fijo del admin se pega debajo de ella (--alto-barra). */
+html.app-admin .barra-superior { height: var(--alto-barra); padding: 0 18px; gap: 14px; }
 html.app-admin .barra-superior .logo-empresa { height: 38px; }
 html.app-admin .barra-superior > .icono-boton { width: 36px; height: 36px; border-radius: var(--radio-control); }
 html.app-admin .barra-superior > .icono-boton svg { width: 20px; height: 20px; }
