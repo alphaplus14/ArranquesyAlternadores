@@ -183,6 +183,11 @@ borrar() {
     fi
     git -C "$raiz" worktree prune
     sql "DROP DATABASE IF EXISTS \`$base\`;" 2>/dev/null || echo "Aviso: no pude borrar $base (¿MySQL apagado?)."
+    # Pest --parallel crea <base>_test_1..N: también se borran (si no, quedan huérfanas).
+    local paralela
+    for paralela in $(sql "SHOW DATABASES LIKE '${base}\_test\_%';" 2>/dev/null | tr -d '\r'); do
+        sql "DROP DATABASE IF EXISTS \`$paralela\`;" 2>/dev/null || true
+    done
 
     if git -C "$raiz" show-ref --verify --quiet "refs/heads/$rama"; then
         if git -C "$raiz" branch -d "$rama" >/dev/null 2>&1; then
