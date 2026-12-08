@@ -1,48 +1,195 @@
-/* S-147: «Comparativo» del contable. Cuadrículas con minmax(0, 1fr): nada desborda; las tarjetas van de a 2 en pantallas anchas. */
-.pila.comparativo { gap: 12px; min-width: 0; }
+/* S-147: «Comparativo» del contable (también lo usa el admin). Solo presentación.
+   Lectura de lo general a lo particular: meses que se comparan → resumen de 4 cifras → un bloque por área.
+   - Cada MES con una identidad fija en toda la pantalla (leyenda, cifras, gráficos y tablas): A, el período principal,
+     cuadro lleno del color --grafico-a, peso fuerte y siempre primero; B, la comparación, cuadro a rayas y tono secundario.
+     La leyenda de arriba lo dice con texto. Nunca solo color.
+   - Cada ÁREA con su icono y su acento (--comp-*). La variación NO lleva color de bueno o malo (S-147, punto 6).
+   - Cuadrículas con minmax(0, 1fr): nada desborda a 360 px. Las tarjetas van de a 2 en pantallas anchas.
+   Devoluciones.tsx reutiliza .comp-bloques, .comp-bloque, .comp-bloque-cabeza, .comp-contenido, .comp-tabla-accion,
+   .comp-tabla y .variacion: lo nuevo de esta hoja va acotado a [data-area] para no cambiar esa pantalla. */
+
+/* ───────── Tokens locales ─────────
+   Acento de cada área: el texto y el fondo de las pastillas de index.css (≥ 4,5:1 entre sí). Su versión oscura llega
+   sola: esas pastillas ya se redefinen en html[data-tema='oscuro']. Sin verde ni rojo, para no sugerir bueno o malo. */
+.comparativo {
+  --comp-compras: var(--chip-referencia-texto);
+  --comp-compras-fondo: var(--chip-referencia-fondo);
+  --comp-ventas: var(--chip-digitado-texto);
+  --comp-ventas-fondo: var(--chip-digitado-fondo);
+  --comp-cartera: var(--chip-credito-texto);
+  --comp-cartera-fondo: var(--chip-credito-fondo);
+  --comp-proveedores: var(--chip-origen-texto);
+  --comp-proveedores-fondo: var(--chip-origen-fondo);
+  --comp-devoluciones: var(--chip-inactiva-texto);
+  --comp-devoluciones-fondo: var(--chip-inactiva-fondo);
+  /* Período A en texto: la tinta de los títulos, que acompaña al color de la columna A en claro y en oscuro. */
+  --comp-texto-a: var(--titulo);
+  /* Rayas claras del período B, como las de sus columnas (gris azulado en claro, ámbar en oscuro). */
+  --comp-rayas-claro: color-mix(in srgb, var(--grafico-b) 45%, var(--sobre-relleno));
+  /* Tema oscuro: no hace falta redefinir nada aquí. Todos estos tokens apuntan a tokens que index.css ya redefine en
+     html[data-tema='oscuro'] (--chip-*, --titulo, --grafico-b), así que cambian solos; `test:contraste-oscuro` los cubre. */
+}
+.comparativo [data-area='compras'] { --comp-area: var(--comp-compras); --comp-area-fondo: var(--comp-compras-fondo); }
+.comparativo [data-area='ventas'] { --comp-area: var(--comp-ventas); --comp-area-fondo: var(--comp-ventas-fondo); }
+.comparativo [data-area='cartera'] { --comp-area: var(--comp-cartera); --comp-area-fondo: var(--comp-cartera-fondo); }
+.comparativo [data-area='proveedores'] { --comp-area: var(--comp-proveedores); --comp-area-fondo: var(--comp-proveedores-fondo); }
+.comparativo [data-area='devoluciones'] { --comp-area: var(--comp-devoluciones); --comp-area-fondo: var(--comp-devoluciones-fondo); }
+
+/* ───────── Página ───────── */
+.pila.comparativo { gap: 16px; min-width: 0; }
 .comparativo > * { min-width: 0; }
 .comparativo .pagina-encabezado { margin-bottom: 0; }
+
+/* Controles y, debajo, los dos meses que se comparan (la leyenda de toda la pantalla). */
+.comp-filtros { display: flex; flex-direction: column; gap: 14px; }
 .comp-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .comp-controles > label { min-width: 0; flex: 0 1 auto; }
 .comp-controles input, .comp-controles select { min-height: 44px; }
+.comp-meses { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--borde-fila); }
+.comp-periodos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 32px; }
+.comp-periodo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.comp-periodo > .comp-muestra { width: 20px; height: 20px; border-radius: 5px; }
+.comp-periodo-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.comp-periodo-texto strong { font-size: 1.05rem; font-weight: 700; color: var(--comp-texto-a); }
+.comp-periodo-b .comp-periodo-texto strong { font-weight: 600; color: var(--texto); }
+.comp-periodo-texto small { font-size: 0.8rem; color: var(--suave); }
 .comp-ayuda { margin: 0; }
-.comp-resumen { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@media (min-width: 640px) { .comp-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .comp-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.comp-resumen .comp-cifra { background: var(--panel); border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 1px -1px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.08); }
-.comp-cifra { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.comp-cifra-titulo { color: var(--suave); font-size: 0.85rem; }
-.comp-cifra-a { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.comp-cifra-a strong { font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
-.comp-cifra-b { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--suave); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.comp-cifra > .variacion { align-self: flex-start; margin-top: 4px; }
-.comp-mes { color: var(--suave); font-size: 0.85rem; text-transform: capitalize; }
+
+/* Marca de cada mes: A lleno, B a rayas (además del color cambia la forma). */
+.comp-muestra { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.comp-muestra-a { background: var(--grafico-a); }
+.comp-muestra-b {
+  background: repeating-linear-gradient(45deg, var(--grafico-b) 0 3px, var(--comp-rayas-claro) 3px 4.5px);
+  box-shadow: inset 0 0 0 1px var(--grafico-b);
+}
+@media (forced-colors: active) {
+  .comp-muestra { forced-color-adjust: none; }
+  .comp-muestra-a { background: CanvasText; }
+  .comp-muestra-b { background: Canvas; box-shadow: none; border: 2px dashed CanvasText; }
+}
+/* La leyenda compartida de cada bloque (LeyendaPeriodos) marca B con la clase .rayas: aquí se dibujan las rayas. */
+.comparativo .grafico-muestra.comp-b.rayas {
+  background: repeating-linear-gradient(45deg, var(--grafico-b) 0 3px, var(--comp-rayas-claro) 3px 4.5px);
+  box-shadow: inset 0 0 0 1px var(--grafico-b);
+}
+/* Trama a rayas de B también en las barras por proveedor (el patrón SVG lo pone la página una sola vez). */
+.comp-tramas { position: absolute; width: 0; height: 0; overflow: hidden; }
+.comp-trama-fondo { fill: var(--grafico-b); }
+.comp-trama-raya { fill: var(--comp-rayas-claro); }
+.comparativo .prov-comp-barra .prov-b { fill: url(#comp-rayas-b) var(--grafico-b); }
+.comparativo .prov-comp-barra:first-child .barra-texto { font-weight: 700; color: var(--comp-texto-a); }
+.comparativo .prov-comp-barra:last-child .barra-texto { color: var(--suave); }
+
+/* ───────── Variación (neutra: flecha, signo y texto) ───────── */
 .variacion { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 600; color: var(--texto); background: var(--suave-fondo); border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
 .variacion-dif { font-weight: 400; color: var(--suave); }
-.comp-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 1100px) { .comp-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.comp-bloque { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.comp-cambio { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+.comp-cambio-ref { font-size: 0.8rem; color: var(--suave); }
+
+/* ───────── Cifras grandes (resumen y principal de cada bloque) ───────── */
+.comp-cifra { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.comp-cifra-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--suave); font-size: 0.85rem; font-weight: 600; }
+.comp-cifra-a { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.comp-cifra-a strong {
+  font-family: var(--fuente-titulo); font-weight: 700; letter-spacing: 0.01em; line-height: 1.1;
+  color: var(--comp-texto-a); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.comp-cifra-b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; color: var(--suave); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.comp-cifra-b > span:last-child { font-weight: 600; overflow-wrap: anywhere; }
+.comp-mes { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); font-size: 0.8rem; text-transform: capitalize; white-space: nowrap; }
+.comp-cifra-a .comp-mes { font-weight: 600; }
+
+/* Resumen: la capa más fuerte. Tarjetas con el acento y el icono del área a la que lleva cada cifra. */
+.comp-resumen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 560px) { .comp-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .comp-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.comp-resumen .comp-cifra {
+  container-type: inline-size;
+  background: var(--panel); border-radius: var(--radio); padding: 14px 16px 16px;
+  border-top: 3px solid var(--comp-area, var(--borde)); box-shadow: var(--sombra-barra);
+}
+/* Admin (S-119): sus tarjetas llevan borde fino y su sombra; el acento superior se conserva. */
+html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); border-top: 3px solid var(--comp-area, var(--borde)); box-shadow: var(--sombra-tarjeta); }
+.comp-cifra-resumen .comp-cifra-titulo { color: var(--texto); font-size: 0.95rem; margin-bottom: 6px; }
+.comp-cifra-resumen .comp-cifra-a strong { font-size: clamp(1.35rem, 12cqi, 1.9rem); }
+.comp-cifra-principal .comp-cifra-a strong { font-size: 1.6rem; }
+.comp-cifra-principal .comp-cifra-titulo { color: var(--texto); font-size: 0.95rem; }
+
+/* ───────── Bloques ───────── */
+.comp-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
+@media (min-width: 1100px) {
+  .comp-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* El quinto bloque (Devoluciones) ocupa el ancho completo en vez de dejar un hueco al lado. */
+  .comp-bloques > .comp-bloque[data-area]:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.comp-bloque { display: flex; flex-direction: column; gap: 12px; min-width: 0; align-content: normal; container-type: inline-size; }
 .comp-bloque h2, .comp-bloque h3 { margin: 0; }
 .comp-bloque h3 { font-size: 0.95rem; color: var(--suave); font-weight: 600; }
-.comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.comp-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en los cuatro bloques */
-.comp-tabla-accion .boton-fila { white-space: nowrap; }
-.comp-tabla[hidden] { display: none; }
-.comp-tabla table { width: 100%; }
-.comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a)); }
-@media (max-width: 900px) { .comp-cifras { grid-template-columns: minmax(0, 1fr); } .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
+.comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* Acento del área en el borde superior. Selector con más peso que el borde de las tarjetas del admin. */
+.comparativo .comp-bloque[data-area] { border-top: 3px solid var(--comp-area); }
+.comp-bloque-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.2rem; }
+.comp-area-icono {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--comp-area-fondo); color: var(--comp-area);
+}
+.comp-area-icono svg { width: 20px; height: 20px; }
+.comp-cifra-resumen .comp-area-icono { width: 30px; height: 30px; border-radius: 8px; }
+.comp-cifra-resumen .comp-area-icono svg { width: 18px; height: 18px; }
 
 /* Tarjetas parejas: el contenido crece y el botón «Ver datos en tabla» queda siempre al pie, a la misma altura que el de la tarjeta vecina. */
-.comp-bloques { align-items: stretch; }
-.comp-bloque { align-content: normal; }
-.comp-contenido { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.comp-contenido { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en todos los bloques */
+.comp-tabla-accion .boton-fila { white-space: nowrap; }
 .comp-bloque > .comp-tabla-accion { margin-top: auto; margin-bottom: 0; }
 .comp-seccion { display: flex; flex-direction: column; gap: 6px; min-height: 240px; min-width: 0; }
+
+/* Cifra principal y su gráfico: lado a lado si el bloque es ancho; si no, uno debajo del otro. */
+.comp-destacado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 24px; align-items: start; }
+.comp-destacado-grafico { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+@container (min-width: 34rem) {
+  .comp-destacado { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+}
+
+/* Detalle: cifras secundarias en filas (nombre, A, B y variación), más chicas y alineadas. */
+.comp-detalle { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 50rem; } /* a ancho completo, las columnas no se separan de más */
+.comp-filas { list-style: none; margin: 0; padding: 0; }
+.comp-fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'nombre nombre' 'a b' 'cambio cambio';
+  align-items: center; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--borde-fila); min-width: 0;
+}
+.comp-fila-nombre { grid-area: nombre; min-width: 0; font-size: 0.9rem; color: var(--texto); }
+.comp-fila-a, .comp-fila-b { display: flex; align-items: center; gap: 6px; min-width: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.comp-fila-a { grid-area: a; }
+.comp-fila-a strong { font-weight: 700; color: var(--comp-texto-a); }
+.comp-fila-b { grid-area: b; color: var(--suave); font-size: 0.9rem; }
+.comp-fila-cambio { grid-area: cambio; justify-self: start; min-width: 0; }
+@container (min-width: 34rem) {
+  .comp-fila {
+    grid-template-columns: minmax(7rem, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    grid-template-areas: 'nombre a b cambio';
+  }
+  .comp-fila-a, .comp-fila-b { justify-content: flex-end; text-align: right; }
+}
+
+/* ───────── Tabla de datos plegable ───────── */
+.comp-tabla[hidden] { display: none; }
+.comp-tabla table { width: 100%; }
+/* La tabla trae TODAS las filas, con scroll interno y encabezado fijo. */
+.comp-tabla { max-height: 20rem; overflow: auto; }
+.comp-tabla thead th { position: sticky; top: 0; background: var(--panel); box-shadow: inset 0 -1px 0 var(--borde); z-index: 1; }
+.comp-bloque[data-area] .comp-tabla :is(th, td).col-numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.comp-bloque[data-area] .comp-tabla td.comp-col-a { font-weight: 600; }
+.comp-bloque[data-area] .comp-tabla thead .comp-muestra { margin-right: 6px; }
 /* Muchos proveedores: la lista se desplaza dentro de la tarjeta (≈ 6 filas) y la tarjeta no crece. */
 .prov-comp-region { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .prov-comp-region:focus-visible, .comp-tabla:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; border-radius: 6px; }
-/* La tabla de datos trae TODAS las filas, con scroll interno y encabezado fijo. */
-.comp-tabla { max-height: 20rem; overflow: auto; }
-.comp-tabla thead th { position: sticky; top: 0; background: var(--panel); box-shadow: inset 0 -1px 0 var(--borde); z-index: 1; }
+
+/* ───────── Cargando ───────── */
+.comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a)); }
+.comp-esqueleto-resumen { height: 128px; }
+.comp-esqueleto-bloque { height: 320px; }
+@media (min-width: 1280px) { .comp-esqueleto { grid-template-columns: repeat(4, minmax(0, 1fr)); } .comp-esqueleto-bloque { grid-column: span 2; } }
+@media (max-width: 559px) { .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
