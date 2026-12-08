@@ -93,7 +93,8 @@ describe('S-158: los resultados de guardar de Configuración van al centro de al
     const u = pintarConCentro()
     const tarjeta = (await screen.findByRole('heading', { name: 'Base de caja' }, { timeout: 5000 })).closest('section') as HTMLElement
     const campo = tarjeta.querySelector('#base-caja-valor') as HTMLInputElement
-    await waitFor(() => expect(campo.value).toBe('135000'))
+    // El campo muestra los pesos con punto de miles (CampoMoneda entero).
+    await waitFor(() => expect(campo.value).toBe('135.000'))
     await u.clear(campo)
     await u.type(campo, '150000')
     await u.click(tarjeta.querySelector('button.primario') as HTMLButtonElement)
