@@ -53,9 +53,8 @@ html.app-admin {
   --foco: #F5C400;
   /* Filo de la barra superior: el rojo del logo, fijo aunque el admin elija otra paleta de acento (S-70). */
   --filo-barra: #CC1111;
-  /* Códigos de referencia en las tablas: monoespaciada roja (5,74:1 sobre blanco; 5,28:1 sobre el amarillo suave). */
+  /* Códigos de referencia en las tablas: en rojo, con la misma letra de todo (5,74:1 sobre blanco; 5,28:1 sobre el amarillo suave). */
   --codigo: #CC1111;
-  --fuente-codigo: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --texto-sobre-resalte: #4A3A00;
   /* Botón secundario y de icono: relleno sólido azul suave (los botones del admin nunca son solo borde). */
   --boton-fondo: var(--titulo-suave);
@@ -79,7 +78,7 @@ html.app-admin {
   --grafico-barra-activa: #06124A;
   --grafico-credito: #D01818;
   --grafico-rejilla: #ECECF1;
-  /* Forma, sombras y letra. */
+  /* Forma y sombras (la letra es la de index.css para todos los roles, S-170). */
   --radio: 12px;
   --radio-control: 8px;
   --sombra-tarjeta: 0 1px 2px rgba(20, 26, 51, 0.06), 0 1px 3px rgba(20, 26, 51, 0.04);
@@ -88,9 +87,6 @@ html.app-admin {
   --sombra-pop: 0 12px 32px rgba(10, 27, 102, 0.16);
   --hover-sutil: rgba(20, 26, 51, 0.06);
   --velo-menu: rgba(20, 26, 51, 0.3);
-  --fuente: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
-  --fuente-nombre: var(--fuente);
-  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
   /* Barra superior: 56 px más la línea amarilla de 3 px. */
   --alto-barra: 59px;
   --ancho-menu: 236px;
@@ -99,16 +95,11 @@ html.app-admin {
 
 /* ───────────── 2. Títulos ───────────── */
 html.app-admin .contenido h1 {
-  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.85rem; line-height: 1.1;
-  letter-spacing: 0.005em; color: var(--titulo); text-wrap: balance;
+  font-weight: 700; font-size: 1.85rem; line-height: 1.2; color: var(--titulo); text-wrap: balance;
 }
-html.app-admin .contenido h2 {
-  font-family: var(--fuente-titulo); font-weight: 600; letter-spacing: 0.01em; color: var(--titulo);
-}
+html.app-admin .contenido h2 { font-weight: 600; color: var(--titulo); }
 html.app-admin .pagina-encabezado p { color: var(--texto-tenue); font-size: 0.875rem; }
-html.app-admin .modal-cabeza-texto h2 {
-  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.35rem; letter-spacing: 0.005em; color: var(--titulo);
-}
+html.app-admin .modal-cabeza-texto h2 { font-weight: 700; font-size: 1.35rem; color: var(--titulo); }
 
 /* ───────────── 3. Tarjetas ───────────── */
 html.app-admin :is(.tarjeta-pagina, .panel, .resumen-barra, .catalogo) {
@@ -116,9 +107,9 @@ html.app-admin :is(.tarjeta-pagina, .panel, .resumen-barra, .catalogo) {
 }
 html.app-admin .resumen.abierto .medidas { border-color: var(--borde); box-shadow: var(--sombra-tarjeta); }
 html.app-admin .tarjeta { border-color: var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-tarjeta); }
-html.app-admin .tarjeta strong { font-family: var(--fuente-titulo); font-weight: 700; color: var(--titulo); letter-spacing: 0.01em; }
+html.app-admin .tarjeta strong { font-weight: 700; color: var(--titulo); }
 html.app-admin .tarjeta.agotado strong { color: var(--peligro-texto); }
-html.app-admin .medida-numero { font-family: var(--fuente-titulo); font-weight: 700; color: var(--titulo); letter-spacing: 0.01em; }
+html.app-admin .medida-numero { font-weight: 700; color: var(--titulo); }
 html.app-admin .medida-icono.azul, html.app-admin .medida-icono.amarillo { background: var(--titulo-suave); color: var(--titulo); }
 html.app-admin .medida-icono.rojo { background: var(--acento-suave); color: var(--acento-hover); }
 
@@ -235,8 +226,7 @@ html.app-admin .menu-usuario-boton {
 html.app-admin .menu-usuario-boton:hover, html.app-admin .menu-usuario-boton.abierto { background: var(--suave-fondo); border-color: var(--borde-fuerte); }
 html.app-admin .avatar { box-shadow: none; }
 html.app-admin .menu-usuario .avatar {
-  background: var(--foco); color: var(--texto-sobre-resalte); border: 2px solid var(--titulo);
-  font-family: var(--fuente-titulo); font-weight: 700;
+  background: var(--foco); color: var(--texto-sobre-resalte); border: 2px solid var(--titulo); font-weight: 700;
 }
 html.app-admin .menu-usuario-boton .avatar { width: 30px; height: 30px; font-size: 0.87rem; }
 html.app-admin .menu-usuario-nombre { font-size: 0.87rem; font-weight: 700; color: var(--titulo); }
@@ -328,8 +318,8 @@ html.app-admin .menu .pie-legal a::before { content: none; }
    ========================================================================== */
 
 /* ───────────── 15. Cabecera de página ─────────────
-   El título de cada pantalla (TituloOculto, hoy solo para lectores de pantalla) se ve para el admin, en Barlow
-   de 28 px azul, como en el boceto. Es el mismo h1: no cambia el texto ni el orden de lectura. En las pantallas de
+   El título de cada pantalla (TituloOculto, hoy solo para lectores de pantalla) se ve para el admin, grande,
+   en negrita y azul, como en el boceto. Es el mismo h1: no cambia el texto ni el orden de lectura. En las pantallas de
    alto fijo la tabla cede ese alto (es la única parte flexible). */
 html.app-admin .contenido h1.solo-lector {
   position: static; width: auto; height: auto; margin: 0; padding: 0;
@@ -356,7 +346,7 @@ html.app-admin :is(.tabla-contenedor-simple, .tabla-mes-scroll) > table { margin
 html.app-admin :is(.tabla-contenedor-simple, .tabla-mes-scroll) tbody tr:last-child td { border-bottom: 0; }
 html.app-admin .tabla-mes tfoot td, html.app-admin .tabla-mes tr.fila-total td { color: var(--titulo); }
 html.app-admin .tabla-mes tr.sin-cerrar td { background: var(--panel-2); }
-/* Empleados: medidas con la cifra en Barlow azul y la barra de búsqueda con el botón de alta. */
+/* Empleados: medidas con la cifra en azul y la barra de búsqueda con el botón de alta. */
 html.app-admin .medidas-empleados .medida { border: 1px solid var(--borde); border-top: 3px solid var(--foco); box-shadow: var(--sombra-tarjeta); }
 html.app-admin .medidas-empleados .medida:nth-child(2) { border-top-color: var(--filo-barra); }
 html.app-admin .medidas-empleados .medida:nth-child(3) { border-top-color: var(--titulo); }
@@ -365,15 +355,15 @@ html.app-admin .medidas-empleados .medida:nth-child(3) { border-top-color: var(-
    Fase 5: Inventario, Compras, Cartera y Movimientos (S-119). Pantallas compartidas: todo bajo html.app-admin.
    ========================================================================== */
 
-/* ───────────── 17. Códigos en monoespaciada roja (Inventario, Agotados) ───────────── */
+/* ───────────── 17. Códigos en rojo, con la letra de todo (Inventario, Agotados; S-170) ───────────── */
 html.app-admin .tabla-rejilla .celda-referencia > .nombre-fila,
 html.app-admin .tabla-rejilla .celda-universal > strong,
 html.app-admin button.enlace.abrir-producto {
-  font-family: var(--fuente-codigo); font-size: var(--letra-tabla); font-weight: 600; color: var(--codigo); letter-spacing: 0;
+  font-size: var(--letra-tabla); font-weight: 600; color: var(--codigo);
 }
 
 /* ───────────── 18. Inventario ───────────── */
-/* Resumen plegable: barra-tarjeta y, abierto, las cinco medidas con la cifra en Barlow azul. */
+/* Resumen plegable: barra-tarjeta y, abierto, las cinco medidas con la cifra en azul. */
 html.app-admin .resumen-titulo { color: var(--texto-tenue); font-weight: 600; letter-spacing: 0.1em; }
 html.app-admin .resumen-datos strong { color: var(--titulo); }
 html.app-admin .resumen-agotados strong { color: var(--peligro-texto); }

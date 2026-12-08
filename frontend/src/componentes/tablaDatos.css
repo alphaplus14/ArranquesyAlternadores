@@ -16,7 +16,7 @@
 .tabla-datos tbody tr:hover td { background: var(--suave-fondo); }
 .tabla-datos .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-datos .gris, .tabla-datos small { display: block; color: var(--suave); font-size: var(--letra-tabla-sec); }
-.tabla-datos .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--letra-tabla-sec); }
+.tabla-datos .mono { font-size: var(--letra-tabla-sec); } /* la letra es la de todos (.mono de index.css, S-170) */
 .tabla-datos .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--letra-tabla-sec); line-height: 1.4; white-space: nowrap; }
 
 .tabla-datos-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 10px; }

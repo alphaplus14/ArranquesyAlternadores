@@ -64,7 +64,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   .pagina-configuracion .config-indice-grupo + .config-indice-grupo { margin-top: 0.85rem; }
   .pagina-configuracion .config-indice-grupo-enlace {
     display: flex; gap: 0.6rem; padding: 0 0.6rem; border: 0; border-radius: 9px; background: none; white-space: normal;
-    font-family: var(--fuente-titulo); font-size: 1.05rem; letter-spacing: 0.01em;
+    font-size: 1.05rem;
   }
   .pagina-configuracion .config-indice-grupo.activo .config-indice-grupo-enlace { background: none; }
   .pagina-configuracion .config-indice-grupo-enlace:hover,
@@ -99,7 +99,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-grupo-icono svg { width: 20px; height: 20px; }
 .pagina-configuracion .config-grupo-texto { min-width: 0; }
 .pagina-configuracion .config-grupo-texto h2 {
-  margin: 0; font-family: var(--fuente-titulo); font-size: 1.4rem; line-height: 1.15; letter-spacing: 0.01em;
+  margin: 0; font-size: 1.4rem; line-height: 1.2;
   color: var(--titulo); text-wrap: balance;
 }
 .pagina-configuracion .config-grupo-texto p { margin: 2px 0 0; color: var(--texto-suave); font-size: 0.875rem; line-height: 1.4; }
@@ -124,14 +124,14 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-ajuste-texto { min-width: 0; }
 .pagina-configuracion .config-ajuste-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
 .pagina-configuracion .config-ajuste-titulo h3 {
-  margin: 0; font-family: var(--fuente-titulo); font-size: 1.2rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.01em;
+  margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.2;
   color: var(--titulo); text-wrap: balance;
 }
 .pagina-configuracion .config-ajuste-efecto { margin: 0.35rem 0 0; max-width: 62ch; color: var(--texto); font-size: 0.95rem; line-height: 1.45; }
 .pagina-configuracion .config-ajuste-afecta { margin: 0.3rem 0 0; max-width: 62ch; color: var(--texto-suave); font-size: 0.85rem; line-height: 1.4; }
 .pagina-configuracion .config-ajuste-afecta span { font-weight: 600; color: var(--texto-suave); }
 
-/* Valor actual: la cifra en Barlow azul, con el filo amarillo del logo. */
+/* Valor actual: la cifra grande en azul, con el filo amarillo del logo. */
 .pagina-configuracion .config-valor {
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0;
   padding: 0.65rem 0.9rem; border-radius: 10px;
@@ -141,7 +141,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave);
 }
 .pagina-configuracion .config-valor-cifra {
-  font-family: var(--fuente-titulo); font-size: 1.65rem; font-weight: 700; line-height: 1.1; letter-spacing: 0.01em;
+  font-size: 1.65rem; font-weight: 700; line-height: 1.2;
   color: var(--titulo); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .pagina-configuracion .config-valor-cifra.atenuado { font-size: 1.2rem; font-weight: 600; color: var(--texto-suave); }

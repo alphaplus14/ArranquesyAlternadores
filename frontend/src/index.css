@@ -17,7 +17,6 @@
   --titulo-suave: #E8EBF8;
   --titulo-suave-hover: #DCE1F4;
   --titulo-sobre: #FFFFFF; /* texto sobre un relleno de --titulo */
-  --fuente-titulo: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
   --texto: #0E1A33;
   --texto-suave: #5C6B86;
   --texto-tenue: #66748F;
@@ -121,6 +120,8 @@
   --grafico-alerta: #D55E00;
   --grafico-rejilla: #E4EAF4;
   --sombra-barra: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
+  /* S-170: la ÚNICA familia de letra de la app, la misma para todos los roles (también títulos, cifras y códigos).
+     Ninguna otra hoja la redefine ni escribe nombres de fuente: usan var(--fuente) o inherit (src/tipografia.test.ts). */
   --fuente: 'Segoe UI', sans-serif;
   /* S-142: nombre principal de una fila, tarjeta o celda (no títulos, modales ni encabezados de columna). */
   --fuente-nombre: var(--fuente);

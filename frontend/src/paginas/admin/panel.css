@@ -18,7 +18,6 @@
   --p-aviso: var(--alerta);
   --p-aviso-fondo: var(--aviso-fondo);
   --p-neutro-fondo: var(--titulo-suave);
-  --p-titulos: var(--fuente-titulo);
   --panel-sombra: var(--p-sombra);
   --panel-radio: var(--radio);
   gap: 1.25rem;
@@ -26,7 +25,7 @@
 }
 .panel-gestion > * { min-width: 0; }
 .panel-gestion .pagina-encabezado { margin-bottom: 0; }
-.panel-gestion .pagina-encabezado h1 { text-wrap: balance; font-family: var(--p-titulos); font-size: 1.75rem; font-weight: 700; line-height: 1.1; letter-spacing: 0.005em; color: var(--p-azul); }
+.panel-gestion .pagina-encabezado h1 { text-wrap: balance; font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--p-azul); }
 .panel-gestion .pagina-encabezado p { margin: 4px 0 0; }
 .panel-encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
 .panel-encabezado-texto { min-width: 0; flex: 1 1 auto; }
@@ -60,9 +59,9 @@
 .panel-medida-icono:is(.tono-azul, .tono-violeta, .tono-verde, .tono-ambar) { background: var(--p-amarillo-fondo); color: var(--p-azul); }
 .panel-medida-icono svg { width: 16px; height: 16px; }
 .panel-medida-etiqueta { color: var(--suave); font-weight: 500; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
-.panel-medida-valor { font-family: var(--p-titulos); font-size: 1.8rem; font-weight: 700; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.1; color: var(--p-azul); }
+.panel-medida-valor { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.2; color: var(--p-azul); }
 .panel-medida-valor.negativo { color: var(--p-rojo-hover); }
-.panel-medida-valor small { font-size: 0.8rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
+.panel-medida-valor small { font-size: 0.8rem; font-weight: 600; color: var(--suave); }
 .panel-medida-linea { color: var(--suave); font-size: 0.8rem; overflow-wrap: anywhere; }
 .panel-medida-enlace { font-size: 0.8rem; font-weight: 700; margin-left: auto; white-space: nowrap; }
 /* Variación en pastilla: flecha y texto (no solo color). */
@@ -83,7 +82,7 @@
 .panel-gestion .tarjeta-pagina { border: 1px solid var(--p-borde); border-radius: var(--panel-radio); box-shadow: var(--panel-sombra); }
 .panel-bloque.sin-caja { background: none; box-shadow: none; border: 0; padding: 0; }
 .panel-bloque-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-width: 0; }
-.panel-bloque-cabeza h2 { margin: 0; font-family: var(--p-titulos); font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; color: var(--p-azul); display: inline-flex; align-items: center; gap: 6px; text-wrap: balance; }
+.panel-bloque-cabeza h2 { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--p-azul); display: inline-flex; align-items: center; gap: 6px; text-wrap: balance; }
 .panel-acciones { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-width: 0; }
 .panel-titulo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .panel-subtitulo { margin: 4px 0 0; font-size: 0.9rem; color: var(--suave); font-weight: 600; }
@@ -114,7 +113,8 @@
 @container (min-width: 44rem) { .panel-cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .panel-cifra { margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--p-linea-suave); min-width: 0; }
 .panel-cifra span { display: block; font-size: 0.8rem; font-weight: 700; color: var(--suave); letter-spacing: 0.02em; }
-.panel-cifra strong { display: block; margin-top: 2px; font-family: var(--p-titulos); font-size: 1.15rem; font-weight: 700; color: var(--p-azul); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* S-170: con la letra común (más ancha que la condensada de antes) la cifra pasa a la línea siguiente en vez de cortarse con «…». */
+.panel-cifra strong { display: block; margin-top: 2px; font-size: 1.15rem; font-weight: 700; color: var(--p-azul); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .panel-cifra.contado { box-shadow: inset 3px 0 0 var(--grafico-contado); }
 .panel-cifra.credito { box-shadow: inset 3px 0 0 var(--grafico-credito); }
 .panel-puesto { width: 2.2rem; color: var(--suave); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
@@ -137,8 +137,8 @@
 }
 .panel-tabla tbody td { border-bottom: 1px solid var(--p-linea-suave); }
 .panel-tabla tbody tr:hover { background: var(--p-amarillo-fondo); }
-/* Código de referencia en rojo, como en la maqueta (contraste 5,9:1 sobre blanco). */
-.panel-ref > button.enlace { color: var(--p-rojo); font-weight: 600; font-family: ui-monospace, Consolas, monospace; font-size: var(--letra-tabla); }
+/* Código de referencia en rojo, como en la maqueta (contraste 5,9:1 sobre blanco), con la letra de todo (S-170). */
+.panel-ref > button.enlace { color: var(--p-rojo); font-weight: 600; font-size: var(--letra-tabla); }
 .panel-ref > button.enlace:focus-visible { outline: 2px solid var(--p-azul); outline-offset: 2px; }
 .panel-ref { display: flex; flex-direction: column; min-width: 0; }
 .panel-ref > button { text-align: left; overflow-wrap: anywhere; }
@@ -177,7 +177,7 @@
 .panel-control-tarjeta > a:hover { background: var(--titulo-suave-hover); border-color: var(--titulo-suave-hover); color: var(--titulo); }
 .panel-control-tarjeta p { margin: 0; overflow-wrap: anywhere; }
 .panel-control-tarjeta .lista { margin: 0; padding-left: 18px; font-size: 0.88rem; max-height: 8.5rem; overflow: auto; overscroll-behavior: contain; }
-.panel-control-cifra { font-family: var(--p-titulos); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.01em; color: var(--p-azul); font-variant-numeric: tabular-nums; }
+.panel-control-cifra { font-size: 1.5rem; font-weight: 700; color: var(--p-azul); font-variant-numeric: tabular-nums; }
 
 /* Chips de estado: siempre con texto; el color solo refuerza. */
 .panel-gestion .chip { border-radius: 99px; font-weight: 600; font-size: 0.8rem; padding: 2px 8px; }
@@ -252,7 +252,7 @@
 .panel-actualizar { display: inline-flex; align-items: center; gap: 6px; }
 .panel-actualizar svg { width: 16px; height: 16px; }
 
-/* Tarjeta de filtros: misma familia que las medidas (borde amarillo, título condensado). Va en un portal. */
+/* Tarjeta de filtros: mismo estilo que las medidas (borde amarillo, título en negrita). Va en un portal. */
 .panel-filtros-dialogo {
   max-width: 28rem;
   border: 1px solid var(--borde);
@@ -260,10 +260,7 @@
   border-radius: var(--radio);
 }
 .panel-filtros-dialogo .modal-cabeza { background: var(--fondo-elevado); }
-.panel-filtros-dialogo .modal-cabeza-texto h2 {
-  font-family: var(--fuente-titulo);
-  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.005em; color: var(--titulo);
-}
+.panel-filtros-dialogo .modal-cabeza-texto h2 { font-size: 1.35rem; font-weight: 700; color: var(--titulo); }
 .panel-filtros-dialogo .avatar { background: var(--amarillo-suave); color: var(--titulo); }
 .panel-filtros-dialogo .avatar svg { width: 20px; height: 20px; }
 .panel-filtros-dialogo .modal-pie { background: var(--fondo-elevado); }
