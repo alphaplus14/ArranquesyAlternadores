@@ -327,7 +327,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
 
   const centro = useMemo<Centro>(() => ({ abierto, registrar, quitar }), [abierto, registrar, quitar])
   const nombre = conActividad
-    ? `Alertas: ${totalAlertas} ${totalAlertas === 1 ? 'activa' : 'activas'}, ${sinVerActividad} ${sinVerActividad === 1 ? 'novedad sin ver' : 'novedades sin ver'}`
+    ? `Alertas: ${totalAlertas} ${totalAlertas === 1 ? 'activa' : 'activas'}, ${(sinVerActividad ?? 0) > 99 ? 'más de 99' : sinVerActividad} ${sinVerActividad === 1 ? 'novedad sin ver' : 'novedades sin ver'}`
     : `Alertas, ${total} ${total === 1 ? 'activa' : 'activas'}`
   const enBarra = campanasEnBarra > 0
 
@@ -420,7 +420,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
             <header className="centro-panel-cabeza">
               <div className="centro-pestanas" role="tablist" aria-label="Alertas y actividad" onKeyDown={moverPestana}>
                 {pestanaBoton('alertas', <>Alertas <span className="centro-pestana-numero">({totalAlertas})</span></>)}
-                {pestanaBoton('actividad', <>Actividad{sinVerActividad > 0 && <span className="centro-pestana-novedades">{sinVerActividad}<span className="solo-lector"> sin ver</span></span>}</>)}
+                {pestanaBoton('actividad', <>Actividad{sinVerActividad > 0 && <span className="centro-pestana-novedades">{corto(sinVerActividad)}<span className="solo-lector"> sin ver</span></span>}</>)}
               </div>
               {botonCerrar}
             </header>
@@ -449,13 +449,18 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
         {!enBarra && <BotonCampana className="centro-boton" flotante />}
       </div>
       {/* Regiones vivas persistentes, fuera del contenedor que se oculta (display:none no se lee): solo se reemplaza su texto. */}
-      <div className="solo-lectores" role="alert">{anuncio.error}</div>
-      <div className="solo-lectores" role="status">{anuncio.aviso}</div>
+      <div className="solo-lector" role="alert">{anuncio.error}</div>
+      <div className="solo-lector" role="status">{anuncio.aviso}</div>
       </>, document.body)}
       </ContextoActividad.Provider>
      </ContextoCampana.Provider>
     </Contexto.Provider>
   )
+}
+
+/** S-168: el servidor cuenta las novedades hasta 100; a la vista, más de 99 es «99+». */
+function corto(n: number): string {
+  return n > 99 ? '99+' : String(n)
 }
 
 /** El botón con su icono, contador y marca; lo usan la campana de la barra y el botón flotante. */
@@ -479,7 +484,7 @@ function BotonCampana({ className, flotante = false }: { className: string; flot
         <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
         <path d="M10 20a2 2 0 0 0 4 0" />
       </svg>
-      <span key={pulso} className={`centro-contador${pulso > 0 && !abierto ? ' late' : ''}`} aria-hidden>{total}</span>
+      <span key={pulso} className={`centro-contador${pulso > 0 && !abierto ? ' late' : ''}`} aria-hidden>{corto(total)}</span>
       {(peor === 'error' || peor === 'atencion') && <span className="centro-marca" aria-hidden>!</span>}
     </button>
   )
@@ -569,7 +574,7 @@ export function Alerta({ tono, children, className = '', espera, alCerrar, clave
     >
       <IconoTono tono={tono} />
       <div ref={cuerpo} className={`alerta-cuerpo ${className}`.trim()}>
-        <strong className="solo-lectores">{ROTULO[tono]}. </strong>
+        <strong className="solo-lector">{ROTULO[tono]}. </strong>
         {children}
       </div>
       {temporal && (

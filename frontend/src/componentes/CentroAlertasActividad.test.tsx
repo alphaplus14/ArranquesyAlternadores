@@ -111,6 +111,14 @@ describe('S-168: la campana del admin con alertas y actividad', () => {
     expect(campana().querySelector('.centro-contador')?.textContent).toBe('3')
   })
 
+  it('más de 99 novedades se muestran como «99+» (el servidor cuenta hasta 100)', async () => {
+    estado.resumen = { sin_ver: 100, ultimo_id: 12 }
+    montar()
+
+    await waitFor(() => expect(campana().querySelector('.centro-contador')?.textContent).toBe('99+'))
+    expect(campana().getAttribute('aria-label')).toBe('Alertas: 0 activas, más de 99 novedades sin ver')
+  })
+
   it('días sin cerrar: la franja no sale en el contenido; la alerta va a la campana con «Ver día»', async () => {
     estado.dias = [{ fecha: '2026-12-05', movimientos: 3, requiere_reabrir: false }, { fecha: '2026-12-06', movimientos: 1, requiere_reabrir: false }]
     const u = montar()
