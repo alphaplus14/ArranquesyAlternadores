@@ -392,3 +392,8 @@ function lineaEscaneada(TestResponse $respuesta): array
 
     return $linea;
 }
+
+// S-167: datos:reiniciar hace TRUNCATE (commit implícito en MySQL): fuera de una transacción.
+pest()->extend(TestCase::class)
+    ->use(DatabaseTruncation::class)
+    ->in('Comandos');
