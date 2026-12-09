@@ -32,6 +32,8 @@ interface FilaIngreso {
   /** S-125: cuándo se creó el documento (instante ISO en UTC). */
   created_at?: string
   estado: string
+  /** S-169: documento de solo valor de la carga de la cartera (sin líneas ni inventario). */
+  saldo_inicial?: boolean
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
   usuario: { name: string }
@@ -262,6 +264,7 @@ export default function Ingresos() {
                 <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'}>{i.unidades ?? 0}</td>
                 <td className="col-estado">
                   <InsigniaEstado variante={i.estado === 'borrador' ? 'por-vencer' : 'al-dia'}>{i.estado === 'borrador' ? 'Borrador' : 'Confirmado'}</InsigniaEstado>
+                  {i.saldo_inicial && <InsigniaEstado variante="lejana">Saldo inicial</InsigniaEstado>}
                 </td>
                 <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón (chevron), no con el número. */}

@@ -169,6 +169,12 @@ describe('Compras: jerarquía de la tabla y de la barra', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false'))
   })
 
+  it('S-169: un saldo inicial muestra la insignia «Saldo inicial» junto al estado', async () => {
+    conFilas([{ ...fila, id: 5, numero_documento: 'FP-9', saldo_inicial: true }, { ...fila, id: 6, numero_documento: 'F-1' }])
+    montar()
+    expect(await screen.findAllByText('Saldo inicial', { selector: '.insignia' })).toHaveLength(1)
+  })
+
   it('el estado usa la insignia compartida: Borrador en ámbar y Confirmado en verde', async () => {
     conFilas([{ ...fila, id: 1, estado: 'borrador', numero_documento: 'B-1' }, { ...fila, id: 2, estado: 'confirmado', numero_documento: 'C-1' }])
     montar()

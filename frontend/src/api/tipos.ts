@@ -155,6 +155,8 @@ export interface Ingreso {
   /** RF-04: las dos se ingresan a mano y los ítems se escanean (RF-20). */
   tipo: TipoIngreso
   estado: 'borrador' | 'confirmado'
+  /** S-169: documento de solo valor de la carga de la cartera (sin líneas ni inventario). */
+  saldo_inicial?: boolean
   /** RF-16: contado o crédito; a crédito, vence_el es el vencimiento que trae el documento. */
   forma_pago: FormaPago
   proveedor_id: number
