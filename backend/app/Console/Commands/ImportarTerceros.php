@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ImportacionCarteraService;
 use App\Services\ImportacionTercerosService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +14,7 @@ use InvalidArgumentException;
  */
 class ImportarTerceros extends Command
 {
-    protected $signature = 'terceros:importar {archivo : Ruta del CSV (o nombre dentro de storage/app/private/importacion)} {--ejecutar : Escribe de verdad (sin esto solo simula)} {--excluir= : Códigos separados por coma que no se cargan}';
+    protected $signature = 'terceros:importar {archivo : Ruta del CSV (o nombre dentro de storage/app/private/importacion)} {--ejecutar : Escribe de verdad (sin esto solo simula)} {--excluir= : Códigos separados por coma que no se cargan} {--cartera-proveedores= : CSV de cartera de proveedores: sus terceros entran siempre como proveedores (S-169)}';
 
     protected $description = 'Carga clientes y proveedores desde un CSV de Contapyme (simulación por defecto)';
 
@@ -34,7 +35,12 @@ class ImportarTerceros extends Command
 
         $ejecutar = (bool) $this->option('ejecutar');
         $excluir = array_filter(array_map('trim', explode(',', (string) $this->option('excluir'))), fn ($c) => $c !== '');
-        $r = $servicio->importar($filas, $ejecutar, $excluir);
+        $conSaldo = [];
+        if ($this->option('cartera-proveedores')) {
+            $archivoCartera = (string) $this->option('cartera-proveedores');
+            $conSaldo = array_values(array_unique(array_column(app(ImportacionCarteraService::class)->leer(is_file($archivoCartera) ? $archivoCartera : storage_path('app/private/importacion/'.$archivoCartera)), 'codigo')));
+        }
+        $r = $servicio->importar($filas, $ejecutar, $excluir, $conSaldo);
 
         $this->info($ejecutar ? 'EJECUCIÓN' : 'SIMULACIÓN: no se escribió nada.');
         $this->table(['concepto', 'filas'], [

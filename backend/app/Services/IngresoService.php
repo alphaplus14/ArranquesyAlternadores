@@ -12,6 +12,7 @@ use App\Models\Auditoria;
 use App\Models\Ingreso;
 use App\Models\IngresoCorreccion;
 use App\Models\IngresoItem;
+use App\Models\Proveedor;
 use App\Models\Referencia;
 use App\Models\Unidad;
 use App\Models\User;
@@ -333,6 +334,63 @@ class IngresoService
     }
 
     /**
+     * S-169 (provisional): saldo inicial de un proveedor, para la carga de prueba de la cartera de Contapyme. Documento
+     * de SOLO VALOR (factura a crédito sin líneas): nace confirmado, no crea unidades, etiquetas, movimientos de
+     * inventario ni costos, y se marca `saldo_inicial`. Cuenta en Cuentas por pagar, Vencimientos y pagos (S-79:
+     * un pago > 0 y <= su pendiente), y no como compra del período. Vence = fecha + plazo del proveedor (30 días si
+     * no tiene). Se confirma en la fecha del documento para que cuente en los cortes desde esa fecha. Único por
+     * (proveedor, tipo, número), como cualquier ingreso. No guarda IVA ni descuento: es solo el saldo.
+     */
+    public function registrarSaldoInicial(int $proveedorId, string $numero, string $fecha, string|int|float $valor, User $usuario): Ingreso
+    {
+        $valor = (string) $valor;
+        $numero = Ingreso::normalizarNumero($numero);
+        if ($numero === '' || ! is_numeric($valor) || bccomp($valor, '0', 2) <= 0 || preg_match('/\.\d{3,}$/', $valor)) {
+            throw new ReglaInventarioException('Un saldo inicial necesita número y un valor mayor que 0 con máximo 2 decimales.', 422);
+        }
+
+        return DB::transaction(function () use ($proveedorId, $numero, $fecha, $valor, $usuario) {
+            $proveedor = Proveedor::query()->lockForUpdate()->findOrFail($proveedorId);
+            if (Ingreso::query()->where('proveedor_id', $proveedor->id)->where('tipo', TipoIngreso::Factura->value)->where('numero_documento', $numero)->exists()) {
+                throw new ReglaInventarioException("Ya existe la factura {$numero} de {$proveedor->nombre}.", 422);
+            }
+
+            $dia = Carbon::parse($fecha, config('app.timezone'))->startOfDay();
+            $ingreso = new Ingreso([
+                'tipo' => TipoIngreso::Factura,
+                'forma_pago' => FormaPago::Credito,
+                'proveedor_id' => $proveedor->id,
+                'numero_documento' => $numero,
+                'fecha' => $dia->toDateString(),
+                'vence_el' => $dia->copy()->addDays((int) ($proveedor->plazo_dias ?? 30))->toDateString(),
+                'usuario_id' => $usuario->id,
+            ]);
+            $ingreso->estado = EstadoIngreso::Confirmado;
+            $ingreso->saldo_inicial = true;
+            $ingreso->total = $valor;
+            $ingreso->confirmado_at = $dia->copy()->setTime(12, 0);
+            $ingreso->confirmado_por = $usuario->id;
+            $ingreso->save();
+
+            Auditoria::insert([
+                'tabla' => 'ingresos',
+                'registro_id' => $ingreso->id,
+                'campo' => '*',
+                'valor_anterior' => null,
+                'valor_nuevo' => json_encode([
+                    'tipo' => TipoIngreso::Factura->value, 'forma_pago' => FormaPago::Credito->value, 'proveedor_id' => $proveedor->id,
+                    'numero_documento' => $numero, 'fecha' => $dia->toDateString(), 'vence_el' => $ingreso->vence_el->toDateString(),
+                    'total' => $valor, 'estado' => EstadoIngreso::Confirmado->value, 'saldo_inicial' => true,
+                ], JSON_UNESCAPED_UNICODE),
+                'usuario_id' => $usuario->id,
+                'created_at' => now(),
+            ]);
+
+            return $ingreso;
+        });
+    }
+
+    /**
      * RF-05: confirma el ingreso, crea las unidades y suma existencia. Queda quién confirmó.
      * RF-19: en una factura con remisiones ligadas, solo entran las unidades no cubiertas; si se
      * facturó menos de lo recibido, la diferencia se acepta explícitamente con un motivo.
@@ -497,6 +555,48 @@ class IngresoService
     public const CAMPOS_NO_CORREGIBLES = ['proveedor_id' => 'el proveedor', 'tipo' => 'el tipo', 'id' => 'el id'];
 
     /**
+     * S-169 / RF-28: un saldo inicial no tiene líneas, así que solo se corrigen su número y su fecha (con motivo, fila
+     * inmutable en `ingreso_correcciones` y auditoría por campo). El total, la forma de pago y el vencimiento no cambian.
+     */
+    private function corregirSaldoInicial(Ingreso $ingreso, array $datos, string $motivo, User $usuario): IngresoCorreccion
+    {
+        if (array_diff(array_keys($datos), ['numero_documento', 'fecha']) !== []) {
+            throw new ReglaInventarioException('Un saldo inicial solo admite corregir el número y la fecha.', 422);
+        }
+
+        return DB::transaction(function () use ($ingreso, $datos, $motivo, $usuario) {
+            $ingreso = Ingreso::query()->lockForUpdate()->findOrFail($ingreso->id);
+            $antes = ['numero_documento' => $ingreso->numero_documento, 'fecha' => $ingreso->fecha->toDateString()];
+            $despues = [
+                'numero_documento' => isset($datos['numero_documento']) ? Ingreso::normalizarNumero($datos['numero_documento']) : $antes['numero_documento'],
+                'fecha' => isset($datos['fecha']) ? Carbon::parse($datos['fecha'])->toDateString() : $antes['fecha'],
+            ];
+            if ($despues['numero_documento'] === '' || $despues === $antes) {
+                throw new ReglaInventarioException('No hay nada que corregir: escriba otro número u otra fecha.', 422);
+            }
+            if ($despues['numero_documento'] !== $antes['numero_documento'] && Ingreso::query()
+                ->where('proveedor_id', $ingreso->proveedor_id)->where('tipo', $ingreso->tipo)
+                ->where('numero_documento', $despues['numero_documento'])->whereKeyNot($ingreso->id)->exists()) {
+                throw new ReglaInventarioException('Ya hay otro ingreso de ese proveedor con el mismo tipo y número de documento.', 422);
+            }
+
+            $ingreso->permitirCorreccion()->fill($despues)->save();
+
+            return IngresoCorreccion::create([
+                'ingreso_id' => $ingreso->id,
+                'usuario_id' => $usuario->id,
+                'motivo' => $motivo,
+                'antes' => $antes,
+                'despues' => $despues,
+                'unidades_creadas' => 0,
+                'unidades_retiradas' => 0,
+                'total_anterior' => $ingreso->total,
+                'total_nuevo' => $ingreso->total,
+            ]);
+        });
+    }
+
+    /**
      * RF-28: vista previa de una corrección, sin escribir nada: totales, unidades a crear y a retirar
      * por referencia, advertencias (etiquetas impresas, diferencia con remisiones) y errores
      * (unidades vendidas). Las validaciones de datos responden 422 igual que la corrección.
@@ -521,6 +621,10 @@ class IngresoService
         $motivo = trim($motivo);
         if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 500) {
             throw new ReglaInventarioException('Escriba el motivo de la corrección (entre 5 y 500 caracteres).', 422, ['errors' => ['motivo' => ['Escriba el motivo de la corrección (entre 5 y 500 caracteres).']]]);
+        }
+
+        if ($ingreso->saldo_inicial) {
+            return $this->corregirSaldoInicial($ingreso, $datos, $motivo, $usuario);
         }
 
         return DB::transaction(function () use ($ingreso, $datos, $motivo, $usuario) {
@@ -673,6 +777,10 @@ class IngresoService
                 422,
                 ['errors' => array_map(fn () => ['Este dato no se corrige.'], $prohibidos)],
             );
+        }
+        // S-169: un saldo inicial no tiene líneas ni vista previa: se corrige directo (número y fecha), ver corregirSaldoInicial().
+        if ($ingreso->saldo_inicial) {
+            throw new ReglaInventarioException('Un saldo inicial no tiene líneas: solo se corrigen su número y su fecha, sin vista previa.', 422);
         }
         if ($ingreso->esBorrador()) {
             throw new ReglaInventarioException('Solo se corrige un ingreso confirmado; un borrador se edita directamente.', 422);

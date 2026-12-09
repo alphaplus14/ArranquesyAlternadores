@@ -105,8 +105,9 @@ class ImportacionTercerosService
      * @param  list<array{codigo: string, nombre: string, tipo: string, telefono: ?string}>  $filas
      * @param  list<string>  $excluir  códigos que no se cargan de ninguna forma (ajuste del usuario)
      */
-    public function importar(array $filas, bool $ejecutar, array $excluir = []): array
+    public function importar(array $filas, bool $ejecutar, array $excluir = [], array $conSaldoProveedor = []): array
     {
+        $conSaldoProveedor = array_flip(array_map('trim', $conSaldoProveedor));
         $excluir = array_map('trim', $excluir);
         $informe = [
             'leidas' => count($filas),
@@ -132,7 +133,19 @@ class ImportacionTercerosService
             }
 
             $tipos = $this->tipos($fila['tipo']);
-            if (in_array('cliente', $tipos, true)) {
+            // S-169: quien tiene saldo con un proveedor SIEMPRE entra como proveedor (sin exclusión por nombre),
+            // aunque en Contapyme figure como «Proveedor, Cliente», «Otro tercero» o «Cliente»; si además es
+            // cliente, entra también como cliente.
+            if (isset($conSaldoProveedor[$fila['codigo']])) {
+                $proveedores[] = $fila;
+                $informe['proveedores_candidatos'][] = $item;
+                if (in_array('cliente', $tipos, true)) {
+                    $clientes[] = $fila;
+                    if (array_intersect($tipos, ['empleado', 'otro tercero'])) {
+                        $informe['revision_cliente_mixto'][] = $item + ['tipo' => $fila['tipo']];
+                    }
+                }
+            } elseif (in_array('cliente', $tipos, true)) {
                 $clientes[] = $fila;
                 if (array_intersect($tipos, ['empleado', 'otro tercero'])) {
                     $informe['revision_cliente_mixto'][] = $item + ['tipo' => $fila['tipo']];
@@ -234,7 +247,7 @@ class ImportacionTercerosService
     }
 
     /** Mismas reglas de ProveedorRequest: formato, base de 5 a 15 dígitos y DV pegado correcto. */
-    private function errorDeNit(string $nit): ?string
+    public function errorDeNit(string $nit): ?string
     {
         if (mb_strlen($nit) > 30 || ! preg_match(DigitoVerificacion::FORMATO, $nit)) {
             return 'NIT con caracteres no válidos o demasiado largo.';
@@ -289,12 +302,12 @@ class ImportacionTercerosService
         return $valor === '' ? null : mb_substr($valor, 0, $maximo);
     }
 
-    private function limpiarNombre(string $nombre): string
+    public function limpiarNombre(string $nombre): string
     {
         return trim(preg_replace('/\s+/u', ' ', $nombre));
     }
 
-    private function plano(string $texto): string
+    public function plano(string $texto): string
     {
         $texto = mb_strtolower(trim($texto));
         $texto = strtr($texto, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);

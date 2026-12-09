@@ -536,7 +536,8 @@ class CarteraService
                 $bindings[] = RangoFechas::finExclusivo($rango['hasta'])->format('Y-m-d H:i:s');
             }
             if ($partes) {
-                $enRango = implode(' AND ', $partes).' AND f.neto > 0';
+                // S-169: un saldo cargado cuenta en el saldo, pero no es una venta del período.
+                $enRango = implode(' AND ', $partes).' AND f.neto > 0 AND f.saldo_cargado = 0';
             }
         }
 
@@ -616,7 +617,7 @@ class CarteraService
                 SUM(vn.neto - {$dir}) OVER (PARTITION BY vn.cliente_id ORDER BY vn.cerrada_at, vn.id) AS acumulado");
 
         return DB::query()->fromSub($conAcumulado, 'x')
-            ->selectRaw('x.id, x.cliente_id, x.cerrada_at, x.vence_el, x.factura_contapyme, x.tipo_documento, x.neto, x.bruto, x.aplicado_dirigido,
+            ->selectRaw('x.id, x.cliente_id, x.cerrada_at, x.vence_el, x.factura_contapyme, x.tipo_documento, x.neto, x.bruto, x.saldo_cargado, x.aplicado_dirigido,
                 GREATEST(0, LEAST(x.neto - x.aplicado_dirigido, x.acumulado - x.pool)) AS pendiente,
                 COALESCE(DATEDIFF(?, x.vence_el), 0) AS dias', [$corte]);
     }
@@ -734,7 +735,7 @@ class CarteraService
             ->groupBy('v.id', 'v.cliente_id', 'v.cerrada_at', 'v.vence_el', 'v.factura_contapyme', 'v.tipo_documento')
             ->selectRaw('v.id, v.cliente_id, v.cerrada_at, v.vence_el, v.factura_contapyme, v.tipo_documento,
                 SUM(CASE WHEN r.id IS NULL THEN COALESCE(vi.precio_unitario, 0) ELSE 0 END) AS neto,
-                SUM(COALESCE(vi.precio_unitario, 0)) AS bruto');
+                SUM(COALESCE(vi.precio_unitario, 0)) AS bruto, 0 AS saldo_cargado');
 
         // S-73: ventas a crédito de solo valor (sin ítems: la consulta de arriba nunca las toma, no hay
         // doble conteo). Neto = valor_total, o 0 si se anularon antes del corte (anulación total).
@@ -742,7 +743,7 @@ class CarteraService
             ->leftJoin('reversos as r', fn ($j) => $j->on('r.venta_id', '=', 'v.id')->where('r.created_at', '<', $fin))
             ->selectRaw('v.id, v.cliente_id, v.cerrada_at, v.vence_el, v.factura_contapyme, v.tipo_documento,
                 CASE WHEN r.id IS NULL THEN v.valor_total ELSE 0 END AS neto,
-                v.valor_total AS bruto'));
+                v.valor_total AS bruto, v.saldo_cargado'));
     }
 
     /**
