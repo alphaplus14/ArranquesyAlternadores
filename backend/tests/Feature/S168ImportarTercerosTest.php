@@ -97,11 +97,12 @@ test('S-168 exclusiones sugeridas por nombre (con tildes y sin distinguir mayús
         ['900100005', 'Epsilon Repuestos', 'Proveedor', '', ''],   // "eps" dentro de otra palabra: NO se excluye
         ['900100006', 'Frenos del Norte', 'Proveedor', '', ''],
         ['900100007', 'Lubricantes Sur', 'Proveedor', '', ''],
+        ['900100008', 'Mundial de Suspensiones S.A.S', 'Proveedor', '', ''],   // «suspensiones» no es «pensiones»
     ]);
 
     $salida = correrImportacion($ruta, ['--ejecutar' => true, '--excluir' => '900100007']);
 
-    expect(Proveedor::orderBy('nit')->pluck('nombre')->all())->toBe(['Epsilon Repuestos', 'Frenos del Norte'])
+    expect(Proveedor::orderBy('nit')->pluck('nombre')->all())->toBe(['Epsilon Repuestos', 'Frenos del Norte', 'Mundial de Suspensiones S.A.S'])
         ->and($salida)->toContain('Proveedores EXCLUIDOS (sugeridos por nombre) (4)')
         ->and($salida)->toContain('Excluidas con --excluir (1)');
 });

@@ -257,7 +257,8 @@ class ImportacionTercerosService
             }
         }
         foreach (self::FRASES as $frase) {
-            if (str_contains($plano, $frase)) {
+            // Límite de palabra al inicio: «suspensiones» no es «pensiones»; «bancolombia» sí empieza por «banco».
+            if (preg_match('/(?<![a-z0-9])'.preg_quote($frase, '/').'/', $plano)) {
                 return true;
             }
         }
