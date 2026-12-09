@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * (menos terceros de nómina, financieros o públicos). El documento (cliente) y el NIT (proveedor) son la llave:
  * lo que ya existe no se duplica ni se sobrescribe. Escribe con los mismos modelos y reglas que la creación
  * manual (ClienteRequest / ProveedorRequest), así que Proveedor audita su creación y calcula su DV (S-111).
- * Nunca guarda ni devuelve correos, direcciones ni ciudades; los informes llevan solo código y nombre.
+ * Guarda los datos de contacto (migración 2026_12_25_000100) pero los informes llevan solo código y nombre.
  */
 class ImportacionTercerosService
 {
@@ -39,13 +39,17 @@ class ImportacionTercerosService
         'tipo de tercero' => 'tipo',
         'celular' => 'celular',
         'telefono' => 'telefono',
+        'correo principal' => 'correo',
+        'departamento (estado)' => 'departamento',
+        'ciudad (municipio)' => 'ciudad',
+        'direccion' => 'direccion',
     ];
 
     /**
-     * Lee el CSV (UTF-8, coma o punto y coma). Solo conserva código, nombre, tipo y teléfonos: ni correo,
-     * ni dirección, ni ciudad llegan a memoria más allá de la lectura.
+     * Lee el CSV (UTF-8, coma o punto y coma). Conserva código, nombre, tipo, teléfono y los datos de contacto
+     * (correo, departamento, ciudad, dirección) solo para guardarlos: nunca salen en un informe.
      *
-     * @return list<array{codigo: string, nombre: string, tipo: string, telefono: ?string}>
+     * @return list<array{codigo: string, nombre: string, tipo: string, telefono: ?string, correo: ?string, departamento: ?string, ciudad: ?string, direccion: ?string}>
      */
     public function leer(string $ruta): array
     {
@@ -84,6 +88,10 @@ class ImportacionTercerosService
                 'nombre' => $this->limpiarNombre($dato('nombre')),
                 'tipo' => $dato('tipo'),
                 'telefono' => $celular !== '' ? $celular : ($telefono !== '' ? $telefono : null),
+                'correo' => $this->opcional($dato('correo'), 190),
+                'departamento' => $this->opcional($dato('departamento'), 100),
+                'ciudad' => $this->opcional($dato('ciudad'), 100),
+                'direccion' => $this->opcional($dato('direccion'), 255),
             ];
         }
         fclose($flujo);
@@ -167,7 +175,7 @@ class ImportacionTercerosService
             }
             $vistos[$documento] = true;
             $telefono = $fila['telefono'] !== null && mb_strlen($fila['telefono']) <= 30 ? $fila['telefono'] : null;
-            $nuevos[] = ['nombre' => $fila['nombre'], 'documento' => $documento, 'telefono' => $telefono];
+            $nuevos[] = ['nombre' => $fila['nombre'], 'documento' => $documento, 'telefono' => $telefono, ...$this->contacto($fila)];
         }
 
         foreach (array_chunk($nuevos, self::LOTE) as $lote) {
@@ -213,7 +221,8 @@ class ImportacionTercerosService
             }
             $nits[$candidatos[0]] = $nits[$base] = $nits[$candidatos[2]] = true;
             $nombres[$this->plano($fila['nombre'])] = true;
-            $nuevos[] = ['nombre' => $fila['nombre'], 'nit' => $fila['codigo']];
+            $telefono = $fila['telefono'] !== null && mb_strlen($fila['telefono']) <= 30 ? $fila['telefono'] : null;
+            $nuevos[] = ['nombre' => $fila['nombre'], 'nit' => $fila['codigo'], 'telefono' => $telefono, ...$this->contacto($fila)];
         }
 
         foreach (array_chunk($nuevos, self::LOTE) as $lote) {
@@ -264,6 +273,20 @@ class ImportacionTercerosService
         }
 
         return false;
+    }
+
+    /** @return array{correo: ?string, departamento: ?string, ciudad: ?string, direccion: ?string} */
+    private function contacto(array $fila): array
+    {
+        return array_intersect_key($fila, array_flip(['correo', 'departamento', 'ciudad', 'direccion']));
+    }
+
+    /** Texto opcional: vacío = null; si pasa del tamaño de la columna se recorta. */
+    private function opcional(string $valor, int $maximo): ?string
+    {
+        $valor = trim(preg_replace('/\s+/u', ' ', $valor));
+
+        return $valor === '' ? null : mb_substr($valor, 0, $maximo);
     }
 
     private function limpiarNombre(string $nombre): string

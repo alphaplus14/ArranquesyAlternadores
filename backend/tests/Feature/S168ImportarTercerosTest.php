@@ -178,6 +178,18 @@ test('S-168 los nombres se recortan y colapsan espacios; el teléfono sale del c
         ->and(Cliente::where('documento', '3')->first()->telefono)->toBeNull();
 });
 
+test('S-168 se guardan correo, departamento, ciudad y dirección de clientes y proveedores', function () {
+    $ruta = csvTerceros([
+        ['1', 'Ana Pérez', 'Cliente', '', ''],
+        ['900123456', 'Repuestos Uno', 'Proveedor', '', '5551234'],
+    ]);
+
+    correrImportacion($ruta, ['--ejecutar' => true]);
+
+    expect(Cliente::first())->correo->toBe('secreto@correo.com')->departamento->toBe('Valle')->ciudad->toBe('Cali')->direccion->toBe('Calle 1 # 2-3')
+        ->and(Proveedor::first())->correo->toBe('secreto@correo.com')->ciudad->toBe('Cali')->direccion->toBe('Calle 1 # 2-3')->telefono->toBe('5551234');
+});
+
 test('S-168 el reporte no incluye teléfonos, correos ni direcciones', function () {
     $ruta = csvTerceros([
         ['1', 'Ana Pérez', 'Cliente', '3001112233', '5551234'],
