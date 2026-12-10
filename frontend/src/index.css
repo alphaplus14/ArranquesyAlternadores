@@ -4127,3 +4127,6 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   html.app-admin .contenido .pagina-tabla-fija.detalle-cuenta { height: calc(100dvh - var(--alto-barra) - 64px); }
   html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.detalle-cuenta { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
 }
+
+/* S-124 (lista de Cartera): las cajitas de antigüedad van sobre fondo de superficie. */
+.pagina-cartera .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { background: var(--panel); }

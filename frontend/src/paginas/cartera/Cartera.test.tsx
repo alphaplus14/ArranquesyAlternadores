@@ -105,6 +105,14 @@ describe('Cartera: barra de filtros', () => {
     expect(css).toMatch(/\.barra-cartera > \.chip-tinte \{ min-width: 7\.4rem/)
   })
 
+  it('la antigüedad se muestra en cinco cajitas con un solo título', () => {
+    const { container } = montar()
+    expect(container.querySelector('.cartera-antiguedad.en-cajas')).toBeTruthy()
+    expect(container.querySelectorAll('.cartera-antiguedad-rangos li')).toHaveLength(5)
+    expect(screen.getAllByText('Antigüedad de la cartera')).toHaveLength(1)
+    expect(container.querySelector('.cartera-antiguedad-titulo')?.textContent).toBe('Antigüedad de la cartera')
+  })
+
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {
     montar()
     await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
