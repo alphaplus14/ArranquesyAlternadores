@@ -256,3 +256,27 @@ describe('S-158: la corrección guardada y los descuentos del documento llegan a
     expect(document.querySelector('.detalle-compra .aviso')).toBeNull()
   })
 })
+
+describe('S-169: detalle de un saldo inicial (documento de solo valor)', () => {
+  beforeEach(() => { Object.values(http).forEach((f) => f.mockReset()) })
+
+  it('muestra proveedor, número, fecha, valor, vencimiento y estado; sin tabla de líneas, «Corregir» ni «Imprimir etiquetas»', async () => {
+    http.get.mockResolvedValue({ data: documento({ estado: 'confirmado', forma_pago: 'credito', saldo_inicial: true, total: '1643934.00', vence_el: '2026-09-24', fecha: '2026-08-25', numero_documento: 'LUC1252' }) })
+    montar()
+    const resumen = await screen.findByLabelText('Resumen del saldo inicial')
+    for (const texto of ['Proveedor Uno', 'LUC1252', 'Confirmada']) expect(within(resumen).getByText(texto)).toBeTruthy()
+    expect(within(resumen).getByText('Valor').nextSibling!.textContent).toMatch(/1\.643\.934/)
+    expect(screen.getByRole('heading', { name: 'Saldo inicial LUC1252' })).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText('Escanee el primer producto.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Corregir' })).toBeNull()
+    expect(screen.queryByText('Imprimir etiquetas')).toBeNull()
+  })
+
+  it('un documento normal confirmado conserva «Corregir» e «Imprimir etiquetas»', async () => {
+    http.get.mockResolvedValue({ data: documento({ estado: 'confirmado', items: [linea()], totales: T1 }) })
+    montar()
+    expect(await screen.findByRole('button', { name: 'Corregir' })).toBeTruthy()
+    expect(screen.getByText('Imprimir etiquetas')).toBeTruthy()
+  })
+})

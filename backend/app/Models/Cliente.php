@@ -14,7 +14,7 @@ class Cliente extends Model
 
     protected $table = 'clientes';
 
-    protected $fillable = ['nombre', 'documento', 'telefono', 'plazo_dias', 'activo'];
+    protected $fillable = ['nombre', 'documento', 'telefono', 'correo', 'departamento', 'ciudad', 'direccion', 'plazo_dias', 'activo'];
 
     protected $attributes = ['plazo_dias' => 30, 'activo' => true];
 

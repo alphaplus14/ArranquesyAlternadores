@@ -2975,6 +2975,22 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Dos filas cortas: el corte obliga el salto después de «Orden» (el margen negativo anula la separación que añadiría su línea vacía). */
 .barra-compras > .barra-corte { flex: 0 0 100%; height: 0; margin-top: -10px; }
 .barra-compras > .chip-filtro { align-self: flex-end; min-height: 44px; }
+.barra-cartera > .chip-filtro { align-self: flex-end; min-height: 44px; }
+/* Cartera (S-102): rango Desde/Hasta en un solo control; el resto de pantallas conserva su barra. */
+.barra-filtros-rango-suelto { display: contents; }
+.barra-filtros-rango { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 auto; }
+/* Cartera (S-124): chips activos con tinte de acento (no el relleno sólido de las acciones) y «Limpiar» ghost de ancho reservado. */
+/* Ancho reservado (medido con el chip encendido, ✓ incluido) para que la fila no se mueva al encender o apagar un filtro. */
+.barra-cartera > .chip-tinte { min-width: 7.4rem; justify-content: center; }
+.chip-cuenta.chip-tinte.activa { background: var(--marca-suave); border-color: var(--marca-texto); color: var(--marca-texto); font-weight: 600; }
+.chip-cuenta.chip-tinte.activa:hover { background: var(--marca-suave-hover); }
+.ghost-limpiar:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; width: 6.75rem; min-height: 44px; display: flex; align-items: center; }
+.ghost-limpiar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.9rem;
+  background: transparent; border: 1px solid transparent; color: var(--suave); white-space: nowrap; }
+.ghost-limpiar:hover { background: var(--suave-fondo); color: inherit; }
+.ghost-limpiar[hidden] { display: none; }
+.ghost-limpiar svg { width: 18px; height: 18px; }
 @media (min-width: 900px) {
   .barra-compras > .barra-filtros-busqueda { flex: 1 1 11rem; min-width: 11rem; }
   .barra-compras .selector.filtro { width: 12rem; min-width: 0; }
@@ -3010,20 +3026,21 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
   @container compras (min-width: 900px) {
     .tabla-compras { min-width: 0; }
     .tabla-compras col.c-fecha { width: 9.5%; }
-    .tabla-compras col.c-creado { width: 9.5%; }
-    .tabla-compras col.c-tipo { width: 8%; }
-    .tabla-compras col.c-documento { width: 15%; }
+    .tabla-compras col.c-creado { width: 9%; }
+    .tabla-compras col.c-tipo { width: 12.5%; }
+    .tabla-compras col.c-documento { width: 14%; }
     .tabla-compras col.c-proveedor { width: auto; }
-    .tabla-compras col.c-unidades { width: 9%; }
+    .tabla-compras col.c-unidades { width: 8%; }
     .tabla-compras col.c-estado { width: 10.5%; }
     .tabla-compras col.c-usuario { width: 8.5%; }
-    .tabla-compras col.c-accion { width: 11%; }
-      }
+    .tabla-compras col.c-accion { width: 10%; }
+    .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: 0.9rem; }
+  }
   @container compras (min-width: 1400px) {
     .tabla-compras col.c-fecha { width: 9%; }
     .tabla-compras col.c-creado { width: 9%; }
-    .tabla-compras col.c-tipo { width: 7%; }
-    .tabla-compras col.c-unidades { width: 8%; }
+    .tabla-compras col.c-tipo { width: 8%; }
+    .tabla-compras col.c-unidades { width: 7%; }
     .tabla-compras col.c-estado { width: 10%; }
     .tabla-compras col.c-usuario { width: 8%; }
     .tabla-compras col.c-accion { width: 10%; }
@@ -3033,7 +3050,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
     .tabla-compras { min-width: 72rem; }
     .tabla-compras col.c-fecha { width: 112px; }
     .tabla-compras col.c-creado { width: 112px; }
-    .tabla-compras col.c-tipo { width: 92px; }
+    .tabla-compras col.c-tipo { width: 128px; }
     .tabla-compras col.c-documento { width: 176px; }
     .tabla-compras col.c-proveedor { width: auto; }
     .tabla-compras col.c-unidades { width: 92px; }
@@ -3305,6 +3322,13 @@ p.vacio.vacio-recuadro {
 /* Listado de compras: fecha y pago en una línea (el nombre del proveedor es el que se parte). */
 .tabla-compras th, .tabla-compras td { padding: 12px 10px; }
 .tabla-compras .col-unidades, .tabla-compras .col-estado, .tabla-compras td .chip { white-space: nowrap; }
+/* S-169: una insignia nunca se parte ni pisa la columna vecina: cada celda recorta lo que no le cabe. */
+.tabla-compras td.col-tipo, .tabla-compras td.col-estado { overflow: hidden; }
+.tabla-compras td .insignia { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.resumen-saldo-inicial dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem 1.5rem; margin: 0; }
+.resumen-saldo-inicial dt { color: var(--suave); font-size: 0.85rem; }
+.resumen-saldo-inicial dd { margin: 0; font-weight: 600; }
+.resumen-saldo-inicial .nota-tenue { color: var(--suave); margin: 1rem 0 0; }
 /* El icono de título también en el color de marca (el rojo queda para peligro). */
 .titulo-con-medida .medida-icono.rojo { background: var(--primario-suave); color: var(--primario); }
 
@@ -4171,3 +4195,12 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .detalle-compra .tabla-lineas.confirmado .ref-codigo { color: var(--suave); font-size: 0.78rem; font-weight: 400; }
 .detalle-compra .tabla-lineas.confirmado tr.linea-quitada td,
 .detalle-compra .tabla-lineas.confirmado tr.linea-quitada td :is(span, small, button) { color: var(--suave); text-decoration: line-through; }
+
+/* Cartera (S-124, S-102): la página ocupa el alto disponible; solo el cuerpo de la tabla hace scroll, con el encabezado fijo
+   (la base es .pagina-tabla-fija + .tabla-viva.llena). Filas de ~64 px, montos a la derecha y «Vencido» en el rojo de peligro. */
+.pagina-cartera > .tarjeta-tabla > .tabla-cartera-caja { flex: 1 1 auto; min-height: 14rem; }
+.tabla-cartera td { height: 64px; box-sizing: border-box; vertical-align: middle; }
+.tabla-cartera td.col-numero, .tabla-cartera th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-cartera td[data-etiqueta="Cliente"] .nombre-fila { font-weight: 600; }
+.tabla-cartera td[data-etiqueta="Cliente"] small.bloque { color: var(--suave); }
+.tabla-cartera td[data-etiqueta="Vencido"].agotado { color: var(--peligro); font-weight: 600; }

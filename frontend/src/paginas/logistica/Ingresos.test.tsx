@@ -169,6 +169,30 @@ describe('Compras: jerarquía de la tabla y de la barra', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false'))
   })
 
+  it('S-169: un saldo inicial muestra la insignia «Saldo inicial» en Tipo (no «Factura»), una sola insignia en Estado y «—» en Unidades', async () => {
+    const proveedor = { nombre: 'COMERCIALIZADORA INTERNACIONAL DE LLANTAS S.A.S' }
+    conFilas([{ ...fila, id: 5, numero_documento: 'FP-9', saldo_inicial: true, unidades: null, proveedor }, { ...fila, id: 6, numero_documento: 'F-1', unidades: '0' }])
+    montar()
+    const filaSaldo = (await screen.findByText('FP-9')).closest('tr')!
+    const tipo = filaSaldo.querySelector('td.col-tipo')!
+    expect(within(tipo as HTMLElement).getByText('Saldo inicial').className).toContain('insignia')
+    expect(tipo.textContent).not.toContain('Factura')
+    // Estado: una sola insignia, «Confirmado» (la de Saldo inicial vive en Tipo).
+    const estado = filaSaldo.querySelector('td.col-estado')!
+    expect(estado.querySelectorAll('.insignia')).toHaveLength(1)
+    expect(estado.textContent).toBe('Confirmado')
+    // Unidades: «—» tenue, no «0»; el documento normal sigue mostrando su 0.
+    const unidades = filaSaldo.querySelector('td.col-unidades')!
+    expect(unidades.textContent).toBe('—')
+    expect(unidades.className).toContain('cero')
+    const normal = screen.getByText('F-1').closest('tr')!
+    expect(normal.querySelector('td.col-unidades')!.textContent).toBe('0')
+    expect(within(normal.querySelector('td.col-tipo') as HTMLElement).queryByText('Saldo inicial')).toBeNull()
+    expect(normal.querySelector('td.col-tipo')!.textContent).toBe('Factura')
+    // Proveedor: el nombre completo en el title de la celda.
+    expect(filaSaldo.querySelector('td.col-proveedor')!.getAttribute('title')).toBe('COMERCIALIZADORA INTERNACIONAL DE LLANTAS S.A.S')
+  })
+
   it('el estado usa la insignia compartida: Borrador en ámbar y Confirmado en verde', async () => {
     conFilas([{ ...fila, id: 1, estado: 'borrador', numero_documento: 'B-1' }, { ...fila, id: 2, estado: 'confirmado', numero_documento: 'C-1' }])
     montar()

@@ -32,6 +32,8 @@ interface FilaIngreso {
   /** S-125: cuándo se creó el documento (instante ISO en UTC). */
   created_at?: string
   estado: string
+  /** S-169: documento de solo valor de la carga de la cartera (sin líneas ni inventario). */
+  saldo_inicial?: boolean
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
   usuario: { name: string }
@@ -248,7 +250,7 @@ export default function Ingresos() {
               <tr key={i.id}>
                 <td className="col-fecha">{formatearFecha(i.fecha.slice(0, 10))}</td>
                 <td className="col-creado" title={`Creado el ${formatearFechaHora(i.created_at)} (hora de Colombia)`}>{formatearFecha(i.created_at)}</td>
-                <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
+                <td className="col-tipo">{i.saldo_inicial ? <InsigniaEstado variante="lejana">Saldo inicial</InsigniaEstado> : (TIPO[i.tipo] ?? i.tipo)}</td>
                 <td className="col-documento">
                   <span className="celda-documento">
                     <span className="celda-recorte" title={i.numero_documento}>{i.numero_documento}</span>
@@ -259,7 +261,9 @@ export default function Ingresos() {
                   <span className="celda-nombre">{i.proveedor.nombre}</span>
                   {i.proveedor.asesor && <small className="asesor celda-recorte">Asesor: {i.proveedor.asesor}</small>}
                 </td>
-                <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'}>{i.unidades ?? 0}</td>
+                {i.saldo_inicial
+                  ? <td className="col-unidades cero" title="Saldo inicial: sin líneas ni unidades">—</td>
+                  : <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'}>{i.unidades ?? 0}</td>}
                 <td className="col-estado">
                   <InsigniaEstado variante={i.estado === 'borrador' ? 'por-vencer' : 'al-dia'}>{i.estado === 'borrador' ? 'Borrador' : 'Confirmado'}</InsigniaEstado>
                 </td>

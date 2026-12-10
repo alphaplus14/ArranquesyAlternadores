@@ -734,6 +734,7 @@ class CajaService
             ->where('v.estado', 'cerrada')->where('v.cerrada_at', '>=', $ini)->where('v.cerrada_at', '<', $fin)
             ->where('v.forma_pago', 'credito')
             ->whereNotNull('v.valor_total')
+            ->where('v.saldo_cargado', false) // S-169: un saldo cargado no es crédito del día
             ->selectRaw($this->dia('v.cerrada_at').' as dia, SUM(v.valor_total) as valor')
             ->groupBy('dia');
         foreach ($q->get() as $f) {

@@ -282,6 +282,9 @@ export default function IngresoDetalle() {
   const sinDescuento = descuentoDoc <= 0 && condicionDe(0, i.items.map((it) => Number(it.descuento_porcentaje))) === 'ninguno'
 
 
+  // S-169: documento de solo valor de la carga de la cartera: sin líneas ni etiquetas; solo su resumen.
+  const saldoInicial = i.saldo_inicial === true
+
   /** Quitar: directo con cantidad 1 y sin costo; si no, confirmación breve en la fila. */
   const pedirQuitar = (it: IngresoItem) => {
     if (it.cantidad > 1 || Number(it.costo_unitario) > 0) setQuitando(it.id)
@@ -296,7 +299,7 @@ export default function IngresoDetalle() {
         <BotonRegresar alternativa={urlVolver(RUTA_INGRESOS, RUTA_INGRESOS)} destino="Compras" />
         <div className="ingreso-titulo">
           <div className="ingreso-titulo-fila">
-            <h1>{i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
+            <h1>{saldoInicial ? 'Saldo inicial' : i.tipo === 'factura' ? 'Factura' : 'Remisión'} {i.numero_documento}</h1>
             {/* Estado que la pantalla ya conoce (no se consulta nada nuevo): corrigiendo, borrador o confirmada. */}
             <span className="estado-ingreso">
               {corrigiendo
@@ -317,14 +320,14 @@ export default function IngresoDetalle() {
         </div>
         {!borrador && !corrigiendo && (
           <div className="ingreso-acciones">
-            {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). */}
-            <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>
+            {/* RF-28: única vía para cambiar un ingreso confirmado (auditada). Un saldo inicial no tiene líneas que corregir. */}
+            {!saldoInicial && <button ref={botonCorregir} type="button" className="secundario" onClick={() => { setCorregido(null); setCorrigiendo(true) }}>Corregir</button>}
             {(i.correcciones?.length ?? 0) > 0 && (
               <button type="button" className="secundario" aria-haspopup="dialog" onClick={() => setVerCorrecciones(true)}>
                 Correcciones ({i.correcciones?.length})
               </button>
             )}
-            <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>
+            {!saldoInicial && <Link className="boton primario" to={`/logistica/etiquetas?ingreso=${i.id}`}>Imprimir etiquetas</Link>}
           </div>
         )}
       </div>
@@ -349,6 +352,19 @@ export default function IngresoDetalle() {
           />
         </Suspense>
       )}
+      {saldoInicial ? (
+        <section className="panel resumen-saldo-inicial" aria-label="Resumen del saldo inicial">
+          <dl>
+            <div><dt>Proveedor</dt><dd>{i.proveedor?.nombre}</dd></div>
+            <div><dt>Número</dt><dd>{i.numero_documento}</dd></div>
+            <div><dt>Fecha</dt><dd>{fechaCorta(i.fecha)}</dd></div>
+            <div><dt>Valor</dt><dd>{pesos(i.total ?? '0')}</dd></div>
+            <div><dt>Vence</dt><dd>{i.vence_el ? fechaCorta(i.vence_el) : '—'}</dd></div>
+            <div><dt>Estado</dt><dd><InsigniaEstado variante="al-dia" icono="check">Confirmada</InsigniaEstado></dd></div>
+          </dl>
+          <p className="nota-tenue">Saldo de cartera cargado de Contapyme: sin líneas, sin unidades ni etiquetas. Se paga desde Cuentas por pagar.</p>
+        </section>
+      ) : (
       <div ref={panelRef} className={borrador ? 'panel ingreso-con-barra' : 'panel ingreso-confirmado'} hidden={corrigiendo}>
         <div className="condiciones-documento">
           <ul className="condiciones-chips" aria-label="Condiciones del documento">
@@ -477,6 +493,7 @@ export default function IngresoDetalle() {
           </div>
         )}
       </div>
+      )}
 
       {verCorrecciones && !borrador && (i.correcciones?.length ?? 0) > 0 && (
         <Suspense fallback={null}>

@@ -16,7 +16,7 @@ class Proveedor extends Model
     protected $table = 'proveedores';
 
     /** S-29: asesor = nombre del asesor comercial (opcional). */
-    protected $fillable = ['nombre', 'nit', 'asesor', 'plazo_dias', 'dv'];
+    protected $fillable = ['nombre', 'nit', 'asesor', 'telefono', 'correo', 'departamento', 'ciudad', 'direccion', 'plazo_dias', 'dv'];
 
     protected function casts(): array
     {

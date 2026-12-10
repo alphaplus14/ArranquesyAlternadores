@@ -55,8 +55,8 @@ describe('S-131: anchos de la tabla de Compras', () => {
 
   it('desde 1400 px de caja (ventana de 1920) los porcentajes son los de referencia y el proveedor es flexible', () => {
     const a = { ...anchos(bloque('min-width: 900px')), ...anchos(bloque('min-width: 1400px')) }
-    expect(a).toMatchObject({ fecha: '9%', creado: '9%', tipo: '7%', documento: '15%', unidades: '8%', estado: '10%', usuario: '8%', accion: '10%', proveedor: 'auto' })
-    expect(suma(a)).toBe(76) // el proveedor toma el 24 % restante
+    expect(a).toMatchObject({ fecha: '9%', creado: '9%', tipo: '8%', documento: '14%', unidades: '7%', estado: '10%', usuario: '8%', accion: '10%', proveedor: 'auto' })
+    expect(suma(a)).toBe(75) // el proveedor toma el 25 % restante (S-169: Tipo más ancho para «Saldo inicial»)
   })
 
   it('entre 900 y 1399 px (ventana de 1366) los porcentajes suman menos de 100 y dejan al proveedor al menos un 17 %', () => {

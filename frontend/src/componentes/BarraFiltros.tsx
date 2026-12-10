@@ -13,7 +13,7 @@ import Icono from './Icono'
 export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase }: {
   busqueda?: { valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }
   /** `fechasLibres` (Cartera): arranca en «Personalizado», deja vaciar Desde y Hasta y no topa «Hasta» en hoy. */
-  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS }
+  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS; etiqueta?: string; agruparRango?: boolean }
   activos: number
   onLimpiar: () => void
   children?: ReactNode
@@ -44,8 +44,14 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
   const retardado = useDebounce(texto.trim(), 300)
   const ultimo = useRef(valor)
   // Si el filtro cambia desde afuera (Limpiar filtros, atrás), el campo lo sigue.
-  useEffect(() => { if (valor !== ultimo.current) { ultimo.current = valor; setTexto(valor) } }, [valor])
+  // Un cambio desde afuera deja el valor retardado (300 ms) desactualizado un momento: ese resto no debe reescribir el filtro.
+  const obsoleto = useRef<string | null>(null)
+  useEffect(() => { if (valor !== ultimo.current) { obsoleto.current = retardado; ultimo.current = valor; setTexto(valor) } }, [valor, retardado])
   useEffect(() => {
+    if (obsoleto.current !== null) {
+      if (retardado === obsoleto.current) return
+      obsoleto.current = null
+    }
     if (retardado !== ultimo.current) { ultimo.current = retardado; onCambio(retardado) }
   }, [retardado, onCambio])
 
@@ -70,7 +76,7 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
  * hacia adelante y tiene «Todos»); `futuro` deja elegir fechas posteriores a hoy. Se exporta para poder
  * ponerlo en otra posición de la barra, como `Buscador`.
  */
-export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false, fechasLibres = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean; fechasLibres?: boolean }) {
+export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false, fechasLibres = false, etiqueta = 'Período', agruparRango = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean; fechasLibres?: boolean; etiqueta?: string; agruparRango?: boolean }) {
   const [personal, setPersonal] = useState(() => fechasLibres || atajoDe(desde, hasta, atajos) === 'personalizado')
   const atajo = personal ? 'personalizado' : atajoDe(desde, hasta, atajos)
   const errorRango = desde && hasta && desde > hasta ? '«Desde» no puede ser posterior a «Hasta».' : null
@@ -78,7 +84,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
   return (
     <>
       <label className="barra-filtros-campo" htmlFor={id}>
-        <span className="etiqueta-campo">Período</span>
+        <span className="etiqueta-campo">{etiqueta}</span>
         <select
           id={id}
           value={atajo}
@@ -95,7 +101,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
         </select>
       </label>
       {atajo === 'personalizado' && (
-        <>
+        <span className={agruparRango ? 'barra-filtros-rango' : 'barra-filtros-rango-suelto'} role={agruparRango ? 'group' : undefined} aria-label={agruparRango ? 'Rango de fechas' : undefined}>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Desde</span>
             <input type="date" max={hasta || (fechasLibres || futuro ? undefined : hoy)} value={desde} onChange={(e) => (e.target.value || fechasLibres) && onCambio(e.target.value, hasta)} />
@@ -105,7 +111,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
             <input type="date" min={desde || undefined} max={fechasLibres || futuro ? undefined : hoy} value={hasta} onChange={(e) => (e.target.value || fechasLibres) && onCambio(desde, e.target.value)} />
             {errorRango && <span className="ayuda error" role="alert">{errorRango}</span>}
           </label>
-        </>
+        </span>
       )}
     </>
   )

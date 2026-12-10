@@ -95,6 +95,7 @@ class ReporteService
         $q = self::normalizar($filtros['q'] ?? '');
         $ingresos = $this->cartera->ingresosQueCuentan($proveedorId ? [$proveedorId] : null, Carbon::now())
             ->join('proveedores', 'proveedores.id', '=', 'ingresos.proveedor_id')
+            ->where('ingresos.saldo_inicial', false) // S-169: un saldo inicial no es una compra del período
             ->whereBetween('ingresos.fecha', [$desde->toDateString(), $hasta->toDateString()])
             ->when($filtros['forma_pago'] ?? null, fn ($w, $v) => $w->where('ingresos.forma_pago', $v))
             ->when($filtros['tipo'] ?? null, fn ($w, $v) => $w->where('ingresos.tipo', $v))

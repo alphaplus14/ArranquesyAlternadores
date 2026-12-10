@@ -50,6 +50,7 @@ class Ingreso extends Model
             'descuento_documento_porcentaje' => 'decimal:2',
             'total' => 'decimal:2',
             'diferencia_aceptada' => 'boolean',
+            'saldo_inicial' => 'boolean', // S-169
             'confirmado_at' => 'datetime',
         ];
     }
