@@ -64,7 +64,7 @@ El original del logo claro, sin modificar, es `assets/logoArranquesyAlternadores
 Una sola familia de letra para todos los roles: `--fuente` (`'Segoe UI', sans-serif`, la de logística), definida una vez en el `:root` de `index.css`. Títulos, cifras, tablas, diálogos y códigos de referencia la usan (los códigos se distinguen por color y peso, no por una monoespaciada).
 
 - En CSS se escribe `font-family: var(--fuente)` o `inherit` (o nada, porque `body`, `button`, `input`, `select` y `textarea` ya la llevan). Nunca un nombre de fuente, una variable nueva con fuente propia ni `fontFamily` en línea; `--fuente-nombre` (S-142) es solo un alias de `var(--fuente)`.
-- `admin.css` cambia colores, bordes y espaciado del admin, pero no la familia ni la barra superior (sin líneas de color: la misma de los demás roles).
+- `admin.css` cambia colores, bordes y espaciado del admin, pero no la familia ni la barra superior: es la misma de los demás roles (alto, logo, botón de menú, campana y pastilla del usuario de `index.css`; `admin.css` no le pone reglas y su `--alto-barra` vale lo mismo, 4rem).
 - No se cargan fuentes propias: sin `@font-face`, `@fontsource` ni CDN.
 - `src/tipografia.test.ts` recorre todas las hojas de `src` y falla si algo de lo anterior se rompe.
 

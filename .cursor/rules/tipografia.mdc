@@ -8,5 +8,5 @@ alwaysApply: false
 
 - Todos los roles (admin, logística, mostrador, contable) usan una sola familia: `--fuente` de `frontend/src/index.css` (Segoe UI, la de logística). También en títulos, cifras, tablas y códigos de referencia: sin monoespaciada.
 - `font-family` solo con `var(--fuente)` o `inherit`. Nunca un nombre de fuente, `@font-face`, `@fontsource`, fuentes de CDN ni `fontFamily` en línea en un `.tsx`.
-- `admin.css` puede cambiar colores, bordes y espaciado, pero no la familia ni la barra superior (sin líneas de color propias).
+- `admin.css` puede cambiar colores, bordes y espaciado, pero no la familia ni la barra superior, que es la misma en todos los roles (alto, logo, botón de menú, campana y pastilla del usuario salen de `index.css`; `admin.css` no le pone reglas).
 - Lo vigila `frontend/src/tipografia.test.ts`: si falla, se corrige el CSS, no el test.
