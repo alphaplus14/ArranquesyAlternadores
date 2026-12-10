@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
-import { infoPagina, type DocumentoPendiente, type PaginaHistorial, type ResumenSaldo } from '../../api/tipos'
+import { infoPagina, type DatosPagina, type DocumentoPendiente, type PaginaHistorial, type ResumenSaldo } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
@@ -11,9 +11,10 @@ import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import BotonFila from '../../componentes/BotonFila'
 import { DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
+import CeldaDocumento from '../../componentes/cartera/CeldaDocumento'
 import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
-import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
+import Paginacion from '../../componentes/Paginacion'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useCuentasPago } from '../../hooks/useCatalogos'
@@ -139,7 +140,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
         </div>
 
         <div className="flujo">
-          {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} hueco={hueco} />}
+          {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} hueco={hueco} />}
           {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} hueco={hueco} />}
           {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} />}
         </div>
@@ -150,24 +151,34 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 
 type EstadoFactura = 'todas' | 'vencidas' | 'por_vencer'
 
-/** Facturas con saldo: la lista ya viene completa; se filtra en el cliente (estado y número). */
-function FacturasConSaldo({ config: c, titular, documentos, hueco }: {
+/** S-124: la misma respuesta de /saldo cuando se pide `por_pagina`: `documentos` es la página filtrada. */
+interface PaginaSaldo extends SaldoTitular {
+  paginacion?: DatosPagina
+  /** Pendiente de todo lo filtrado, no solo de la página. */
+  pendiente_filtrado?: string
+}
+
+/** Facturas con saldo: filtros (estado y número) y páginas en el servidor. */
+function FacturasConSaldo({ config: c, titular, hueco }: {
   config: ConfigCuenta
   titular: string
-  documentos: DocumentoPendiente[]
   hueco: HTMLDivElement | null
 }) {
   const qc = useQueryClient()
-  const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
+  const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
   const [pagando, setPagando] = useState<DocumentoPendiente | null>(null)
-  const q = f.f_q.trim().toLowerCase()
-  const visibles = documentos
-    .filter((d) => f.f_estado === 'todas' || (f.f_estado === 'vencidas' ? d.dias_vencido > 0 : d.dias_vencido === 0))
-    .filter((d) => q === '' || nombreDocumento(d).toLowerCase().includes(q) || String(d.numero_documento ?? '').toLowerCase().includes(q))
-    .sort((a, b) => (a.vence_el ?? a.fecha).localeCompare(b.vence_el ?? b.fecha) || a.id - b.id)
+  const params = { estado: f.f_estado, q: f.f_q.trim() || undefined, page: pagina, por_pagina: 25 }
+  // La clave empieza como la del saldo: registrar un pago la vuelve a pedir.
+  const tabla = useQuery({
+    queryKey: [c.tipo === 'proveedor' ? 'saldo-proveedor' : 'saldo-cliente', c.id, 'documentos', params],
+    queryFn: async () => (await api.get<PaginaSaldo>(c.rutaSaldo, { params })).data,
+    placeholderData: (previo) => previo,
+  })
+  const visibles = tabla.data?.documentos ?? []
+  const datosPagina = tabla.data ? { data: visibles, ...(tabla.data.paginacion ?? { current_page: 1, last_page: 1, total: visibles.length }) } : undefined
   // RF-30: el umbral «por vencer» es el de la bandeja (cartera.aviso_dias); no se escribe a mano.
   const avisoDias = useVencimientos().data?.aviso_dias
-  const pendiente = visibles.reduce((s, d) => s + Number(d.pendiente), 0)
+  const pendiente = tabla.data?.pendiente_filtrado ?? String(visibles.reduce((s, d) => s + Number(d.pendiente), 0))
 
   return (
     <div className="flujo">
@@ -181,30 +192,28 @@ function FacturasConSaldo({ config: c, titular, documentos, hueco }: {
           opciones={[{ valor: 'todas', texto: 'Todas' }, { valor: 'vencidas', texto: 'Vencidas' }, { valor: 'por_vencer', texto: 'Por vencer' }]}
         />
       </BarraFiltros>, hueco)}
-      {visibles.length === 0 ? (
+      {tabla.isError && !tabla.data ? <ErrorCarga onReintentar={() => void tabla.refetch()} /> : !tabla.data ? <p className="vacio">Cargando…</p> : visibles.length === 0 ? (
         <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros={`${c.tipo === 'proveedor' ? 'Este proveedor' : 'Este cliente'} no tiene facturas con saldo.`} onLimpiar={limpiar} /></p>
       ) : (
         <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
-          <table className="documentos-pendientes">
+          <table className="documentos-pendientes tabla-documentos" aria-busy={tabla.isFetching}>
             <thead>
-              <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
+              <tr><th>Documento</th><th>Fecha</th><th className="cifra">Valor</th><th className="cifra">Abonado</th><th className="cifra">Pendiente</th><th>Vence</th><th>Estado</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
             </thead>
             <tbody>
               {visibles.map((d) => (
                 <tr key={d.id}>
-                  <td className="col-documento">{nombreDocumento(d)}</td>
-                  <td>{fechaCorta(d.fecha)}</td>
+                  <td className="col-documento"><CeldaDocumento tipo={d.tipo} numero={d.numero_documento} id={d.id} unidad={c.tipo === 'proveedor' ? 'ingreso' : 'venta'} /></td>
+                  <td className="dato-secundario">{fechaCorta(d.fecha)}</td>
+                  <td className="cifra dato-secundario">{pesos(d.valor)}</td>
+                  <td className="cifra dato-secundario">{pesos(d.abonado)}</td>
+                  <td className="cifra dato-pendiente"><strong>{pesos(d.pendiente)}</strong></td>
                   <td className={d.dias_vencido > 0 ? 'fecha-vencida' : undefined}>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
                   <td>
                     <InsigniaEstado variante={varianteVencimiento(d, avisoDias)}>
                       {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
                     </InsigniaEstado>
                   </td>
-                  <td className="cifra">
-                    {pesos(d.valor)}
-                    {Number(d.abonado) > 0 && <small className="abonado-documento">Abonado {pesos(d.abonado)}</small>}
-                  </td>
-                  <td className="cifra"><strong>{pesos(d.pendiente)}</strong></td>
                   {c.conPagar && (
                     <td className="boton-fila-columna">
                       <BotonFila variante="pagar" descripcion={`Pagar ${nombreDocumento(d)} de ${titular}`} onClick={() => setPagando(d)} />
@@ -213,15 +222,15 @@ function FacturasConSaldo({ config: c, titular, documentos, hueco }: {
                 </tr>
               ))}
               <tr className="fila-total">
-                <td colSpan={5}>{activos > 0 ? 'Pendiente de lo filtrado' : 'Pendiente total'}</td>
+                <td colSpan={4}>{activos > 0 ? 'Pendiente de lo filtrado' : 'Pendiente total'}</td>
                 <td className="cifra">{pesos(pendiente)}</td>
-                {c.conPagar && <td />}
+                <td colSpan={c.conPagar ? 3 : 2} />
               </tr>
             </tbody>
           </table>
         </div>
       )}
-      <ConteoRegistros total={visibles.length} />
+      <Paginacion pagina={datosPagina} onCambiar={irA} numeros />
       {pagando && (
         <DialogoMovimiento
           titulo="Registrar pago"

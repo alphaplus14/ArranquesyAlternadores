@@ -94,7 +94,7 @@ describe('estado de las listas en la URL', () => {
 
   it('la pestaña activa de la cuenta vive en la URL (?pestana=) y la de por defecto se omite', async () => {
     abrir(['/contable/proveedores/3'])
-    await screen.findByText('Factura F-100')
+    await screen.findByText('F-100')
     await userEvent.setup().click(screen.getByRole('radio', { name: 'Historial de pagos' }))
     await waitFor(() => expect(ubicacion()).toBe('/contable/proveedores/3?pestana=historial'))
     await userEvent.setup().click(screen.getByRole('radio', { name: /Facturas con saldo/ }))
@@ -107,7 +107,7 @@ describe('barras de búsqueda y filtros (RF-29)', () => {
     const { container } = render(<div />)
     container.remove()
     abrir(['/contable/proveedores/3'])
-    await screen.findByText('Factura F-100')
+    await screen.findByText('F-100')
     const barra = () => document.querySelector('.barra-filtros') as HTMLElement
     expect(barra().className).toContain('barra-contable')
     const usuario = userEvent.setup()

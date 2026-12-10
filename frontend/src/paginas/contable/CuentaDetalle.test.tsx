@@ -30,7 +30,12 @@ const estado = {
 
 beforeEach(() => {
   get.mockReset()
-  get.mockImplementation(async (url: string) => {
+  get.mockImplementation(async (url: string, cfg?: { params?: { q?: string; por_pagina?: number } }) => {
+    // El servidor filtra y pagina cuando la tabla pide `por_pagina`.
+    if (url === '/proveedores/3/saldo' && cfg?.params?.por_pagina) {
+      const documentos = saldo.documentos.filter((d) => !cfg.params?.q || d.numero_documento === cfg.params.q)
+      return { data: { ...saldo, documentos, paginacion: { current_page: 1, last_page: 1, per_page: 25, total: documentos.length }, pendiente_filtrado: String(documentos.length * 1000) } }
+    }
     if (url === '/proveedores/3/saldo') return { data: saldo }
     if (url === '/proveedores/3/estado-cuenta') return { data: estado }
     return { data: { data: [], current_page: 1, last_page: 1, per_page: 50, total: 0, totales: {}, aviso_dias: 7 } }
@@ -45,7 +50,7 @@ async function abrir() {
       </MemoryRouter>
     </AvisosProvider></QueryClientProvider>,
   )
-  await screen.findByText('Factura D1')
+  await screen.findByText('D1')
   return userEvent.setup()
 }
 const limpio = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ')
@@ -78,6 +83,14 @@ describe('S-124: detalle contable', () => {
     expect(screen.getByText('3 registros').closest('.paginacion')).not.toBeNull()
     await u.type(screen.getByRole('searchbox'), 'D2')
     await waitFor(() => expect(screen.getByText('1 registro')).toBeTruthy())
+  })
+
+  it('S-73: «Documento» primero, con número y tipo, y «Vence» y «Estado» separadas', async () => {
+    await abrir()
+    expect([...document.querySelectorAll('.tabla-documentos th')].map((th) => th.textContent)).toEqual(['Documento', 'Fecha', 'Valor', 'Abonado', 'Pendiente', 'Vence', 'Estado', 'Acciones'])
+    expect(document.querySelector('.doc-cartera strong')?.textContent).toBe('D1')
+    expect(document.querySelector('.doc-cartera small')?.textContent).toBe('Factura')
+    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeTruthy()
   })
 
   it('el buscador no baja a una fila propia: ocupa el espacio libre junto a la sección', async () => {

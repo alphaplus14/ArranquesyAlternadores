@@ -4098,10 +4098,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 /* Tablas de documentos (S-124, S-73): filas de ~50 px, el número del documento arriba y su tipo debajo; lo secundario en gris
    y el pendiente como cifra principal. */
 .detalle-cuenta .tabla-documentos td { height: 50px; padding-top: 4px; padding-bottom: 4px; }
-.celda-documento { display: block; line-height: 1.25; }
-.celda-documento strong { display: block; font-weight: 600; }
-.celda-documento small { display: block; color: var(--suave); }
-.celda-documento .sin-numero { display: block; color: var(--suave); }
+.doc-cartera { display: block; line-height: 1.25; }
+.doc-cartera strong { display: block; font-weight: 600; }
+.doc-cartera small { display: block; color: var(--suave); font-weight: 400; }
+.doc-cartera .sin-numero { display: block; color: var(--suave); }
 .detalle-cuenta .tabla-documentos td.dato-secundario { color: var(--suave); }
 .detalle-cuenta .tabla-documentos td.dato-pendiente { font-size: calc(1em + 1pt); }
 .detalle-cuenta .tabla-documentos td.dato-pendiente strong { font-weight: 600; }

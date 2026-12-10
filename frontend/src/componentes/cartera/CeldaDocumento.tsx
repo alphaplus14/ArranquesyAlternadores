@@ -12,7 +12,7 @@ export default function CeldaDocumento({ tipo, numero, id, unidad = 'venta' }: {
 }) {
   const nombreTipo = tipo ? NOMBRE_TIPO[tipo] : undefined
   return (
-    <span className="celda-documento">
+    <span className="doc-cartera">
       {numero ? <strong>{numero}</strong> : <span className="sin-numero">Sin número</span>}
       <small>{numero ? (nombreTipo ?? 'Venta') : nombreTipo ? `${nombreTipo} · ${unidad} #${id}` : `Venta #${id}`}</small>
     </span>

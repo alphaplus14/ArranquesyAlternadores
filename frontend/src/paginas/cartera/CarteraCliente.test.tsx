@@ -163,7 +163,7 @@ describe('S-124: detalle de cartera de un cliente', () => {
     abrir()
     await listo()
     expect([...document.querySelectorAll('.tabla-documentos th')].map((th) => th.textContent)).toEqual(['Documento', 'Cierre', 'Total (IVA incl.)', 'Aplicado', 'Pendiente', 'Vence', 'Estado', 'Acciones'])
-    expect(document.querySelector('.celda-documento')?.textContent).toMatch(/F-1/)
+    expect(document.querySelector('.doc-cartera')?.textContent).toMatch(/F-1/)
     expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeTruthy()
     expect(get.mock.calls.some(([u, cfg]) => u === '/clientes/7/cartera' && cfg?.params?.por_pagina === 25 && cfg?.params?.page === 1)).toBe(true)
     expect(screen.getByPlaceholderText('N.º de factura o remisión')).toBeTruthy()
