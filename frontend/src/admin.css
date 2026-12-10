@@ -91,8 +91,8 @@ html.app-admin {
   --sombra-pop: 0 12px 32px rgba(10, 27, 102, 0.16);
   --hover-sutil: rgba(20, 26, 51, 0.06);
   --velo-menu: rgba(20, 26, 51, 0.3);
-  /* Barra superior: 56 px, sin líneas de color (S-170). */
-  --alto-barra: 56px;
+  /* Barra superior: la misma de los demás roles (4rem, index.css); el menú lateral fijo se pega debajo (S-170). */
+  --alto-barra: 4rem;
   --ancho-menu: 236px;
   font-feature-settings: 'tnum' 1;
 }
@@ -141,9 +141,10 @@ html.app-admin button.icono-accion.peligro { background: var(--acento-suave); bo
 html.app-admin button.icono-accion.peligro:hover { background: var(--peligro-relleno); border-color: var(--peligro-relleno); color: var(--sobre-relleno); }
 html.app-admin button.icono-accion.ok { background: var(--ok-fondo); border-color: var(--ok-fondo); color: var(--exito); }
 html.app-admin button.icono-accion.ok:hover { background: var(--exito); border-color: var(--exito); color: var(--sobre-relleno); }
-/* Botón de icono suelto (cerrar un diálogo, menú): fondo gris suave, nunca transparente. */
-html.app-admin .icono-boton { background: var(--suave-fondo); color: var(--titulo); border-radius: var(--radio-control); }
-html.app-admin .icono-boton:hover:not(:disabled) { background: var(--titulo-suave-hover); }
+/* Botón de icono suelto (cerrar un diálogo): fondo gris suave, nunca transparente. El de la barra superior queda
+   como en los demás roles (S-170); `:where()` no cambia la especificidad. */
+html.app-admin .icono-boton:not(:where(.barra-superior > .icono-boton)) { background: var(--suave-fondo); color: var(--titulo); border-radius: var(--radio-control); }
+html.app-admin .icono-boton:not(:where(.barra-superior > .icono-boton)):hover:not(:disabled) { background: var(--titulo-suave-hover); }
 /* Enlaces: siguen siendo texto (no son botones). */
 html.app-admin .enlace { font-weight: 600; text-underline-offset: 2px; }
 
@@ -212,32 +213,15 @@ html.app-admin .aviso { border-radius: 10px; }
    Fase 2: barra superior y menú lateral (S-119).
    ========================================================================== */
 
-/* ───────────── 13. Barra superior: la de los demás roles (blanca, con su sombra suave), en 56 px ─────────────
-   S-170: sin la línea amarilla ni el filo rojo de antes. Solo cambian el alto y el espaciado, porque el menú
-   lateral fijo del admin se pega debajo de ella (--alto-barra). */
-html.app-admin .barra-superior { height: var(--alto-barra); padding: 0 18px; gap: 14px; }
-html.app-admin .barra-superior .logo-empresa { height: 38px; }
-html.app-admin .barra-superior > .icono-boton { width: 36px; height: 36px; border-radius: var(--radio-control); }
-html.app-admin .barra-superior > .icono-boton svg { width: 20px; height: 20px; }
-/* Pastilla del usuario: avatar amarillo con anillo azul, nombre en azul y el rol debajo. */
-html.app-admin .menu-usuario-boton {
-  min-height: 40px; padding: 4px 10px 4px 4px; gap: 10px;
-  border: 1px solid var(--borde); border-radius: 99px; background: var(--fondo-app); color: var(--titulo);
-}
-html.app-admin .menu-usuario-boton:hover, html.app-admin .menu-usuario-boton.abierto { background: var(--suave-fondo); border-color: var(--borde-fuerte); }
-html.app-admin .avatar { box-shadow: none; }
-html.app-admin .menu-usuario .avatar {
+/* ───────────── 13. Barra superior: la MISMA de los demás roles (index.css) ─────────────
+   S-170 (ajuste del 9-dic-2026): alto, logo, botón de menú, campana, pastilla y avatar del usuario y sombra salen
+   de index.css; aquí no se les pone ninguna regla (lo vigila tipografia.test.ts). Solo cambia la paleta del rol.
+   El panel que despliega el usuario conserva su aspecto. */
+html.app-admin .avatar:not(:where(.menu-usuario-boton > .avatar)) { box-shadow: none; }
+html.app-admin .menu-usuario-panel .avatar {
   background: var(--foco); color: var(--texto-sobre-resalte); border: 2px solid var(--titulo); font-weight: 700;
 }
-html.app-admin .menu-usuario-boton .avatar { width: 30px; height: 30px; font-size: 0.87rem; }
-html.app-admin .menu-usuario-nombre { font-size: 0.87rem; font-weight: 700; color: var(--titulo); }
-html.app-admin .menu-usuario-rol { font-size: 0.73rem; color: var(--texto-tenue); }
 html.app-admin .menu-usuario-panel { border-color: var(--borde); }
-/* Campana del centro de alertas (S-158): pastilla redondeada con borde y azul del título, como la del usuario;
-   con error o atención conserva el rojo o el amarillo del estado. */
-html.app-admin .centro-boton.en-barra { width: 40px; height: 40px; min-height: 40px; }
-html.app-admin .centro-boton.en-barra:not(.error):not(.atencion) { background: var(--fondo-app); color: var(--titulo); border-color: var(--borde); }
-html.app-admin .centro-boton.en-barra:not(.error):not(.atencion):hover:not(:disabled) { background: var(--suave-fondo); border-color: var(--borde-fuerte); }
 html.app-admin .menu-usuario-item:hover, html.app-admin .menu-usuario-item:focus-visible, html.app-admin .menu-usuario-item:focus {
   background: var(--suave-fondo); box-shadow: inset 3px 0 0 var(--titulo); color: var(--titulo);
 }
@@ -304,8 +288,6 @@ html.app-admin .menu .pie-legal a::before { content: none; }
   html.app-admin .menu-abierto .menu { transform: none; }
   html.app-admin .menu-abierto .velo { display: block; position: fixed; inset: var(--alto-barra) 0 0 0; border: 0; border-radius: 0; background: var(--velo-menu); z-index: 20; }
   html.app-admin .contenido { padding: 16px 16px 32px; }
-  html.app-admin .menu-usuario-texto, html.app-admin .menu-usuario-chevron { display: none; }
-  html.app-admin .menu-usuario-boton { padding: 4px; }
 }
 @media (max-width: 479px) {
   html.app-admin .menu-usuario-panel { top: calc(var(--alto-barra) + 8px); }
@@ -449,8 +431,6 @@ html.app-admin .centro-pestana-novedades {
 html.app-admin .centro-seccion { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
 html.app-admin .centro-seccion[hidden] { display: none; }
 html.app-admin .centro-seccion > div { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
-/* Solo novedades: la campana se distingue sin el amarillo de una alerta (el número dice cuántas). */
-html.app-admin .centro-boton.en-barra.info:not(.error):not(.atencion) { background: var(--titulo-suave); border-color: var(--titulo); }
 /* Alerta fija de días sin cerrar: el texto y debajo «Ver día». */
 html.app-admin .alerta-cuerpo .alerta-accion { display: inline-flex; margin-top: 8px; color: var(--sobre-relleno); text-decoration: none; }
 

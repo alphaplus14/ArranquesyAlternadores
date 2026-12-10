@@ -103,13 +103,22 @@ describe('S-170: una sola tipografía para todos los roles', () => {
 })
 
 describe('S-170: la barra superior del admin es la de los demás roles', () => {
-  it('admin.css no le pone bordes, sombra ni fondo propios a la barra superior', () => {
+  it('admin.css no le pone ninguna regla a la barra superior ni a lo que va dentro (logo, menú, campana y usuario)', () => {
     const admin = hojas.find((h) => h.archivo === 'admin.css')!
-    const reglas = [...sinComentarios(admin.css).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((m) => m[1].split(',').some((s) => /\.barra-superior\s*$/.test(s.trim())))
-    expect(reglas.length).toBeGreaterThan(0)
-    const propias = reglas.flatMap((m) => declaraciones('admin.css', `{${m[2]}}`))
-      .filter((d) => /^(border|box-shadow|background|outline)/.test(d.propiedad))
-    expect(propias.map(texto)).toEqual([])
+    // Lo excluido con :not(:where(...)) no cuenta: así se deja la barra fuera de una regla general del admin.
+    const selectores = [...sinComentarios(admin.css).matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .flatMap((m) => m[1].split(','))
+      .map((s) => s.trim().replace(/:not\(:where\((?:[^()]|\([^()]*\))*\)\)/g, ''))
+    const DE_LA_BARRA = /\.(barra-superior|logo-empresa|logo-enlace|menu-usuario-boton|menu-usuario-texto|menu-usuario-nombre|menu-usuario-rol|menu-usuario-chevron|centro-boton|centro-contador|centro-marca)(?![\w-])/
+    expect(selectores.filter((s) => DE_LA_BARRA.test(s))).toEqual([])
+  })
+
+  it('el alto que usa el menú lateral del admin (--alto-barra) es el de la barra de index.css', () => {
+    const base = hojas.find((h) => h.archivo === HOJA_DE_LA_FUENTE)!
+    const alto = sinComentarios(base.css).match(/\n\.barra-superior\s*\{[^}]*?height:\s*([^;]+);/)?.[1].trim()
+    const admin = hojas.find((h) => h.archivo === 'admin.css')!
+    const altosAdmin = declaraciones('admin.css', admin.css).filter((d) => d.propiedad === '--alto-barra').map((d) => d.valor)
+    expect(alto).toBeTruthy()
+    expect(altosAdmin).toEqual([alto])
   })
 })

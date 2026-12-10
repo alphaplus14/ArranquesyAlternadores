@@ -120,6 +120,8 @@
   --grafico-alerta: #D55E00;
   --grafico-rejilla: #E4EAF4;
   --sombra-barra: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
+  /* La de la barra superior, aparte: admin.css redefine --sombra-barra para sus tarjetas y la barra es la misma en todos los roles (S-170). */
+  --sombra-barra-superior: 0 1px 4px rgba(14, 26, 51, 0.08), 0 0 2px rgba(14, 26, 51, 0.05);
   /* S-170: la ÚNICA familia de letra de la app, la misma para todos los roles (también títulos, cifras y códigos).
      Ninguna otra hoja la redefine ni escribe nombres de fuente: usan var(--fuente) o inherit (src/tipografia.test.ts). */
   --fuente: 'Segoe UI', sans-serif;
@@ -187,6 +189,7 @@ html[data-tema='oscuro'] {
   --velo-menu: rgba(4, 8, 16, 0.55);
   --hover-sutil: rgba(255, 255, 255, 0.08);
   --sombra-barra: 0 0 0 1px var(--borde);
+  --sombra-barra-superior: 0 0 0 1px var(--borde);
   --marca-texto: color-mix(in srgb, var(--acento) 38%, #FFFFFF);
   --marca-fondo-oscuro: color-mix(in srgb, var(--acento-hover) 86%, #FFFFFF); /* relleno del botón primario: más vivo que el acento, con texto blanco ≥ 4,5:1 */
   --marca: var(--marca-fondo-oscuro);
@@ -276,7 +279,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
   gap: 12px;
   padding: 0 20px;
   background: var(--panel);
-  box-shadow: var(--sombra-barra);
+  box-shadow: var(--sombra-barra-superior);
   position: sticky;
   top: 0;
   z-index: 30;
