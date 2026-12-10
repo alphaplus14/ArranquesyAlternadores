@@ -81,3 +81,18 @@ describe('S-146: «Regresar» compacto en listas (soloConHistorial)', () => {
     expect(screen.getByTestId('url').textContent).toBe('/lista?q=x')
   })
 })
+
+describe('S-173: «Regresar» es solo una flecha', () => {
+  it('no muestra texto, pero conserva el nombre accesible y el título', async () => {
+    render(
+      <MemoryRouter initialEntries={['/lista', '/detalle']} initialIndex={1}>
+        <Routes><Route path="/detalle" element={<BotonRegresar alternativa="/lista" destino="la lista" />} /></Routes>
+      </MemoryRouter>,
+    )
+    const boton = screen.getByRole('button', { name: 'Regresar a la lista' })
+    expect(boton.textContent).toBe('')
+    expect(boton.getAttribute('title')).toBe('Regresar a la lista')
+    expect(boton.querySelector('svg')).not.toBeNull()
+    expect(boton.className).toContain('boton-volver-flecha')
+  })
+})
