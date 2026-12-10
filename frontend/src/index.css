@@ -3243,6 +3243,12 @@ button.boton-volver { cursor: pointer; font-family: inherit; }
 .cuenta-encabezado .cuenta-datos { margin: 2px 0 0; font-size: 0.9rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
 a.boton-volver, button.boton-volver { min-height: 40px; }
+/* S-124: acciones del detalle a la derecha, en la misma línea del nombre; «Regresar» del alto de los controles. */
+.cuenta-encabezado .cuenta-titular { flex: 1 1 12rem; min-width: 0; }
+.cuenta-encabezado .cuenta-nombre { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cuenta-encabezado .cuenta-nombre .chip { flex: none; }
+.cuenta-encabezado .cuenta-acciones { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.encabezado-volver.cuenta-encabezado a.boton-volver, .encabezado-volver.cuenta-encabezado button.boton-volver { min-height: 44px; }
 @media (max-width: 899px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
 /* Botón «Regresar» en la línea de la franja «Resumen». */
 .resumen-fila { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }

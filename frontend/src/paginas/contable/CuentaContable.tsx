@@ -6,7 +6,7 @@ import { infoPagina, type DocumentoPendiente, type PaginaHistorial, type Resumen
 import { useAuth } from '../../auth/AuthProvider'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
-import BotonRegresar from '../../componentes/BotonRegresar'
+import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import BotonFila from '../../componentes/BotonFila'
 import { Antiguedad, DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
@@ -21,7 +21,6 @@ import { invalidarCartera, urlVolver, varianteVencimiento } from './cartera'
 import { useVencimientos } from '../../hooks/useVencimientos'
 import '../../componentes/cartera.css'
 import InsigniaEstado from '../../componentes/InsigniaEstado'
-import Icono from '../../componentes/Icono'
 import ErrorCarga from '../../componentes/ErrorCarga'
 
 /** Saldo de un titular (proveedor o cliente) con el contrato común de /saldo. */
@@ -108,15 +107,13 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   return (
     <div className="pila">
       {/* RF-29: encabezado compacto; el saldo ya está en la tarjeta «Saldo», no se repite en el subtítulo. */}
-      <div className="pagina-encabezado encabezado-volver cuenta-encabezado">
-        <BotonRegresar alternativa={urlVolver(c.lista.detalle, c.lista.ruta)} destino={c.lista.texto} />
-        {/* Decorativo: persona para el cliente, edificio para el proveedor. */}
-        <span className="cuenta-icono" aria-hidden="true"><Icono nombre={c.tipo === 'cliente' ? 'persona' : 'edificio'} /></span>
-        <div>
-          <h1 title={t.nombre}>{t.nombre}</h1>
-          {t.detalle && <p className="cuenta-datos" title={t.detalle}>{t.detalle}</p>}
-        </div>
-      </div>
+      <EncabezadoDetalle
+        alternativa={urlVolver(c.lista.detalle, c.lista.ruta)}
+        destino={c.lista.texto}
+        icono={c.tipo === 'cliente' ? 'persona' : 'edificio'}
+        titulo={t.nombre}
+        detalle={t.detalle}
+      />
 
       <section className="tarjeta-pagina">
         <Antiguedad resumen={data} />
