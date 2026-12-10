@@ -121,6 +121,12 @@ describe('Cartera: barra de filtros', () => {
     fireEvent.click(container.querySelector('button.resumen-barra') as HTMLElement)
   })
 
+  it('el resumen es el compacto, en una fila de columnas iguales', () => {
+    const { container } = montar()
+    expect(container.querySelector('.resumen.resumen-bajo')).toBeTruthy()
+    expect(css).toMatch(/\.pagina-cartera \.resumen\.resumen-bajo\.abierto \.medidas \{[^}]*grid-auto-columns: minmax\(0, 1fr\)/)
+  })
+
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {
     montar()
     await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))

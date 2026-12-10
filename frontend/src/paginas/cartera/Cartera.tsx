@@ -85,6 +85,7 @@ export default function Cartera() {
       <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
+        bajo
         compacto={(
           <>
             <span>Cartera <strong>{t ? pesos(t.cartera_total) : '—'}</strong></span>

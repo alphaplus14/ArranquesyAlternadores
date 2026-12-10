@@ -4130,3 +4130,8 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 
 /* S-124 (lista de Cartera): las cajitas de antigüedad van sobre fondo de superficie. */
 .pagina-cartera .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { background: var(--panel); }
+
+/* S-124 (lista de Cartera): una sola fila de columnas iguales, sean tres tarjetas o cuatro (sin período no hay «Ventas»). */
+@media (min-width: 1000px) {
+  .pagina-cartera .resumen.resumen-bajo.abierto .medidas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 17px; padding-right: 17px; }
+}
