@@ -7,7 +7,7 @@ Esta política le explica quién guarda sus datos personales, cuáles son, para 
 ## 1. En pocas palabras
 
 - **Quién:** [PENDIENTE: razón social] (Arranques y Alternadores la 8va) es el responsable de sus datos.
-- **Qué:** solo lo necesario para el negocio: nombre, documento y teléfono de clientes; datos básicos de proveedores y empleados; y los registros de las operaciones.
+- **Qué:** solo lo necesario para el negocio: nombre, documento y datos de contacto (teléfono, correo, dirección, ciudad y departamento) de clientes; datos básicos y de contacto de proveedores; datos básicos de empleados; y los registros de las operaciones.
 - **Para qué:** llevar la cartera, cobrar, atender reclamos y cumplir las obligaciones contables y legales del local.
 - **Con quién:** con nadie para publicidad o ventas. Solo con autoridades cuando la ley lo exija.
 - **Sus derechos:** puede conocer, corregir o pedir la supresión de sus datos, y quejarse ante la Superintendencia de Industria y Comercio. Ver las secciones 9 y 11.
@@ -47,7 +47,7 @@ Esta política se hace conforme a:
 
 ## 4. Definiciones básicas
 
-- **Dato personal:** información que identifica o puede identificar a una persona natural (nombre, documento, teléfono).
+- **Dato personal:** información que identifica o puede identificar a una persona natural (nombre, documento, teléfono, correo, dirección).
 - **Titular:** la persona a quien pertenecen los datos.
 - **Tratamiento:** cualquier uso de los datos (recolectar, guardar, consultar, usar, actualizar, suprimir).
 - **Responsable:** quien decide sobre la base de datos y su tratamiento.
@@ -60,8 +60,8 @@ Esta lista corresponde a lo que el sistema realmente guarda.
 
 | Titular | Datos que se guardan | Finalidad |
 | --- | --- | --- |
-| **Clientes** (ventas a crédito y cartera) | Nombre, número de documento (opcional), teléfono (opcional), plazo de pago en días y si está activo. Asociados: las ventas a crédito (tipo y número de la factura o remisión, valor total, fechas de cierre y de vencimiento), los recibos de abono (valor, fecha, cuenta de pago, referencia, nota y a qué facturas o remisiones se aplicó), el saldo a favor y sus aplicaciones, y las anulaciones con su motivo | Identificar al cliente; llevar la cartera; calcular saldos y vencimientos; cobrar y hacer seguimiento a la deuda; atender soporte, reclamos y garantías; cumplir obligaciones contables y legales |
-| **Proveedores** | Nombre o razón social, NIT y su dígito de verificación, nombre del asesor (opcional, sin teléfono ni correo), plazo de pago, compras y pagos (valor, fecha, cuenta, referencia y nota) | Registrar compras, cuentas por pagar y pagos; identificar al proveedor |
+| **Clientes** (ventas a crédito y cartera) | Nombre, número de documento (opcional), teléfono, correo, departamento, ciudad y dirección (todos opcionales), plazo de pago en días y si está activo. Asociados: el saldo inicial que se cargó de la cartera anterior («saldo cargado»), si lo hay; las ventas a crédito (tipo y número de la factura o remisión, valor total, fechas de cierre y de vencimiento), los recibos de abono (valor, fecha, cuenta de pago, referencia, nota y a qué facturas o remisiones se aplicó), el saldo a favor y sus aplicaciones, y las anulaciones con su motivo | Identificar al cliente; llevar la cartera; calcular saldos y vencimientos; cobrar y hacer seguimiento a la deuda; atender soporte, reclamos y garantías; cumplir obligaciones contables y legales |
+| **Proveedores** | Nombre o razón social, NIT y su dígito de verificación, nombre del asesor (opcional), teléfono, correo, departamento, ciudad y dirección de la empresa (opcionales), plazo de pago, el saldo inicial que se cargó de las cuentas por pagar anteriores («saldo inicial»), si lo hay, compras y pagos (valor, fecha, cuenta, referencia y nota) | Registrar compras, cuentas por pagar y pagos; identificar al proveedor |
 | **Empleados** (cuenta de empleados) | Nombre, documento (opcional), si está activo, préstamos y abonos con fecha, valor, forma de pago (caja o descuento de nómina), cuenta y nota | Llevar el control de los préstamos al empleado y sus abonos. No se calcula nómina ni prestaciones |
 | **Dueños de las billeteras digitales** del local | Nombre y si está activo, ligado a las cuentas de billetera (por ejemplo, Nequi o Daviplata) que están a su nombre | Saber a nombre de quién está cada billetera y agrupar sus saldos en los reportes de caja del administrador y del contable. El personal de mostrador no ve dueños ni saldos |
 | **Usuarios del sistema** | Nombre, nombre de usuario, contraseña (guardada de forma irreversible, nunca en texto), rol, si está activo, preferencias de pantalla (tamaño de letra, densidad, color, filas por página y menú plegado) y las acciones que realiza (quién vendió, quién cobró, quién anuló o modificó) | Controlar el acceso por rol; saber quién hizo cada operación; seguridad y auditoría |
@@ -85,7 +85,7 @@ Esta lista corresponde a lo que el sistema realmente guarda.
 
 ### De dónde salen los datos
 
-Los datos los da usted directamente (por ejemplo, al abrir una cuenta de crédito en el mostrador) o los genera la operación misma (una venta, un abono, un pago). El local no compra bases de datos ni los obtiene de internet o de terceros.
+Los datos los da usted directamente (por ejemplo, al abrir una cuenta de crédito en el mostrador) o los genera la operación misma (una venta, un abono, un pago). Al empezar a usar el sistema, el local cargó **una sola vez** los clientes, los proveedores y los saldos pendientes que ya llevaba en su programa contable (Contapyme), a partir de un archivo que exportó él mismo; no hay conexión automática entre los dos programas. El local no compra bases de datos ni los obtiene de internet o de terceros.
 
 ## 6. Para qué NO se usan los datos
 
