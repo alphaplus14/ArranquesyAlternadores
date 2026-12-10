@@ -1,18 +1,17 @@
-# HANDOFF — Arranques (8-dic-2026, noche)
+# HANDOFF — Arranques (10-dic-2026)
 
-**Objetivo:** campana con actividad, merge de `origin/cesar`, numeración, tipografía y altas en modal.
+**Objetivo:** diseño por pantallas (S-170 a S-178) y merge con `origin/cesar`.
 
-**Hecho (local en `rf-21-modulo-contable`, sin push):**
-- Campana con actividad: **S-168** (César ya usaba S-165 y S-166).
-- Merge de `origin/cesar` (`3b2005e`). Torno pasa a **S-167**; la S-162 duplicada, a **S-169**. Equivalencias con César en `CLAUDE.md`.
-- **S-170** una sola fuente (Segoe UI) en todos los roles y barra del admin sin líneas; regla 23 y `tipografia.test.ts`. **S-171** «Agregar usuario/cliente» en modal.
-- Suites: Pest 1244 (1 omitido); Vitest 912/913 (falla `FiltroMovimientosUnaLinea`, previa); lint, build y contraste OK.
+**Hecho (en `rf-21-modulo-contable`, subido):**
+- S-170 barra del admin idéntica a la de los demás roles; S-171 altas en modal; S-172 tablas de Inventario y Compras más altas; S-173 «Regresar» como flecha y Historial; S-174 cebra en Actividad; S-175 Comparativo rediseñado; S-176 Preferencias del admin sin color ni filas; S-177 páginas legales sin aviso de abogado; S-178 Caja y Cartera compactas.
+- Merge de `origin/cesar` (`5360b37`). Por decisión del dueño, sus S-167 a S-169 se quedan; las nuestras pasaron a **S-179** (torno), **S-180** (campana) y **S-181** («Registrar ingreso»). Equivalencias en `CLAUDE.md`.
+- Suites: Pest 1269 (1 omitido); Vitest 946/947 (falla previa `FiltroMovimientosUnaLinea`); lint, build y contraste OK.
 
 **Pendiente:**
-- Push de `rf-21` y avisar a César de S-167, S-168, S-169 y la tabla de equivalencias.
-- Probar en navegador: campana y Actividad, Configuración, Comparativo, Agotados, Panel (cifras con Segoe UI), barra superior y las modales de Usuarios y Clientes.
-- Quitar `@fontsource*` de `package.json` (sin uso) y la cabecera fija de Costos por producto (previa).
-- Menores anotados: rehash de contraseña deja evento; «papelito anterior» no filtra anulados a mano.
-- Arreglar `FiltroMovimientosUnaLinea.test.tsx`.
+- Avisar a César de la renumeración.
+- Llenar los `[PENDIENTE]` de `docs/legal/`.
+- Propuestas del Comparativo que necesitan backend (fila S-175).
+- Probar en navegador con datos reales.
+- Reporte del revisor Opus: `C:\dev\arranques-wt\revision-opus-REPORTE.md`.
 
-**Siguiente paso:** pruebas en navegador y decidir el push.
+**Siguiente paso:** leer el reporte del revisor y decidir qué corregir.
