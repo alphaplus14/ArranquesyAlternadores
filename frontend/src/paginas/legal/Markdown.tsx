@@ -1,3 +1,4 @@
+import { anclaDe } from './anclas'
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -59,20 +60,6 @@ function Lista({ lista }: { lista: ListaMd }) {
   return lista.ordenada ? <ol start={lista.inicio !== 1 ? lista.inicio : undefined}>{items}</ol> : <ul>{items}</ul>
 }
 
-/** Texto plano de un título (sin **, `código` ni enlaces). */
-const textoPlano = (t: string) => t.replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
-/** Ancla de un título: «3. Qué datos» → «que-datos». */
-export const anclaDe = (titulo: string) =>
-  textoPlano(titulo).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/^\d+\.\s*/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-
-/** Secciones (títulos «## ») de un texto, para el índice de la página. */
-export function indiceDe(texto: string): { ancla: string; titulo: string }[] {
-  return texto.replace(/\r/g, '').split('\n')
-    .map((l) => /^##\s+(.*)$/.exec(l)?.[1])
-    .filter((t): t is string => !!t)
-    .map((t) => ({ ancla: anclaDe(t), titulo: textoPlano(t) }))
-}
 
 const celdas = (fila: string) => fila.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 const iniciaBloque = (l: string) => /^(#{1,6}\s|>|\|)/.test(l) || ITEM.test(l)

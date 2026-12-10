@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import Markdown, { anclaDe, indiceDe } from './Markdown'
+import Markdown from './Markdown'
+import { anclaDe, indiceDe } from './anclas'
 
 const pintar = (texto: string) => render(<MemoryRouter><Markdown texto={texto} /></MemoryRouter>).container
 
