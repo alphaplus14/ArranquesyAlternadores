@@ -4061,3 +4061,28 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .fila-cuenta .barra-contable > .barra-filtros-limpiar { flex: 0 0 auto; margin: 0; }
 .fila-cuenta .barra-contable > .barra-filtros-limpiar > .ayuda { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fila-cuenta .barra-contable > .barra-filtros-limpiar button { height: 34px; min-height: 34px; }
+
+/* S-124 (detalle de cliente): el resumen y la tarjeta de la tabla comparten los bordes interiores. A la izquierda los textos
+   empiezan donde el de la primera columna (18 px de la tarjeta + 15 px de la celda); a la derecha, todo termina en el borde
+   de la tabla. Algo más de aire arriba y abajo de las cuatro columnas. */
+.resumen-linea.resumen-bajo .resumen-barra { padding-left: 32px; padding-right: 18px; }
+.resumen.resumen-bajo.abierto .medidas { padding: 8px 18px 12px 32px; gap: 20px; }
+.resumen.resumen-bajo .medidas .medida { padding: 0; }
+.fila-cliente .campo-segmentado > .etiqueta-campo { padding-left: 15px; }
+
+/* La fila de filtros llega al borde de la tabla: «Limpiar» solo ocupa sitio cuando hay filtros, y lo toma del buscador
+   (se ubica antes de «Estado»), así «Estado» y «Período» no se mueven. */
+@media (min-width: 640px) {
+  .fila-cliente .filtros-ventas-cartera > * { order: 2; }
+  .fila-cliente .filtros-ventas-cartera > .busca { order: 0; }
+  .fila-cliente .filtros-ventas-cartera > .limpiar-reserva { order: 1; width: auto; align-self: flex-end; }
+  .fila-cliente .filtros-ventas-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+}
+
+/* El administrador usa otra letra y rellenos: 1 px más a la izquierda, y su alto fijo descuenta la barra (59 px), el
+   relleno de arriba (24 px) y el de abajo (40 px); sin esto la ventana se desplazaba 15 px. */
+html.app-admin .resumen-linea.resumen-bajo .resumen-barra, html.app-admin .resumen.resumen-bajo.abierto .medidas { padding-left: 33px; }
+@media (min-width: 1100px) and (min-height: 601px) {
+  html.app-admin .contenido .pagina-tabla-fija:has(.fila-cliente) { height: calc(100dvh - var(--alto-barra) - 64px); }
+  html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija:has(.fila-cliente) { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
+}

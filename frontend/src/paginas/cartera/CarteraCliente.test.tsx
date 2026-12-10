@@ -148,4 +148,12 @@ describe('S-124: detalle de cartera de un cliente', () => {
     expect((document.querySelector('.fila-seccion') as HTMLElement).contains(screen.getByLabelText('Período'))).toBe(true)
     expect(screen.getByRole('region', { name: 'Cuenta del cliente (desplazable)' }).className).toContain('tabla-viva llena')
   })
+
+  it('los filtros llegan al borde de la tabla y el resumen comparte sus márgenes', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.limpiar-reserva:has\(> \[hidden\]\) \{ display: none; \}/)
+    expect(css).toMatch(/> \.limpiar-reserva \{ order: 1; width: auto;/)
+    expect(css).toMatch(/\.resumen-linea\.resumen-bajo \.resumen-barra \{ padding-left: 32px; padding-right: 18px; \}/)
+    expect(css).toMatch(/\.resumen\.resumen-bajo\.abierto \.medidas \{ padding: 8px 18px 12px 32px;/)
+  })
 })
