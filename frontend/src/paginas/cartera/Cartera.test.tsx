@@ -95,6 +95,9 @@ describe('Cartera: barra de filtros', () => {
     expect(container.querySelectorAll('.barra-cartera > .limpiar-reserva')).toHaveLength(1)
     expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva \{[^}]*width: 6\.75rem/)
     expect(css).toMatch(/\.ghost-limpiar:focus-visible/)
+    // Los chips y la × también reservan su ancho (✓ y × incluidos): encender o quitar «Vencidos» no mueve la fila.
+    expect(css).toMatch(/\.barra-cartera > \.chip-filtro-grupo \{[^}]*width: 9\.3rem/)
+    expect(css).toMatch(/\.barra-cartera > \.chip-tinte \{ min-width: 7\.4rem/)
   })
 
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {

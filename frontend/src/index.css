@@ -2775,7 +2775,10 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .barra-filtros-rango-suelto { display: contents; }
 .barra-filtros-rango { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 auto; }
 /* Cartera (S-124): chips activos con tinte de acento (no el relleno sólido de las acciones), × propia, y «Limpiar» ghost de ancho reservado. */
-.barra-cartera > .chip-filtro-grupo { align-self: flex-end; display: inline-flex; align-items: center; flex: 0 0 auto; }
+/* Ancho reservado (medido con el chip encendido: ✓ y × incluidos) para que la fila no se mueva al encender o quitar un filtro. */
+.barra-cartera > .chip-filtro-grupo { align-self: flex-end; display: inline-flex; align-items: center; flex: 0 0 auto; width: 9.3rem; }
+.barra-cartera > .chip-tinte { min-width: 7.4rem; justify-content: center; }
+.chip-filtro-grupo > .chip-tinte { min-width: 6.9rem; justify-content: center; }
 .chip-cuenta.chip-tinte.activa { background: var(--marca-suave); border-color: var(--marca-texto); color: var(--marca-texto); font-weight: 600; }
 .chip-cuenta.chip-tinte.activa:hover { background: var(--marca-suave-hover); }
 .chip-filtro-grupo.activa .chip-tinte { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
