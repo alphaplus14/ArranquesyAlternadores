@@ -438,6 +438,12 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
   transition: transform 160ms ease;
 }
 .resumen.abierto .resumen-chevron { transform: rotate(180deg); }
+/* S-124: resumen de cartera y cuentas en una línea baja (~34 px). */
+.resumen.resumen-linea { margin-bottom: 8px; }
+.resumen-linea .resumen-barra { box-sizing: border-box; min-height: 34px; padding: 3px 12px; }
+.resumen-linea .resumen-datos { font-variant-numeric: tabular-nums; }
+.resumen-barra.sin-detalle { cursor: default; }
+.resumen-barra.sin-detalle:hover { background: var(--panel); }
 .resumen.abierto .resumen-barra { border-radius: var(--radio) var(--radio) 0 0; box-shadow: none; }
 .resumen.abierto .medidas {
   padding: 16px;
