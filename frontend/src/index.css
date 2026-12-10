@@ -3416,6 +3416,19 @@ p.vacio.vacio-recuadro {
 .contenido:has(> .franja-caja) .detalle-compra { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
 .contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
 
+/*
+ * S-172: Inventario y Compras con la tabla más alta. La página deja de encajar en la ventana: la zona de scroll de la
+ * tabla mide el 88 % del alto de la ventana (nunca menos de 28 rem) y, si el resto no cabe, la página hace un poco de
+ * scroll hacia abajo. Dentro de la zona el encabezado sigue fijo y la tabla virtualizada conserva su altura acotada.
+ * Solo escritorio; en móvil o ventana baja rige el scroll normal de la página. Las demás pantallas con
+ * `.pagina-tabla-fija` no cambian.
+ */
+@media (min-width: 769px) and (min-height: 601px) {
+  :is(.pagina-inventario, .pagina-compras).pagina-tabla-fija { height: auto; }
+  .pagina-inventario.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena,
+  .pagina-compras.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 0 auto; height: max(88dvh, 28rem); min-height: 0; }
+}
+
 /* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
 .encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
 .encabezado-volver > div { min-width: 0; }

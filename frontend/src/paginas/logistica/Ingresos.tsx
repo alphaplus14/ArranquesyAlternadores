@@ -141,7 +141,7 @@ export default function Ingresos() {
   }
 
   return (
-    <div className="pila pagina-tabla-fija">
+    <div className="pila pagina-tabla-fija pagina-compras">
       <TituloOculto>Compras</TituloOculto>
       <section className="tarjeta-pagina tarjeta-tabla">
         <div className="fila-titulo">
