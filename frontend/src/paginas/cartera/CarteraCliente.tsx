@@ -9,7 +9,8 @@ import BotonFila from '../../componentes/BotonFila'
 import Icono from '../../componentes/Icono'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
-import { ConteoRegistros } from '../../componentes/Paginacion'
+import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
+import CeldaDocumento from '../../componentes/cartera/CeldaDocumento'
 import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import FiltroPeriodo, { type ValorPeriodo } from '../../componentes/FiltroPeriodo'
@@ -94,9 +95,12 @@ export default function CarteraCliente() {
   const rangoVentas = rangoDe(periodoVentas.periodo, hoyEnBogota(), periodoVentas)
   const errorFechasVentas = errorRango(rangoVentas)
   const hayFiltros = termino !== '' || estado !== 'todas' || periodoVentas.periodo !== 'todo'
+  const pagina = Math.max(1, Number(params.get('page') ?? 1) || 1)
 
   const cambiarParams = (cambios: Record<string, string | null>) => setParams((actual) => {
     const siguiente = new URLSearchParams(actual)
+    // Cambiar un filtro o la búsqueda vuelve a la primera página.
+    if (!('page' in cambios)) siguiente.delete('page')
     for (const [k, v] of Object.entries(cambios)) {
       if (v) siguiente.set(k, v)
       else siguiente.delete(k)
@@ -120,18 +124,20 @@ export default function CarteraCliente() {
     cambiarParams({ q: null, estado: null, periodo: null, desde: null, hasta: null })
   }
 
-  // Con filtros, solo se vuelve a pedir la lista de ventas; el encabezado queda quieto.
-  const filtradas = useQuery({
-    queryKey: ['cartera-cliente', id, 'ventas', termino, estado, rangoVentas.desde, rangoVentas.hasta],
+  // La tabla pide su página al servidor (con los filtros); el encabezado queda quieto.
+  const tabla = useQuery({
+    queryKey: ['cartera-cliente', id, 'ventas', termino, estado, rangoVentas.desde, rangoVentas.hasta, pagina],
     queryFn: async () => (await api.get<DetalleCartera>(`/clientes/${id}/cartera`, {
       params: {
         busqueda: termino || undefined,
         estado: estado === 'todas' ? undefined : estado,
         desde: rangoVentas.desde ?? undefined,
         hasta: rangoVentas.hasta ?? undefined,
+        page: pagina,
+        por_pagina: 25,
       },
     })).data,
-    enabled: Number.isFinite(id) && hayFiltros && errorFechasVentas === null,
+    enabled: Number.isFinite(id) && errorFechasVentas === null,
     placeholderData: (previo) => previo,
   })
 
@@ -163,8 +169,9 @@ export default function CarteraCliente() {
   if (!detalle.data) return <div className="panel">Cargando…</div>
 
   const { resumen, ventas_total: totalVentas } = detalle.data
-  const ventas = hayFiltros ? (filtradas.data?.ventas ?? []) : detalle.data.ventas
-  const cargandoVentas = hayFiltros && errorFechasVentas === null && (filtradas.isFetching || !filtradas.data)
+  const ventas = tabla.data?.ventas ?? []
+  const cargandoVentas = errorFechasVentas === null && !tabla.isError && (tabla.isFetching || !tabla.data)
+  const datosPagina = tabla.data ? { data: ventas, ...(tabla.data.paginacion ?? { current_page: 1, last_page: 1, total: ventas.length }) } : undefined
   const c = resumen.cliente
   if (!c) return <div className="aviso error">Cliente no encontrado.</div>
   // S-79: todo abono va a una venta con pendiente (de todas las del cliente, no solo las filtradas).
@@ -234,7 +241,7 @@ export default function CarteraCliente() {
                 <span className="etiqueta-campo" aria-hidden>Buscar</span>
                 <label className="busca">
                   <Icono nombre="buscar" />
-                  <input placeholder="N.º de venta o factura" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar por número de venta o factura de Contapyme" />
+                  <input placeholder="N.º de factura o remisión" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar por número de venta o factura de Contapyme" />
                 </label>
               </div>
               <label>Estado
@@ -251,7 +258,7 @@ export default function CarteraCliente() {
               </span>
             </div>
             </div>
-            {errorFechasVentas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : filtradas.isError && hayFiltros ? <div className="aviso error">{mensajeError(filtradas.error)}</div> : ventas.length === 0 ? (
+            {errorFechasVentas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : tabla.isError ? <div className="aviso error">{mensajeError(tabla.error)}</div> : ventas.length === 0 ? (
               cargandoVentas ? <p className="vacio vacio-recuadro">Cargando…</p> : (
                 <div className="vacio vacio-con-accion">
                   <p>Ninguna venta coincide con esos filtros.</p>
@@ -260,26 +267,25 @@ export default function CarteraCliente() {
               )
             ) : (
             <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
-            <table className={cargandoVentas ? 'tabla-apilable tabla-cartera-ventas actualizando' : 'tabla-apilable tabla-cartera-ventas'}>
+            <table className={cargandoVentas ? 'tabla-apilable tabla-cartera-ventas tabla-documentos actualizando' : 'tabla-apilable tabla-cartera-ventas tabla-documentos'}>
               <caption className="solo-lector">Ventas a crédito, de la más antigua a la más reciente; los abonos se aplican en ese orden</caption>
-              <thead><tr><th>Venta</th><th>Factura</th><th>Cierre</th><th className="col-numero" title="Total neto de reversos, con IVA incluido">Total (IVA incl.)</th><th>Vence</th><th className="col-numero">Aplicado</th><th className="col-numero">Pendiente</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
+              <thead><tr><th>Documento</th><th>Cierre</th><th className="col-numero" title="Total neto de reversos, con IVA incluido">Total (IVA incl.)</th><th className="col-numero">Aplicado</th><th className="col-numero">Pendiente</th><th>Vence</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
               <tbody>
                 {ventas.map((v) => (
                   <tr key={v.id}>
-                    <td data-etiqueta="Venta">#{v.id}</td>
-                    <td data-etiqueta="Factura">{v.factura_contapyme || '—'}</td>
-                    <td data-etiqueta="Cierre">{fechaCorta(v.cerrada_at)}</td>
-                    <td data-etiqueta="Total" title="Total neto de reversos, con IVA incluido" className="col-numero">{pesos(v.total)}</td>
-                    <td data-etiqueta="Vence" className={v.estado === 'vencida' ? 'fecha-vencida' : undefined}>{v.vence_el ? fechaCorta(v.vence_el) : '—'}</td>
-                    <td data-etiqueta="Aplicado" className="col-numero">
+                    <td data-etiqueta="Documento"><CeldaDocumento tipo={v.tipo_documento ?? (v.factura_contapyme ? 'factura' : null)} numero={v.factura_contapyme} id={v.id} /></td>
+                    <td data-etiqueta="Cierre" className="dato-secundario">{fechaCorta(v.cerrada_at)}</td>
+                    <td data-etiqueta="Total" title="Total neto de reversos, con IVA incluido" className="col-numero dato-secundario">{pesos(v.total)}</td>
+                    <td data-etiqueta="Aplicado" className="col-numero dato-secundario">
                       {pesos(v.aplicado)}
                       {Number(v.aplicado_dirigido) > 0 && <small className="bloque desglose-dirigido">{pesos(v.aplicado_dirigido)} dirigido</small>}
                     </td>
-                    <td data-etiqueta="Pendiente" className="col-numero"><strong>{pesos(v.pendiente)}</strong></td>
+                    <td data-etiqueta="Pendiente" className="col-numero dato-pendiente"><strong>{pesos(v.pendiente)}</strong></td>
+                    <td data-etiqueta="Vence" className={v.estado === 'vencida' ? 'fecha-vencida' : undefined}>{v.vence_el ? fechaCorta(v.vence_el) : '—'}</td>
                     <td data-etiqueta="Estado"><InsigniaEstado variante={VARIANTE_ESTADO[v.estado]}>{v.estado_texto}</InsigniaEstado></td>
                     <td className="celda-accion boton-fila-columna boton-fila-doble">
                       <span className="boton-fila-acciones">
-                        <BotonFila variante="ver" to={`/mostrador/venta?venta=${v.id}`} etiqueta="Ver venta" descripcion={`Ver la venta ${nombreVenta(v)}`} />
+                        <BotonFila variante="ver" to={`/mostrador/venta?venta=${v.id}`} descripcion={`Ver la venta ${nombreVenta(v)}`} />
                         {Number(v.pendiente) > 0 && c.activo && (
                           <BotonFila
                             variante="pagar"
@@ -296,7 +302,7 @@ export default function CarteraCliente() {
             </table>
             </div>
             )}
-            {!errorFechasVentas && !(filtradas.isError && hayFiltros) && !(cargandoVentas && ventas.length === 0) && <ConteoRegistros total={ventas.length} />}
+            {!errorFechasVentas && !tabla.isError && <Paginacion pagina={datosPagina} onCambiar={(n) => cambiarParams({ page: n <= 1 ? null : String(n) })} numeros />}
           </>
           )
         ) : (

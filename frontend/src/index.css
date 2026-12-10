@@ -4095,6 +4095,17 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   .detalle-cuenta .tabla-viva th, .detalle-cuenta .tabla-viva td { padding-left: 7px; padding-right: 7px; }
 }
 
+/* Tablas de documentos (S-124, S-73): filas de ~50 px, el número del documento arriba y su tipo debajo; lo secundario en gris
+   y el pendiente como cifra principal. */
+.detalle-cuenta .tabla-documentos td { height: 50px; padding-top: 4px; padding-bottom: 4px; }
+.celda-documento { display: block; line-height: 1.25; }
+.celda-documento strong { display: block; font-weight: 600; }
+.celda-documento small { display: block; color: var(--suave); }
+.celda-documento .sin-numero { display: block; color: var(--suave); }
+.detalle-cuenta .tabla-documentos td.dato-secundario { color: var(--suave); }
+.detalle-cuenta .tabla-documentos td.dato-pendiente { font-size: calc(1em + 1pt); }
+.detalle-cuenta .tabla-documentos td.dato-pendiente strong { font-weight: 600; }
+
 /* El alto fijo del administrador descuenta la barra (59 px), el relleno de arriba (24 px) y el de abajo (40 px); sin esto la
    ventana se desplazaba 15 px. */
 @media (min-width: 1100px) and (min-height: 601px) {

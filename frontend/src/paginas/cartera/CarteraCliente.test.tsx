@@ -159,6 +159,16 @@ describe('S-124: detalle de cartera de un cliente', () => {
     expect(css).toMatch(/\.detalle-cuenta > \.tarjeta-tabla \{ padding-left: 20px; padding-right: 20px; \}/)
   })
 
+  it('S-73: «Documento» es la primera columna y la paginación pide la página al servidor', async () => {
+    abrir()
+    await listo()
+    expect([...document.querySelectorAll('.tabla-documentos th')].map((th) => th.textContent)).toEqual(['Documento', 'Cierre', 'Total (IVA incl.)', 'Aplicado', 'Pendiente', 'Vence', 'Estado', 'Acciones'])
+    expect(document.querySelector('.celda-documento')?.textContent).toMatch(/F-1/)
+    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeTruthy()
+    expect(get.mock.calls.some(([u, cfg]) => u === '/clientes/7/cartera' && cfg?.params?.por_pagina === 25 && cfg?.params?.page === 1)).toBe(true)
+    expect(screen.getByPlaceholderText('N.º de factura o remisión')).toBeTruthy()
+  })
+
   it('antigüedad en cinco cajitas con su título a la vista', async () => {
     abrir()
     await listo()

@@ -592,7 +592,16 @@ export interface VentaCartera {
   rango: RangoAntiguedad | null
 }
 
+export interface DatosPagina {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
 export interface DetalleCartera {
+  /** S-124: solo cuando se pide `por_pagina`. */
+  paginacion?: DatosPagina
   resumen: ResumenCartera
   ventas: VentaCartera[]
   /** Ventas a crédito del cliente sin filtros (para "N de M"). */
