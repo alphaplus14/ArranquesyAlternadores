@@ -30,23 +30,23 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 /* RF-29: nombre de proveedor/cliente en las tablas del módulo contable (componente NombreTitular): semibold (no 700: la cifra de Saldo es la negrilla). */
 .nombre-titular { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; font-weight: 600; color: var(--texto); }
 
-/* RF-29: Cuentas por pagar con columnas compactas. Con 900 px o más de caja la tabla es fija al 100 %: siete cifras de
+/* RF-29: Cuentas por pagar y Cartera de clientes con columnas compactas. Con 900 px o más de caja la tabla es fija al 100 %: siete cifras de
    104 px, el botón de ojo y el proveedor con lo que quede (puntos suspensivos). Más angosta, se desplaza como antes. */
-.tabla-por-pagar { container: por-pagar / inline-size; }
-.tabla-por-pagar th .punto { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; vertical-align: 1px; }
-.tabla-por-pagar tbody tr:not(.fila-total) td.cifra-vencida { color: var(--peligro); }
-.tabla-por-pagar tbody tr td.cifra-cero, .tabla-por-pagar tbody tr td.cifra-cero strong { color: var(--suave); font-weight: 400; }
-.tabla-por-pagar .celda-titular { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tabla-por-pagar .celda-titular > .nombre-titular { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.tabla-por-pagar .celda-titular > .chip { flex: none; }
-@container por-pagar (min-width: 900px) {
-  .tabla-por-pagar table { table-layout: fixed; width: 100%; }
-  .tabla-por-pagar th, .tabla-por-pagar td { box-sizing: border-box; padding: 6px; white-space: nowrap; overflow: hidden; }
-  .tabla-por-pagar th:first-child, .tabla-por-pagar td:first-child { padding-left: 10px; text-overflow: ellipsis; }
-  .tabla-por-pagar tbody td { height: 50px; }
-  .tabla-por-pagar th.cifra, .tabla-por-pagar td.cifra { width: 104px; }
-  .tabla-por-pagar th.cifra { letter-spacing: 0; }
-  .tabla-por-pagar td.cifra { font-size: 13px; }
-  .tabla-por-pagar th.boton-fila-columna, .tabla-por-pagar td.boton-fila-columna { width: 46px; padding-left: 4px; padding-right: 10px; }
-  .tabla-por-pagar td.boton-fila-columna .boton-cuadrado { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.tabla-saldos { container: saldos / inline-size; }
+.tabla-saldos th .punto { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; vertical-align: 1px; }
+.tabla-saldos tbody tr:not(.fila-total) td.cifra-vencida { color: var(--peligro); }
+.tabla-saldos tbody tr td.cifra-cero, .tabla-saldos tbody tr td.cifra-cero strong { color: var(--suave); font-weight: 400; }
+.tabla-saldos .celda-titular { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tabla-saldos .celda-titular > .nombre-titular { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.tabla-saldos .celda-titular > .chip { flex: none; }
+@container saldos (min-width: 900px) {
+  .tabla-saldos table { table-layout: fixed; width: 100%; }
+  .tabla-saldos th, .tabla-saldos td { box-sizing: border-box; padding: 6px; white-space: nowrap; overflow: hidden; }
+  .tabla-saldos th:first-child, .tabla-saldos td:first-child { padding-left: 10px; text-overflow: ellipsis; }
+  .tabla-saldos tbody td { height: 50px; }
+  .tabla-saldos th.cifra, .tabla-saldos td.cifra { width: 104px; }
+  .tabla-saldos th.cifra { letter-spacing: 0; }
+  .tabla-saldos td.cifra { font-size: 13px; }
+  .tabla-saldos th.boton-fila-columna, .tabla-saldos td.boton-fila-columna { width: 46px; padding-left: 4px; padding-right: 10px; }
+  .tabla-saldos td.boton-fila-columna .boton-cuadrado { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
 }
