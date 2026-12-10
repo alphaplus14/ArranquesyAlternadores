@@ -94,5 +94,11 @@ html.app-admin .caja > .caja-barra {
   border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra-tarjeta);
 }
 html.app-admin .caja .caja-barra > .pestanas button.pestana { padding: 10px 14px 9px; }
-html.app-admin .caja { --alto-pestanas-caja: 7.5rem; }
+html.app-admin .caja { --alto-pestanas-caja: 8.4rem; }
 @media (max-width: 1099px) { .caja-barra-dia { flex-basis: 100%; justify-content: flex-start; padding-bottom: 8px; } }
+
+/* Mostrador: el menú lateral suma un relleno extra de 20 px arriba y abajo; se descuenta para que la vista no haga scroll de página. */
+@media (min-width: 1100px) and (min-height: 601px) {
+  html:not(.app-admin) .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 40px); }
+  html:not(.app-admin) .contenido:has(> .franja-caja) .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px) - 40px); }
+}
