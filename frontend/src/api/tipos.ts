@@ -658,6 +658,8 @@ export interface EstadoCuenta {
   saldo_inicial: string
   movimientos: MovimientoCuenta[]
   saldo_final: string
+  /** S-124: presente al pedir `por_pagina`; el saldo de cada fila ya viene acumulado sobre todo el historial. */
+  paginacion?: DatosPagina
   /** S-104: con la caja de hoy cerrada no se anulan abonos. */
   caja_hoy_cerrada?: boolean
 }

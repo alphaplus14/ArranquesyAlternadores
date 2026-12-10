@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AbonoResource;
+use App\Http\Requests\EstadoCuentaRequest;
 use App\Http\Requests\CarteraListaRequest;
 use App\Models\Cliente;
 use App\Services\AbonoService;
@@ -67,14 +68,12 @@ class CarteraController extends Controller
     }
 
     /** RF-18: estado de cuenta en orden de fecha con saldo acumulado. */
-    public function estadoCuenta(Request $request, Cliente $cliente): JsonResponse
+    public function estadoCuenta(EstadoCuentaRequest $request, Cliente $cliente): JsonResponse
     {
-        $datos = $request->validate([
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
-        ]);
+        $datos = $request->validated();
 
-        $estado = $this->cartera->estadoCuenta($cliente, $datos['desde'] ?? null, $datos['hasta'] ?? null);
+        $estado = $this->cartera->estadoCuenta($cliente, $datos['desde'] ?? null, $datos['hasta'] ?? null,
+            isset($datos['por_pagina']) ? (int) $datos['por_pagina'] : null, (int) ($datos['page'] ?? 1));
         // S-104: quién puede anular cada abono (la misma regla de AbonoService) y si la caja de hoy está cerrada.
         $usuario = $request->user();
         $estado['movimientos'] = collect($estado['movimientos'])->map(fn (array $m) => $m['tipo'] === 'abono'

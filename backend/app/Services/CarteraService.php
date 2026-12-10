@@ -294,7 +294,7 @@ class CarteraService
      *
      * @return array<string, mixed>
      */
-    public function estadoCuenta(Cliente $cliente, ?string $desde = null, ?string $hasta = null): array
+    public function estadoCuenta(Cliente $cliente, ?string $desde = null, ?string $hasta = null, ?int $porPagina = null, int $pagina = 1): array
     {
         $zona = config('app.zona_local', 'America/Bogota');
         $local = fn ($momento) => Carbon::parse($momento, config('app.timezone'))->setTimezone($zona);
@@ -324,7 +324,7 @@ class CarteraService
             $documentos[(int) $v->id] = $documento((int) $v->id, null, $v->factura_contapyme);
             $movimientos->push([
                 'documento' => $documentos[(int) $v->id],
-                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
+                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1, 'id_orden' => (int) $v->id,
                 'descripcion' => "Venta a crédito #{$v->id}".($v->factura_contapyme ? " · factura {$v->factura_contapyme}" : ''),
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
                 'cargo' => self::dec($v->valor), 'abono' => '0',
@@ -344,7 +344,7 @@ class CarteraService
             $documentos[(int) $v->id] = $documento((int) $v->id, $v->tipo_documento, $v->factura_contapyme);
             $movimientos->push([
                 'documento' => $documentos[(int) $v->id],
-                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
+                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1, 'id_orden' => (int) $v->id,
                 'descripcion' => TipoDocumentoVenta::from($v->tipo_documento)->descripcion($v->factura_contapyme)." · venta a crédito #{$v->id}",
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
                 'cargo' => self::dec($v->valor_total), 'abono' => '0',
@@ -367,7 +367,7 @@ class CarteraService
         foreach ($reversos as $r) {
             $momento = $local($r->momento);
             $movimientos->push([
-                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
+                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2, 'id_orden' => (int) $r->id,
                 'descripcion' => ($r->tipo === 'devolucion' ? 'Devolución' : 'Anulación')." de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
                 'documento' => $documentos[(int) $r->venta_id] ?? null,
@@ -388,7 +388,7 @@ class CarteraService
         foreach ($anulacionesSoloValor as $r) {
             $momento = $local($r->momento);
             $movimientos->push([
-                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
+                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2, 'id_orden' => (int) $r->id,
                 'descripcion' => "Anulación de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
                 'documento' => $documentos[(int) $r->venta_id] ?? null,
@@ -408,7 +408,7 @@ class CarteraService
             $valor = $grupo->reduce(fn (string $suma, AbonoCliente $x) => bcadd($suma, (string) $x->valor, self::ESCALA), '0');
             $favor = $grupo->contains('saldo_a_favor', true);
             $movimientos->push([
-                'tipo' => 'abono', 'dia' => $a->fecha->toDateString(), 'momento' => $local($a->created_at)->toIso8601String(), 'orden' => 3,
+                'tipo' => 'abono', 'dia' => $a->fecha->toDateString(), 'momento' => $local($a->created_at)->toIso8601String(), 'orden' => 3, 'id_orden' => $a->id,
                 'descripcion' => ($esRecibo ? "Recibo #{$a->recibo_id}" : 'Abono').' · '.$a->medio->value.($a->referencia ? " · {$a->referencia}" : ''),
                 'abono_id' => $a->id, 'medio' => $a->medio->value, 'referencia' => $a->referencia, 'nota' => $a->nota,
                 // S-32: a qué se aplicó (venta dirigida o "General"); S-140: el recibo, sus aplicaciones y su saldo a favor.
@@ -438,7 +438,7 @@ class CarteraService
             if ($a->anulacion) {
                 $momento = $local($a->anulacion->created_at);
                 $movimientos->push([
-                    'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4,
+                    'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4, 'id_orden' => $a->id,
                     'descripcion' => ($esRecibo ? "Anulación del recibo #{$a->recibo_id}" : "Anulación del abono del {$a->fecha->toDateString()}"),
                     'abono_id' => $a->id, 'recibo_id' => $a->recibo_id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
                     'documento' => $esRecibo || $a->venta_id === null ? null : ($documentos[(int) $a->venta_id] ?? null),
@@ -449,7 +449,7 @@ class CarteraService
         }
 
         $ordenados = $movimientos
-            ->sort(fn ($x, $y) => [$x['dia'], $x['momento'], $x['orden']] <=> [$y['dia'], $y['momento'], $y['orden']])
+            ->sort(fn ($x, $y) => [$x['dia'], $x['momento'], $x['orden'], $x['id_orden']] <=> [$y['dia'], $y['momento'], $y['orden'], $y['id_orden']])
             ->values();
 
         $saldoInicial = '0';
@@ -466,13 +466,20 @@ class CarteraService
                 continue;
             }
             $visibles[] = [
-                ...collect($m)->except('orden')->all(),
+                ...collect($m)->except('orden', 'id_orden')->all(),
                 'cargo' => self::pesos($m['cargo']),
                 'abono' => self::pesos($m['abono']),
                 'saldo' => self::pesos($saldo),
             ];
         }
         $saldoFinal = $visibles ? end($visibles)['saldo'] : self::pesos($saldoInicial);
+
+        // S-124: la página se corta DESPUÉS de acumular el saldo sobre todo el historial.
+        $paginacion = null;
+        if ($porPagina !== null) {
+            $paginacion = PaginaDocumentos::datos(count($visibles), $porPagina, $pagina);
+            $visibles = array_slice($visibles, ($paginacion['current_page'] - 1) * $porPagina, $porPagina);
+        }
 
         return [
             'cliente' => ['id' => $cliente->id, 'nombre' => $cliente->nombre, 'documento' => $cliente->documento],
@@ -481,6 +488,7 @@ class CarteraService
             'saldo_inicial' => self::pesos($saldoInicial),
             'movimientos' => $visibles,
             'saldo_final' => $saldoFinal,
+            ...($paginacion ? ['paginacion' => $paginacion] : []),
         ];
     }
 

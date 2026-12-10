@@ -145,7 +145,7 @@ describe('S-124: detalle de cartera de un cliente', () => {
     const u = abrir()
     await listo()
     await u.click(screen.getByRole('radio', { name: 'Estado de cuenta' }))
-    expect(await screen.findByText('1 registro')).toBeTruthy()
+    expect(await screen.findByText('1 movimiento')).toBeTruthy()
     expect((document.querySelector('.fila-seccion') as HTMLElement).contains(screen.getByLabelText('Período'))).toBe(true)
     expect(screen.getByRole('region', { name: 'Cuenta del cliente (desplazable)' }).className).toContain('tabla-viva llena')
   })
@@ -174,5 +174,32 @@ describe('S-124: detalle de cartera de un cliente', () => {
     await listo()
     expect(screen.getByText('Antigüedad de la cartera').className).toBe('cartera-antiguedad-titulo')
     expect(document.querySelectorAll('.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li')).toHaveLength(5)
+  })
+})
+
+describe('S-124: estado de cuenta paginado', () => {
+  const conPaginas = () => get.mockImplementation(async (url: string, cfg?: { params?: { page?: number } }) => {
+    if (url === '/clientes/7/cartera') return { data: { resumen, ventas: VENTAS, ventas_total: 2, abonos: [] } }
+    if (url === '/clientes/7/estado-cuenta') {
+      const page = cfg?.params?.page ?? 1
+      return { data: { saldo_inicial: '0', movimientos: [{ ...movimiento, saldo: page === 1 ? '400000.00' : '900000.00' }], caja_hoy_cerrada: false, paginacion: { current_page: page, last_page: 2, per_page: 25, total: 26 } } }
+    }
+    return { data: [] }
+  })
+
+  it('pide la página al servidor, la guarda en la URL y vuelve a la 1 al cambiar el período', async () => {
+    conPaginas()
+    const usuario = userEvent.setup()
+    abrir('/cartera/7?vista=cuenta')
+
+    expect(await screen.findByText('26 movimientos')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Página 2' }))
+    expect(await screen.findByText(/900\.000/)).toBeTruthy()
+    expect(screen.getByTestId('ubicacion').textContent).toContain('ec_pagina=2')
+    expect(get).toHaveBeenCalledWith('/clientes/7/estado-cuenta', { params: { desde: undefined, hasta: undefined, page: 2, por_pagina: 25 } })
+
+    await usuario.selectOptions(screen.getByLabelText('Período'), 'personalizado')
+    expect(screen.getByTestId('ubicacion').textContent).toContain('ec_periodo=personalizado')
+    expect(screen.getByTestId('ubicacion').textContent).not.toContain('ec_pagina')
   })
 })

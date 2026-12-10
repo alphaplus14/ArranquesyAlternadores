@@ -31,7 +31,8 @@ export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
 
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['estado-cuenta', ruta, params, pagina],
-    queryFn: async () => (await api.get<Estado>(ruta, { params: { ...params, page: pagina, por_pagina: 50 } })).data,
+    // S-124: el cliente, 25 por página como las demás listas de cartera.
+    queryFn: async () => (await api.get<Estado>(ruta, { params: { ...params, page: pagina, por_pagina: deCliente ? 25 : 50 } })).data,
     // Solo los datos previos de la misma cuenta.
     placeholderData: (previo, consultaPrevia) => (consultaPrevia?.queryKey[1] === ruta ? previo : undefined),
   })
@@ -58,7 +59,7 @@ export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
       {data?.filtrado && <p className="aviso info" role="note">Filtro activo: el saldo mostrado incluye todos los movimientos.</p>}
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="movimientos" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-      <div role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+      <div key={deCliente ? pagina : undefined} role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
         <table aria-busy={isFetching} className={deCliente ? 'tabla-estado' : undefined}>
           <thead>
             {deCliente
@@ -66,7 +67,7 @@ export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
               : <tr><th>Fecha</th><th>Detalle</th><th>Vence</th><th className="cifra">Cargo</th><th className="cifra">Abono o pago</th><th className="cifra">Saldo</th></tr>}
           </thead>
           <tbody>
-            {data && (
+            {data && !(deCliente && pagina > 1) && (
               <tr className="fila-anterior">
                 <td>{fechaCorta(data.desde)}</td><td>Saldo anterior</td><td />
                 <td className={deCliente ? 'cifra mov-atenuado' : undefined}>{deCliente && '—'}</td>
@@ -107,7 +108,7 @@ export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
           </tbody>
         </table>
       </div>
-      <Paginacion pagina={data} onCambiar={irA} />
+      <Paginacion pagina={data} onCambiar={irA} numeros={deCliente} de={deCliente ? 'movimiento' : undefined} />
     </div>
   )
 }

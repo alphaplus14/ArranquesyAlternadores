@@ -9,7 +9,7 @@ import BotonFila from '../../componentes/BotonFila'
 import Icono from '../../componentes/Icono'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
-import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
+import Paginacion from '../../componentes/Paginacion'
 import CeldaDocumento from '../../componentes/cartera/CeldaDocumento'
 import CeldaMovimiento, { CifraMovimiento } from '../../componentes/cartera/CeldaMovimiento'
 import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
@@ -53,8 +53,6 @@ export default function CarteraCliente() {
   const qc = useQueryClient()
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
-  const [seccion, setSeccion] = useState<Seccion>('ventas')
-  const [periodo, setPeriodo] = useState<ValorPeriodo>({ periodo: 'todo', desde: '', hasta: '' })
   /** S-32: abierto con o sin una venta elegida ("Abonar" desde la fila). */
   const [abonando, setAbonando] = useState<{ venta?: VentaCartera } | null>(null)
   /** Botón que abrió la modal de abono: recupera el foco al cerrarla. */
@@ -76,6 +74,31 @@ export default function CarteraCliente() {
   // Filtros de "Ventas a crédito" en la URL (?q=&estado=&periodo=; desde/hasta si es personalizado)
   // para que recargar o compartir el enlace conserve la vista.
   const [params, setParams] = useSearchParams()
+  // S-124: sección, período y página del estado de cuenta, también en la URL (?vista=cuenta&ec_periodo=&ec_pagina=).
+  const seccion: Seccion = params.get('vista') === 'cuenta' ? 'cuenta' : 'ventas'
+  const crudoPeriodoCuenta = params.get('ec_periodo')
+  const periodo: ValorPeriodo = {
+    periodo: esPeriodo(crudoPeriodoCuenta) ? crudoPeriodoCuenta : 'todo',
+    desde: params.get('ec_desde') ?? '',
+    hasta: params.get('ec_hasta') ?? '',
+  }
+  const paginaCuenta = Math.max(1, Number(params.get('ec_pagina') ?? 1) || 1)
+  // Aparte de `cambiarParams`: nada de aquí mueve la página de las ventas.
+  const fijarParams = (cambios: Record<string, string | null>) => setParams((actual) => {
+    const siguiente = new URLSearchParams(actual)
+    for (const [k, v] of Object.entries(cambios)) {
+      if (v) siguiente.set(k, v)
+      else siguiente.delete(k)
+    }
+    return siguiente
+  }, { replace: true })
+  const setSeccion = (s: Seccion) => fijarParams({ vista: s === 'cuenta' ? 'cuenta' : null })
+  const setPeriodo = (v: ValorPeriodo) => fijarParams({
+    ec_periodo: v.periodo === 'todo' ? null : v.periodo,
+    ec_desde: v.periodo === 'personalizado' && v.desde ? v.desde : null,
+    ec_hasta: v.periodo === 'personalizado' && v.hasta ? v.hasta : null,
+    ec_pagina: null,
+  })
   // Filtros de la lista de Cartera de la que se vino (q, saldo, vencidos, corte, desde, hasta).
   const origen = useLocation().state as { lista?: string } | null
   const listaOrigen = typeof origen?.lista === 'string' ? origen.lista : ''
@@ -141,8 +164,8 @@ export default function CarteraCliente() {
   const rango = rangoDe(periodo.periodo, hoyEnBogota(), periodo)
   const errorFechas = errorRango(rango)
   const cuenta = useQuery({
-    queryKey: ['cartera-cliente', id, 'cuenta', rango.desde, rango.hasta],
-    queryFn: async () => (await api.get<EstadoCuenta>(`/clientes/${id}/estado-cuenta`, { params: { desde: rango.desde ?? undefined, hasta: rango.hasta ?? undefined } })).data,
+    queryKey: ['cartera-cliente', id, 'cuenta', rango.desde, rango.hasta, paginaCuenta],
+    queryFn: async () => (await api.get<EstadoCuenta>(`/clientes/${id}/estado-cuenta`, { params: { desde: rango.desde ?? undefined, hasta: rango.hasta ?? undefined, page: paginaCuenta, por_pagina: 25 } })).data,
     enabled: Number.isFinite(id) && seccion === 'cuenta' && errorFechas === null,
     placeholderData: (previo) => previo,
   })
@@ -311,12 +334,12 @@ export default function CarteraCliente() {
               </div>
             </div>
             {errorFechas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : cuenta.isError ? <div className="aviso error">{mensajeError(cuenta.error)}</div> : !cuenta.data ? <p className="vacio vacio-recuadro">Cargando…</p> : (
-              <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+              <div key={cuenta.data.paginacion?.current_page} role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
               <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta tabla-estado actualizando' : 'tabla-apilable tabla-cuenta tabla-estado'}>
                 <caption className="solo-lector">Estado de cuenta en orden de fecha con saldo acumulado</caption>
                 <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
                 <tbody>
-                  {(rango.desde !== null) && (
+                  {(rango.desde !== null) && (cuenta.data.paginacion?.current_page ?? 1) === 1 && (
                     <tr className="fila-saldo-inicial">
                       <td data-etiqueta="Fecha">{rango.desde ? fechaCorta(rango.desde) : ''}</td>
                       <td data-etiqueta="Movimiento">Saldo anterior</td>
@@ -345,7 +368,14 @@ export default function CarteraCliente() {
               </table>
               </div>
             )}
-            {!errorFechas && !cuenta.isError && cuenta.data && <ConteoRegistros total={cuenta.data.movimientos.length} />}
+            {!errorFechas && !cuenta.isError && cuenta.data && (
+              <Paginacion
+                pagina={{ data: cuenta.data.movimientos, ...(cuenta.data.paginacion ?? { current_page: 1, last_page: 1, total: cuenta.data.movimientos.length }) }}
+                onCambiar={(n) => fijarParams({ ec_pagina: n <= 1 ? null : String(n) })}
+                numeros
+                de="movimiento"
+              />
+            )}
           </>
         )}
       </section>
