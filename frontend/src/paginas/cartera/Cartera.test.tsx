@@ -113,6 +113,14 @@ describe('Cartera: barra de filtros', () => {
     expect(container.querySelector('.cartera-antiguedad-titulo')?.textContent).toBe('Antigüedad de la cartera')
   })
 
+  it('el resumen desplegado no tiene la tarjeta «Corte»', () => {
+    const { container } = montar()
+    fireEvent.click(container.querySelector('button.resumen-barra') as HTMLElement)
+    const etiquetas = [...container.querySelectorAll('.medida-etiqueta')].map((e) => e.textContent)
+    expect(etiquetas).toEqual(['Cartera total', 'Vencido', 'Clientes con saldo', 'Ventas del período'])
+    fireEvent.click(container.querySelector('button.resumen-barra') as HTMLElement)
+  })
+
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {
     montar()
     await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))

@@ -18,7 +18,6 @@ import Icono from '../../componentes/Icono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
-import { hoyEnBogota } from '../../utilidades/periodos'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import { TituloOculto } from '../../componentes/TituloOculto'
 
@@ -98,7 +97,6 @@ export default function Cartera() {
         <Medida etiqueta="Vencido" valor={t ? pesos(t.vencido_total) : '—'} pie={t ? `${t.clientes_vencidos} cliente(s)` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
-        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
