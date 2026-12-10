@@ -1,7 +1,5 @@
 # Aviso de privacidad
 
-> Borrador elaborado con asistencia de IA; debe ser revisado por un abogado antes de publicarse.
-
 **[PENDIENTE: razón social]** (Arranques y Alternadores la 8va), NIT [PENDIENTE: NIT], con domicilio en [PENDIENTE: dirección], [PENDIENTE: ciudad], es la responsable del tratamiento de sus datos personales.
 
 **Qué datos tratamos.** Si usted compra a crédito: su nombre, documento y teléfono, y los registros de sus compras a crédito, abonos, saldo y saldo a favor. Si es proveedor o empleado: su nombre, su NIT o documento y los datos de las operaciones que tiene con el local. No pedimos datos sensibles ni datos de menores de edad.

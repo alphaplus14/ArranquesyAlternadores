@@ -1,7 +1,5 @@
 # Autorización para el tratamiento de datos personales
 
-> Borrador elaborado con asistencia de IA; debe ser revisado por un abogado antes de publicarse.
-
 **Responsable:** [PENDIENTE: razón social] (Arranques y Alternadores la 8va), NIT [PENDIENTE: NIT], [PENDIENTE: dirección], [PENDIENTE: ciudad]. Canal de datos personales: [PENDIENTE: correo del canal de datos personales] / [PENDIENTE: teléfono del canal de datos personales].
 
 De conformidad con la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015), declaro que he sido informado(a) de lo siguiente y **autorizo de manera previa, expresa e informada** el tratamiento de mis datos personales:
