@@ -9,15 +9,17 @@ const ALERTA: RangoAntiguedad[] = ['d31_60', 'd61_90', 'mas_90']
  * delgada proporcional y una línea con punto, nombre y monto de cada rango. No depende solo del color; los de más de
  * 30 días con valor van además en negrita, en advertencia y con «(vencido)» (S-79). Las cifras vienen del backend.
  */
-export default function BarraAntiguedad({ valores, titulo = 'Antigüedad de la cartera' }: {
+export default function BarraAntiguedad({ valores, titulo = 'Antigüedad de la cartera', cajas = false }: {
   valores: Record<RangoAntiguedad, string>
   titulo?: string
+  /** S-124 (detalles de cartera y cuentas): título a la vista y cinco cajitas iguales en vez de la línea de la lista. */
+  cajas?: boolean
 }) {
   const total = RANGOS.reduce((s, r) => s + Number(valores[r.clave]), 0)
 
   return (
-    <figure className="cartera-antiguedad">
-      <figcaption className="solo-lector">{titulo}</figcaption>
+    <figure className={cajas ? 'cartera-antiguedad en-cajas' : 'cartera-antiguedad'}>
+      <figcaption className={cajas ? 'cartera-antiguedad-titulo' : 'solo-lector'}>{titulo}</figcaption>
       <div className="cartera-antiguedad-barra" aria-hidden>
         {total > 0 && RANGOS.map((r) => {
           const v = Number(valores[r.clave])

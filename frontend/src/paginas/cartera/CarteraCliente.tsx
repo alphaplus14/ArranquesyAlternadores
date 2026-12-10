@@ -10,8 +10,7 @@ import Icono from '../../componentes/Icono'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
 import { ConteoRegistros } from '../../componentes/Paginacion'
-import Medida from '../../componentes/Medida'
-import Resumen from '../../componentes/Resumen'
+import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import FiltroPeriodo, { type ValorPeriodo } from '../../componentes/FiltroPeriodo'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
@@ -168,7 +167,6 @@ export default function CarteraCliente() {
   const cargandoVentas = hayFiltros && errorFechasVentas === null && (filtradas.isFetching || !filtradas.data)
   const c = resumen.cliente
   if (!c) return <div className="aviso error">Cliente no encontrado.</div>
-  const saldo = Number(resumen.saldo)
   // S-79: todo abono va a una venta con pendiente (de todas las del cliente, no solo las filtradas).
   const conSaldo = detalle.data.ventas.some((v) => Number(v.pendiente) > 0)
   const motivoSinAbono = !c.activo ? 'Cliente inactivo' : !conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined
@@ -206,44 +204,39 @@ export default function CarteraCliente() {
         </button>
       </EncabezadoDetalle>
 
-      <Resumen
+      <ResumenCuenta
         clave="cartera-cliente-resumen"
-        linea
-        bajo
-        compacto={(
-          <>
-            <span>Saldo <strong>{textoSaldo(resumen.saldo)}</strong></span>
-            <span className={Number(resumen.vencido) > 0 ? 'resumen-agotados' : ''}>Vencido <strong>{pesos(resumen.vencido)}</strong></span>
-            <span>Próximo vencimiento <strong>{resumen.proximo_vencimiento ? fechaCorta(resumen.proximo_vencimiento) : '—'}</strong></span>
-          </>
-        )}
-      >
-        <Medida etiqueta={saldo < 0 ? 'Saldo a favor' : 'Saldo'} valor={pesos(Math.abs(saldo))} pie={`Ventas ${pesos(resumen.ventas)} · abonos ${pesos(resumen.abonado)}`} tono="azul" icono="billetera" />
-        <Medida etiqueta="Vencido" valor={pesos(resumen.vencido)} pie={resumen.vencida_desde ? `desde ${fechaCorta(resumen.vencida_desde)}` : undefined} tono="rojo" icono="agotados" />
-        <Medida etiqueta="Próximo vencimiento" valor={resumen.proximo_vencimiento ? fechaCorta(resumen.proximo_vencimiento) : '—'} tono="amarillo" icono="auditoria" />
-        <Medida etiqueta="Ventas a crédito" valor={totalVentas} tono="verde" icono="venta" />
-      </Resumen>
+        saldo={resumen.saldo}
+        pieSaldo={`Ventas ${pesos(resumen.ventas)} · abonos ${pesos(resumen.abonado)}`}
+        vencido={resumen.vencido}
+        vencidaDesde={resumen.vencida_desde}
+        proximo={resumen.proximo_vencimiento}
+        cuarta={{ etiqueta: 'Ventas a crédito', valor: totalVentas }}
+      />
 
       {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
       <section className="tarjeta-pagina tarjeta-tabla">
-        <BarraAntiguedad valores={resumen.antiguedad} titulo="Antigüedad del saldo" />
+        <BarraAntiguedad valores={resumen.antiguedad} cajas />
 
         {seccion === 'ventas' ? (
           totalVentas === 0 ? (
           <>
-            <div className="fila-seccion fila-cliente">{selectorSeccion}</div>
+            <div className="fila-seccion fila-detalle">{selectorSeccion}</div>
             <p className="vacio vacio-recuadro">Este cliente no tiene ventas a crédito cerradas.</p>
           </>
           ) : (
           <>
-            <div className="fila-seccion fila-cliente">
+            <div className="fila-seccion fila-detalle">
             {selectorSeccion}
             <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
-              <label className="busca">
-                <Icono nombre="buscar" />
-                <input placeholder="N.º de venta o factura" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar por número de venta o factura de Contapyme" />
-              </label>
+              <div className="campo-buscar">
+                <span className="etiqueta-campo" aria-hidden>Buscar</span>
+                <label className="busca">
+                  <Icono nombre="buscar" />
+                  <input placeholder="N.º de venta o factura" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar por número de venta o factura de Contapyme" />
+                </label>
+              </div>
               <label>Estado
                 <select value={estado} onChange={(e) => cambiarParams({ estado: e.target.value === 'todas' ? null : e.target.value })}>
                   {ESTADOS.map((e) => <option key={e.valor} value={e.valor}>{e.texto}</option>)}
@@ -308,7 +301,7 @@ export default function CarteraCliente() {
           )
         ) : (
           <>
-            <div className="fila-seccion fila-cliente">
+            <div className="fila-seccion fila-detalle">
               {selectorSeccion}
               <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
                 <FiltroPeriodo id="cuenta-periodo" valor={periodo} onCambio={setPeriodo} />

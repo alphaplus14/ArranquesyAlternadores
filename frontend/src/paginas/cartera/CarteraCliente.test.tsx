@@ -102,12 +102,13 @@ describe('S-124: detalle de cartera de un cliente', () => {
   it('el buscador ocupa el espacio libre y los controles miden 34 px, con sus etiquetas encima', async () => {
     abrir()
     await listo()
-    expect(document.querySelector('.fila-seccion')?.className).toContain('fila-cliente')
+    expect(document.querySelector('.fila-seccion')?.className).toContain('fila-detalle')
     expect(screen.getByText('Sección')).toBeTruthy()
     const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/\.fila-cliente \.filtros-ventas-cartera \.busca \{ flex: 1; min-width: 0; \}/)
-    expect(css).toMatch(/\.fila-cliente \.segmentado \{[^}]*height: 34px/)
-    expect(css).toMatch(/\.fila-cliente \.filtros-ventas-cartera select,[^{]*\{[^}]*height: 34px/)
+    expect(screen.getByText('Buscar')).toBeTruthy()
+    expect(css).toMatch(/\.fila-detalle \.filtros-ventas-cartera > \.campo-buscar \{ order: 0; flex: 1 1 12rem; \}/)
+    expect(css).toMatch(/\.fila-detalle \.segmentado \{[^}]*height: 34px/)
+    expect(css).toMatch(/\.fila-detalle \.filtros-ventas-cartera select,[^{]*\{[^}]*height: 34px/)
   })
 
   it('la ventana no hace scroll: página de alto fijo y tabla desplazable; selector y filtros en la misma fila', async () => {
@@ -153,7 +154,15 @@ describe('S-124: detalle de cartera de un cliente', () => {
     const css = readFileSync('src/index.css', 'utf8')
     expect(css).toMatch(/\.limpiar-reserva:has\(> \[hidden\]\) \{ display: none; \}/)
     expect(css).toMatch(/> \.limpiar-reserva \{ order: 1; width: auto;/)
-    expect(css).toMatch(/\.resumen-linea\.resumen-bajo \.resumen-barra \{ padding-left: 32px; padding-right: 18px; \}/)
-    expect(css).toMatch(/\.resumen\.resumen-bajo\.abierto \.medidas \{ padding: 8px 18px 12px 32px;/)
+    expect(css).toMatch(/\.resumen-linea\.resumen-bajo \.resumen-barra \{ padding-left: 20px; padding-right: 20px; \}/)
+    expect(css).toMatch(/\.resumen\.resumen-bajo\.abierto \.medidas \{ padding: 8px 20px 12px;/)
+    expect(css).toMatch(/\.detalle-cuenta > \.tarjeta-tabla \{ padding-left: 20px; padding-right: 20px; \}/)
+  })
+
+  it('antigüedad en cinco cajitas con su título a la vista', async () => {
+    abrir()
+    await listo()
+    expect(screen.getByText('Antigüedad de la cartera').className).toBe('cartera-antiguedad-titulo')
+    expect(document.querySelectorAll('.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li')).toHaveLength(5)
   })
 })

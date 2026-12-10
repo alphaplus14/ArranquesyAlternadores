@@ -4031,16 +4031,6 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   .resumen.resumen-bajo .medida-pie { white-space: nowrap; }
 }
 
-/* S-124 (detalle de cliente): el buscador toma el espacio libre; los cuatro controles miden 34 px y se alinean por abajo. */
-.fila-cliente .segmentado { box-sizing: border-box; height: 34px; padding: 2px 3px; }
-.fila-cliente .segmentado button.segmento { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
-.fila-cliente .filtros-ventas-cartera select, .fila-cliente .filtros-ventas-cartera input, .fila-cliente .filtros-ventas-cartera .busca input { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
-.fila-cliente .filtros-ventas-cartera .limpiar-reserva, .fila-cliente .ghost-limpiar { height: 34px; min-height: 34px; }
-@media (min-width: 640px) {
-  .fila-cliente .filtros-ventas-cartera .busca { flex: 1; min-width: 0; }
-  .fila-cliente .filtros-ventas-cartera .busca input { flex: 1; width: 100%; min-width: 0; }
-}
-
 /* S-124 (detalle contable): pestañas y filtros en la misma fila, con controles de 34 px alineados por abajo y el buscador
    en el espacio libre. Si los filtros no caben junto a las pestañas (historial), bajan juntos a una segunda fila. La barra
    no es aquí un contenedor medido: su regla de «buscador en fila propia» (menos de 1100 px) la apilaba siempre. */
@@ -4062,27 +4052,51 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .fila-cuenta .barra-contable > .barra-filtros-limpiar > .ayuda { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fila-cuenta .barra-contable > .barra-filtros-limpiar button { height: 34px; min-height: 34px; }
 
-/* S-124 (detalle de cliente): el resumen y la tarjeta de la tabla comparten los bordes interiores. A la izquierda los textos
-   empiezan donde el de la primera columna (18 px de la tarjeta + 15 px de la celda); a la derecha, todo termina en el borde
-   de la tabla. Algo más de aire arriba y abajo de las cuatro columnas. */
-.resumen-linea.resumen-bajo .resumen-barra { padding-left: 32px; padding-right: 18px; }
-.resumen.resumen-bajo.abierto .medidas { padding: 8px 18px 12px 32px; gap: 20px; }
-.resumen.resumen-bajo .medidas .medida { padding: 0; }
-.fila-cliente .campo-segmentado > .etiqueta-campo { padding-left: 15px; }
+/* S-124 (detalles de cartera y cuentas): resumen y tarjeta de la tabla con el mismo relleno lateral de 20 px, así el texto,
+   las tarjetas, las cajitas, los filtros y la tabla comparten los bordes. */
+.resumen-linea.resumen-bajo .resumen-barra { padding-left: 20px; padding-right: 20px; }
+.resumen.resumen-bajo.abierto .medidas { padding: 8px 20px 12px; gap: 11px; }
+.resumen.resumen-bajo .medidas .medida { padding: 6px 10px 8px; border: 1px solid var(--borde); border-radius: 8px; }
+.pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla { padding-left: 20px; padding-right: 20px; }
 
-/* La fila de filtros llega al borde de la tabla: «Limpiar» solo ocupa sitio cuando hay filtros, y lo toma del buscador
-   (se ubica antes de «Estado»), así «Estado» y «Período» no se mueven. */
-@media (min-width: 640px) {
-  .fila-cliente .filtros-ventas-cartera > * { order: 2; }
-  .fila-cliente .filtros-ventas-cartera > .busca { order: 0; }
-  .fila-cliente .filtros-ventas-cartera > .limpiar-reserva { order: 1; width: auto; align-self: flex-end; }
-  .fila-cliente .filtros-ventas-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+/* Antigüedad en cajitas: cinco columnas iguales con punto, rango y monto. */
+.cartera-antiguedad.en-cajas { margin: 0 0 10px; }
+.cartera-antiguedad-titulo { font-size: 0.85rem; color: var(--suave); font-weight: 600; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; padding: 4px 10px; border: 1px solid var(--borde); border-radius: 8px; min-width: 0; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li strong { grid-column: 2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 639px) {
+  .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* El administrador usa otra letra y rellenos: 1 px más a la izquierda, y su alto fijo descuenta la barra (59 px), el
-   relleno de arriba (24 px) y el de abajo (40 px); sin esto la ventana se desplazaba 15 px. */
-html.app-admin .resumen-linea.resumen-bajo .resumen-barra, html.app-admin .resumen.resumen-bajo.abierto .medidas { padding-left: 33px; }
+/* Fila de filtros: todos los controles de 34 px, alineados por abajo y con la etiqueta encima. El buscador toma el espacio
+   libre y «Período» termina en el borde de la tabla; «Limpiar» solo ocupa sitio con filtros y lo toma del buscador. */
+.fila-seccion.fila-detalle { width: 100%; }
+.fila-detalle .segmentado { box-sizing: border-box; height: 34px; padding: 2px 3px; }
+.fila-detalle .segmentado button.segmento { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
+.fila-detalle .filtros-ventas-cartera select, .fila-detalle .filtros-ventas-cartera input, .fila-detalle .filtros-ventas-cartera .busca input { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
+.fila-detalle .filtros-ventas-cartera .limpiar-reserva, .fila-detalle .ghost-limpiar { height: 34px; min-height: 34px; }
+.campo-buscar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@media (min-width: 640px) {
+  .fila-detalle .filtros-ventas-cartera { justify-content: flex-end; }
+  .fila-detalle .filtros-ventas-cartera > * { order: 2; }
+  .fila-detalle .filtros-ventas-cartera > .campo-buscar { order: 0; flex: 1 1 12rem; }
+  .fila-detalle .filtros-ventas-cartera > label { flex: 0 0 10.5rem; width: 10.5rem; }
+  .fila-detalle .filtros-ventas-cartera .campo-buscar .busca { flex: none; width: 100%; }
+  .fila-detalle .campo-buscar .busca input { flex: 1; width: 100%; min-width: 0; }
+  .fila-detalle .filtros-ventas-cartera > .limpiar-reserva { order: 1; width: auto; align-self: flex-end; }
+  .fila-detalle .filtros-ventas-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+}
+
+/* A 1366 px la insignia de estado no se parte y las celdas se aprietan para que la tabla no desborde de lado. */
+.detalle-cuenta .tabla-viva .insignia { white-space: nowrap; }
+@media (min-width: 1100px) and (max-width: 1440px) {
+  .detalle-cuenta .tabla-viva th, .detalle-cuenta .tabla-viva td { padding-left: 7px; padding-right: 7px; }
+}
+
+/* El alto fijo del administrador descuenta la barra (59 px), el relleno de arriba (24 px) y el de abajo (40 px); sin esto la
+   ventana se desplazaba 15 px. */
 @media (min-width: 1100px) and (min-height: 601px) {
-  html.app-admin .contenido .pagina-tabla-fija:has(.fila-cliente) { height: calc(100dvh - var(--alto-barra) - 64px); }
-  html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija:has(.fila-cliente) { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
+  html.app-admin .contenido .pagina-tabla-fija.detalle-cuenta { height: calc(100dvh - var(--alto-barra) - 64px); }
+  html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.detalle-cuenta { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
 }

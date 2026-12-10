@@ -23,10 +23,17 @@ describe('S-124: antigüedad compacta', () => {
     expect([...document.querySelectorAll('.antiguedad-alerta .rango-nombre')].map((e) => e.textContent)).toEqual(['61-90 días (vencido)'])
   })
 
-  it('la barra mide 6 px y los rangos van en una línea, no en cinco cuadros', () => {
+  it('la barra mide 6 px y, sin `cajas`, los rangos van en una línea (lista de Cartera)', () => {
     const css = readFileSync('src/index.css', 'utf8')
     expect(css).toMatch(/\.cartera-antiguedad-barra \{[^}]*height: 6px/)
     expect(css).toMatch(/\.cartera-antiguedad-rangos \{[^}]*display: flex/)
-    expect(css).not.toMatch(/\.cartera-antiguedad-rangos li \{[^}]*border:/)
+    expect(css).not.toMatch(/^\.cartera-antiguedad-rangos li \{[^}]*border:/m)
+  })
+
+  it('con `cajas`: título a la vista y cinco columnas iguales', () => {
+    render(<BarraAntiguedad valores={valores} cajas />)
+    expect(document.querySelector('figcaption')?.className).toBe('cartera-antiguedad-titulo')
+    expect(document.querySelector('figure')?.className).toContain('en-cajas')
+    expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.en-cajas \.cartera-antiguedad-rangos \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/)
   })
 })
