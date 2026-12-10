@@ -47,28 +47,33 @@
 .comparativo .pagina-encabezado { margin-bottom: 0; }
 
 /* ───────── Controles ─────────
-   Una fila que se parte en varias si no cabe: Mes · Comparar con · Días que se comparan. Todos del mismo alto. */
+   Una fila que se parte en varias si no cabe: Mes · Comparar con · Días que se comparan. Todos del mismo alto y
+   alineados por abajo (el rótulo del mes puede llevar «Volver a este mes» al lado). */
 .comp-filtros { display: flex; flex-direction: column; gap: 14px; }
-.comp-controles { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; }
-.comp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.comp-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; }
+.comp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .comp-campo-comparar { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; }
-.comparativo .comp-controles .etiqueta-campo { font-weight: 600; color: var(--texto); }
+.comparativo .comp-controles .etiqueta-campo { align-items: flex-start; font-weight: 600; color: var(--texto); }
+.comp-campo-mes-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
 
 /* Mes: flechas de 48 px a los lados de la lista (nunca solo icono sin nombre: llevan aria-label y title). */
-.comp-paso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.comp-paso { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; max-width: 100%; } /* flechas y lista siempre juntas */
 .comparativo .comp-paso-boton {
   display: inline-grid; place-items: center; flex: none;
   width: var(--comp-alto-control); height: var(--comp-alto-control); padding: 0; border-radius: 10px;
 }
 .comp-paso-boton svg { width: 22px; height: 22px; }
 .comp-paso-anterior svg { transform: scaleX(-1); }
-.comparativo .comp-lista-meses {
-  min-height: var(--comp-alto-control); min-width: 13rem; max-width: 100%; box-sizing: border-box;
-  font-weight: 700; color: var(--comp-texto-a);
+.comparativo .comp-lista-meses { min-height: var(--comp-alto-control); box-sizing: border-box; font-weight: 700; color: var(--comp-texto-a); }
+/* Entre las flechas: el ancho de su mes más largo y, si no cabe (móvil), se encoge sin separarse de las flechas.
+   Solo aquí: la lista del mes de comparación va en columna y una base flexible la estiraría a lo alto. */
+.comparativo .comp-paso .comp-lista-meses { flex: 0 1 auto; min-width: 0; }
+/* Atajo pequeño (no compite con las flechas), pero de 28 px de alto: más que el mínimo de 24 px para tocar. */
+.comparativo .comp-boton-hoy {
+  min-height: 28px; padding: 2px 12px; border-radius: 999px; white-space: nowrap;
+  font-size: 0.8rem; font-weight: 600; line-height: 1.2;
 }
-.comparativo .comp-boton-hoy { min-height: var(--comp-alto-control); white-space: nowrap; border-radius: 10px; }
-/* En el mes actual no se ve, pero conserva su lugar (lo demás no se mueve al ir y volver). */
-.comparativo .comp-boton-hoy[data-oculto] { visibility: hidden; }
+.comparativo .comp-boton-hoy:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
 .comparativo .comp-campo-mes-b select { min-height: var(--comp-alto-control); min-width: 13rem; font-weight: 600; }
 /* Las opciones del control segmentado bajan de línea si no caben (nunca se cortan ni se desplazan de lado). */
 .comparativo .comp-controles .segmentado { flex-wrap: wrap; overflow-x: visible; }
@@ -169,16 +174,15 @@
 .comp-mes { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); font-size: 0.8rem; text-transform: capitalize; white-space: nowrap; }
 .comp-cifra-a .comp-mes { font-weight: 600; }
 
-/* Resumen: la capa más fuerte. 2 columnas en móvil (Ventas a lo ancho), 3 + 2 en medianas y 5 en una fila en anchas:
-   la primera fila es «Ventas y cobros» y la segunda «Compras y pagos», como los grupos de abajo. */
-.comp-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-resumen > :first-child { grid-column: 1 / -1; }
+/* Resumen: la capa más fuerte. Una columna en móvil (dos no caben sin partir nombres ni pastillas), 3 + 2 en medianas y
+   5 en una fila desde 68 rem: la primera fila es «Ventas y cobros» y la segunda «Compras y pagos», como los grupos. */
+.comp-resumen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @container comparativo (min-width: 36rem) {
   .comp-resumen { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .comp-resumen > :nth-child(-n + 3) { grid-column: span 2; }
   .comp-resumen > :nth-child(n + 4) { grid-column: span 3; }
 }
-@container comparativo (min-width: 60rem) {
+@container comparativo (min-width: 68rem) {
   .comp-resumen { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .comp-resumen > :nth-child(n) { grid-column: auto; }
 }
@@ -195,7 +199,11 @@ html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); borde
 /* Toda la tarjeta lleva a su bloque (el enlace es el título y su área se extiende a la tarjeta). */
 .comparativo a.comp-cifra-enlace, .comparativo a.comp-cifra-enlace:visited { color: var(--texto); text-decoration: none; }
 .comp-cifra-enlace::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.comp-cifra-enlace > span:not(.comp-area-icono, .comp-cifra-ir) { min-width: 0; overflow-wrap: anywhere; }
+.comp-cifra-enlace > span:not(.comp-area-icono, .comp-cifra-ir) { min-width: 0; overflow-wrap: break-word; }
+/* Tarjeta muy angosta: sin la flecha (toda la tarjeta sigue siendo el enlace), así el nombre cabe entero. */
+@container (max-width: 13rem) {
+  .comp-resumen .comp-cifra-ir { display: none; }
+}
 .comp-cifra-ir {
   display: inline-grid; place-items: center; flex: none; margin-left: auto; width: 28px; height: 28px; border-radius: 8px;
   color: var(--primario); background: var(--suave-fondo);
