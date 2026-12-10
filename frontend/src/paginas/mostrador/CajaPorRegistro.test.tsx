@@ -124,18 +124,19 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
     expect(within(modal).getByText('Cuenta')).toBeTruthy()
   })
 
-  it('reparto: título sin botones, tres tarjetas, acciones sobre Movimientos y el cuadre en un diálogo', async () => {
+  it('reparto: acciones en el encabezado, una fila de cifras, Movimientos debajo y el cuadre en un diálogo', async () => {
     servir(registro)
     const u = pintar()
     await screen.findByText('Gastos del día', undefined, { timeout: 5000 })
+    // S-178: acciones pequeñas en el encabezado (con «Cuadre y cierre»), una fila de cifras y, debajo, Movimientos.
     const encabezado = document.querySelector('.caja-encabezado') as HTMLElement
-    expect(within(encabezado).queryAllByRole('button')).toHaveLength(0)
-    const tarjetas = document.querySelector('.caja-medidas') as HTMLElement
-    expect(tarjetas.children).toHaveLength(3)
-    expect(document.querySelector('.caja-trabajo')?.firstElementChild).toBe(tarjetas)
-    expect(tarjetas.textContent).toMatch(/Total ingreso del día[^]*(Faltante para la meta|Sobre la meta)[^]*Gastos del día/)
+    const resumen = document.querySelector('.resumen-compacto') as HTMLElement
+    expect(document.querySelector('.caja-trabajo')?.firstElementChild).toBe(resumen)
+    expect(resumen.querySelectorAll('.indicador-resumen').length).toBeGreaterThanOrEqual(3)
+    expect(resumen.textContent).toMatch(/Total ingreso del día[^]*(Faltante para la meta|Sobre la meta)[^]*Gastos del día/)
+    const barra = within(encabezado).getByRole('group', { name: 'Acciones de la caja' })
+    expect(within(encabezado).getByRole('button', { name: /Cuadre y cierre/ })).toBeTruthy()
     const zona = document.querySelector('.caja-zona') as HTMLElement
-    const barra = within(zona).getByRole('group', { name: 'Acciones de la caja' })
     const movimientos = zona.querySelector('.caja-panel-movimientos') as HTMLElement
     expect(barra.compareDocumentPosition(movimientos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Empleados', 'Recaudo SAS', 'Recaudo Henry', '+ Registrar ingreso', '+ Registrar gasto'])
@@ -180,7 +181,7 @@ describe('S-157: Caja del día del mostrador con el cuadre por registro', () => 
   it('antes de la vigencia no hay Ingreso rápido ni Resultado del día, y las ventas abiertas siguen bloqueando el cierre', async () => {
     servir(base, { ventas_abiertas: [{ id: 9, forma_pago: 'contado', items_count: 3, usuario: 'Caja' }] })
     const u = pintar()
-    await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    await screen.findByText(/Apertura/, { selector: '.indicador-etiqueta' }, { timeout: 5000 })
     expect(screen.queryByRole('region', { name: 'Cuadre del día' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Ventas reales y aparte' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Ventas en efectivo del día (calculado)' })).toBeNull()
@@ -241,20 +242,20 @@ describe('S-157: cierre por el admin', () => {
     const u = userEvent.setup()
     pintar()
     const panel = await abrirCuadre(u)
-    const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(texto)) as HTMLElement
+    const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.resumen-compacto .indicador-resumen')).find((m) => m.textContent?.includes(texto)) as HTMLElement
     expect(tarjeta('Total ingreso del día').textContent).toMatch(/350\.000/)
     expect(tarjeta('Total ingreso del día').textContent).toMatch(/Falta el efectivo contado/)
-    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+    expect(tarjeta('Faltante para la meta').querySelector('.indicador-valor')?.textContent).toBe('—')
 
     // contado 2.936.000 − base 135.000 + gastos 52.600 = 2.853.600 en efectivo; + 200.000 por cuentas = 3.053.600; meta 10.900.000
     await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '2936000')
-    expect(tarjeta('Total ingreso del día').querySelector('.medida-numero')?.textContent).toMatch(/3\.053\.600/)
+    expect(tarjeta('Total ingreso del día').querySelector('.indicador-valor')?.textContent).toMatch(/3\.053\.600/)
     expect(tarjeta('Total ingreso del día').textContent).not.toMatch(/Falta el efectivo contado/)
     expect(tarjeta('Total ingreso del día').textContent).toMatch(/incluye recaudos \$\s1\.050\.000/)
-    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toMatch(/7\.846\.400/)
+    expect(tarjeta('Faltante para la meta').querySelector('.indicador-valor')?.textContent).toMatch(/7\.846\.400/)
 
     await u.clear(within(panel).getByLabelText(/Efectivo contado en caja/))
-    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+    expect(tarjeta('Faltante para la meta').querySelector('.indicador-valor')?.textContent).toBe('—')
   })
 
   it('RF-25: iconos neutros en las tarjetas: objetivo con faltante, check sin faltante, recibo en gastos y nunca el de alerta', async () => {
@@ -262,24 +263,24 @@ describe('S-157: cierre por el admin', () => {
     pintar()
     await screen.findByText('Gastos del día', undefined, { timeout: 5000 })
     const iconos = (etiqueta: string) => {
-      const tarjeta = Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(etiqueta)) as HTMLElement
-      return { tarjeta, nombres: Array.from(tarjeta.querySelectorAll('svg')).map((v) => v.getAttribute('data-icono')), tinte: tarjeta.querySelector('.medida-icono')?.className }
+      const tarjeta = Array.from(document.querySelectorAll('.resumen-compacto .indicador-resumen')).find((m) => m.textContent?.includes(etiqueta)) as HTMLElement
+      return { tarjeta, nombres: Array.from(tarjeta.querySelectorAll('svg')).map((v) => v.getAttribute('data-icono')), tinte: tarjeta.className }
     }
     const faltante = iconos('Faltante para la meta')
     expect(faltante.nombres).toEqual(['objetivo'])
     expect(faltante.tinte).toContain('azul')
     expect(iconos('Gastos del día')).toMatchObject({ nombres: ['recibo'], tinte: expect.stringContaining('azul') })
     expect(iconos('Total ingreso del día').nombres).toEqual(['panel'])
-    expect(document.querySelectorAll('.caja-medidas [data-icono="agotados"]')).toHaveLength(0)
+    expect(document.querySelectorAll('.resumen-compacto [data-icono="agotados"]')).toHaveLength(0)
   })
 
   it('RF-25: con el faltante en 0 la tarjeta de la meta pasa a un check con el tinte de éxito', async () => {
     servir({ ...registro, faltante_meta: '0' })
     pintar()
     await screen.findByText('Sobre la meta', undefined, { timeout: 5000 })
-    const tarjeta = Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes('Sobre la meta')) as HTMLElement
+    const tarjeta = Array.from(document.querySelectorAll('.resumen-compacto .indicador-resumen')).find((m) => m.textContent?.includes('Sobre la meta')) as HTMLElement
     expect(tarjeta.querySelector('svg')?.getAttribute('data-icono')).toBe('check')
-    expect(tarjeta.querySelector('.medida-icono')?.className).toContain('verde')
+    expect(tarjeta.className).toContain('tono-verde')
   })
 
   it('un usuario que no es admin en modo consulta no ve el formulario de cierre', async () => {
@@ -322,7 +323,7 @@ describe('S-158: las ventas abiertas del cierre llegan al centro de alertas', ()
   it('S-158: sin el cuadre por registro, el centro explica por qué «Cerrar día» está deshabilitado (atención persistente, abre el panel)', async () => {
     servir(base, { ventas_abiertas: dosVentas })
     const u = pintarConCentro()
-    await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    await screen.findByText(/Apertura/, { selector: '.indicador-etiqueta' }, { timeout: 5000 })
     await waitFor(() => expect(document.querySelector('.centro-boton')?.getAttribute('aria-expanded')).toBe('true'))
     await abrirCuadre(u)
 
@@ -337,7 +338,7 @@ describe('S-158: las ventas abiertas del cierre llegan al centro de alertas', ()
   it('S-158: sin el cuadre por registro y sin ventas abiertas no hay explicación de bloqueo', async () => {
     servir(base)
     const u = pintarConCentro()
-    await screen.findByText(/Apertura/, { selector: '.caja-apertura-texto' }, { timeout: 5000 })
+    await screen.findByText(/Apertura/, { selector: '.indicador-etiqueta' }, { timeout: 5000 })
     await abrirCuadre(u)
     expect(centro().textContent).not.toMatch(/Hay ventas abiertas/)
   })

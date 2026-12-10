@@ -210,7 +210,7 @@ describe('S-105: botones de la Caja', () => {
     panel()
     const gasto = screen.getByRole('button', { name: '+ Registrar gasto' })
     expect(gasto.className).toContain('boton-gasto')
-    expect(gasto.className).toContain('boton-44')
+    expect(gasto.className).toContain('caja-accion')
     expect(screen.queryByText('Agregar movimiento')).toBeNull()
     const hoja = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     expect(hoja).toMatch(/\.boton-gasto \{[^}]*var\(--fill-gasto\)[^}]*var\(--on-gasto\)/)

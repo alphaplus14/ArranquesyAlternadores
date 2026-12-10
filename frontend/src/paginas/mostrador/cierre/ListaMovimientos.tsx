@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
 import { type Pagina } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
@@ -62,7 +63,8 @@ const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo =
 /** "−$ 20.000" / "+$ 200.000"; en cero, sin signo. */
 const conSigno = (signo: '−' | '+', valor: string) => (Number(valor) === 0 ? pesos(valor) : `${signo}${pesos(valor)}`)
 
-const POR_PAGINA = 8
+// Filas por página: más que antes (8) porque las filas son más bajas y la lista se desplaza dentro de su marco.
+const POR_PAGINA = 15
 
 const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
   todos: 'No hay movimientos este día.',
@@ -76,7 +78,9 @@ const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
  * S-75: filtro Todos / Gastos / Ingresos con cantidad y total (del servidor, sin anulados) y pie de
  * totales siempre visible. El filtro es en el cliente: la lista ya viene en la misma respuesta.
  */
-export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, totales, onAnular, onAnularRecaudo, onAnularAbono }: {
+export function ListaMovimientos({ ranuraFiltro, dia, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, totales, onAnular, onAnularRecaudo, onAnularAbono }: {
+  /** Si se da, el filtro Todos / Gastos / … se dibuja ahí (en la línea de las pestañas) y no encima de la tabla. */
+  ranuraFiltro?: HTMLElement | null
   /** Día que se está viendo (AAAA-MM-DD): los recaudos de ese día muestran solo la hora. */
   dia?: string
   movimientos: MovimientoCaja[]
@@ -133,6 +137,8 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
 
   return (
     <div className="caja-movimientos">
+      {(() => {
+        const filtroUi = (
       <div className="caja-filtro">
         <ControlSegmentado<FiltroMovimientos>
           id="caja-filtro-movimientos"
@@ -148,7 +154,11 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
           ]}
         />
       </div>
+        )
+        return ranuraFiltro ? createPortal(filtroUi, ranuraFiltro) : filtroUi
+      })()}
       {visibles.length === 0 ? <p className="vacio caja-vacio">{VACIO_POR_FILTRO[filtro]}</p> : (
+    <div className="caja-lista-scroll" role="region" aria-label="Movimientos del día (desplazable)" tabIndex={0}>
     <table className="tabla-caja caja-tabla-movimientos">
       <caption className="solo-lector">Movimientos de caja del día</caption>
       <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
@@ -186,6 +196,7 @@ export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTot
         )}
       </tfoot>
     </table>
+    </div>
       )}
       {ultima > 1 && <Paginacion pagina={paginaLista} onCambiar={setPagina} />}
     </div>

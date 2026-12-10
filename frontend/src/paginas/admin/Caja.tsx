@@ -1,4 +1,4 @@
-import { type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import EmpleadosCaja from './caja/EmpleadosCaja'
 import CajaMes from './CajaMes'
@@ -22,6 +22,8 @@ const PESTANAS: { clave: Clave; titulo: string }[] = [
 
 export default function Caja() {
   const [params, setParams] = useSearchParams()
+  // El día (fecha, estado y acciones) se dibuja en la misma franja que las pestañas para dejar más alto a la tabla.
+  const [ranuraDia, setRanuraDia] = useState<HTMLDivElement | null>(null)
   const activa: Clave = PESTANAS.find((p) => p.clave === params.get('vista'))?.clave ?? 'dia'
   const setActiva = (clave: Clave, extra: Record<string, string> = {}) => setParams((p) => {
     const n = new URLSearchParams(p)
@@ -42,6 +44,7 @@ export default function Caja() {
   return (
     <div className="pila caja">
       <TituloOculto>Caja</TituloOculto>
+      <div className="caja-barra">
       <div className="pestanas" role="tablist" aria-label="Caja" onKeyDown={mover}>
         {PESTANAS.map((p) => (
           <button
@@ -59,8 +62,10 @@ export default function Caja() {
           </button>
         ))}
       </div>
+      <div className="caja-barra-dia" ref={setRanuraDia} />
+      </div>
       <div role="tabpanel" id={`panel-caja-${activa}`} aria-labelledby={`pestana-caja-${activa}`} className="pila">
-        {activa === 'dia' && <VistaDia soloConsulta />}
+        {activa === 'dia' && <VistaDia soloConsulta pantalla ranuraEncabezado={ranuraDia} />}
         {activa === 'mes' && <CajaMes onVerDia={(fecha) => setActiva('dia', { fecha })} />}
         {activa === 'catalogos' && <CatalogosCaja />}
         {activa === 'empleados' && <section className="panel catalogo"><EmpleadosCaja /></section>}

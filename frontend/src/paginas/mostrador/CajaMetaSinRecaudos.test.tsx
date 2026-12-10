@@ -70,7 +70,7 @@ async function panelCuadre(u: ReturnType<typeof userEvent.setup>) {
   return screen.getByRole('dialog', { name: 'Cuadre y cierre' })
 }
 
-const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.caja-medidas .medida')).find((m) => m.textContent?.includes(texto)) as HTMLElement
+const tarjeta = (texto: string) => Array.from(document.querySelectorAll('.resumen-compacto .indicador-resumen')).find((m) => m.textContent?.includes(texto)) as HTMLElement
 const calculoDe = (panel: HTMLElement) => (within(panel).getByText('Cómo se calcula').closest('details') as HTMLDetailsElement).textContent ?? ''
 
 describe('RF-25 / S-164: «Cuadre y cierre» con la meta sin recaudos', () => {
@@ -80,8 +80,8 @@ describe('RF-25 / S-164: «Cuadre y cierre» con la meta sin recaudos', () => {
     const panel = await panelCuadre(u)
     await u.type(within(panel).getByLabelText(/Efectivo contado en caja/), '215000')
     expect(within(panel).getByRole('group', { name: 'Ventas en efectivo del día (calculado)' }).textContent).toMatch(/\$\s0$/)
-    expect(tarjeta('Total ingreso del día').querySelector('.medida-numero')?.textContent).toMatch(/100\.000/)
-    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toMatch(/10\.800\.000/)
+    expect(tarjeta('Total ingreso del día').querySelector('.indicador-valor')?.textContent).toMatch(/100\.000/)
+    expect(tarjeta('Faltante para la meta').querySelector('.indicador-valor')?.textContent).toMatch(/10\.800\.000/)
   })
 
   it('los textos «incluye recaudos» ya no existen y el subtítulo del total queda en una línea con solo la meta', async () => {
@@ -138,7 +138,7 @@ describe('RF-25 / S-164: «Cuadre y cierre» con la meta sin recaudos', () => {
     pintar()
     await screen.findByText('Total ingreso del día', undefined, { timeout: 5000 })
     expect(tarjeta('Total ingreso del día').textContent).toMatch(/Falta el efectivo contado/)
-    expect(tarjeta('Faltante para la meta').querySelector('.medida-numero')?.textContent).toBe('—')
+    expect(tarjeta('Faltante para la meta').querySelector('.indicador-valor')?.textContent).toBe('—')
   })
 
   it('en el modo anterior (meta_sin_recaudos ausente) siguen los textos de siempre', async () => {

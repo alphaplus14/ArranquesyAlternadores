@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, mensajeError } from '../../api/cliente'
@@ -9,7 +10,6 @@ import { Alerta } from '../../componentes/CentroAlertas'
 import { DialogoAnular } from '../../componentes/Cartera'
 import Dialogo from '../../componentes/Dialogo'
 import Icono from '../../componentes/Icono'
-import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
 import { AYUDA_ANULAR_RECAUDO, ayudaAnularMovimiento } from './textosAnulacion'
 import { hoyEnBogota } from '../../utilidades/periodos'
@@ -26,6 +26,8 @@ import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
 import { CuadreVentas } from './cierre/ResultadoDia'
 import { metaDelDia } from './cierre/calculoVentas'
+import ResumenCompacto, { type IndicadorResumen } from '../../componentes/ResumenCompacto'
+import './cierre/caja.css'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, FormularioCierre }
@@ -49,7 +51,7 @@ export default function CierreDia() {
  * Con `pantalla` (mostrador) la vista ocupa el alto útil de la
  * ventana y cada columna desplaza su propio contenido: en escritorio no hay scroll de página.
  */
-export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean }) {
+export function VistaDia({ soloConsulta, titulo, pantalla = false, ranuraEncabezado }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean; ranuraEncabezado?: HTMLElement | null }) {
   const { usuario } = useAuth()
   const hoy = hoyEnBogota()
   const [params, setParams] = useSearchParams()
@@ -90,8 +92,27 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
   // S-157: con el cuadre por registro las ventas abiertas solo avisan (se descargan después, en ratos libres); sin él, bloquean el cierre.
   const ventasBloquean = !!d && r?.cuadre_por_registro !== true && d.ventas_abiertas.length > 0
-  return (
-    <div className={pantalla ? 'caja-vista caja-vista-pantalla' : 'caja-vista'}>
+  // Las cifras clave en UNA fila (sin abrir nada). La fila se puede ocultar y el navegador recuerda la elección.
+  const indicadores: IndicadorResumen[] = !r ? [] : [
+    { etiqueta: 'Total ingreso del día', valor: pesos(meta.total), subtitulo: meta.pie, tono: 'azul', icono: 'panel', principal: true },
+    {
+      etiqueta: meta.pendiente || meta.faltante > 0 ? 'Faltante para la meta' : 'Sobre la meta',
+      valor: meta.pendiente ? '—' : pesos(meta.faltante > 0 ? meta.faltante : meta.sobre),
+      tono: !meta.pendiente && meta.faltante <= 0 ? 'verde' : 'azul',
+      icono: !meta.pendiente && meta.faltante <= 0 ? 'check' : 'objetivo',
+    },
+    r.cuadre_por_registro && r.cuadre_dia
+      ? { etiqueta: 'Gastos del día', valor: pesos(r.cuadre_dia.gastos), subtitulo: `en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`, tono: 'azul', icono: 'recibo' }
+      : {
+        etiqueta: 'Efectivo esperado',
+        valor: r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—',
+        subtitulo: r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`,
+        tono: 'verde',
+        icono: 'billetera',
+      },
+    ...(r.apertura ? [{ etiqueta: 'Apertura', valor: pesos(r.apertura.valor), subtitulo: r.apertura.origen === 'base' ? 'base fija' : undefined, tono: 'azul' as const, icono: 'caja-diaria' as const }] : []),
+  ]
+  const encabezado = (
       <header className="caja-encabezado">
         {titulo && <h1>{titulo}</h1>}
         <label className="caja-encabezado-fecha">
@@ -112,16 +133,29 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         {d && (cerrado
           ? <span className="chip cerrada" title={`Por ${d.cierre!.usuario?.name ?? '—'}, ${formatearFechaHora(d.cierre!.cerrado_at)}`}>Cerrado</span>
           : <span className="chip abierta">Sin cerrar</span>)}
-        {/* S-143: la apertura es siempre la base fija (Configuración); un día cerrado muestra la que guardó. */}
-        {r?.apertura && (
-          <span className="caja-apertura">
-            <span className="caja-apertura-texto">
-              Apertura <strong>{pesos(r.apertura.valor)}</strong>
-              {r.apertura.origen === 'base' && <span className="caja-apertura-origen"> · base fija</span>}
-            </span>
-          </span>
+        {/* Acciones en la misma línea del título: «Registrar gasto» (principal) y «Registrar ingreso» siempre a la vista. */}
+        {d && r && (
+          <div className="caja-encabezado-acciones">
+            <button type="button" className="secundario caja-boton-cuadre" onClick={() => setCuadreAbierto(true)} title={cerrado ? 'Día cerrado. Ver el cuadre.' : 'Ver el cuadre y cerrar el día.'}>
+              <span aria-hidden className="caja-boton-cuadre-marca"><Icono nombre="caja-diaria" /></span>
+              <span>{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</span>
+            </button>
+            <BarraAccionesCaja
+              onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
+              onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
+              onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
+              motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
+              onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
+              motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
+              onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
+            />
+          </div>
         )}
       </header>
+  )
+  return (
+    <div className={pantalla ? 'caja-vista caja-vista-pantalla' : 'caja-vista'}>
+      {ranuraEncabezado ? createPortal(encabezado, ranuraEncabezado) : encabezado}
 
       {dia.isLoading && <p className="cargando">Cargando la caja…</p>}
       {dia.isError && <div className="aviso error">{mensajeError(dia.error)}</div>}
@@ -130,51 +164,9 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
         <>
           <div className="caja-trabajo">
 
-            <section className="medidas caja-medidas">
-              <Medida etiqueta="Total ingreso del día" valor={pesos(meta.total)} pie={meta.pie} tono="azul" icono="panel" />
-              <Medida
-                etiqueta={meta.pendiente || meta.faltante > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
-                valor={meta.pendiente ? '—' : pesos(meta.faltante > 0 ? meta.faltante : meta.sobre)}
-                tono={!meta.pendiente && meta.faltante <= 0 ? 'verde' : 'azul'}
-                icono={!meta.pendiente && meta.faltante <= 0 ? 'check' : 'objetivo'}
-              />
-              {r.cuadre_por_registro && r.cuadre_dia ? (
-                <Medida
-                  etiqueta="Gastos del día"
-                  valor={pesos(r.cuadre_dia.gastos)}
-                  pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
-                  tono="azul"
-                  icono="recibo"
-                />
-              ) : (
-                <Medida
-                  etiqueta="Efectivo esperado"
-                  valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
-                  pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
-                  tono="verde"
-                  icono="billetera"
-                />
-              )}
-            </section>
+            <ResumenCompacto clave="caja-resumen" etiqueta="Resumen de la caja del día" indicadores={indicadores} />
 
             <div className="caja-zona">
-              <button type="button" className="caja-cierre-abrir" onClick={() => setCuadreAbierto(true)}>
-                <span className="caja-cierre-abrir-marca" aria-hidden><Icono nombre="caja-diaria" /></span>
-                <span className="caja-cierre-abrir-texto">
-                  <span className="caja-cierre-abrir-titulo">{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</span>
-                  <strong>{r.cuadre_por_registro && r.cuadre_dia ? pesos(r.cuadre_dia.gastos) : (r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—')}</strong>
-                  <span className="caja-cierre-abrir-pie">{cerrado ? 'Día cerrado. Ver el cuadre.' : 'Ver el cuadre y cerrar el día.'}</span>
-                </span>
-              </button>
-              <BarraAccionesCaja
-                onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
-                onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
-                onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
-                motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
-                onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
-                motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
-                onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
-              />
               <PanelMovimientos
                 dia={fecha}
                 resumen={r}
@@ -354,19 +346,19 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
   if (!(onIngreso || onAgregar || onRecaudo || onHenry || onEmpleados)) return null
   return (
     <div className="caja-acciones" role="group" aria-label="Acciones de la caja">
-      {onEmpleados && <button type="button" className="secundario boton-44" title="Empleados" onClick={onEmpleados}><span className="caja-accion-texto">Empleados</span></button>}
+      {onEmpleados && <button type="button" className="secundario caja-accion" title="Empleados" onClick={onEmpleados}><span className="caja-accion-texto">Empleados</span></button>}
       {onRecaudo && (
-        <button type="button" className="secundario boton-44" disabled={!!motivoRecaudo} title={motivoRecaudo ?? 'Recaudo de cartera SAS'} onClick={onRecaudo}>
+        <button type="button" className="secundario caja-accion" disabled={!!motivoRecaudo} title={motivoRecaudo ?? 'Recaudo de cartera SAS'} onClick={onRecaudo}>
           <span className="caja-accion-texto">Recaudo SAS</span>{motivoRecaudo && <span className="solo-lector"> ({motivoRecaudo})</span>}
         </button>
       )}
       {onHenry && (
-        <button type="button" className="secundario boton-44" disabled={!!motivoHenry} title={motivoHenry ?? 'Recaudo de cartera Henry'} onClick={onHenry}>
+        <button type="button" className="secundario caja-accion" disabled={!!motivoHenry} title={motivoHenry ?? 'Recaudo de cartera Henry'} onClick={onHenry}>
           <span className="caja-accion-texto">Recaudo Henry</span>{motivoHenry && <span className="solo-lector"> ({motivoHenry})</span>}
         </button>
       )}
-      {onIngreso && <button type="button" className="primario boton-44" title="Registrar ingreso" onClick={onIngreso}><span className="caja-accion-texto">+ Registrar ingreso</span></button>}
-      {onAgregar && <button type="button" className="boton-gasto boton-44" title="Registrar gasto" onClick={onAgregar}><span className="caja-accion-texto">+ Registrar gasto</span></button>}
+      {onIngreso && <button type="button" className="primario caja-accion" title="Registrar ingreso" onClick={onIngreso}><span className="caja-accion-texto">+ Registrar ingreso</span></button>}
+      {onAgregar && <button type="button" className="boton-gasto caja-accion" title="Registrar gasto" onClick={onAgregar}><span className="caja-accion-texto">+ Registrar gasto</span></button>}
     </div>
   )
 }
@@ -388,6 +380,8 @@ export function PanelMovimientos({ dia, resumen: r, movimientos, recaudos, abono
   onAnularAbono?: (a: Abono) => void
 }) {
   const [pestana, setPestana] = useState<'movimientos' | 'cuentas'>('movimientos')
+  // El filtro de la lista se dibuja en la línea de las pestañas (ahorra una fila de alto para la tabla).
+  const [ranuraFiltro, setRanuraFiltro] = useState<HTMLDivElement | null>(null)
   const pestanas = [
     { clave: 'movimientos' as const, texto: 'Movimientos' },
     { clave: 'cuentas' as const, texto: 'Por cuenta' },
@@ -421,10 +415,11 @@ export function PanelMovimientos({ dia, resumen: r, movimientos, recaudos, abono
             </button>
           ))}
         </div>
+        <div className="caja-panel-filtro" ref={setRanuraFiltro} />
       </div>
       <div className={pestana === 'movimientos' ? 'caja-panel-cuerpo caja-cuerpo-lista' : 'caja-panel-cuerpo caja-cuerpo-scroll'} role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
-          ? <ListaMovimientos dia={dia} movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
+          ? <ListaMovimientos ranuraFiltro={ranuraFiltro} dia={dia} movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
           : <ResumenPorCuenta resumen={r} />}
       </div>
     </section>

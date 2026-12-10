@@ -17,8 +17,8 @@ const variable = (tema: string, nombre: string) => new RegExp(nombre + ': *(#[0-
 describe('RF-25: botón «Registrar gasto» en rojo ladrillo', () => {
   it('la barra y el pie de la modal usan .boton-gasto; «+ Registrar ingreso» conserva .primario', () => {
     const barra = fuente('src/paginas/mostrador/CierreDia.tsx')
-    expect(barra).toMatch(/className="boton-gasto boton-44" title="Registrar gasto"/)
-    expect(barra).toMatch(/className="primario boton-44" title="Registrar ingreso"/)
+    expect(barra).toMatch(/className="boton-gasto caja-accion" title="Registrar gasto"/)
+    expect(barra).toMatch(/className="primario caja-accion" title="Registrar ingreso"/)
     expect(fuente('src/paginas/mostrador/cierre/DialogoMovimiento.tsx')).toMatch(/className="boton-gasto"/)
   })
 
