@@ -144,7 +144,7 @@ describe('«Regresar»', () => {
     await usuario.click(await screen.findByRole('link', { name: /Proveedor Uno/ }))
     await screen.findByRole('heading', { name: 'Proveedor Uno' })
     await usuario.click(screen.getByRole('button', { name: /Regresar/ }))
-    await screen.findByText('Factura 100')
+    await screen.findByTitle('Factura 100')
     expect(ubicacion()).toBe('/contable/vencimientos?tipo=por_pagar&estado=vencidas')
   })
 
