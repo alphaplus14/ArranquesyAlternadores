@@ -82,6 +82,16 @@ describe('S-124: detalle de cartera de un cliente', () => {
     expect(rangos).toEqual(['$ 500.000', '$ 300.000', '$ 0', '$ 0', '$ 0'])
   })
 
+  it('el detalle abierto conserva los cuatro datos con su línea de apoyo', async () => {
+    const u = abrir()
+    await listo()
+    await u.click(screen.getByRole('button', { name: /Próximo vencimiento/ }))
+    const bloques = [...document.querySelectorAll('.resumen-linea .medida')].map((m) => (m.textContent ?? '').replace(/\s+/g, ' '))
+    expect(bloques).toEqual([
+      'Saldo$ 800.000Ventas $ 800.000 · abonos $ 0', 'Vencido$ 300.000desde 01/11/2026', 'Próximo vencimiento30/12/2026', 'Ventas a crédito2',
+    ])
+  })
+
   it('la ventana no hace scroll: página de alto fijo y tabla desplazable; selector y filtros en la misma fila', async () => {
     abrir()
     await listo()

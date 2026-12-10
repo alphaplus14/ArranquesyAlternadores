@@ -9,14 +9,28 @@ beforeEach(() => localStorage.clear())
 const datos = <span>Saldo <strong>$ 10</strong></span>
 
 describe('S-124: resumen en una línea', () => {
-  it('sin título; el detalle se abre y los datos de la línea siguen a la vista', async () => {
+  it('cerrado muestra los montos; abierto, solo «Resumen» y el chevron; al cerrar vuelven', async () => {
     render(<Resumen clave="r" linea compacto={datos}><p>Detalle</p></Resumen>)
-    expect(document.querySelector('.resumen-titulo')).toBeNull()
+    const u = userEvent.setup()
     const boton = screen.getByRole('button', { name: /Saldo/ })
     expect(boton.getAttribute('aria-expanded')).toBe('false')
-    await userEvent.setup().click(boton)
+    await u.click(boton)
     expect(screen.getByText('Detalle')).toBeTruthy()
+    expect(screen.queryByText('$ 10')).toBeNull()
+    expect(boton.textContent).toBe('Resumen')
+    expect(boton.querySelector('.resumen-chevron')).not.toBeNull()
+    await u.click(boton)
     expect(screen.getByText('$ 10')).toBeTruthy()
+    expect(screen.queryByText('Detalle')).toBeNull()
+  })
+
+  it('el detalle es una fila baja de bloques de igual ancho, sin cuadros de icono', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.resumen\.resumen-linea\.abierto \.medidas \{[^}]*grid-auto-flow: column[^}]*grid-auto-columns: minmax\(0, 1fr\)/)
+    expect(css).toMatch(/\.resumen\.resumen-linea \.medidas \.medida \{[^}]*min-height: 0/)
+    expect(css).toMatch(/\.resumen\.resumen-linea \.medida-etiqueta \{[^}]*font-size: 12px/)
+    expect(css).toMatch(/\.resumen\.resumen-linea \.medida-numero \{[^}]*font-size: 18px[^}]*font-weight: 600/)
+    expect(css).toMatch(/\.resumen\.resumen-linea \.medida-icono \{ display: none; \}/)
   })
 
   it('sin detalle no hay botón que abrir', () => {

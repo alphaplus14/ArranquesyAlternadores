@@ -4014,3 +4014,19 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 @media (max-width: 768px), (max-height: 600px) {
   .pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { min-height: 0; overflow: visible; overflow-x: auto; }
 }
+
+/* S-124: detalle del resumen de cartera y cuentas: UNA fila baja (~62 px) con bloques de igual ancho, sin cuadros de
+   icono. El relleno lateral (18 px) es el de la tarjeta de abajo, para que queden alineados. */
+.resumen-linea .resumen-titulo-linea { font-size: 0.9rem; font-weight: 600; color: var(--suave); }
+.resumen.resumen-linea.abierto .medidas { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px 0; }
+.resumen.resumen-linea .medidas .medida { grid-column: auto; min-width: 0; min-height: 0; height: auto; padding: 0 18px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.resumen.resumen-linea .medidas .medida + * { border-left: 1px solid var(--borde); }
+.resumen.resumen-linea .medida > div { min-width: 0; }
+.resumen.resumen-linea .medida > div > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resumen.resumen-linea .medida-etiqueta { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--suave); }
+.resumen.resumen-linea .medida-numero { font-size: 18px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumen.resumen-linea .medida-pie { margin: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--suave); }
+.resumen.resumen-linea .medida-icono { display: none; }
+@media (max-width: 768px) {
+  .resumen.resumen-linea.abierto .medidas { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+}
