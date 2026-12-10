@@ -76,6 +76,9 @@ function atajoDeFecha(corte: string): AtajoCorte {
  */
 export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   const t = TEXTOS[de]
+  const porPagar = de === 'proveedores' // RF-29: columnas compactas solo en Cuentas por pagar
+  const cifra = (valor: string) => (porPagar && Number(valor) === 0 ? 'cifra cifra-cero' : 'cifra')
+  const cifraVencido = (valor: string) => (porPagar && Number(valor) > 0 ? 'cifra cifra-vencida' : cifra(valor))
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({
     q: '', corte: '', estado: 'todos', antiguedad: 'cualquiera', orden: 'nombre', a_favor: '',
   })
@@ -182,15 +185,20 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div ref={refScroll} role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Saldos (desplazable)" tabIndex={0} className={porPagar ? 'tabla-desplazable tabla-viva llena tabla-por-pagar' : 'tabla-desplazable tabla-viva llena'}>
           <table aria-busy={isFetching}>
             <thead>
               <tr>
                 <th>{t.titular}</th>
                 <th className="cifra">Saldo</th>
                 <th className="cifra">Vencido</th>
-                {RANGOS.map((r) => <th key={r} className="cifra">{r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} d`}</th>)}
-                <th className="boton-fila-columna">Acciones</th>
+                {RANGOS.map((r) => (
+                  <th key={r} className="cifra">
+                    {porPagar && <span className={`punto ${r}`} aria-hidden />}
+                    {r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} d`}
+                  </th>
+                ))}
+                <th className="boton-fila-columna">{porPagar ? <span className="solo-lector">Acciones</span> : 'Acciones'}</th>
               </tr>
             </thead>
             <tbody>
@@ -199,14 +207,16 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 return (
                   <tr key={titular?.id}>
                     <td>
-                      {titular && <NombreTitular nombre={titular.nombre} />}
-                      {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
+                      <div className={porPagar ? 'celda-titular' : undefined}>
+                        {titular && <NombreTitular nombre={titular.nombre} />}
+                        {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
+                      </div>
                     </td>
-                    <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>
-                    <td className="cifra">{pesos(fila.vencido)}</td>
-                    {RANGOS.map((r) => <td key={r} className="cifra">{pesos(fila.rangos[r])}</td>)}
+                    <td className={cifra(fila.saldo)}><strong>{pesos(fila.saldo)}</strong></td>
+                    <td className={cifraVencido(fila.vencido)}>{pesos(fila.vencido)}</td>
+                    {RANGOS.map((r) => <td key={r} className={cifra(fila.rangos[r])}>{pesos(fila.rangos[r])}</td>)}
                     <td className="boton-fila-columna">
-                      {titular && <BotonFila variante="ver" cuadrado title={fila.proveedor ? 'Ver proveedor' : 'Ver cliente'} to={`${t.detalle}/${titular.id}`} descripcion={`Ver cuenta de ${titular.nombre}`} />}
+                      {titular && <BotonFila variante="ver" cuadrado title={fila.proveedor ? 'Ver proveedor' : 'Ver cliente'} to={`${t.detalle}/${titular.id}`} descripcion={porPagar ? 'Ver proveedor' : `Ver cuenta de ${titular.nombre}`} />}
                     </td>
                   </tr>
                 )
@@ -219,9 +229,9 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
               {data && data.data.length > 0 && totales && (
                 <tr className="fila-total">
                   <td>{activos > 0 ? 'Totales de lo filtrado' : 'Totales'}</td>
-                  <td className="cifra">{pesos(totales.saldo)}</td>
-                  <td className="cifra">{pesos(totales.vencido)}</td>
-                  {RANGOS.map((r) => <td key={r} className="cifra">{pesos(totales.rangos[r])}</td>)}
+                  <td className={cifra(totales.saldo)}>{pesos(totales.saldo)}</td>
+                  <td className={cifraVencido(totales.vencido)}>{pesos(totales.vencido)}</td>
+                  {RANGOS.map((r) => <td key={r} className={cifra(totales.rangos[r])}>{pesos(totales.rangos[r])}</td>)}
                   <td className="boton-fila-columna" />
                 </tr>
               )}

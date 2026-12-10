@@ -130,7 +130,7 @@ describe('«Regresar»', () => {
   it('desde la cuenta vuelve a la lista con sus filtros y su página', async () => {
     abrir(['/contable/cuentas-por-pagar?estado=con_vencido&pagina=2'])
     const usuario = userEvent.setup()
-    await usuario.click(await screen.findByRole('link', { name: /Ver cuenta de Proveedor Uno/ }))
+    await usuario.click(await screen.findByRole('link', { name: 'Ver proveedor' }))
     await screen.findByRole('heading', { name: 'Proveedor Uno' })
     await usuario.click(screen.getByRole('button', { name: /Regresar a Cuentas por pagar/ }))
     await screen.findByText(/^Totales/)
