@@ -43,3 +43,8 @@
   .tabla-vencimientos col.c-valor, .tabla-vencimientos col.c-pendiente { width: 140px; }
   .tabla-vencimientos col.c-acciones { width: 232px; }
 }
+
+/* S-124: el nombre lleva a la cuenta (el ojo abre el documento). */
+.enlace-titular { color: inherit; text-decoration: none; }
+.enlace-titular:hover { text-decoration: underline; }
+.enlace-titular:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }

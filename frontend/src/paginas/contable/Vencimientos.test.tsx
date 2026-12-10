@@ -73,6 +73,17 @@ describe('Vencimientos', () => {
     expect(within(filas[0]).getByRole('button', { name: /^Pagar Factura N\.º FVE2633/ })).toBeTruthy()
     expect(within(filas[1]).queryByRole('button', { name: /^Pagar/ })).toBeNull()
     expect(within(filas[1]).getByRole('link', { name: 'Ver cuenta de Proveedor Uno' }).getAttribute('href')).toBe('/contable/clientes/3')
+    // S-124: el ojo abre el documento (sin salir de la bandeja); el nombre lleva a la cuenta.
+    const bandeja = get.getMockImplementation()!
+    get.mockImplementation(async (url: string, cfg: unknown) => String(url).startsWith('/documentos/')
+      ? { data: { clase: 'ingreso', id: 1, tipo: 'factura', numero: 'FVE2633', estado: 'vencida', forma_pago: 'credito', fecha: '2026-06-01', titular: { nombre: 'Proveedor Uno', documento: '900' }, vence_el: '2026-07-01', usuario: 'Logística', total: '1.00', pagado: '0.00', pendiente: '1.00', saldo_inicial: false, corregida: false, cubierta_por: null, items: null } }
+      : bandeja(url, cfg as never))
+    const ojo = within(filas[0]).getByRole('button', { name: /^Ver .* de Proveedor Uno/ })
+    expect(ojo.textContent).toBe('')
+    expect(ojo.getAttribute('title')).toBe('Ver factura')
+    await userEvent.click(ojo)
+    expect(await screen.findByRole('dialog', { name: /^Compra #/ })).toBeTruthy()
+    expect(get.mock.calls.some(([url]) => String(url).startsWith('/documentos/ingresos/'))).toBe(true)
     const css = readFileSync('src/paginas/contable/vencimientos.css', 'utf8')
     expect(css).toMatch(/\.tabla-vencimientos \{ table-layout: fixed; width: 100%; \}/)
     expect(css).toMatch(/\.tabla-vencimientos \.insignia \{ white-space: nowrap;/)
