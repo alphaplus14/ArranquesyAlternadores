@@ -1,0 +1,123 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes, Link, useLocation } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// RF-18 / S-30 / S-124: detalle de cliente: encabezado en una línea, resumen y antigüedad compactos y scroll solo en la tabla.
+const get = vi.hoisted(() => vi.fn())
+vi.mock('../../api/cliente', async (original) => {
+  const real = await original<typeof import('../../api/cliente')>()
+  return { ...real, api: { ...real.api, get } }
+})
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ usuario: { rol: 'mostrador' }, tieneRol: () => true }) }))
+
+import { AvisosProvider } from '../../componentes/Avisos'
+import CarteraCliente from './CarteraCliente'
+
+const resumen = {
+  cliente: { id: 7, nombre: 'Taller Norte', documento: '900', telefono: null, plazo_dias: 30, activo: true },
+  ventas: '800000.00', abonado: '0', saldo: '800000.00', saldo_a_favor: false, vencido: '300000.00', proximo_vencimiento: '2026-12-30', vencida_desde: '2026-11-01',
+  antiguedad: { al_dia: '500000.00', d1_30: '300000.00', d31_60: '0', d61_90: '0', mas_90: '0' },
+}
+const venta = (id: number, extra: object = {}) => ({
+  id, factura_contapyme: `F-${id}`, cerrada_at: '2026-12-01T20:45:00Z', vence_el: '2026-12-30', total: '400000.00', aplicado: '0', aplicado_dirigido: '0', aplicado_general: '0',
+  pendiente: '400000.00', estado: 'al_dia', estado_texto: 'Al día', dias_vencida: 0, rango: 'al_dia', ...extra,
+})
+const VENTAS = [venta(1, { estado: 'vencida', estado_texto: 'Vencida hace 5 días', vence_el: '2026-11-01', cerrada_at: '2026-10-01T05:00:00Z' }), venta(2)]
+const movimiento = { tipo: 'venta', dia: '2026-12-01', momento: '2026-12-01T10:00:00-05:00', descripcion: 'Venta #1', venta_id: 1, cargo: '400000.00', abono: '0', saldo: '400000.00', anulado: false }
+
+beforeEach(() => {
+  localStorage.clear()
+  get.mockReset()
+  get.mockImplementation(async (url: string, cfg?: { params?: { busqueda?: string } }) => {
+    if (url === '/clientes/7/cartera') return { data: { resumen, ventas: cfg?.params?.busqueda ? [VENTAS[1]] : VENTAS, ventas_total: 2, abonos: [] } }
+    if (url === '/clientes/7/estado-cuenta') return { data: { saldo_inicial: '0', movimientos: [movimiento], caja_hoy_cerrada: false } }
+    return { data: [] }
+  })
+})
+
+function Ubicacion() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="ubicacion">{pathname}{search}</p>
+}
+
+function abrir(entrada = '/cartera/7') {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AvisosProvider>
+      <MemoryRouter initialEntries={[entrada]}>
+        <Ubicacion />
+        <Routes>
+          <Route path="/cartera" element={<Link to="/cartera/7">Entrar</Link>} />
+          <Route path="/cartera/:clienteId" element={<CarteraCliente />} />
+        </Routes>
+      </MemoryRouter>
+    </AvisosProvider></QueryClientProvider>,
+  )
+  return userEvent.setup()
+}
+const listo = () => screen.findByRole('heading', { name: 'Taller Norte' })
+
+describe('S-124: detalle de cartera de un cliente', () => {
+  it('sin miga suelta: «Regresar» vuelve a la lista con su estado', async () => {
+    const u = abrir('/cartera?vencidos=1&q=taller')
+    await u.click(screen.getByRole('link', { name: 'Entrar' }))
+    await listo()
+    expect(document.querySelector('.migas')).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Regresar a Cartera' }))
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/cartera?vencidos=1&q=taller')
+  })
+
+  it('encabezado, resumen en una línea y antigüedad compacta con los datos del servidor', async () => {
+    abrir()
+    await listo()
+    expect(screen.getByText('Doc. 900 · Plazo 30 días')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Registrar abono' }).closest('.cuenta-encabezado')).not.toBeNull()
+    expect(document.querySelector('.resumen-titulo')).toBeNull()
+    const linea = (document.querySelector('.resumen-linea')?.textContent ?? '').replace(/\s+/g, ' ')
+    expect(linea).toContain('Saldo $ 800.000')
+    expect(linea).toContain('Vencido $ 300.000')
+    expect(linea).toContain('Próximo vencimiento 30/12/2026')
+    const rangos = [...document.querySelectorAll('.cartera-antiguedad-rangos strong')].map((e) => (e.textContent ?? '').replace(/\s+/g, ' '))
+    expect(rangos).toEqual(['$ 500.000', '$ 300.000', '$ 0', '$ 0', '$ 0'])
+  })
+
+  it('la ventana no hace scroll: página de alto fijo y tabla desplazable; selector y filtros en la misma fila', async () => {
+    abrir()
+    await listo()
+    expect(document.querySelector('.pagina-tabla-fija.detalle-cuenta')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Cuenta del cliente (desplazable)' }).className).toContain('tabla-viva llena')
+    const fila = document.querySelector('.fila-seccion') as HTMLElement
+    expect(fila.contains(screen.getByRole('radio', { name: 'Ventas a crédito' }))).toBe(true)
+    expect(fila.contains(screen.getByLabelText('Estado'))).toBe(true)
+    expect(fila.contains(screen.getByLabelText('Período'))).toBe(true)
+  })
+
+  it('el recuento vive solo en el pie y sigue a los filtros', async () => {
+    const u = abrir()
+    await listo()
+    expect(screen.queryByText(/de 2 ventas/)).toBeNull()
+    expect(screen.getByText('2 registros').closest('.paginacion')).not.toBeNull()
+    await u.type(screen.getByLabelText('Buscar por número de venta o factura de Contapyme'), 'F-2')
+    await waitFor(() => expect(screen.getByText('1 registro')).toBeTruthy())
+    await u.click(screen.getByRole('button', { name: 'Limpiar los filtros' }))
+    await waitFor(() => expect(screen.getByText('2 registros')).toBeTruthy())
+  })
+
+  it('«Cierre» sin hora (también en los saldos cargados), insignia de estado y vencida en rojo', async () => {
+    abrir()
+    await listo()
+    expect([...document.querySelectorAll('td[data-etiqueta="Cierre"]')].map((td) => td.textContent)).toEqual(['01/10/2026', '01/12/2026'])
+    expect(screen.getByText('Vencida hace 5 días').className).toContain('insignia vencida')
+    expect(document.querySelector('td.fecha-vencida')?.textContent).toBe('01/11/2026')
+  })
+
+  it('«Estado de cuenta» usa la misma fila, tabla desplazable y pie', async () => {
+    const u = abrir()
+    await listo()
+    await u.click(screen.getByRole('radio', { name: 'Estado de cuenta' }))
+    expect(await screen.findByText('1 registro')).toBeTruthy()
+    expect((document.querySelector('.fila-seccion') as HTMLElement).contains(screen.getByLabelText('Período'))).toBe(true)
+    expect(screen.getByRole('region', { name: 'Cuenta del cliente (desplazable)' }).className).toContain('tabla-viva llena')
+  })
+})

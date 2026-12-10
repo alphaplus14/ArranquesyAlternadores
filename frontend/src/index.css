@@ -1907,8 +1907,9 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* Detalle de cartera: filtros de "Ventas a crédito" (S-30). */
 .filtros-ventas-cartera { align-items: flex-start; }
 .filtros-ventas-cartera select, .filtros-ventas-cartera input, .filtros-ventas-cartera .busca input { min-height: 44px; box-sizing: border-box; }
-.filtros-ventas-cartera .limpiar-filtros { align-self: flex-end; }
-.contador-ventas { margin: 4px 0 8px; min-height: 1.2em; }
+.filtros-ventas-cartera .busca { flex: 1 1 14rem; min-width: 0; }
+.fila-seccion > .filtros-ventas-cartera { margin: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.filtros-ventas-cartera .limpiar-reserva { display: inline-flex; align-items: center; width: 6.75rem; min-height: 44px; }
 .vacio-con-accion { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .vacio-con-accion p { margin: 0; }
 .coincidencia-venta { color: var(--primario); font-weight: 600; }
@@ -2109,10 +2110,6 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
   .tabla-lote td.celda-unidades::before { display: none; }
 }
 .chip.saldo-favor { background: var(--ok-fondo); color: var(--ok); font-weight: 600; }
-.chip.estado-venta { font-weight: 600; white-space: nowrap; }
-.chip.estado-venta.al_dia { background: var(--ok-fondo); color: var(--ok); }
-.chip.estado-venta.por_vencer { background: var(--aviso-fondo); color: var(--aviso); }
-.chip.estado-venta.vencida { background: var(--error-fondo); color: var(--peligro); }
 .chip.anulado { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
 small.bloque { display: block; font-size: 0.8rem; }
 .movimiento-anulado .texto-movimiento, .valor-tachado { text-decoration: line-through; color: var(--suave); }
@@ -2125,7 +2122,6 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
   .filtros-ventas-cartera { flex-direction: column; align-items: stretch; }
   .filtros-ventas-cartera label, .filtros-ventas-cartera .busca { width: 100%; }
   .filtros-ventas-cartera select, .filtros-ventas-cartera input { width: 100%; }
-  .filtros-ventas-cartera .limpiar-filtros { align-self: stretch; width: 100%; }
   .tabla-cartera td.celda-accion .acciones-fila > * { flex: 1; }
   .datos-abono { grid-template-columns: 1fr; }
 }

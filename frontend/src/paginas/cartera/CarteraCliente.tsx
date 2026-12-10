@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
 import { NOMBRE_MEDIO, type EstadoCuenta, type DetalleCartera, type EstadoFiltroVenta, type MovimientoCuenta, type VentaCartera } from '../../api/tipos'
@@ -7,6 +7,9 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useDebounce } from '../../hooks/useDebounce'
 import BotonFila from '../../componentes/BotonFila'
 import Icono from '../../componentes/Icono'
+import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
+import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
+import { ConteoRegistros } from '../../componentes/Paginacion'
 import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
@@ -39,11 +42,8 @@ const SECCIONES: { valor: Seccion; texto: string }[] = [
 /** Fecha y hora en Colombia de un instante (S-38: utilidades/fechas). */
 const fechaHora = formatearFechaHora
 
-/** Chip de estado de una venta: el texto dice el estado, el color solo lo refuerza. */
-function ChipEstado({ v }: { v: VentaCartera }) {
-  const icono = v.estado === 'vencida' ? '!' : v.estado === 'por_vencer' ? '◷' : '✓'
-  return <span className={`chip estado-venta ${v.estado}`}><span aria-hidden>{icono} </span>{v.estado_texto}</span>
-}
+/** Insignia de estado de una venta: el texto dice el estado, el color solo lo refuerza. */
+const VARIANTE_ESTADO: Record<VentaCartera['estado'], VarianteInsignia> = { al_dia: 'al-dia', por_vencer: 'por-vencer', vencida: 'vencida' }
 
 /**
  * RF-18 (S-30): cartera de un cliente. Ventas a crédito con el abono aplicado (FIFO), pendiente y
@@ -174,39 +174,41 @@ export default function CarteraCliente() {
   const motivoSinAbono = !c.activo ? 'Cliente inactivo' : !conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined
   // S-140: saldo a favor por aplicar (recibos con excedente).
   const aFavor = Number(resumen.a_favor_disponible ?? 0)
+  const selectorSeccion = <ControlSegmentado id="cartera-seccion" etiqueta="Sección" opciones={SECCIONES} valor={seccion} onCambio={setSeccion} />
 
   return (
-    <div className="pila">
-      <div className="pagina-encabezado encabezado-con-accion">
-        <div>
-          <p className="migas"><Link to={{ pathname: '/cartera', search: listaOrigen }}>Cartera</Link> ›</p>
-          <h1>{c.nombre}{!c.activo && <span className="chip inactiva"> Inactivo</span>}</h1>
-          <p>{[c.documento && `Doc. ${c.documento}`, c.telefono && `Tel. ${c.telefono}`, `Plazo ${c.plazo_dias} días`].filter(Boolean).join(' · ')}</p>
-        </div>
-        <div className="accion-encabezado">
-          <button
-            ref={botonAbono}
-            type="button"
-            className="primario"
-            disabled={motivoSinAbono !== undefined}
-            title={motivoSinAbono}
-            aria-describedby={motivoSinAbono ? 'abono-no-disponible' : undefined}
-            onClick={(e) => { disparadorAbono.current = e.currentTarget; setAviso(null); setAbonando({}) }}
-          >
-            Registrar abono
-          </button>
-          {motivoSinAbono && <small id="abono-no-disponible" className="ayuda">{motivoSinAbono}</small>}
-          {aFavor > 0 && (
-            <>
-              <span className="chip saldo-favor">A favor {pesos(aFavor)}</span>
-              <button type="button" className="secundario" disabled={!c.activo || !conSaldo} title={!conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined} onClick={() => { setAviso(null); setAplicandoFavor(true) }}>Aplicar saldo a favor</button>
-            </>
-          )}
-        </div>
-      </div>
+    <div className="pila pagina-tabla-fija detalle-cuenta">
+      <EncabezadoDetalle
+        alternativa={`/cartera${listaOrigen}`}
+        destino="Cartera"
+        icono="persona"
+        titulo={c.nombre}
+        insignia={!c.activo && <span className="chip inactiva">Inactivo</span>}
+        detalle={[c.documento && `Doc. ${c.documento}`, c.telefono && `Tel. ${c.telefono}`, `Plazo ${c.plazo_dias} días`].filter(Boolean).join(' · ')}
+      >
+        {aFavor > 0 && (
+          <>
+            <span className="chip saldo-favor">A favor {pesos(aFavor)}</span>
+            <button type="button" className="secundario" disabled={!c.activo || !conSaldo} title={!conSaldo ? 'Este cliente no tiene facturas con saldo.' : undefined} onClick={() => { setAviso(null); setAplicandoFavor(true) }}>Aplicar saldo a favor</button>
+          </>
+        )}
+        {motivoSinAbono && <small id="abono-no-disponible" className="ayuda">{motivoSinAbono}</small>}
+        <button
+          ref={botonAbono}
+          type="button"
+          className="primario"
+          disabled={motivoSinAbono !== undefined}
+          title={motivoSinAbono}
+          aria-describedby={motivoSinAbono ? 'abono-no-disponible' : undefined}
+          onClick={(e) => { disparadorAbono.current = e.currentTarget; setAviso(null); setAbonando({}) }}
+        >
+          Registrar abono
+        </button>
+      </EncabezadoDetalle>
 
       <Resumen
         clave="cartera-cliente-resumen"
+        linea
         compacto={(
           <>
             <span>Saldo <strong>{textoSaldo(resumen.saldo)}</strong></span>
@@ -223,14 +225,20 @@ export default function CarteraCliente() {
 
       {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
-      <section className="tarjeta-pagina">
+      <section className="tarjeta-pagina tarjeta-tabla">
         <BarraAntiguedad valores={resumen.antiguedad} titulo="Antigüedad del saldo" />
-        <ControlSegmentado id="cartera-seccion" etiqueta="Sección" opciones={SECCIONES} valor={seccion} onCambio={setSeccion} />
 
         {seccion === 'ventas' ? (
-          totalVentas === 0 ? <p className="vacio vacio-recuadro">Este cliente no tiene ventas a crédito cerradas.</p> : (
+          totalVentas === 0 ? (
           <>
-            <div className="formulario en-linea filtros-ventas-cartera">
+            <div className="fila-seccion">{selectorSeccion}</div>
+            <p className="vacio vacio-recuadro">Este cliente no tiene ventas a crédito cerradas.</p>
+          </>
+          ) : (
+          <>
+            <div className="fila-seccion">
+            {selectorSeccion}
+            <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
               <label className="busca">
                 <Icono nombre="buscar" />
                 <input placeholder="N.º de venta o factura" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar por número de venta o factura de Contapyme" />
@@ -241,11 +249,14 @@ export default function CarteraCliente() {
                 </select>
               </label>
               <FiltroPeriodo id="ventas-periodo" valor={periodoVentas} onCambio={cambiarPeriodoVentas} />
-              {hayFiltros && <button type="button" className="secundario boton-44 limpiar-filtros" onClick={limpiarFiltros}>Limpiar filtros</button>}
+              {/* Siempre ocupa su lugar: la fila no se mueve al aparecer «Limpiar». */}
+              <span className="limpiar-reserva">
+                <button type="button" className="ghost-limpiar" aria-label="Limpiar los filtros" hidden={!hayFiltros} onClick={limpiarFiltros}>
+                  <Icono nombre="filtro-limpiar" /><span>Limpiar</span>
+                </button>
+              </span>
             </div>
-            <p className="ayuda contador-ventas" role="status">
-              {errorFechasVentas ? '' : cargandoVentas && !filtradas.data ? 'Buscando…' : `${ventas.length} de ${totalVentas} ventas`}
-            </p>
+            </div>
             {errorFechasVentas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : filtradas.isError && hayFiltros ? <div className="aviso error">{mensajeError(filtradas.error)}</div> : ventas.length === 0 ? (
               cargandoVentas ? <p className="vacio vacio-recuadro">Cargando…</p> : (
                 <div className="vacio vacio-con-accion">
@@ -254,7 +265,7 @@ export default function CarteraCliente() {
                 </div>
               )
             ) : (
-            <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable">
+            <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
             <table className={cargandoVentas ? 'tabla-apilable tabla-cartera-ventas actualizando' : 'tabla-apilable tabla-cartera-ventas'}>
               <caption className="solo-lector">Ventas a crédito, de la más antigua a la más reciente; los abonos se aplican en ese orden</caption>
               <thead><tr><th>Venta</th><th>Factura</th><th>Cierre</th><th className="col-numero" title="Total neto de reversos, con IVA incluido">Total (IVA incl.)</th><th>Vence</th><th className="col-numero">Aplicado</th><th className="col-numero">Pendiente</th><th>Estado</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
@@ -263,15 +274,15 @@ export default function CarteraCliente() {
                   <tr key={v.id}>
                     <td data-etiqueta="Venta">#{v.id}</td>
                     <td data-etiqueta="Factura">{v.factura_contapyme || '—'}</td>
-                    <td data-etiqueta="Cierre">{fechaHora(v.cerrada_at)}</td>
+                    <td data-etiqueta="Cierre">{fechaCorta(v.cerrada_at)}</td>
                     <td data-etiqueta="Total" title="Total neto de reversos, con IVA incluido" className="col-numero">{pesos(v.total)}</td>
-                    <td data-etiqueta="Vence">{v.vence_el ? fechaCorta(v.vence_el) : '—'}</td>
+                    <td data-etiqueta="Vence" className={v.estado === 'vencida' ? 'fecha-vencida' : undefined}>{v.vence_el ? fechaCorta(v.vence_el) : '—'}</td>
                     <td data-etiqueta="Aplicado" className="col-numero">
                       {pesos(v.aplicado)}
                       {Number(v.aplicado_dirigido) > 0 && <small className="bloque desglose-dirigido">{pesos(v.aplicado_dirigido)} dirigido</small>}
                     </td>
                     <td data-etiqueta="Pendiente" className="col-numero"><strong>{pesos(v.pendiente)}</strong></td>
-                    <td data-etiqueta="Estado"><ChipEstado v={v} /></td>
+                    <td data-etiqueta="Estado"><InsigniaEstado variante={VARIANTE_ESTADO[v.estado]}>{v.estado_texto}</InsigniaEstado></td>
                     <td className="celda-accion boton-fila-columna boton-fila-doble">
                       <span className="boton-fila-acciones">
                         <BotonFila variante="ver" to={`/mostrador/venta?venta=${v.id}`} etiqueta="Ver venta" descripcion={`Ver la venta ${nombreVenta(v)}`} />
@@ -291,15 +302,19 @@ export default function CarteraCliente() {
             </table>
             </div>
             )}
+            {!errorFechasVentas && !(filtradas.isError && hayFiltros) && !(cargandoVentas && ventas.length === 0) && <ConteoRegistros total={ventas.length} />}
           </>
           )
         ) : (
           <>
-            <div className="formulario en-linea filtros-ajustes">
-              <FiltroPeriodo id="cuenta-periodo" valor={periodo} onCambio={setPeriodo} />
+            <div className="fila-seccion">
+              {selectorSeccion}
+              <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
+                <FiltroPeriodo id="cuenta-periodo" valor={periodo} onCambio={setPeriodo} />
+              </div>
             </div>
             {errorFechas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : cuenta.isError ? <div className="aviso error">{mensajeError(cuenta.error)}</div> : !cuenta.data ? <p className="vacio vacio-recuadro">Cargando…</p> : (
-              <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable">
+              <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
               <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta actualizando' : 'tabla-apilable tabla-cuenta'}>
                 <caption className="solo-lector">Estado de cuenta en orden de fecha con saldo acumulado</caption>
                 <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
@@ -349,6 +364,7 @@ export default function CarteraCliente() {
               </table>
               </div>
             )}
+            {!errorFechas && !cuenta.isError && cuenta.data && <ConteoRegistros total={cuenta.data.movimientos.length} />}
           </>
         )}
       </section>
