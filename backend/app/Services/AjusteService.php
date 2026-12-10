@@ -89,7 +89,7 @@ class AjusteService
                 'metodo_captura' => $metodo->value,
                 'origen_codigo' => OrigenCodigo::Referencia->value,
             ])->all());
-            $this->actividad->ajuste($ajuste, $unidades->count(), $referencia->codigo_referencia); // S-168
+            $this->actividad->ajuste($ajuste, $unidades->count(), $referencia->codigo_referencia); // S-180
 
             return $ajuste;
         });
@@ -283,7 +283,7 @@ class AjusteService
                 'metodo_captura' => $e['metodo']->value,
                 'origen_codigo' => $e['origen']->value,
             ], array_values($elegidas)));
-            $this->actividad->ajuste($ajuste, count($elegidas)); // S-168: el lote es un solo evento
+            $this->actividad->ajuste($ajuste, count($elegidas)); // S-180: el lote es un solo evento
 
             return $ajuste;
         });

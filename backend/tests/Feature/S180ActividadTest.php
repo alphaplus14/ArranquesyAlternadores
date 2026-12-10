@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /*
- * S-168 (provisional; RF-11, regla 21): historial de actividad del administrador en la campana. Una operación = un
+ * S-180 (provisional; RF-11, regla 21): historial de actividad del administrador en la campana. Una operación = un
  * evento, escrito en la misma transacción; solo el admin lo consulta; lo propio aparece pero no cuenta como «sin ver».
  */
 
@@ -55,7 +55,7 @@ function s166Facturas(): array
 
 /* ───────────── Criterio 1: un evento por operación, con sus datos ───────────── */
 
-it('S-168: cerrar una venta de contado deja un solo evento de venta, del mostrador y con el total', function () {
+it('S-180: cerrar una venta de contado deja un solo evento de venta, del mostrador y con el total', function () {
     referencia('RN-4410')->update(['precio_venta' => 225000]);
     $mostrador = actuarComo(Rol::Mostrador);
     $ventaId = abrirVenta();
@@ -79,7 +79,7 @@ it('S-168: cerrar una venta de contado deja un solo evento de venta, del mostrad
         ->and($e->detalle)->toBe('2 productos');
 });
 
-it('S-168: anular un recibo de abono deja un solo evento importante con el cliente, el valor y el motivo', function () {
+it('S-180: anular un recibo de abono deja un solo evento importante con el cliente, el valor y el motivo', function () {
     [$cliente, $ventas] = s166Facturas();
     actuarComo(Rol::Mostrador);
     $reciboId = $this->postJson("/api/clientes/{$cliente->id}/recibos", [
@@ -102,7 +102,7 @@ it('S-168: anular un recibo de abono deja un solo evento importante con el clien
         ->and($e->resumen)->toBe("anuló el recibo #{$reciboId} de TALLER EL CÓNDOR por $ 200.000. Motivo: valor errado");
 });
 
-it('S-168: registrar un pago a proveedor deja un solo evento de proveedores con el documento y la cuenta', function () {
+it('S-180: registrar un pago a proveedor deja un solo evento de proveedores con el documento y la cuenta', function () {
     $ref = referencia('RN-4410');
     $ingreso = compra($ref, 2, 50000, ['numero_documento' => 'FAC-77', 'tipo' => 'factura', ...aCredito()]);
     $contable = actuarComo(Rol::Contable);
@@ -123,7 +123,7 @@ it('S-168: registrar un pago a proveedor deja un solo evento de proveedores con 
         ->and($e->resumen)->toBe("registró un pago a {$proveedor} por $ 40.000 (factura FAC-77) desde Efectivo");
 });
 
-it('S-168: confirmar una compra deja un solo evento (el borrador y sus líneas no dejan ninguno)', function () {
+it('S-180: confirmar una compra deja un solo evento (el borrador y sus líneas no dejan ninguno)', function () {
     $ref = referencia('RN-4410');
     $logistica = actuarComo(Rol::Logistica);
     $marca = s166Marca();
@@ -149,7 +149,7 @@ it('S-168: confirmar una compra deja un solo evento (el borrador y sus líneas n
         ->and($e->detalle)->toBe('3 unidades · De contado');
 });
 
-it('S-168: cerrar la caja y reabrirla dejan un evento cada uno; la reapertura es importante', function () {
+it('S-180: cerrar la caja y reabrirla dejan un evento cada uno; la reapertura es importante', function () {
     $mostrador = actuarComo(Rol::Mostrador);
     $marca = s166Marca();
 
@@ -174,7 +174,7 @@ it('S-168: cerrar la caja y reabrirla dejan un evento cada uno; la reapertura es
     ]);
 });
 
-it('S-168: cambiar el precio de venta de una referencia deja un evento importante con el antes y el después', function () {
+it('S-180: cambiar el precio de venta de una referencia deja un evento importante con el antes y el después', function () {
     $ref = referencia('RN-4410');
     $ref->update(['precio_venta' => 85000, 'descripcion' => 'REGULADOR MAZDA 3']);
     $logistica = actuarComo(Rol::Logistica);
@@ -197,7 +197,7 @@ it('S-168: cambiar el precio de venta de una referencia deja un evento important
 
 /* ───────────── Criterio 2: operaciones de varias filas = un evento; escanear no deja eventos ───────────── */
 
-it('S-168: escanear no deja eventos y «Quitar todas» deja uno solo con todas las unidades', function () {
+it('S-180: escanear no deja eventos y «Quitar todas» deja uno solo con todas las unidades', function () {
     ingresar(referencia('RN-4410'), 3);
     referencia('RN-4410')->update(['precio_venta' => 50000]);
     $mostrador = actuarComo(Rol::Mostrador);
@@ -220,7 +220,7 @@ it('S-168: escanear no deja eventos y «Quitar todas» deja uno solo con todas l
     ])->and($eventos->first()->tipo)->toBe(TipoActividad::Devolucion);
 });
 
-it('S-168: un recibo repartido en 3 facturas deja un solo evento', function () {
+it('S-180: un recibo repartido en 3 facturas deja un solo evento', function () {
     [$cliente, $ventas] = s166Facturas();
     $mostrador = actuarComo(Rol::Mostrador);
     $marca = s166Marca();
@@ -238,7 +238,7 @@ it('S-168: un recibo repartido en 3 facturas deja un solo evento', function () {
     ]);
 });
 
-it('S-168: descartar varias ventas vacías es un solo evento; el automático queda sin usuario (sistema)', function () {
+it('S-180: descartar varias ventas vacías es un solo evento; el automático queda sin usuario (sistema)', function () {
     $mostrador = User::factory()->rol(Rol::Mostrador)->create();
     $servicio = app(VentaService::class);
     $a = $servicio->abrir($mostrador)->id;
@@ -257,7 +257,7 @@ it('S-168: descartar varias ventas vacías es un solo evento; el automático que
 
 /* ───────────── Criterio 3: si la operación se deshace, no queda evento ───────────── */
 
-it('S-168: si la transacción de la operación se deshace, su evento también', function () {
+it('S-180: si la transacción de la operación se deshace, su evento también', function () {
     referencia('RN-4410')->update(['precio_venta' => 50000]);
     $mostrador = actuarComo(Rol::Mostrador);
     $ventaId = abrirVenta();
@@ -277,7 +277,7 @@ it('S-168: si la transacción de la operación se deshace, su evento también', 
         ->and(Venta::find($ventaId)->estaAbierta())->toBeTrue();
 });
 
-it('S-168: una operación rechazada con 422 no deja evento (anular dos veces el mismo recibo)', function () {
+it('S-180: una operación rechazada con 422 no deja evento (anular dos veces el mismo recibo)', function () {
     [$cliente, $ventas] = s166Facturas();
     actuarComo(Rol::Mostrador);
     $reciboId = $this->postJson("/api/clientes/{$cliente->id}/recibos", [
@@ -295,7 +295,7 @@ it('S-168: una operación rechazada con 422 no deja evento (anular dos veces el 
 
 /* ───────────── Criterio 4: sin ver, solo de otros; «visto hasta» solo avanza y no deja rastro ───────────── */
 
-it('S-168: «sin ver» cuenta solo lo de otros (y del sistema) posterior a lo visto; marcar visto nunca retrocede ni audita', function () {
+it('S-180: «sin ver» cuenta solo lo de otros (y del sistema) posterior a lo visto; marcar visto nunca retrocede ni audita', function () {
     $admin = User::factory()->rol(Rol::Admin)->create();
     $otro = User::factory()->rol(Rol::Mostrador)->create();
     $registro = app(RegistroActividad::class);
@@ -326,7 +326,7 @@ it('S-168: «sin ver» cuenta solo lo de otros (y del sistema) posterior a lo vi
         ->and(DB::table('users')->where('id', $admin->id)->value('updated_at'))->toBe($editadoEn);
 });
 
-it('S-168: «sin ver» se cuenta hasta 100 (la campana muestra «99+»)', function () {
+it('S-180: «sin ver» se cuenta hasta 100 (la campana muestra «99+»)', function () {
     $admin = User::factory()->rol(Rol::Admin)->create();
     $otro = User::factory()->rol(Rol::Mostrador)->create();
     $registro = app(RegistroActividad::class);
@@ -339,7 +339,7 @@ it('S-168: «sin ver» se cuenta hasta 100 (la campana muestra «99+»)', functi
     $this->getJson('/api/actividad')->assertOk()->assertJsonPath('sin_ver', 100);
 });
 
-it('S-168: marcar visto exige un evento existente (mensaje en español)', function () {
+it('S-180: marcar visto exige un evento existente (mensaje en español)', function () {
     actuarComo(Rol::Admin);
 
     $this->postJson('/api/actividad/vista', [])->assertUnprocessable()->assertJsonValidationErrors('hasta_id');
@@ -349,7 +349,7 @@ it('S-168: marcar visto exige un evento existente (mensaje en español)', functi
 
 /* ───────────── Criterio 5: cursor, filtros y sin N+1 ───────────── */
 
-it('S-168: el historial pagina por cursor sin repetir ni saltar eventos, aunque entren nuevos', function () {
+it('S-180: el historial pagina por cursor sin repetir ni saltar eventos, aunque entren nuevos', function () {
     actuarComo(Rol::Admin);
     $registro = app(RegistroActividad::class);
     Actividad::query()->toBase()->delete(); // la preparación no cuenta (borrado directo en la prueba)
@@ -370,7 +370,7 @@ it('S-168: el historial pagina por cursor sin repetir ni saltar eventos, aunque 
     expect($p1->json('data.0'))->toHaveKeys(['id', 'creado_en', 'usuario', 'tipo', 'accion', 'resumen', 'detalle', 'tabla', 'registro_id', 'importante']);
 });
 
-it('S-168: el historial filtra por usuario, tipo, fechas e importantes', function () {
+it('S-180: el historial filtra por usuario, tipo, fechas e importantes', function () {
     actuarComo(Rol::Admin);
     $registro = app(RegistroActividad::class);
     Actividad::query()->toBase()->delete();
@@ -395,7 +395,7 @@ it('S-168: el historial filtra por usuario, tipo, fechas e importantes', functio
     $this->getJson('/api/actividad?por_pagina=51')->assertUnprocessable()->assertJsonValidationErrors('por_pagina');
 });
 
-it('S-168: el historial no hace N+1: las consultas no crecen con los eventos ni con los usuarios', function () {
+it('S-180: el historial no hace N+1: las consultas no crecen con los eventos ni con los usuarios', function () {
     actuarComo(Rol::Admin);
     $registro = app(RegistroActividad::class);
     $usuarios = User::factory()->count(6)->rol(Rol::Mostrador)->create();
@@ -417,7 +417,7 @@ it('S-168: el historial no hace N+1: las consultas no crecen con los eventos ni 
 
 /* ───────────── Criterio 6: solo el admin; inmutables ───────────── */
 
-it('S-168: mostrador, logística y contable reciben 403 en los tres endpoints; sin sesión, 401', function (Rol $rol) {
+it('S-180: mostrador, logística y contable reciben 403 en los tres endpoints; sin sesión, 401', function (Rol $rol) {
     $evento = app(RegistroActividad::class)->registrar(TipoActividad::Venta, 'cerro', 'x', 'ventas', 1, usuarioId: null);
     actuarComo($rol);
 
@@ -426,13 +426,13 @@ it('S-168: mostrador, logística y contable reciben 403 en los tres endpoints; s
     $this->postJson('/api/actividad/vista', ['hasta_id' => $evento->id])->assertForbidden();
 })->with([Rol::Mostrador, Rol::Logistica, Rol::Contable]);
 
-it('S-168: sin sesión los tres endpoints responden 401', function () {
+it('S-180: sin sesión los tres endpoints responden 401', function () {
     $this->getJson('/api/actividad')->assertUnauthorized();
     $this->getJson('/api/actividad/resumen')->assertUnauthorized();
     $this->postJson('/api/actividad/vista', ['hasta_id' => 1])->assertUnauthorized();
 });
 
-it('S-168: un evento no se edita ni se borra', function () {
+it('S-180: un evento no se edita ni se borra', function () {
     $evento = app(RegistroActividad::class)->registrar(TipoActividad::Venta, 'cerro', 'x', 'ventas', 1, usuarioId: null);
 
     expect(fn () => $evento->update(['resumen' => 'otro']))->toThrow(RegistroInmutableException::class)
@@ -442,7 +442,7 @@ it('S-168: un evento no se edita ni se borra', function () {
 
 /* ───────────── Criterio 7: contraseña sin valor ni hash ───────────── */
 
-it('S-168: cambiar la contraseña de un usuario deja el evento sin el valor ni el hash', function () {
+it('S-180: cambiar la contraseña de un usuario deja el evento sin el valor ni el hash', function () {
     $usuario = User::factory()->rol(Rol::Mostrador)->create(['name' => 'Pedro Caja']);
     $admin = actuarComo(Rol::Admin);
     $marca = s166Marca();
@@ -463,7 +463,7 @@ it('S-168: cambiar la contraseña de un usuario deja el evento sin el valor ni e
 
 /* ───────────── Resto de operaciones: un evento cada una, con su frase ───────────── */
 
-it('S-168: caja, configuración, empleados, ajustes, crédito de solo valor, pagos y referencias dejan un evento por operación', function () {
+it('S-180: caja, configuración, empleados, ajustes, crédito de solo valor, pagos y referencias dejan un evento por operación', function () {
     $resumenes = [];
     $una = function (callable $operacion) use (&$resumenes) {
         $marca = s166Marca();
@@ -510,7 +510,7 @@ it('S-168: caja, configuración, empleados, ajustes, crédito de solo valor, pag
     $una(fn () => $this->postJson('/api/ajustes/salidas', ['motivo' => 'dano', 'codigos' => $codigos->map(fn ($c) => ['codigo' => $c, 'metodo_captura' => 'escaneado'])->all()])->assertCreated());
 
     // Referencia sin unidades desactivada (importante).
-    $sinUnidades = Referencia::factory()->create(['codigo_referencia' => 'S168-X', 'descripcion' => 'POLEA DE PRUEBA']);
+    $sinUnidades = Referencia::factory()->create(['codigo_referencia' => 'S180-X', 'descripcion' => 'POLEA DE PRUEBA']);
     $una(fn () => $this->postJson("/api/referencias/{$sinUnidades->id}/desactivar")->assertOk());
     $ref = referencia('RN-4410');
 
@@ -532,12 +532,12 @@ it('S-168: caja, configuración, empleados, ajustes, crédito de solo valor, pag
         ['venta', 'registro', false, "registró la venta a crédito #{$venta} de TALLER LUNA por $ 500.000"],
         ['venta', 'anulo', true, "anuló la venta a crédito #{$venta} de TALLER LUNA por $ 500.000. Motivo: Se registró dos veces"],
         ['inventario', 'baja', false, 'dio de baja 2 unidades del inventario (Daño)'],
-        ['inventario', 'desactivo', true, 'desactivó la referencia POLEA DE PRUEBA (S168-X)'],
+        ['inventario', 'desactivo', true, 'desactivó la referencia POLEA DE PRUEBA (S180-X)'],
         ['proveedores', 'anulo', true, "anuló el pago a {$proveedor} por $ 70.000 (factura FAC-88). Motivo: Cuenta equivocada"],
     ]);
 });
 
-it('S-168: cambiar el papelito del día deja un solo evento con el valor anterior', function () {
+it('S-180: cambiar el papelito del día deja un solo evento con el valor anterior', function () {
     actuarComo(Rol::Admin);
     $this->putJson('/api/configuracion/cuadre-por-registro', ['desde' => '2026-12-10'])->assertOk();
     actuarComo(Rol::Mostrador);

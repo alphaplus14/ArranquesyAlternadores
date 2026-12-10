@@ -12,7 +12,7 @@ use App\Support\FrasesActividad as F;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * S-168: cierre de una venta (RF-06, RF-14) y registro de cartera a crédito de solo valor (S-73). Abrir y escanear no
+ * S-180: cierre de una venta (RF-06, RF-14) y registro de cartera a crédito de solo valor (S-73). Abrir y escanear no
  * dejan eventos (una operación = un evento; cada escaneo no es una operación del historial). Los descartes (S-46, S-156)
  * los registra VentaService::descartarVacias con un solo evento.
  */

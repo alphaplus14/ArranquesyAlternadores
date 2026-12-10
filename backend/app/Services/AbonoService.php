@@ -250,7 +250,7 @@ class AbonoService
             if (bccomp($excedente, '0', 2) > 0) {
                 $fila(null, $excedente, true);
             }
-            $this->actividad->reciboRegistrado($recibo, count($lineas), $excedente); // S-168: el recibo es un solo evento
+            $this->actividad->reciboRegistrado($recibo, count($lineas), $excedente); // S-180: el recibo es un solo evento
 
             return $recibo;
         });
@@ -393,7 +393,7 @@ class AbonoService
                     $falta = bcsub($falta, $toma, 2);
                 }
             }
-            $this->actividad->saldoAFavorAplicado($cliente, count($lineas), $total, $usuario); // S-168
+            $this->actividad->saldoAFavorAplicado($cliente, count($lineas), $total, $usuario); // S-180
 
             return $creadas;
         });

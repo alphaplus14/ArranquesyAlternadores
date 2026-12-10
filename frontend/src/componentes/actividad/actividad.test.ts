@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { EventoActividad } from '../../api/tipos'
 import { horaRelativa, iniciales, rutaDe } from './actividad'
 
-// S-168: presentación de los eventos: hora relativa (en hora de Colombia), iniciales y pantalla de cada uno.
+// S-180: presentación de los eventos: hora relativa (en hora de Colombia), iniciales y pantalla de cada uno.
 const base: EventoActividad = {
   id: 1, creado_en: '2026-12-07T20:00:00Z', usuario: null, tipo: 'venta', accion: 'cerro', resumen: 'x', detalle: null,
   tabla: 'ventas', registro_id: 5, importante: false,
 }
 
-describe('S-168: presentación de la actividad', () => {
+describe('S-180: presentación de la actividad', () => {
   const ahora = new Date('2026-12-07T20:30:00Z') // 3:30 p. m. en Bogotá
 
   it('hora relativa: ahora, minutos, horas, ayer y fecha completa', () => {

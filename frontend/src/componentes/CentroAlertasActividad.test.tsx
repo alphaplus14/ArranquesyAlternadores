@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoActividad } from '../api/tipos'
 
-// S-168: la campana del admin junta las alertas y la actividad de los usuarios; los demás roles la ven como siempre.
+// S-180: la campana del admin junta las alertas y la actividad de los usuarios; los demás roles la ven como siempre.
 const estado = vi.hoisted(() => ({
   rol: 'admin' as string,
   dias: [] as { fecha: string; movimientos: number; requiere_reabrir: boolean }[],
@@ -85,7 +85,7 @@ function montar(ruta = '/admin/panel') {
 const campana = () => screen.getByRole('button', { name: /^Alertas/ })
 const llamadasA = (prefijo: string) => vi.mocked(api.get).mock.calls.filter(([url]) => String(url).startsWith(prefijo))
 
-describe('S-168: la campana del admin con alertas y actividad', () => {
+describe('S-180: la campana del admin con alertas y actividad', () => {
   beforeEach(() => {
     sessionStorage.clear()
     estado.rol = 'admin'
@@ -189,7 +189,7 @@ describe('S-168: la campana del admin con alertas y actividad', () => {
   })
 })
 
-describe('S-168: los demás roles ven la campana de siempre', () => {
+describe('S-180: los demás roles ven la campana de siempre', () => {
   beforeEach(() => {
     sessionStorage.clear()
     estado.dias = []
@@ -220,7 +220,7 @@ describe('S-168: los demás roles ven la campana de siempre', () => {
   })
 })
 
-describe('S-168: alerta fija', () => {
+describe('S-180: alerta fija', () => {
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
   it('no se desvanece a los 3 s, sigue contando y no abre el panel sola', async () => {

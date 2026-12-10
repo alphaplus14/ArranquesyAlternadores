@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
 /**
- * S-168: lo que la actividad del admin (`ActividadCampana`, montada por el Layout) necesita del centro de alertas. Lo
+ * S-180: lo que la actividad del admin (`ActividadCampana`, montada por el Layout) necesita del centro de alertas. Lo
  * provee `CentroAlertasProvider`; sin él (pruebas aisladas, otros roles sin Layout de admin) es null.
  */
 export interface CentroActividad {

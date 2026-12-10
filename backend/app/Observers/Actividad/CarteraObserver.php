@@ -13,7 +13,7 @@ use App\Services\RegistroActividad;
 use App\Support\FrasesActividad as F;
 
 /**
- * S-168: abonos de clientes (RF-15). El abono suelto (sin recibo) y su anulación; la anulación de un recibo completo
+ * S-180: abonos de clientes (RF-15). El abono suelto (sin recibo) y su anulación; la anulación de un recibo completo
  * (S-140) es una fila de recibo_anulaciones: un evento. Las filas de un recibo (aplicaciones y saldo a favor) no dejan
  * evento propio: el recibo lo registra AbonoService con uno solo.
  */

@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * S-168: lectura del historial de actividad (solo admin). Página por cursor (id menor que `antes_de`, id desc), sin
+ * S-180: lectura del historial de actividad (solo admin). Página por cursor (id menor que `antes_de`, id desc), sin
  * repetir ni saltar eventos aunque entren nuevos mientras se lee. «Sin ver» = eventos de OTROS usuarios (o del sistema)
  * posteriores a `users.actividad_vista_id` del admin que consulta: lo propio aparece pero no cuenta.
  */

@@ -5,7 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** S-168: un evento del historial de actividad (EventoActividad en el frontend). */
+/** S-180: un evento del historial de actividad (EventoActividad en el frontend). */
 class ActividadResource extends JsonResource
 {
     /** @return array<string, mixed> */

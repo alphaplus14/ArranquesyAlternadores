@@ -3,7 +3,7 @@ import { RUTA_AJUSTES, RUTA_CAJA_ADMIN, RUTA_CORRECCIONES } from '../../rutas'
 import { aInstante, diaEnColombia, formatearFechaHora, formatearHora } from '../../utilidades/fechas'
 
 /**
- * S-168: presentación de un evento de actividad. El backend no conoce rutas del frontend: manda `tipo`, `tabla` y
+ * S-180: presentación de un evento de actividad. El backend no conoce rutas del frontend: manda `tipo`, `tabla` y
  * `registro_id`, y aquí se decide a qué pantalla lleva cada uno. Sin pantalla clara, el evento no es clicable.
  */
 

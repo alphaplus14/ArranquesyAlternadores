@@ -9,7 +9,7 @@ use App\Models\Propietario;
 use App\Models\Proveedor;
 
 /**
- * S-168: piezas de texto del historial de actividad, para personal no técnico (regla 22): dinero como «$ 450.000»,
+ * S-180: piezas de texto del historial de actividad, para personal no técnico (regla 22): dinero como «$ 450.000»,
  * nombres de campo como en Auditoría (frontend `auditoriaCampos.ts`) y valores legibles. Nunca un nombre de columna.
  */
 final class FrasesActividad

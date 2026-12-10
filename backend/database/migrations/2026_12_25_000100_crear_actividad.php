@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * S-168 (provisional): historial de actividad del administrador (la campana). Una operación = un evento, escrito en la
+ * S-180 (provisional): historial de actividad del administrador (la campana). Una operación = un evento, escrito en la
  * misma transacción que la operación. Inmutable (trait Inmutable, sin rutas DELETE ni edición) y se guarda para siempre.
  * Empieza vacío: lo anterior sigue en Auditoría. `users.actividad_vista_id` = hasta qué evento vio cada admin (solo avanza).
  */

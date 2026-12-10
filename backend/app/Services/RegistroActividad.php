@@ -7,7 +7,7 @@ use App\Models\Actividad;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * S-168: único punto que escribe el historial de actividad. Lo llaman los observadores (registrados en
+ * S-180: único punto que escribe el historial de actividad. Lo llaman los observadores (registrados en
  * ActividadServiceProvider) y, cuando una operación escribe varias filas, el servicio de esa operación al final de su
  * transacción: así una operación deja UN evento. El insert va por la misma conexión, dentro de la transacción en curso:
  * si la operación se deshace, el evento también.

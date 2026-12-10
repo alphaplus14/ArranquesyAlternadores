@@ -5,7 +5,7 @@ import { formatearFechaHora } from '../../utilidades/fechas'
 import { ROTULO_TIPO, horaRelativa, iniciales, nombreDe, rutaDe } from './actividad'
 
 /**
- * S-168: un evento como notificación: iniciales del usuario, «Nombre resumen», hora relativa (fecha completa al
+ * S-180: un evento como notificación: iniciales del usuario, «Nombre resumen», hora relativa (fecha completa al
  * pasar el cursor), punto y fondo si está sin ver, marca si es importante y el rótulo de su parte del negocio. Con
  * pantalla conocida es un enlace; sin ella, texto.
  */

@@ -14,7 +14,7 @@ import { ContextoActividad, type CentroActividad } from './actividad/centroActiv
  * `Alerta` solo lo dibuja, por un portal, dentro del panel. Si deja de renderizarse, desaparece del
  * panel. Sin proveedor (pruebas aisladas) se dibuja en el lugar, como antes.
  *
- * S-168 (solo admin): el Layout del admin monta `ActividadCampana`, que se anuncia con `useCentroActividad`. Entonces
+ * S-180 (solo admin): el Layout del admin monta `ActividadCampana`, que se anuncia con `useCentroActividad`. Entonces
  * el panel tiene dos pestañas («Alertas» y «Actividad»), el número de la campana suma las novedades sin ver y la
  * actividad se dibuja por un portal en su pestaña. Sin ella (los demás roles), la campana es la de siempre.
  * Una alerta `fija` (estado que sigue vigente, p. ej. días sin cerrar) no se desvanece, no se da por vista y no abre
@@ -153,7 +153,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const temporizador = useRef<number | null>(null)
   const idPanel = useId()
   const refrescar = useCallback(() => setVersion((v) => v + 1), [])
-  // S-168: actividad del admin. null = no hay (los demás roles): campana sin pestañas.
+  // S-180: actividad del admin. null = no hay (los demás roles): campana sin pestañas.
   const [sinVerActividad, setSinVerActividad] = useState<number | null>(null)
   const [pestana, setPestana] = useState<Pestana>('alertas')
   const [contenedorActividad] = useState(() => document.createElement('div'))
@@ -184,7 +184,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const visibles = candidatas.filter((r) => !yaVista(r))
   const totalAlertas = visibles.length
   const peorAlerta: TonoAlerta | null = visibles[0]?.tono ?? null
-  // S-168: con actividad, el número suma las novedades sin ver; si solo hay novedades, el tono es informativo.
+  // S-180: con actividad, el número suma las novedades sin ver; si solo hay novedades, el tono es informativo.
   const total = totalAlertas + (sinVerActividad ?? 0)
   const peor: TonoAlerta | null = peorAlerta ?? ((sinVerActividad ?? 0) > 0 ? 'info' : null)
   useEffect(() => {
@@ -194,7 +194,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
 
   // El DOM de la lista lo ordena este efecto (las alertas son portales hacia cada <li>): el orden
   // visual y el del teclado coinciden. Solo se mueve lo que cambió de sitio, para no perder el foco.
-  // S-168: al aparecer las pestañas la lista se vuelve a montar dentro de la suya; se rehace aquí.
+  // S-180: al aparecer las pestañas la lista se vuelve a montar dentro de la suya; se rehace aquí.
   useLayoutEffect(() => {
     const ul = lista.current
     if (!ul) return
@@ -235,7 +235,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
       }
     }
     for (const r of visibles) {
-      if (r.fija) continue // S-168: un estado vigente no se desvanece
+      if (r.fija) continue // S-180: un estado vigente no se desvanece
       const clave = claveAnuncio(r)
       if (programadas.current.get(r.id) === clave) continue
       const previo = timers.current.get(r.id)
@@ -296,7 +296,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   }, [vista])
 
   const alternar = useCallback(() => {
-    // S-168: al abrirla sin alertas y con novedades, el admin ve primero la actividad.
+    // S-180: al abrirla sin alertas y con novedades, el admin ve primero la actividad.
     if (!abiertoRef.current && totalAlertasRef.current === 0 && sinVerRef.current > 0) setPestana('actividad')
     setAbierto((a) => {
       guardarAbierto(!a)
@@ -331,7 +331,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     : `Alertas, ${total} ${total === 1 ? 'activa' : 'activas'}`
   const enBarra = campanasEnBarra > 0
 
-  // S-168: el contador late cuando llegan novedades nuevas (sin abrir el panel).
+  // S-180: el contador late cuando llegan novedades nuevas (sin abrir el panel).
   const sinVerPrevio = useRef(0)
   useEffect(() => {
     const ahora = sinVerActividad ?? 0
@@ -458,7 +458,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** S-168: el servidor cuenta las novedades hasta 100; a la vista, más de 99 es «99+». */
+/** S-180: el servidor cuenta las novedades hasta 100; a la vista, más de 99 es «99+». */
 function corto(n: number): string {
   return n > 99 ? '99+' : String(n)
 }
@@ -522,7 +522,7 @@ interface Props {
   /** Reinicia la cuenta de una temporal cuando cambia (un aviso nuevo, aunque sea el mismo componente). */
   claveCuenta?: unknown
   /**
-   * S-168: estado que sigue vigente (días sin cerrar del admin, datos de muestra): no se desvanece a los 3 s, no se da por
+   * S-180: estado que sigue vigente (días sin cerrar del admin, datos de muestra): no se desvanece a los 3 s, no se da por
    * vista y no abre el panel sola. Cuenta en la campana mientras la pantalla la tenga montada. No combina con `alCerrar`.
    */
   fija?: boolean

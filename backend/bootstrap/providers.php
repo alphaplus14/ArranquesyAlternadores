@@ -5,5 +5,5 @@ use App\Providers\AppServiceProvider;
 
 return [
     AppServiceProvider::class,
-    ActividadServiceProvider::class, // S-168: historial de actividad del administrador
+    ActividadServiceProvider::class, // S-180: historial de actividad del administrador
 ];

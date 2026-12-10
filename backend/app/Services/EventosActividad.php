@@ -18,7 +18,7 @@ use App\Support\FrasesActividad as F;
 use Illuminate\Support\Facades\DB;
 
 /**
- * S-168: eventos de las operaciones que escriben VARIAS filas (un observador vería cada fila por separado, o la vería
+ * S-180: eventos de las operaciones que escriben VARIAS filas (un observador vería cada fila por separado, o la vería
  * antes de que existan sus partes). El servicio de la operación llama aquí una vez, al final de su transacción: una
  * operación = un evento. Las operaciones de una sola fila las registran los observadores (ActividadServiceProvider).
  */

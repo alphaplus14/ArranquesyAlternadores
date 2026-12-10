@@ -12,7 +12,7 @@ use App\Models\Proveedor;
 use App\Services\RegistroActividad;
 use App\Support\FrasesActividad as F;
 
-/** S-168: pagos a proveedores (RF-17) y su anulación. Una fila cada uno: un evento cada uno. */
+/** S-180: pagos a proveedores (RF-17) y su anulación. Una fila cada uno: un evento cada uno. */
 class PagoObserver
 {
     public function __construct(private readonly RegistroActividad $registro) {}

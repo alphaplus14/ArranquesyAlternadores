@@ -6,7 +6,7 @@ use App\Enums\TipoActividad;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** S-168: filtros y cursor del historial de actividad. El rol lo decide la ruta (`rol:admin`). */
+/** S-180: filtros y cursor del historial de actividad. El rol lo decide la ruta (`rol:admin`). */
 class ActividadListaRequest extends FormRequest
 {
     public function authorize(): bool

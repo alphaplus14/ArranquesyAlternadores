@@ -54,7 +54,7 @@ class ReversoService
                 throw new ReglaInventarioException('Solo se quitan ítems de una venta abierta.', 422);
             }
 
-            // S-168: una operación = un evento (los reversos de cada unidad no dejan eventos sueltos).
+            // S-180: una operación = un evento (los reversos de cada unidad no dejan eventos sueltos).
             $reversos = $this->actividad->callando(fn () => array_map(
                 fn (int $id) => $this->reversar($venta, TipoReverso::Anulacion, null, $id, $usuario),
                 $ids,
@@ -112,7 +112,7 @@ class ReversoService
                     'valor' => $venta->valor_total,
                     'usuario_id' => $usuario->id,
                 ]);
-                $this->actividad->reverso($reverso, $venta); // S-168
+                $this->actividad->reverso($reverso, $venta); // S-180
 
                 return $reverso->load('items');
             }
@@ -171,7 +171,7 @@ class ReversoService
             foreach ($unidades as $unidad) {
                 $this->inventario->devolver($unidad, $reverso, $usuario->id, $metodo);
             }
-            $this->actividad->reverso($reverso, $venta); // S-168: un evento por reverso, ya con sus ítems
+            $this->actividad->reverso($reverso, $venta); // S-180: un evento por reverso, ya con sus ítems
 
             return $reverso->load('items');
         });

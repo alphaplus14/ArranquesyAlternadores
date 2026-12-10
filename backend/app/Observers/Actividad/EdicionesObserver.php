@@ -18,7 +18,7 @@ use App\Support\FrasesActividad as F;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * S-168: altas, ediciones, desactivaciones y borrados de los registros con `Auditable` (RF-11) que son datos del negocio:
+ * S-180: altas, ediciones, desactivaciones y borrados de los registros con `Auditable` (RF-11) que son datos del negocio:
  * referencias y universales (inventario), proveedores, categorías, clientes, cuentas de pago, dueños y categorías de caja
  * (catálogo), empleados y usuarios. Un guardado = un evento, con los campos cambiados (antes → después) en el detalle y los
  * nombres de campo que usa Auditoría. Los campos que no son del negocio (existencia, preferencias, la marca de
@@ -66,7 +66,7 @@ class EdicionesObserver
     }
 
     /**
-     * Acción, resumen e importancia. Importantes (S-168): cambios de precio, desactivaciones y, en usuarios, rol,
+     * Acción, resumen e importancia. Importantes (S-180): cambios de precio, desactivaciones y, en usuarios, rol,
      * contraseña y estado.
      *
      * @param  list<string>  $campos

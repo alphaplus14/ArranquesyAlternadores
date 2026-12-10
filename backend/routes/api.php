@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Route;
  * Regla 14: todo endpoint protegido por rol. Middleware "rol": el admin pasa siempre; "solo_rol"
  * (S-43, S-44): sin el pase del admin (vender es solo del mostrador; operar ajustes y devoluciones,
  * solo de logística). El admin consulta todo y tiene su panel de gestión (RF-23, S-45).
- * No hay rutas DELETE para ventas, venta_items, reversos, movimientos, abonos, pagos, auditoría, actividad (S-168) ni caja
+ * No hay rutas DELETE para ventas, venta_items, reversos, movimientos, abonos, pagos, auditoría, actividad (S-180) ni caja
  * (cuentas, categorías, movimientos, cierres) (RF-07, RF-11, RF-15, RF-17, RF-24 a RF-26).
  */
 
@@ -129,7 +129,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/auditoria', [AuditoriaController::class, 'index']);
 
-        // S-168: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
+        // S-180: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
         Route::get('/actividad', [ActividadController::class, 'index'])->middleware('medir:500')->name('actividad.index');
         Route::get('/actividad/resumen', [ActividadController::class, 'resumen'])->middleware('medir:300')->name('actividad.resumen');
         Route::post('/actividad/vista', [ActividadController::class, 'vista'])->name('actividad.vista');

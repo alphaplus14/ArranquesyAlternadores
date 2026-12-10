@@ -230,7 +230,7 @@ export default function Panel() {
       {/* Primera pantalla: encabezado, medidas y la zona Ventas por día | Reabastecer.
           El resto del panel sigue debajo. Los filtros viven en una tarjeta. */}
       <div className="panel-pantalla">
-      {/* S-168: estado de la pantalla, a la campana como alerta fija (cuenta mientras se vean los números de ejemplo). */}
+      {/* S-180: estado de la pantalla, a la campana como alerta fija (cuenta mientras se vean los números de ejemplo). */}
       {esMuestra && (
         <Alerta tono="atencion" fija className="panel-muestra">
           <p className="alerta-texto">Está viendo números de ejemplo, para revisar el panel lleno. No son las cifras del negocio.</p>

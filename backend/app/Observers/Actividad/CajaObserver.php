@@ -16,7 +16,7 @@ use App\Services\RegistroActividad;
 use App\Support\FrasesActividad as F;
 
 /**
- * S-168: caja diaria (RF-24 a RF-26, S-76, S-157). Gastos e ingresos, el «papelito», el ingreso de mostrador, los
+ * S-180: caja diaria (RF-24 a RF-26, S-76, S-157). Gastos e ingresos, el «papelito», el ingreso de mostrador, los
  * recaudos SAS, el cierre y la reapertura: cada uno es una fila inmutable y deja un evento. Cambiar el papelito anula el
  * anterior solo (MovimientoCajaService::MOTIVO_CAMBIO_PAPELITO): esa anulación automática no deja evento aparte, el
  * papelito nuevo dice el valor anterior.

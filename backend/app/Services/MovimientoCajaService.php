@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MovimientoCajaService
 {
-    /** S-157: motivo de la anulación automática del papelito anterior al registrar uno nuevo (S-168: no deja evento aparte). */
+    /** S-157: motivo de la anulación automática del papelito anterior al registrar uno nuevo (S-180: no deja evento aparte). */
     public const MOTIVO_CAMBIO_PAPELITO = 'Corrección del total del papelito';
 
     public function __construct(private readonly CajaService $caja) {}

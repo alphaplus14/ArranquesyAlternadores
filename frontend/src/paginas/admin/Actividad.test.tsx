@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoActividad } from '../../api/tipos'
 
-// S-168: pantalla Actividad del admin: filtros y «Cargar más» con el cursor que manda el servidor.
+// S-180: pantalla Actividad del admin: filtros y «Cargar más» con el cursor que manda el servidor.
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ usuario: { id: 1, name: 'Admin', usuario: 'admin', rol: 'admin', preferencias: {} } }),
 }))
@@ -51,7 +51,7 @@ function montar() {
 
 const llamadasActividad = () => vi.mocked(api.get).mock.calls.filter(([url]) => url === '/actividad').map(([, c]) => (c as { params: Record<string, unknown> }).params)
 
-describe('S-168: pantalla Actividad', () => {
+describe('S-180: pantalla Actividad', () => {
   beforeEach(() => vi.mocked(api.get).mockClear())
   afterEach(() => cleanup())
 

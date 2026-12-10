@@ -55,7 +55,7 @@ class User extends Authenticatable
     }
 
     /**
-     * S-70: las preferencias de pantalla no son datos del negocio: no se auditan. S-168: tampoco hasta qué evento de la
+     * S-70: las preferencias de pantalla no son datos del negocio: no se auditan. S-180: tampoco hasta qué evento de la
      * actividad vio el admin (`actividad_vista_id`).
      */
     protected function camposSinAuditoria(): array

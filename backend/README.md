@@ -41,9 +41,9 @@ app/
     InventarioService   ÚNICO punto que cambia referencias.existencia y el estado de las unidades.
     IngresoService      RF-05/04/09/10/03 · VentaService RF-06/12/14 · ReversoService RF-07
     CodigoBarrasService RF-03 · EtiquetaService RF-03 (PDF)
-    RegistroActividad   S-168: único punto que escribe el historial de actividad (`actividad`); EventosActividad
+    RegistroActividad   S-180: único punto que escribe el historial de actividad (`actividad`); EventosActividad
                         registra las operaciones de varias filas con UN evento.
-  Observers/Actividad/ S-168: un evento por operación de una fila, en la misma transacción (registrados en
+  Observers/Actividad/ S-180: un evento por operación de una fila, en la misma transacción (registrados en
                         Providers/ActividadServiceProvider). Endpoints del admin: GET /api/actividad (cursor),
                         GET /api/actividad/resumen y POST /api/actividad/vista.
   Models/              Eloquent: relaciones, casts y reglas de integridad del propio registro.

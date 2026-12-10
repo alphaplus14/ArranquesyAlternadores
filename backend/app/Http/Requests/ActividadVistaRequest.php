@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** S-168: hasta qué evento vio el admin la actividad (debe existir). */
+/** S-180: hasta qué evento vio el admin la actividad (debe existir). */
 class ActividadVistaRequest extends FormRequest
 {
     public function authorize(): bool

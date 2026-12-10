@@ -14,7 +14,7 @@ const corta = (fecha: string) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`
  * primera consulta y desaparece sola cuando ya no quedan días pendientes. La X la oculta solo mientras
  * la pantalla siga montada (quien la usa la monta con `key` de la ruta: al cambiar de pantalla vuelve).
  * El mostrador va a cerrar el día más antiguo; el admin, que solo consulta la caja, a verlo.
- * S-168: con el admin no es una franja en el contenido sino una alerta fija de la campana (mismo texto y «Ver día»),
+ * S-180: con el admin no es una franja en el contenido sino una alerta fija de la campana (mismo texto y «Ver día»),
  * que cuenta en el número mientras queden días sin cerrar. El mostrador la sigue viendo como siempre.
  */
 export default function FranjaDiasSinCerrar() {

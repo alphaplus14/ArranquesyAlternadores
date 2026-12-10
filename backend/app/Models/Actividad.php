@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * S-168: un evento del historial de actividad (lo que hizo un usuario, o el sistema si `usuario_id` es null). Una
+ * S-180: un evento del historial de actividad (lo que hizo un usuario, o el sistema si `usuario_id` es null). Una
  * operación = un evento. Inmutable: no se edita ni se borra (sin rutas DELETE). Lo escribe solo RegistroActividad.
  */
 class Actividad extends Model

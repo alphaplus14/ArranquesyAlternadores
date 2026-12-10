@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** S-168: de qué parte del negocio es un evento de actividad (filtro de la pantalla Actividad del admin). */
+/** S-180: de qué parte del negocio es un evento de actividad (filtro de la pantalla Actividad del admin). */
 enum TipoActividad: string
 {
     case Venta = 'venta';

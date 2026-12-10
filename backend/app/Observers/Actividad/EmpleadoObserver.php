@@ -12,7 +12,7 @@ use App\Services\RegistroActividad;
 use App\Support\FrasesActividad as F;
 
 /**
- * S-168: cuenta de empleados (RF-27): préstamo, abono y anulación. El préstamo de apertura nace con el empleado y no deja
+ * S-180: cuenta de empleados (RF-27): préstamo, abono y anulación. El préstamo de apertura nace con el empleado y no deja
  * evento propio (EmpleadoService::crear registra uno solo, con el saldo de apertura).
  */
 class EmpleadoObserver

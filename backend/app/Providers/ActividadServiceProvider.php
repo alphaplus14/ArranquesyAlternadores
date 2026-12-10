@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * S-168: el historial de actividad del administrador se arma AQUÍ, en un solo sitio. Cada observador escribe el evento de
+ * S-180: el historial de actividad del administrador se arma AQUÍ, en un solo sitio. Cada observador escribe el evento de
  * una operación de una sola fila, en la misma transacción que la operación. Las operaciones de varias filas (quitar todas
  * las unidades de una venta, un recibo repartido, aplicar saldo a favor, un ajuste de inventario, descartar ventas vacías,
  * cambiar precios en lote, crear un empleado con apertura y los reversos) las registra su servicio al final, con

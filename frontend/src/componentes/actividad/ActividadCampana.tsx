@@ -8,7 +8,7 @@ import { useCentroActividad } from './centroActividad'
 import FilaActividad from './FilaActividad'
 
 /**
- * S-168 (solo admin; lo monta el Layout): la pestaña «Actividad» de la campana. Pide el resumen cada 30 s (y al volver
+ * S-180 (solo admin; lo monta el Layout): la pestaña «Actividad» de la campana. Pide el resumen cada 30 s (y al volver
  * el foco) y le pasa al centro las novedades sin ver; con la pestaña a la vista pide los últimos 20 eventos y marca
  * visto hasta el más alto mostrado. Lo que estaba sin ver al abrir sigue resaltado hasta cerrar el panel.
  * Lo propio del admin aparece pero nunca se resalta.

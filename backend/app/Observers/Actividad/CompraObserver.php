@@ -15,7 +15,7 @@ use App\Support\FrasesActividad as F;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * S-168: compras. Solo cuentan el ingreso confirmado (RF-04, RF-05, RF-20) y su corrección (RF-28): los borradores no
+ * S-180: compras. Solo cuentan el ingreso confirmado (RF-04, RF-05, RF-20) y su corrección (RF-28): los borradores no
  * dejan eventos. Confirmar crea muchas unidades y movimientos, pero el ingreso cambia de estado una sola vez: un evento.
  */
 class CompraObserver

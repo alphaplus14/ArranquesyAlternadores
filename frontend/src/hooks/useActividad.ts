@@ -3,7 +3,7 @@ import { api } from '../api/cliente'
 import type { PaginaActividad, ResumenActividad, TipoActividad } from '../api/tipos'
 
 /**
- * S-168: historial de actividad del administrador. El estado vive solo en TanStack Query (clave `['actividad', …]`).
+ * S-180: historial de actividad del administrador. El estado vive solo en TanStack Query (clave `['actividad', …]`).
  * El resumen («sin ver») se pide cada 30 s y al volver el foco; sin websockets.
  */
 export const INTERVALO_RESUMEN = 30_000

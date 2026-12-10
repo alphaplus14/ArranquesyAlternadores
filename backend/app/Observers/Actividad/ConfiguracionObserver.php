@@ -8,7 +8,7 @@ use App\Services\RegistroActividad;
 use App\Support\FrasesActividad as F;
 
 /**
- * S-168: cualquier cambio de la configuración del negocio (stock mínimo general, días sin movimiento, meta, base de caja,
+ * S-180: cualquier cambio de la configuración del negocio (stock mínimo general, días sin movimiento, meta, base de caja,
  * vigencias de la caja). Importante siempre. Crear la fila con su valor por defecto (firstOrCreate) no es un cambio: el
  * evento sale cuando cambia el valor.
  */

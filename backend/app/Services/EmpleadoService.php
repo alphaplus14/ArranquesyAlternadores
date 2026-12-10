@@ -66,7 +66,7 @@ class EmpleadoService
                     'usuario_id' => $usuario->id,
                 ]);
             }
-            $this->actividad->empleadoCreado($empleado, $apertura, $usuario); // S-168: con la apertura, un solo evento
+            $this->actividad->empleadoCreado($empleado, $apertura, $usuario); // S-180: con la apertura, un solo evento
 
             return $empleado;
         });

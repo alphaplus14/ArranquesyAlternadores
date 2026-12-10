@@ -10,7 +10,7 @@ import { TituloOculto } from '../../componentes/TituloOculto'
 import { useHistorialActividad, type FiltrosActividad } from '../../hooks/useActividad'
 
 /**
- * S-168: historial completo de lo que hacen los usuarios (solo admin). Filtros por usuario, tipo, fechas y «Solo
+ * S-180: historial completo de lo que hacen los usuarios (solo admin). Filtros por usuario, tipo, fechas y «Solo
  * importantes» guardados en la URL; «Cargar más» pide la página siguiente con el cursor del servidor. Lo que está sin
  * ver se resalta igual que en la campana (pero aquí no se marca visto: eso lo hace la campana al abrir su pestaña).
  */

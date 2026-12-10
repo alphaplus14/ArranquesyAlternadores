@@ -1771,7 +1771,7 @@ export interface TotalesPagados {
   pendiente_actual: string
 }
 
-/* ───────────── S-168: historial de actividad del administrador (campana y pantalla Actividad) ───────────── */
+/* ───────────── S-180: historial de actividad del administrador (campana y pantalla Actividad) ───────────── */
 
 export type TipoActividad = 'venta' | 'devolucion' | 'cartera' | 'proveedores' | 'compras' | 'inventario' | 'caja' | 'empleados' | 'catalogo' | 'usuarios' | 'configuracion'
 

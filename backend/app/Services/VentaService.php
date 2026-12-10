@@ -148,7 +148,7 @@ class VentaService
                 $descartadas[] = $venta->id;
             }
             if ($descartadas !== []) {
-                $this->actividad->ventasDescartadas($descartadas, $actor); // S-168: un evento por descarte
+                $this->actividad->ventasDescartadas($descartadas, $actor); // S-180: un evento por descarte
             }
 
             return count($descartadas);
@@ -316,7 +316,7 @@ class VentaService
                 'usuario_id' => $usuario->id,
                 'created_at' => now(),
             ]);
-            $this->actividad->preciosCambiados($venta, [$item->id => $anterior], $item->precio_unitario, $usuario); // S-168
+            $this->actividad->preciosCambiados($venta, [$item->id => $anterior], $item->precio_unitario, $usuario); // S-180
 
             return $venta;
         });
@@ -384,7 +384,7 @@ class VentaService
                 ]);
                 $anteriores[$item->id] = $anterior;
             }
-            $this->actividad->preciosCambiados($venta, $anteriores, $precio, $usuario); // S-168: el lote es un solo evento
+            $this->actividad->preciosCambiados($venta, $anteriores, $precio, $usuario); // S-180: el lote es un solo evento
 
             return $venta;
         });
