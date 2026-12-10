@@ -1,8 +1,6 @@
 # Política de tratamiento de datos personales
 
-**Vigente desde:** [PENDIENTE: fecha de vigencia]
-
-**Datos revisados contra el sistema:** 3 de diciembre de 2026.
+**Vigente desde:** [PENDIENTE: fecha de vigencia] · **Datos revisados contra el sistema:** 3 de diciembre de 2026.
 
 Esta política le explica quién guarda sus datos personales, cuáles son, para qué se usan, con quién se comparten, cuánto tiempo se conservan y cómo puede usted ejercer sus derechos. Está escrita para cumplir la Ley 1581 de 2012 de Colombia (protección de datos personales) y sus normas reglamentarias.
 

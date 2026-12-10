@@ -29,7 +29,6 @@
 .legal-texto h1 { margin: 0 0 10px; font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.2; color: var(--titulo); }
 /* Primeros párrafos del documento («Vigente desde», «Datos revisados»): datos de la edición, discretos. */
 .legal-texto h1 + p { margin-bottom: 4px; color: var(--texto-suave); font-size: 0.95rem; }
-.legal-texto h1 + p + p { margin-bottom: 4px; color: var(--texto-suave); font-size: 0.95rem; }
 .legal-texto h2 { margin: 36px 0 12px; padding-top: 22px; border-top: 1px solid var(--borde); font-size: 1.3rem; line-height: 1.3; color: var(--titulo); scroll-margin-top: 84px; }
 .legal-texto h1 + p ~ h2:first-of-type { margin-top: 28px; }
 .legal-texto h3 { margin: 24px 0 8px; font-size: 1.05rem; line-height: 1.35; color: var(--texto); scroll-margin-top: 84px; }
