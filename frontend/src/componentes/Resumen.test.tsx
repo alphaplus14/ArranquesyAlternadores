@@ -29,6 +29,14 @@ describe('S-124: resumen en una línea', () => {
     expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.resumen-linea \.resumen-barra \{[^}]*min-height: 34px/)
   })
 
+  it('`bajo` solo añade su clase: los mismos elementos, a media altura', () => {
+    localStorage.setItem('r', '1')
+    render(<Resumen clave="r" linea bajo compacto={datos}><p>Detalle</p></Resumen>)
+    expect(document.querySelector('.resumen')?.className).toBe('resumen resumen-linea resumen-bajo abierto')
+    expect(screen.getByText('$ 10')).toBeTruthy()
+    expect(screen.getByText('Detalle')).toBeTruthy()
+  })
+
   it('sin `linea`, el resumen de las demás pantallas conserva su título', () => {
     render(<Resumen clave="r" compacto={datos}><p>Detalle</p></Resumen>)
     expect(document.querySelector('.resumen-titulo')?.textContent).toBe('Resumen')

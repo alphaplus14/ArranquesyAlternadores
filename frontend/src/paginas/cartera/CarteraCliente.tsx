@@ -209,6 +209,7 @@ export default function CarteraCliente() {
       <Resumen
         clave="cartera-cliente-resumen"
         linea
+        bajo
         compacto={(
           <>
             <span>Saldo <strong>{textoSaldo(resumen.saldo)}</strong></span>
@@ -231,12 +232,12 @@ export default function CarteraCliente() {
         {seccion === 'ventas' ? (
           totalVentas === 0 ? (
           <>
-            <div className="fila-seccion">{selectorSeccion}</div>
+            <div className="fila-seccion fila-cliente">{selectorSeccion}</div>
             <p className="vacio vacio-recuadro">Este cliente no tiene ventas a crédito cerradas.</p>
           </>
           ) : (
           <>
-            <div className="fila-seccion">
+            <div className="fila-seccion fila-cliente">
             {selectorSeccion}
             <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
               <label className="busca">
@@ -307,7 +308,7 @@ export default function CarteraCliente() {
           )
         ) : (
           <>
-            <div className="fila-seccion">
+            <div className="fila-seccion fila-cliente">
               {selectorSeccion}
               <div className="formulario en-linea fila-seccion-filtros filtros-ventas-cartera" role="search">
                 <FiltroPeriodo id="cuenta-periodo" valor={periodo} onCambio={setPeriodo} />

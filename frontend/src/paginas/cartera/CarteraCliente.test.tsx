@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, Link, useLocation } from 'react-router-dom'
@@ -80,6 +81,33 @@ describe('S-124: detalle de cartera de un cliente', () => {
     expect(linea).toContain('Próximo vencimiento 30/12/2026')
     const rangos = [...document.querySelectorAll('.cartera-antiguedad-rangos strong')].map((e) => (e.textContent ?? '').replace(/\s+/g, ' '))
     expect(rangos).toEqual(['$ 500.000', '$ 300.000', '$ 0', '$ 0', '$ 0'])
+  })
+
+  it('resumen abierto a media altura: las cuatro tarjetas con su icono y sus textos de apoyo', async () => {
+    const u = abrir()
+    await listo()
+    await u.click(screen.getByRole('button', { name: /Próximo vencimiento/ }))
+    expect(document.querySelector('.resumen')?.className).toContain('resumen-bajo')
+    expect(document.querySelector('.resumen-barra .resumen-datos')).not.toBeNull()
+    const tarjetas = [...document.querySelectorAll('.resumen .medida')]
+    expect(tarjetas.map((m) => (m.textContent ?? '').replace(/\s+/g, ' '))).toEqual([
+      'Saldo$ 800.000Ventas $ 800.000 · abonos $ 0', 'Vencido$ 300.000desde 01/11/2026', 'Próximo vencimiento30/12/2026', 'Ventas a crédito2',
+    ])
+    expect(tarjetas.every((m) => m.querySelector('.medida-icono svg'))).toBe(true)
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.resumen\.resumen-bajo \.medida-icono \{[^}]*width: 26px; height: 26px/)
+    expect(css).toMatch(/\.resumen\.resumen-bajo \.medida-numero \{[^}]*font-size: 19px[^}]*font-weight: 500/)
+  })
+
+  it('el buscador ocupa el espacio libre y los controles miden 34 px, con sus etiquetas encima', async () => {
+    abrir()
+    await listo()
+    expect(document.querySelector('.fila-seccion')?.className).toContain('fila-cliente')
+    expect(screen.getByText('Sección')).toBeTruthy()
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.fila-cliente \.filtros-ventas-cartera \.busca \{ flex: 1; min-width: 0; \}/)
+    expect(css).toMatch(/\.fila-cliente \.segmentado \{[^}]*height: 34px/)
+    expect(css).toMatch(/\.fila-cliente \.filtros-ventas-cartera select,[^{]*\{[^}]*height: 34px/)
   })
 
   it('la ventana no hace scroll: página de alto fijo y tabla desplazable; selector y filtros en la misma fila', async () => {
