@@ -4004,3 +4004,21 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-cartera td[data-etiqueta="Cliente"] .nombre-fila { font-weight: 600; }
 .tabla-cartera td[data-etiqueta="Cliente"] small.bloque { color: var(--suave); }
 .tabla-cartera td[data-etiqueta="Vencido"].agotado { color: var(--peligro); font-weight: 600; }
+
+/* S-124: detalle de cartera y cuentas sobre .pagina-tabla-fija: encabezado, resumen, antigüedad, filtros y pie quedan
+   fijos y solo la tabla hace scroll. `.flujo` encadena el encogimiento cuando la tabla va dentro de otras cajas. */
+.pagina-tabla-fija .flujo { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pagina-tabla-fija .flujo > * { flex: 0 0 auto; }
+.pagina-tabla-fija .flujo > .flujo { flex: 0 1 auto; }
+.pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 9rem; }
+.pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla { margin-bottom: 0; }
+.detalle-cuenta .tabla-viva td { height: 56px; box-sizing: border-box; vertical-align: middle; }
+.detalle-cuenta .tabla-viva td.col-numero, .detalle-cuenta .tabla-viva th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.detalle-cuenta td.fecha-vencida { color: var(--peligro); font-weight: 600; }
+/* Selector de sección y filtros en una fila: el selector a la izquierda y los filtros con el espacio libre. */
+.fila-seccion { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 10px; }
+.fila-seccion > .barra-filtros, .fila-seccion > .fila-seccion-filtros { flex: 1 1 26rem; min-width: 0; }
+.fila-seccion .barra-filtros { margin: 0; }
+@media (max-width: 768px), (max-height: 600px) {
+  .pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { min-height: 0; overflow: visible; overflow-x: auto; }
+}
