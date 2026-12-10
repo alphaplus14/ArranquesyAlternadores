@@ -10,7 +10,7 @@ import Icono from './Icono'
  * (`children`), el contador de filtros activos y "Limpiar filtros" (solo si hay alguno). Se envuelve
  * en varias líneas; campos de 44 px; etiquetas visibles.
  */
-export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase, limpiarDiscreto = false }: {
+export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase }: {
   busqueda?: { valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }
   /** `fechasLibres` (Cartera): arranca en «Personalizado», deja vaciar Desde y Hasta y no topa «Hasta» en hoy. */
   periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS; etiqueta?: string; agruparRango?: boolean }
@@ -19,8 +19,6 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
   children?: ReactNode
   /** Clase extra de la barra (p. ej. `barra-compras`, S-91). */
   clase?: string
-  /** S-102 (Cartera): «Limpiar filtros» como enlace discreto, sin contador, y solo si hay algún filtro activo. */
-  limpiarDiscreto?: boolean
 }) {
   const id = useId()
   return (
@@ -28,10 +26,7 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
       {busqueda && <Buscador id={`${id}-q`} {...busqueda} />}
       {periodo && <Periodo id={`${id}-periodo`} {...periodo} />}
       {children}
-      {activos > 0 && limpiarDiscreto && (
-        <button type="button" className="enlace barra-filtros-limpiar-enlace" onClick={onLimpiar}>Limpiar filtros</button>
-      )}
-      {activos > 0 && !limpiarDiscreto && (
+      {activos > 0 && (
         <div className="barra-filtros-limpiar">
           <span className="ayuda" aria-live="polite">{activos === 1 ? '1 filtro activo' : `${activos} filtros activos`}</span>
           <button type="button" className="secundario boton-44" onClick={onLimpiar}>Limpiar filtros</button>
@@ -49,8 +44,14 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
   const retardado = useDebounce(texto.trim(), 300)
   const ultimo = useRef(valor)
   // Si el filtro cambia desde afuera (Limpiar filtros, atrás), el campo lo sigue.
-  useEffect(() => { if (valor !== ultimo.current) { ultimo.current = valor; setTexto(valor) } }, [valor])
+  // Un cambio desde afuera deja el valor retardado (300 ms) desactualizado un momento: ese resto no debe reescribir el filtro.
+  const obsoleto = useRef<string | null>(null)
+  useEffect(() => { if (valor !== ultimo.current) { obsoleto.current = retardado; ultimo.current = valor; setTexto(valor) } }, [valor, retardado])
   useEffect(() => {
+    if (obsoleto.current !== null) {
+      if (retardado === obsoleto.current) return
+      obsoleto.current = null
+    }
     if (retardado !== ultimo.current) { ultimo.current = retardado; onCambio(retardado) }
   }, [retardado, onCambio])
 

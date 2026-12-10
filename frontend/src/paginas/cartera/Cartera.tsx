@@ -14,6 +14,7 @@ import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
 import DialogoRegistrarAbono from '../../componentes/cartera/DialogoRegistrarAbono'
+import Icono from '../../componentes/Icono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
@@ -104,18 +105,27 @@ export default function Cartera() {
         <BarraFiltros
           busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, NIT, n.º de venta o factura', etiqueta: 'Buscar' }}
           periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), atajos: ATAJOS_CARTERA, etiqueta: 'Ventas del período', agruparRango: true }}
-          activos={activos}
+          activos={0} // «Limpiar» propio de Cartera (abajo): botón de ancho reservado, sin contador
           onLimpiar={limpiar}
           clase="barra-lista barra-cartera"
-          limpiarDiscreto
         >
           {/* Botones que se encienden (reemplazan las casillas); «Con saldo» arranca activo y no cuenta como filtro. */}
-          <button type="button" className={soloConSaldo ? 'chip-cuenta chip-filtro activa' : 'chip-cuenta chip-filtro'} aria-pressed={soloConSaldo} onClick={() => fijar({ saldo: soloConSaldo ? '0' : '1' })}>
+          {/* S-124: activos con tinte de acento (no el relleno de «Abonar»). «Con saldo» es el predeterminado: sin ×. Los demás se quitan solos con su ×. */}
+          <button type="button" className={soloConSaldo ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloConSaldo} onClick={() => fijar({ saldo: soloConSaldo ? '0' : '1' })}>
             {soloConSaldo && <span className="chip-check" aria-hidden>✓</span>}Con saldo
           </button>
-          <button type="button" className={soloVencidos ? 'chip-cuenta chip-filtro activa' : 'chip-cuenta chip-filtro'} aria-pressed={soloVencidos} onClick={() => fijar({ vencidos: soloVencidos ? '0' : '1' })}>
-            {soloVencidos && <span className="chip-check" aria-hidden>✓</span>}Vencidos
-          </button>
+          <span className={soloVencidos ? 'chip-filtro-grupo activa' : 'chip-filtro-grupo'}>
+            <button type="button" className={soloVencidos ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloVencidos} onClick={() => fijar({ vencidos: soloVencidos ? '0' : '1' })}>
+              {soloVencidos && <span className="chip-check" aria-hidden>✓</span>}Vencidos
+            </button>
+            {soloVencidos && <button type="button" className="chip-quitar" aria-label="Quitar el filtro Vencidos" onClick={() => fijar({ vencidos: '0' })}><Icono nombre="quitar" /></button>}
+          </span>
+          {/* Siempre ocupa su lugar (ancho fijo): la fila no se mueve al aparecer; oculto y fuera del orden de tabulación si no hay nada que limpiar. */}
+          <span className="limpiar-reserva">
+            <button type="button" className="ghost-limpiar" aria-label="Limpiar los filtros y volver a los predeterminados" hidden={activos === 0} onClick={limpiar}>
+              <Icono nombre="filtro-limpiar" /><span>Limpiar</span>
+            </button>
+          </span>
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} />

@@ -48,16 +48,53 @@ describe('Cartera: barra de filtros', () => {
     expect(screen.getByRole('button', { name: 'Vencidos' })).toBeTruthy()
   })
 
-  it('«Con saldo» arranca encendido y no cuenta como filtro; «Limpiar filtros» solo aparece con algún filtro distinto', async () => {
-    montar()
+  it('«Con saldo» arranca encendido y no cuenta como filtro; «Limpiar» solo aparece con algún filtro distinto del predeterminado', async () => {
+    const { container } = montar()
     expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Vencidos' }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Limpiar los filtros/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Quitar el filtro/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Vencidos' }))
-    const limpiar = await screen.findByRole('button', { name: 'Limpiar filtros' })
-    expect(limpiar.className).toContain('enlace')
-    fireEvent.click(limpiar)
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull())
+    const limpiar = await screen.findByRole('button', { name: /Limpiar los filtros/ })
+    expect(limpiar.textContent).toBe('Limpiar')
+    expect(limpiar.querySelector('svg[data-icono="filtro-limpiar"]')).toBeTruthy()
+    expect(limpiar.className).not.toContain('primario')
+    // El chip activo usa el tinte de acento, no el relleno sólido de las acciones.
+    expect(screen.getByRole('button', { name: 'Vencidos' }).className).toContain('chip-tinte')
+    expect(container.querySelector('.barra-cartera .primario')).toBeNull()
+  })
+
+  it('«Limpiar» restablece los predeterminados (Con saldo encendido, Este mes, sin Vencidos, búsqueda vacía), no todo apagado', async () => {
+    montar('/?saldo=0&vencidos=1&q=ana&desde=&hasta=')
+    await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
+    expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(await screen.findByRole('button', { name: /Limpiar los filtros/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('true'))
+    expect(screen.getByRole('button', { name: 'Vencidos' }).getAttribute('aria-pressed')).toBe('false')
+    expect((screen.getByLabelText('Ventas del período') as HTMLSelectElement).value).toBe('este_mes')
+    expect((screen.getByRole('searchbox', { name: 'Buscar' }) as HTMLInputElement).value).toBe('')
+    expect(screen.getByTestId('url').textContent).toBe('')
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Limpiar los filtros/ })).toBeNull())
+  })
+
+  it('la × de un filtro activo lo quita solo; «Con saldo» (predeterminado) no lleva ×', async () => {
+    montar('/?vencidos=1')
+    await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
+    expect(screen.getAllByRole('button', { name: /Quitar el filtro/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar el filtro Vencidos' }))
+    await waitFor(() => expect(llamadas().at(-1)).toMatchObject({ solo_vencidos: 0, solo_con_saldo: 1 }))
+    expect(screen.queryByRole('button', { name: /Quitar el filtro/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('el espacio de «Limpiar» está siempre reservado (ancho fijo): la fila no se mueve al aparecer', async () => {
+    const { container } = montar()
+    expect(container.querySelector('.barra-cartera > .limpiar-reserva')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Vencidos' }))
+    await screen.findByRole('button', { name: /Limpiar los filtros/ })
+    expect(container.querySelectorAll('.barra-cartera > .limpiar-reserva')).toHaveLength(1)
+    expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva \{[^}]*width: 6\.75rem/)
+    expect(css).toMatch(/\.ghost-limpiar:focus-visible/)
   })
 
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {

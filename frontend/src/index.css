@@ -2774,7 +2774,22 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Cartera (S-102): rango Desde/Hasta en un solo control; «Limpiar filtros» como enlace discreto; el resto de pantallas conserva su barra. */
 .barra-filtros-rango-suelto { display: contents; }
 .barra-filtros-rango { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 auto; }
-.barra-cartera > .barra-filtros-limpiar-enlace { align-self: flex-end; min-height: 44px; font-size: 0.85rem; color: var(--suave); }
+/* Cartera (S-124): chips activos con tinte de acento (no el relleno sólido de las acciones), × propia, y «Limpiar» ghost de ancho reservado. */
+.barra-cartera > .chip-filtro-grupo { align-self: flex-end; display: inline-flex; align-items: center; flex: 0 0 auto; }
+.chip-cuenta.chip-tinte.activa { background: var(--marca-suave); border-color: var(--marca-texto); color: var(--marca-texto); font-weight: 600; }
+.chip-cuenta.chip-tinte.activa:hover { background: var(--marca-suave-hover); }
+.chip-filtro-grupo.activa .chip-tinte { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
+.chip-quitar { min-height: 44px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer; padding: 0 8px;
+  border: 1px solid var(--marca-texto); border-left: 0; border-radius: 0 999px 999px 0; background: var(--marca-suave); color: var(--marca-texto); }
+.chip-quitar:hover { background: var(--marca-suave-hover); }
+.chip-quitar .icono, .chip-quitar svg { width: 16px; height: 16px; }
+.chip-quitar:focus-visible, .ghost-limpiar:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; width: 6.75rem; min-height: 44px; display: flex; align-items: center; }
+.ghost-limpiar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.9rem;
+  background: transparent; border: 1px solid transparent; color: var(--suave); white-space: nowrap; }
+.ghost-limpiar:hover { background: var(--suave-fondo); color: inherit; }
+.ghost-limpiar[hidden] { display: none; }
+.ghost-limpiar svg { width: 18px; height: 18px; }
 @media (min-width: 900px) {
   .barra-compras > .barra-filtros-busqueda { flex: 1 1 11rem; min-width: 11rem; }
   .barra-compras .selector.filtro { width: 12rem; min-width: 0; }
