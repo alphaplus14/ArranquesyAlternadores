@@ -8,6 +8,8 @@ use App\Models\Cliente;
 use App\Models\Proveedor;
 use App\Services\ConsultaContableService;
 use App\Services\RecaudoCarteraService;
+use App\Http\Requests\SaldoDocumentosRequest;
+use App\Support\PaginaDocumentos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -102,9 +104,14 @@ class ConsultaContableController extends Controller
     }
 
     /** Saldo, vencido, antigüedad y ventas con pendiente del cliente: mismo contrato que el del proveedor. */
-    public function saldoCliente(Cliente $cliente): JsonResponse
+    public function saldoCliente(SaldoDocumentosRequest $request, Cliente $cliente): JsonResponse
     {
-        return response()->json($this->consultas->saldoCliente($cliente));
+        $saldo = $this->consultas->saldoCliente($cliente);
+
+        // S-124: con `por_pagina`, `documentos` es la página filtrada.
+        return response()->json($request->filled('por_pagina')
+            ? [...$saldo, ...PaginaDocumentos::de($saldo['documentos'], $request->validated(), $request->integer('por_pagina'), $request->integer('page', 1))]
+            : $saldo);
     }
 
     /** @return array{desde: ?string, hasta: ?string, estado: string, cuenta_pago_id: ?int, q: ?string} */

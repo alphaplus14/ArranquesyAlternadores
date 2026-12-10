@@ -10,6 +10,7 @@ use App\Models\AbonoCliente;
 use App\Models\Cliente;
 use App\Models\Proveedor;
 use App\Support\Antiguedad;
+use App\Support\PaginaDocumentos;
 use App\Support\RangoFechas;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -131,10 +132,13 @@ class CarteraService
      * aplican después, en la consulta exterior: filtrar antes cambiaría el pendiente. El resumen
      * (saldo, vencido, antigüedad) nunca cambia con los filtros.
      *
+     * S-124: con `$porPagina` las ventas filtradas salen por páginas y se agrega `paginacion`; sin él, completas
+     * (los diálogos de abono necesitan todas).
+     *
      * @param  array{busqueda?: string|null, estado?: string|null, desde?: string|null, hasta?: string|null}  $filtros
      * @return array<string, mixed>
      */
-    public function detalle(Cliente $cliente, ?string $corte = null, array $filtros = []): array
+    public function detalle(Cliente $cliente, ?string $corte = null, array $filtros = [], ?int $porPagina = null, int $pagina = 1): array
     {
         $corte = $corte ?: RangoFechas::hoy();
         $todas = DB::query()->fromSub($this->asignacion($corte, $cliente->id), 'f');
@@ -142,6 +146,12 @@ class CarteraService
 
         $consulta = clone $todas;
         $this->filtrarVentas($consulta, $filtros);
+
+        $paginacion = null;
+        if ($porPagina !== null) {
+            $paginacion = PaginaDocumentos::datos((clone $consulta)->count(), $porPagina, $pagina);
+            $consulta->forPage($paginacion['current_page'], $porPagina);
+        }
 
         $ventas = $consulta
             ->orderBy('f.cerrada_at')
@@ -184,7 +194,7 @@ class CarteraService
             'ventas' => $ventas->values()->all(),
             'ventas_total' => $totalVentas,
             'abonos' => $abonos,
-        ];
+        ] + ($paginacion !== null ? ['paginacion' => $paginacion] : []);
     }
 
     /** Filtros de la lista de ventas del detalle, sobre las filas ya calculadas con FIFO. */

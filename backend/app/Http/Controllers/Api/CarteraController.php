@@ -53,13 +53,15 @@ class CarteraController extends Controller
             'estado' => ['nullable', 'in:todas,pendientes,vencidas,pagadas'],
             'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'por_pagina' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $detalle = $this->cartera->detalle($cliente, $datos['corte'] ?? null, [
             'busqueda' => $datos['busqueda'] ?? null,
             'estado' => $datos['estado'] ?? 'todas',
             'desde' => $datos['desde'] ?? null,
             'hasta' => $datos['hasta'] ?? null,
-        ]);
+        ], isset($datos['por_pagina']) ? (int) $datos['por_pagina'] : null, (int) ($datos['page'] ?? 1));
 
         return response()->json([...$detalle, 'abonos' => AbonoResource::collection($detalle['abonos'])]);
     }
