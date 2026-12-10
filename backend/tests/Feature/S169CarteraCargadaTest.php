@@ -173,3 +173,25 @@ it('S-169 / RF-28: un saldo inicial solo admite corregir número y fecha', funct
 
     expect($ingreso->refresh()->numero_documento)->toBe('FP-9B')->and($ingreso->total)->toBe('700001.00');
 });
+
+it('S-169: Cartera con período lista al cliente con saldo cargado y su saldo, sin contarlo como venta del período', function () {
+    s169Cargar(S169_CLI, []);
+
+    foreach (['', '?desde=2026-12-01&hasta=2026-12-31', '?desde=2026-09-10&hasta=2026-12-09'] as $periodo) {
+        actuarComo(Rol::Mostrador);
+        $r = test()->getJson('/api/cartera'.$periodo)->assertOk();
+        $r->assertJsonPath('totales.cartera_total', '200000.00')->assertJsonPath('totales.clientes_con_saldo', 1);
+        expect($r->json('data'))->toHaveCount(1);
+        if ($periodo !== '') {
+            $r->assertJsonPath('totales.ventas_periodo_total', '0.00')->assertJsonPath('data.0.ventas_periodo', '0.00');
+        }
+    }
+
+    // Un cliente normal sin ventas en el período sigue sin salir (no cambia el comportamiento previo).
+    $otro = Cliente::factory()->create();
+    Carbon::setTestNow('2026-06-10 12:00:00');
+    app(\App\Services\VentaService::class)->registrarCredito($otro->id, \App\Enums\TipoDocumentoVenta::Factura, 50000, 'X1', $this->admin);
+    Carbon::setTestNow('2026-12-10 15:00:00');
+    actuarComo(Rol::Mostrador);
+    expect(collect(test()->getJson('/api/cartera?desde=2026-12-01&hasta=2026-12-31')->json('data'))->pluck('cliente.id')->all())->not->toContain($otro->id);
+});

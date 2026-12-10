@@ -67,7 +67,8 @@ class CarteraService
         // Una sola consulta: una fila AGREGADA por cliente (no las ventas). Los filtros, los totales,
         // el orden y la página se resuelven sobre esas filas, sin repetir el cálculo FIFO.
         $filas = DB::query()->fromSub($this->porCliente($corte, $filtros['busqueda'] ?? null, null, $coincidencias->keys()->all(), $rango), 'c')
-            ->when($rango, fn ($q) => $q->where('c.n_periodo', '>', 0))
+            // S-169: un cliente con saldo cargado pendiente sale con cualquier período (su saldo cuenta; no es venta del período).
+            ->when($rango, fn ($q) => $q->where(fn ($w) => $w->where('c.n_periodo', '>', 0)->orWhere('c.n_cargado', '>', 0)))
             ->when($filtros['solo_con_saldo'] ?? false, fn ($q) => $q->where('c.saldo', '>', 0))
             ->when($filtros['solo_vencidos'] ?? false, fn ($q) => $q->where('c.vencido', '>', 0))
             ->get()
@@ -549,6 +550,7 @@ class CarteraService
             ->selectRaw("f.cliente_id,
                 SUM(CASE WHEN f.en_periodo THEN f.neto ELSE 0 END) AS ventas_periodo,
                 SUM(CASE WHEN f.en_periodo THEN 1 ELSE 0 END) AS n_periodo,
+                SUM(CASE WHEN f.saldo_cargado = 1 AND f.pendiente > 0 THEN 1 ELSE 0 END) AS n_cargado,
                 SUM(f.neto) AS ventas,
                 SUM(CASE WHEN f.dias > 0 THEN f.pendiente ELSE 0 END) AS vencido,
                 MIN(CASE WHEN f.pendiente > 0 AND f.dias <= 0 THEN f.vence_el END) AS proximo_vencimiento,
@@ -579,6 +581,7 @@ class CarteraService
                 COALESCE(ab.abonado, 0) AS abonado,
                 COALESCE(fv.disponible, 0) AS favor_disponible,
                 COALESCE(ag.ventas_periodo, 0) AS ventas_periodo, COALESCE(ag.n_periodo, 0) AS n_periodo,
+                COALESCE(ag.n_cargado, 0) AS n_cargado,
                 COALESCE(ag.ventas, 0) - COALESCE(ab.abonado, 0) AS saldo,
                 COALESCE(ag.vencido, 0) AS vencido,
                 ag.proximo_vencimiento, ag.vencida_desde,
