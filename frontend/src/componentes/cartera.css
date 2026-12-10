@@ -3,17 +3,9 @@
 th.cifra { text-align: right; }
 tr.fila-total td { font-weight: 700; border-top: 2px solid var(--borde); }
 tr.fila-anterior td { color: var(--suave); font-style: italic; }
-.antiguedad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
-.antiguedad div { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
-.antiguedad span { display: block; color: var(--suave); font-size: 0.8rem; }
-.antiguedad strong { font-variant-numeric: tabular-nums; }
-.antiguedad .vencida { border-color: var(--peligro-borde); background: var(--vencida-fondo); }
 .lista-elegir { list-style: none; margin: 8px 0; padding: 0; max-height: 320px; overflow: auto; }
 .lista-elegir li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
 .lista-elegir label { flex-direction: row; align-items: center; gap: 10px; color: var(--texto); }
-@media (max-width: 800px) {
-  .antiguedad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 /* RF-30: insignia de estado por urgencia: píldora semibold con punto de 6 px; colores en variables --badge-* del tema. */
 .chip.insignia, .tabla-datos .chip.insignia { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .insignia-punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

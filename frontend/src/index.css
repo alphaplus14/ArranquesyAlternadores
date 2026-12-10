@@ -2337,11 +2337,6 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
   .accion-encabezado > .primario { width: 100%; }
 }
 /* S-79: tarjetas de antigüedad: "Saldo" resaltado; más de 30 días con valor, en advertencia. */
-.antiguedad .antiguedad-saldo { border-width: 2px; border-color: var(--primario); }
-.antiguedad .antiguedad-saldo strong { font-size: 1.1rem; }
-.antiguedad .antiguedad-alerta { border-color: var(--aviso); background: var(--aviso-fondo); }
-.antiguedad .antiguedad-alerta span, .antiguedad .antiguedad-alerta strong { color: var(--aviso); }
-.antiguedad .antiguedad-alerta strong { font-weight: 800; }
 
 /* S-69: botón "Abrir" de cada compra en la tabla Documentos (compacto; 44 px de toque en móvil). */
 .boton.boton-abrir { padding: 4px 12px; font-size: 0.85rem; white-space: nowrap; min-height: 34px; }
@@ -2705,6 +2700,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .barra-filtros-resultados { margin: 0 0 8px; }
 .vacio-filtros { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: center; }
 .cuenta-pestanas { margin: 4px 0 0; }
+.fila-seccion > .cuenta-pestanas { flex: 0 0 auto; margin: 0; }
 @media (max-width: 639px) {
   .barra-filtros-campo, .barra-filtros-limpiar { flex: 1 1 100%; }
   .barra-filtros-limpiar { margin-left: 0; }

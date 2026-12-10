@@ -1,0 +1,83 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// RF-29 / S-89 / S-124: detalle contable con el patrón de cartera (resumen en línea, antigüedad compacta, un solo scroll).
+const get = vi.hoisted(() => vi.fn())
+vi.mock('../../api/cliente', async (original) => {
+  const real = await original<typeof import('../../api/cliente')>()
+  return { ...real, api: { ...real.api, get } }
+})
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ tieneRol: () => true, usuario: { rol: 'contable' } }) }))
+
+import { AvisosProvider } from '../../componentes/Avisos'
+import ProveedorCuenta from './ProveedorCuenta'
+
+const doc = (id: number, extra: object) => ({ id, fecha: '2026-11-01', vence_el: '2026-12-20', valor: '1000', pendiente: '1000', abonado: '0', dias_vencido: 0, dias_para_vencer: 30, rango: 'al_dia', tipo: 'factura', numero_documento: `D${id}`, ...extra })
+const saldo = {
+  saldo: '3000', vencido: '1000', cargos: '3000', abonos: '0', a_favor: '0', rangos: { al_dia: '2000', d1_30: '1000', d31_60: '0', d61_90: '0', mas_90: '0' },
+  documentos: [doc(1, { dias_vencido: 3, vence_el: '2026-11-20' }), doc(2, { vence_el: '2026-12-30' }), doc(3, { vence_el: '2026-12-15' })],
+  proveedor: { id: 3, nombre: 'Proveedor Uno', nit: '900', plazo_dias: 45 },
+}
+const estado = {
+  desde: '2026-09-01', saldo_anterior: '0', filtrado: false, movimientos_periodo: 1, totales: { cargo: '1', abono: '0', saldo_final: '1' },
+  data: [{ tipo: 'ingreso', ingreso_id: 1, fecha: '2026-11-01', detalle: 'Compra del período', vence_el: null, cargo: '1', abono: '0', saldo: '1' }],
+  current_page: 1, last_page: 1, per_page: 50, total: 1,
+}
+
+beforeEach(() => {
+  get.mockReset()
+  get.mockImplementation(async (url: string) => {
+    if (url === '/proveedores/3/saldo') return { data: saldo }
+    if (url === '/proveedores/3/estado-cuenta') return { data: estado }
+    return { data: { data: [], current_page: 1, last_page: 1, per_page: 50, total: 0, totales: {}, aviso_dias: 7 } }
+  })
+})
+
+async function abrir() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AvisosProvider>
+      <MemoryRouter initialEntries={['/contable/proveedores/3']}>
+        <Routes><Route path="/contable/proveedores/:id" element={<ProveedorCuenta />} /></Routes>
+      </MemoryRouter>
+    </AvisosProvider></QueryClientProvider>,
+  )
+  await screen.findByText('Factura D1')
+  return userEvent.setup()
+}
+const limpio = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ')
+
+describe('S-124: detalle contable', () => {
+  it('resumen en una línea y antigüedad compacta con los datos de /saldo', async () => {
+    await abrir()
+    const linea = limpio(document.querySelector('.resumen-linea')?.textContent)
+    expect(linea).toContain('Saldo $ 3.000')
+    expect(linea).toContain('Vencido $ 1.000')
+    expect(linea).toContain('Próximo vencimiento 15/12/2026')
+    expect([...document.querySelectorAll('.cartera-antiguedad-rangos strong')].map((e) => limpio(e.textContent))).toEqual(['$ 2.000', '$ 1.000', '$ 0', '$ 0', '$ 0'])
+  })
+
+  it('pestañas y filtros en la misma fila; página fija, tabla desplazable y recuento solo en el pie', async () => {
+    const u = await abrir()
+    const fila = document.querySelector('.fila-seccion') as HTMLElement
+    expect(fila.contains(screen.getByRole('tablist'))).toBe(true)
+    expect(fila.contains(screen.getByRole('searchbox'))).toBe(true)
+    expect(document.querySelector('.pagina-tabla-fija.detalle-cuenta')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Cuenta contable (desplazable)' }).className).toContain('tabla-viva llena')
+    expect(screen.queryByText(/de 3 documentos/)).toBeNull()
+    expect(screen.getByText('3 registros').closest('.paginacion')).not.toBeNull()
+    await u.type(screen.getByRole('searchbox'), 'D2')
+    await waitFor(() => expect(screen.getByText('1 registro')).toBeTruthy())
+  })
+
+  it('«Estado de cuenta» conserva la fila de pestañas y su recuento va en el paginador', async () => {
+    const u = await abrir()
+    await u.click(screen.getByRole('tab', { name: 'Estado de cuenta' }))
+    await screen.findByText('Saldo anterior')
+    expect((document.querySelector('.fila-seccion') as HTMLElement).contains(screen.getByLabelText('Tipo de movimiento'))).toBe(true)
+    expect(screen.getByText('1 registro').closest('.paginacion')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Estado de cuenta (desplazable)' }).className).toContain('tabla-viva llena')
+  })
+})

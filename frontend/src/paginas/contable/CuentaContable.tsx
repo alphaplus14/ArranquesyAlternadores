@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
@@ -8,9 +9,11 @@ import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../c
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import BotonFila from '../../componentes/BotonFila'
-import { Antiguedad, DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
+import { DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
+import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
+import Resumen from '../../componentes/Resumen'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
-import Paginacion from '../../componentes/Paginacion'
+import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useCuentasPago } from '../../hooks/useCatalogos'
@@ -77,7 +80,7 @@ const PESTANAS: { valor: Pestana; texto: string }[] = [
 
 /**
  * RF-17 / RF-18 / RF-29 y S-89: cuenta de un proveedor o de un cliente para el contable (y el
- * admin). Encabezado con miga, saldo y antigüedad; pestañas (en la URL) Facturas con saldo |
+ * admin). Encabezado con «Regresar», resumen en una línea y antigüedad; pestañas (en la URL) Facturas con saldo |
  * Historial de pagos o abonos | Estado de cuenta. Solo el proveedor tiene "Pagar" (S-79); en el
  * cliente es solo lectura. "Anular" en el historial, solo el admin (S-27).
  */
@@ -85,6 +88,8 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   const [params, setParams] = useSearchParams()
   const pestana = (PESTANAS.some((p) => p.valor === params.get('pestana')) ? params.get('pestana') : 'facturas') as Pestana
   const fijarPestana = (p: Pestana) => setParams((a) => { const n = new URLSearchParams(a); if (p === 'facturas') n.delete('pestana'); else n.set('pestana', p); return n }, { replace: true })
+  // Cada pestaña pone sus filtros en la misma fila que las pestañas (S-124): se montan en este hueco.
+  const [hueco, setHueco] = useState<HTMLDivElement | null>(null)
   const botones = useRef<Record<Pestana, HTMLButtonElement | null>>({ facturas: null, historial: null, estado: null })
 
   const { data, isError, refetch } = useQuery({
@@ -103,10 +108,12 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   if (!data) return isError ? <ErrorCarga onReintentar={() => void refetch()} /> : <div className="cargando">Cargando…</div>
   const t = c.titular(data)
   const historial = c.tipo === 'proveedor' ? 'Historial de pagos' : 'Historial de abonos'
+  // El vencimiento más cercano entre los documentos con saldo que aún no vencen (los que ya trae /saldo).
+  const proximo = data.documentos.filter((d) => d.dias_vencido === 0 && d.vence_el).map((d) => d.vence_el as string).sort()[0]
 
   return (
-    <div className="pila">
-      {/* RF-29: encabezado compacto; el saldo ya está en la tarjeta «Saldo», no se repite en el subtítulo. */}
+    <div className="pila pagina-tabla-fija detalle-cuenta">
+      {/* RF-29: encabezado compacto; el saldo va en la línea de resumen, no se repite en el subtítulo. */}
       <EncabezadoDetalle
         alternativa={urlVolver(c.lista.detalle, c.lista.ruta)}
         destino={c.lista.texto}
@@ -115,10 +122,21 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
         detalle={t.detalle}
       />
 
-      <section className="tarjeta-pagina">
-        <Antiguedad resumen={data} />
-      </section>
+      <Resumen
+        clave={`${c.tipo}-cuenta-resumen`}
+        linea
+        compacto={(
+          <>
+            <span>Saldo <strong>{pesos(data.saldo)}</strong></span>
+            <span className={Number(data.vencido) > 0 ? 'resumen-agotados' : ''}>Vencido <strong>{pesos(data.vencido ?? '0')}</strong></span>
+            <span>Próximo vencimiento <strong>{proximo ? fechaCorta(proximo) : '—'}</strong></span>
+          </>
+        )}
+      />
 
+      <section className="tarjeta-pagina tarjeta-tabla">
+      <BarraAntiguedad valores={data.rangos} titulo="Antigüedad del saldo" />
+      <div className="fila-seccion">
       <div className="pestanas cuenta-pestanas" role="tablist" aria-label="Secciones de la cuenta">
         {PESTANAS.map((p, i) => (
           <button
@@ -140,11 +158,15 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
         ))}
       </div>
 
-      <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`}>
-        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} />}
-        {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} />}
-        {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} />}
+      <div className="fila-seccion-filtros" ref={setHueco} />
       </div>
+
+      <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`} className="flujo">
+        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} hueco={hueco} />}
+        {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} hueco={hueco} />}
+        {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} />}
+      </div>
+      </section>
     </div>
   )
 }
@@ -152,10 +174,11 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 type EstadoFactura = 'todas' | 'vencidas' | 'por_vencer'
 
 /** Facturas con saldo: la lista ya viene completa; se filtra en el cliente (estado y número). */
-function FacturasConSaldo({ config: c, titular, documentos }: {
+function FacturasConSaldo({ config: c, titular, documentos, hueco }: {
   config: ConfigCuenta
   titular: string
   documentos: DocumentoPendiente[]
+  hueco: HTMLDivElement | null
 }) {
   const qc = useQueryClient()
   const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
@@ -170,7 +193,8 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
   const pendiente = visibles.reduce((s, d) => s + Number(d.pendiente), 0)
 
   return (
-    <section className="tarjeta-pagina">
+    <div className="flujo">
+      {hueco && createPortal(
       <BarraFiltros busqueda={{ valor: f.f_q, onCambio: (v) => fijar({ f_q: v }), placeholder: 'Número de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
         <ControlSegmentado<EstadoFactura>
           id={`${c.tipo}-facturas-estado`}
@@ -179,12 +203,11 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
           onCambio={(v) => fijar({ f_estado: v })}
           opciones={[{ valor: 'todas', texto: 'Todas' }, { valor: 'vencidas', texto: 'Vencidas' }, { valor: 'por_vencer', texto: 'Por vencer' }]}
         />
-      </BarraFiltros>
-      <TextoResultados visible mostrando={visibles.length} total={documentos.length} de="documentos con saldo" />
+      </BarraFiltros>, hueco)}
       {visibles.length === 0 ? (
         <p className="vacio"><VacioFiltros hayFiltros={activos > 0} sinFiltros={`${c.tipo === 'proveedor' ? 'Este proveedor' : 'Este cliente'} no tiene facturas con saldo.`} onLimpiar={limpiar} /></p>
       ) : (
-        <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
+        <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table className="documentos-pendientes">
             <thead>
               <tr><th>Documento</th><th>Fecha</th><th>Vence</th><th>Estado</th><th className="cifra">Valor</th><th className="cifra">Pendiente</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
@@ -194,7 +217,7 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
                 <tr key={d.id}>
                   <td className="col-documento">{nombreDocumento(d)}</td>
                   <td>{fechaCorta(d.fecha)}</td>
-                  <td>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
+                  <td className={d.dias_vencido > 0 ? 'fecha-vencida' : undefined}>{d.vence_el ? fechaCorta(d.vence_el) : '—'}</td>
                   <td>
                     <InsigniaEstado variante={varianteVencimiento(d, avisoDias)}>
                       {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
@@ -221,6 +244,7 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
           </table>
         </div>
       )}
+      <ConteoRegistros total={visibles.length} />
       {pagando && (
         <DialogoMovimiento
           titulo="Registrar pago"
@@ -231,14 +255,14 @@ function FacturasConSaldo({ config: c, titular, documentos }: {
           onGuardado={() => { setPagando(null); invalidarCartera(qc) }}
         />
       )}
-    </section>
+    </div>
   )
 }
 
 type EstadoHistorial = 'vigentes' | 'anulados' | 'todos'
 
 /** S-89: historial de pagos o abonos, paginado en el servidor, con filtros en la URL (prefijo h_). */
-function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular: string }) {
+function HistorialDinero({ config: c, titular, hueco }: { config: ConfigCuenta; titular: string; hueco: HTMLDivElement | null }) {
   const qc = useQueryClient()
   const esAdmin = useAuth().usuario?.rol === 'admin'
   const cuentas = useCuentasPago()
@@ -262,7 +286,8 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
     : (m.aplicado_a ?? '—'))
 
   return (
-    <section className="tarjeta-pagina">
+    <div className="flujo">
+      {hueco && createPortal(
       <BarraFiltros
         busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Referencia, nota o n.º de documento' }}
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
@@ -283,10 +308,10 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
             {(cuentas.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
           </select>
         </CampoFiltro>
-      </BarraFiltros>
+      </BarraFiltros>, hueco)}
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={`${nombre}s`} />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-      <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable">
+      <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
         <table aria-busy={isFetching}>
           <thead>
             <tr><th>Fecha</th><th className="cifra">Valor</th><th>Cuenta</th><th>Aplicado a</th><th>Referencia</th><th>Registró</th><th>Estado</th>{esAdmin && <th className="boton-fila-columna">Acciones</th>}</tr>
@@ -340,6 +365,6 @@ function HistorialDinero({ config: c, titular }: { config: ConfigCuenta; titular
           onHecho={() => { setAnulando(null); invalidarCartera(qc) }}
         />
       )}
-    </section>
+    </div>
   )
 }

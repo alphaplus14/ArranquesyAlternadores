@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -16,7 +17,11 @@ import '../../componentes/cartera.css'
  * período incluyen todos los movimientos. Filtros en la URL con prefijo `ec_` (convive con los de la
  * cuenta). Por defecto, los últimos 90 días.
  */
-export default function EstadoCuenta({ ruta }: { ruta: string }) {
+export default function EstadoCuenta({ ruta, hueco }: {
+  ruta: string
+  /** Fila de la cuenta donde van los filtros, junto a las pestañas (S-124). */
+  hueco: HTMLDivElement | null
+}) {
   const porDefecto = rangoAtajo('ultimos_90')
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({ desde: porDefecto.desde, hasta: porDefecto.hasta, tipo: 'todos', q: '' }, 'ec_')
   const params = { desde: f.desde, hasta: f.hasta, tipo: f.tipo === 'todos' ? undefined : f.tipo, q: f.q || undefined }
@@ -30,7 +35,8 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
   const info = data ? infoPagina(data) : null
 
   return (
-    <section className="tarjeta-pagina">
+    <div className="flujo">
+      {hueco && createPortal(
       <BarraFiltros
         busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Detalle o número de documento' }}
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
@@ -45,11 +51,11 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
             <option value="abonos">Solo abonos o pagos</option>
           </select>
         </CampoFiltro>
-      </BarraFiltros>
+      </BarraFiltros>, hueco)}
       {data?.filtrado && <p className="aviso info" role="note">Filtro activo: el saldo mostrado incluye todos los movimientos.</p>}
-      {info && <TextoResultados visible mostrando={info.total} total={data?.movimientos_periodo ?? info.total} de="movimientos del período" />}
+      {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="movimientos" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-      <div role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable">
+      <div role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
         <table aria-busy={isFetching}>
           <thead>
             <tr><th>Fecha</th><th>Detalle</th><th>Vence</th><th className="cifra">Cargo</th><th className="cifra">Abono o pago</th><th className="cifra">Saldo</th></tr>
@@ -83,6 +89,6 @@ export default function EstadoCuenta({ ruta }: { ruta: string }) {
         </table>
       </div>
       <Paginacion pagina={data} onCambiar={irA} />
-    </section>
+    </div>
   )
 }
