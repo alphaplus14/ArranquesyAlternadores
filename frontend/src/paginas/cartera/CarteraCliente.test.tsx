@@ -203,3 +203,25 @@ describe('S-124: estado de cuenta paginado', () => {
     expect(screen.getByTestId('ubicacion').textContent).not.toContain('ec_pagina')
   })
 })
+
+describe('S-124: «Ver» abre la venta sin salir de la cuenta', () => {
+  it('desde las ventas y desde el estado de cuenta, conservando la URL', async () => {
+    const base = get.getMockImplementation()!
+    get.mockImplementation(async (url: string, cfg?: unknown) => url === '/documentos/ventas/1'
+      ? { data: { clase: 'venta', id: 1, tipo: 'factura', numero: 'F-1', estado: 'vigente', forma_pago: 'credito', fecha: '2026-10-01', titular: { nombre: 'Taller Norte', documento: '900' }, vence_el: null, usuario: 'Mostrador', total: '400000.00', pagado: '0.00', pendiente: '400000.00', saldo_inicial: false, corregida: false, cubierta_por: null, items: null } }
+      : base(url, cfg as never))
+    const usuario = userEvent.setup()
+    abrir('/cartera/7?vista=cuenta')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Ver la venta #1' }))
+    expect(await screen.findByRole('dialog', { name: 'Venta #1 · F-1' })).toBeTruthy()
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/cartera/7?vista=cuenta&doc=1')
+
+    await usuario.keyboard('{Escape}')
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/cartera/7?vista=cuenta')
+    await usuario.click(screen.getByRole('radio', { name: 'Ventas a crédito' }))
+    await usuario.click((await screen.findAllByRole('button', { name: /^Ver la venta / }))[0])
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.getByTestId('ubicacion').textContent).toBe('/cartera/7?doc=1')
+  })
+})

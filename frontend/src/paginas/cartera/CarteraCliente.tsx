@@ -6,6 +6,8 @@ import { type EstadoCuenta, type DetalleCartera, type EstadoFiltroVenta, type Mo
 import { useAuth } from '../../auth/AuthProvider'
 import { useDebounce } from '../../hooks/useDebounce'
 import BotonFila from '../../componentes/BotonFila'
+import ModalDocumento from '../../componentes/documentos/ModalDocumento'
+import { useDocumentoUrl } from '../../componentes/documentos/useDocumentoUrl'
 import Icono from '../../componentes/Icono'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
@@ -53,6 +55,8 @@ export default function CarteraCliente() {
   const qc = useQueryClient()
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
+  // S-124: «Ver» abre la venta en solo consulta, sin salir de la cuenta del cliente.
+  const documento = useDocumentoUrl()
   /** S-32: abierto con o sin una venta elegida ("Abonar" desde la fila). */
   const [abonando, setAbonando] = useState<{ venta?: VentaCartera } | null>(null)
   /** Botón que abrió la modal de abono: recupera el foco al cerrarla. */
@@ -305,7 +309,7 @@ export default function CarteraCliente() {
                     <td data-etiqueta="Estado"><InsigniaEstado variante={VARIANTE_ESTADO[v.estado]}>{v.estado_texto}</InsigniaEstado></td>
                     <td className="celda-accion boton-fila-columna boton-fila-doble">
                       <span className="boton-fila-acciones">
-                        <BotonFila variante="ver" cuadrado title="Ver venta" to={`/mostrador/venta?venta=${v.id}`} descripcion={`Ver la venta ${nombreVenta(v)}`} />
+                        <BotonFila variante="ver" cuadrado title="Ver venta" onClick={() => documento.abrir(v.id)} descripcion={`Ver la venta ${nombreVenta(v)}`} />
                         {Number(v.pendiente) > 0 && c.activo && (
                           <BotonFila
                             variante="pagar"
@@ -358,7 +362,7 @@ export default function CarteraCliente() {
                       <td data-etiqueta="Saldo" className="col-numero mov-saldo"><strong>{textoSaldo(m.saldo)}</strong></td>
                       <td className="celda-accion boton-fila-columna boton-fila-doble">
                         {m.venta_id ? (
-                          <BotonFila variante="ver" cuadrado title="Ver venta" to={`/mostrador/venta?venta=${m.venta_id}`} descripcion={`Ver la venta #${m.venta_id}`} />
+                          <BotonFila variante="ver" cuadrado title="Ver venta" onClick={() => documento.abrir(m.venta_id!)} descripcion={`Ver la venta #${m.venta_id}`} />
                         ) : null}
                         <AccionAnularAbono m={m} cajaCerrada={!!cuenta.data?.caja_hoy_cerrada} esAdmin={esAdmin} onAnular={() => { setAviso(null); setAnulando(m) }} />
                       </td>
@@ -380,6 +384,7 @@ export default function CarteraCliente() {
         )}
       </section>
 
+      {documento.id !== null && <ModalDocumento clase="venta" id={documento.id} onCerrar={documento.cerrar} />}
       {abonando && (
         <DialogoRegistrarAbono
           cliente={c}

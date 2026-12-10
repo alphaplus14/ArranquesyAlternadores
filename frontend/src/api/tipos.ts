@@ -611,6 +611,30 @@ export interface DetalleCartera {
 
 export type EstadoFiltroVenta = 'todas' | 'pendientes' | 'vencidas' | 'pagadas'
 
+/** S-124: lo que se ve en la modal de documento (GET /documentos/ventas|ingresos/{id}). */
+export type ClaseDocumento = 'venta' | 'ingreso'
+
+export interface DocumentoConsulta {
+  clase: ClaseDocumento
+  id: number
+  tipo: 'factura' | 'remision' | null
+  numero: string | null
+  estado: 'vigente' | 'vencida' | 'pagada' | 'anulada' | 'cubierta'
+  forma_pago: 'credito' | 'contado'
+  fecha: string | null
+  titular: { nombre: string; documento: string | null }
+  vence_el: string | null
+  usuario: string | null
+  total: string | null
+  pagado: string | null
+  pendiente: string
+  saldo_inicial: boolean
+  corregida: boolean
+  cubierta_por: string | null
+  /** null: el documento no tiene ítems o el rol no los ve. */
+  items: { codigo: string; descripcion: string; cantidad: number; precio: string | null }[] | null
+}
+
 /** S-124: documento de la venta de un movimiento del estado de cuenta. */
 export interface DocumentoMovimiento {
   venta_id: number
