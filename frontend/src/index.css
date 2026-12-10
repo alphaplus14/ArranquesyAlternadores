@@ -2776,7 +2776,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .chip-cuenta.chip-tinte.activa { background: var(--marca-suave); border-color: var(--marca-texto); color: var(--marca-texto); font-weight: 600; }
 .chip-cuenta.chip-tinte.activa:hover { background: var(--marca-suave-hover); }
 .ghost-limpiar:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
-.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; width: 6.75rem; min-height: 44px; display: flex; align-items: center; }
+.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; min-height: 34px; display: flex; align-items: center; }
 .ghost-limpiar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.9rem;
   background: transparent; border: 1px solid transparent; color: var(--suave); white-space: nowrap; }
 .ghost-limpiar:hover { background: var(--suave-fondo); color: inherit; }
@@ -4135,3 +4135,13 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 @media (min-width: 1000px) {
   .pagina-cartera .resumen.resumen-bajo.abierto .medidas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 17px; padding-right: 17px; }
 }
+
+/* S-124 (lista de Cartera): filtros a todo el ancho y a 34 px. El buscador toma el espacio libre; «Limpiar» solo ocupa sitio
+   cuando hay algo que limpiar y lo toma del buscador (va antes del período), así lo demás queda pegado al borde derecho. */
+.barra-cartera > * { order: 2; }
+.barra-cartera > .barra-filtros-busqueda { order: 0; }
+.barra-cartera > .limpiar-reserva { order: 1; }
+.barra-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+.barra-lista.barra-cartera > .barra-filtros-busqueda { flex: 1 1 0; min-width: 0; }
+.barra-lista.barra-cartera .barra-filtros-campo input, .barra-lista.barra-cartera .barra-filtros-campo select, .barra-cartera > .chip-filtro, .barra-cartera .ghost-limpiar { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
+@media (max-width: 768px) { .barra-lista.barra-cartera > .barra-filtros-busqueda { flex-basis: 100%; } }
