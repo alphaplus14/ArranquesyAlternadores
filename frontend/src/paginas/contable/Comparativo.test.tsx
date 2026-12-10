@@ -205,7 +205,7 @@ describe('S-175: controles del Comparativo', () => {
     const lista = screen.getByLabelText('Mes') as HTMLSelectElement
     expect(lista.tagName).toBe('SELECT')
     expect(lista.value).toBe('2026-12')
-    expect(lista.selectedOptions[0].textContent).toBe('Diciembre 2026 (este mes)')
+    expect(lista.selectedOptions[0].textContent).toBe('Diciembre 2026')
     expect([...lista.querySelectorAll('optgroup')].map((g) => g.label).slice(0, 2)).toEqual(['2026', '2025'])
     expect([...lista.options].some((o) => o.value > '2026-12')).toBe(false) // nada futuro
     const siguiente = screen.getByRole('button', { name: /Ver el mes siguiente/ })
@@ -226,10 +226,11 @@ describe('S-175: controles del Comparativo', () => {
     expect(ruta()).toContain('periodo=2026-10')
     await u.click(screen.getByRole('button', { name: 'Volver a este mes' }))
     expect(ruta()).not.toContain('periodo=')
-    // En el mes actual no se ofrece (conserva su lugar, pero no se ve ni se enfoca).
+    // En el mes actual no se ofrece. Va en la línea del rótulo «Mes», así que aparecer o desaparecer no mueve los controles.
     expect(screen.queryByRole('button', { name: 'Volver a este mes' })).toBeNull()
-    expect(document.querySelector('.comp-boton-hoy')!.getAttribute('data-oculto')).toBe('true')
-    expect(css('.comparativo .comp-boton-hoy[data-oculto]')).toMatch(/visibility:\s*hidden/)
+    expect(document.querySelector('.comp-campo-mes-cabeza label')!.textContent).toBe('Mes')
+    expect(css('.comp-campo-mes-cabeza')).toMatch(/min-height:\s*30px/)
+    expect(css('.comparativo .comp-boton-hoy')).toMatch(/min-height:\s*28px/)
   })
 
   it('«Comparar con» y «Días que se comparan» son opciones a la vista: cambian la URL y vuelven a pedir', async () => {
