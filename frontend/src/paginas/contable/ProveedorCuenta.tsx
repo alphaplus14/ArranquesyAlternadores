@@ -3,7 +3,7 @@ import CuentaContable from './CuentaContable'
 
 /**
  * RF-17 / RF-29 (S-79, S-89): cuenta de un proveedor. Facturas con saldo (cada una se paga, con
- * pagos parciales), historial de pagos y estado de cuenta, en pestañas. Anular un pago es solo del
+ * pagos parciales), historial de pagos y estado de cuenta, en secciones. Anular un pago es solo del
  * admin (S-27).
  */
 export default function ProveedorCuenta() {

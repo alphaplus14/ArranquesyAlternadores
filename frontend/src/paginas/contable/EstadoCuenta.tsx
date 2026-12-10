@@ -19,7 +19,7 @@ import '../../componentes/cartera.css'
  */
 export default function EstadoCuenta({ ruta, hueco }: {
   ruta: string
-  /** Fila de la cuenta donde van los filtros, junto a las pestañas (S-124). */
+  /** Fila de la cuenta donde van los filtros, junto al selector de sección (S-124). */
   hueco: HTMLDivElement | null
 }) {
   const porDefecto = rangoAtajo('ultimos_90')

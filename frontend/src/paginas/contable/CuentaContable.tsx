@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,7 +11,7 @@ import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import BotonFila from '../../componentes/BotonFila'
 import { DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
-import Resumen from '../../componentes/Resumen'
+import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
 import { fechaCorta } from '../../componentes/fechas'
@@ -80,7 +80,7 @@ const PESTANAS: { valor: Pestana; texto: string }[] = [
 
 /**
  * RF-17 / RF-18 / RF-29 y S-89: cuenta de un proveedor o de un cliente para el contable (y el
- * admin). Encabezado con «Regresar», resumen en una línea y antigüedad; pestañas (en la URL) Facturas con saldo |
+ * admin). Encabezado con «Regresar», resumen y antigüedad; secciones (en la URL) Facturas con saldo |
  * Historial de pagos o abonos | Estado de cuenta. Solo el proveedor tiene "Pagar" (S-79); en el
  * cliente es solo lectura. "Anular" en el historial, solo el admin (S-27).
  */
@@ -88,28 +88,27 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   const [params, setParams] = useSearchParams()
   const pestana = (PESTANAS.some((p) => p.valor === params.get('pestana')) ? params.get('pestana') : 'facturas') as Pestana
   const fijarPestana = (p: Pestana) => setParams((a) => { const n = new URLSearchParams(a); if (p === 'facturas') n.delete('pestana'); else n.set('pestana', p); return n }, { replace: true })
-  // Cada pestaña pone sus filtros en la misma fila que las pestañas (S-124): se montan en este hueco.
+  // Cada sección pone sus filtros en la misma fila que su selector (S-124): se montan en este hueco.
   const [hueco, setHueco] = useState<HTMLDivElement | null>(null)
-  const botones = useRef<Record<Pestana, HTMLButtonElement | null>>({ facturas: null, historial: null, estado: null })
 
   const { data, isError, refetch } = useQuery({
     queryKey: [c.tipo === 'proveedor' ? 'saldo-proveedor' : 'saldo-cliente', c.id],
     queryFn: async () => (await api.get<SaldoTitular & Record<string, unknown>>(c.rutaSaldo)).data,
   })
 
-  const alTeclear = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const destino = e.key === 'ArrowRight' ? (i + 1) % PESTANAS.length : e.key === 'ArrowLeft' ? (i + PESTANAS.length - 1) % PESTANAS.length : null
-    if (destino === null) return
-    e.preventDefault()
-    fijarPestana(PESTANAS[destino].valor)
-    botones.current[PESTANAS[destino].valor]?.focus()
-  }
-
   if (!data) return isError ? <ErrorCarga onReintentar={() => void refetch()} /> : <div className="cargando">Cargando…</div>
   const t = c.titular(data)
   const historial = c.tipo === 'proveedor' ? 'Historial de pagos' : 'Historial de abonos'
   // El vencimiento más cercano entre los documentos con saldo que aún no vencen (los que ya trae /saldo).
   const proximo = data.documentos.filter((d) => d.dias_vencido === 0 && d.vence_el).map((d) => d.vence_el as string).sort()[0]
+  const vencidaDesde = data.documentos.filter((d) => d.dias_vencido > 0 && d.vence_el).map((d) => d.vence_el as string).sort()[0]
+  // S-124: las secciones son un control segmentado; «Facturas con saldo» lleva su conteo.
+  const secciones = PESTANAS.map((p) => ({
+    valor: p.valor,
+    texto: p.valor === 'historial' ? historial
+      : p.valor === 'facturas' ? <>{p.texto} <span className="pestana-cuenta">{data.documentos.length}</span></>
+        : p.texto,
+  }))
 
   return (
     <div className="pila pagina-tabla-fija detalle-cuenta">
@@ -122,50 +121,28 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
         detalle={t.detalle}
       />
 
-      <Resumen
+      <ResumenCuenta
         clave={`${c.tipo}-cuenta-resumen`}
-        linea
-        compacto={(
-          <>
-            <span>Saldo <strong>{pesos(data.saldo)}</strong></span>
-            <span className={Number(data.vencido) > 0 ? 'resumen-agotados' : ''}>Vencido <strong>{pesos(data.vencido ?? '0')}</strong></span>
-            <span>Próximo vencimiento <strong>{proximo ? fechaCorta(proximo) : '—'}</strong></span>
-          </>
-        )}
+        saldo={data.saldo}
+        pieSaldo={c.tipo === 'cliente' ? `Ventas ${pesos(data.cargos)} · abonos ${pesos(data.abonos)}` : ''}
+        vencido={data.vencido ?? '0'}
+        vencidaDesde={vencidaDesde}
+        proximo={proximo}
+        cuarta={{ etiqueta: 'Facturas con saldo', valor: data.documentos.length }}
       />
 
       <section className="tarjeta-pagina tarjeta-tabla">
-      <BarraAntiguedad valores={data.rangos} titulo="Antigüedad del saldo" />
-      <div className="fila-seccion fila-cuenta">
-      <div className="pestanas cuenta-pestanas" role="tablist" aria-label="Secciones de la cuenta">
-        {PESTANAS.map((p, i) => (
-          <button
-            key={p.valor}
-            ref={(b) => { botones.current[p.valor] = b }}
-            type="button"
-            role="tab"
-            id={`pestana-${p.valor}`}
-            aria-selected={pestana === p.valor}
-            aria-controls={`panel-${p.valor}`}
-            tabIndex={pestana === p.valor ? 0 : -1}
-            className={pestana === p.valor ? 'pestana activa' : 'pestana'}
-            onClick={() => fijarPestana(p.valor)}
-            onKeyDown={(e) => alTeclear(e, i)}
-          >
-            {p.valor === 'historial' ? historial : p.texto}
-            {p.valor === 'facturas' && <span className="pestana-cuenta">{data.documentos.length}</span>}
-          </button>
-        ))}
-      </div>
+        <BarraAntiguedad valores={data.rangos} cajas />
+        <div className="fila-seccion fila-detalle fila-cuenta">
+          <ControlSegmentado<Pestana> id={`${c.tipo}-cuenta-seccion`} etiqueta="Sección" opciones={secciones} valor={pestana} onCambio={fijarPestana} />
+          <div className="fila-seccion-filtros" ref={setHueco} />
+        </div>
 
-      <div className="fila-seccion-filtros" ref={setHueco} />
-      </div>
-
-      <div role="tabpanel" id={`panel-${pestana}`} aria-labelledby={`pestana-${pestana}`} className="flujo">
-        {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} hueco={hueco} />}
-        {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} hueco={hueco} />}
-        {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} />}
-      </div>
+        <div className="flujo">
+          {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} documentos={data.documentos} hueco={hueco} />}
+          {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} hueco={hueco} />}
+          {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} />}
+        </div>
       </section>
     </div>
   )

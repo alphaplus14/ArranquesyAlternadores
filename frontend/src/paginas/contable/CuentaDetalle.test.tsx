@@ -51,19 +51,25 @@ async function abrir() {
 const limpio = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ')
 
 describe('S-124: detalle contable', () => {
-  it('resumen en una línea y antigüedad compacta con los datos de /saldo', async () => {
+  it('resumen con cuatro tarjetas y antigüedad en cajitas con los datos de /saldo', async () => {
     await abrir()
     const linea = limpio(document.querySelector('.resumen-linea')?.textContent)
     expect(linea).toContain('Saldo $ 3.000')
     expect(linea).toContain('Vencido $ 1.000')
     expect(linea).toContain('Próximo vencimiento 15/12/2026')
-    expect([...document.querySelectorAll('.cartera-antiguedad-rangos strong')].map((e) => limpio(e.textContent))).toEqual(['$ 2.000', '$ 1.000', '$ 0', '$ 0', '$ 0'])
+    await userEvent.click(screen.getByRole('button', { name: /Resumen/ }))
+    expect([...document.querySelectorAll('.medida-etiqueta')].map((e) => e.textContent)).toEqual(['Saldo', 'Vencido', 'Próximo vencimiento', 'Facturas con saldo'])
+    expect(limpio(document.querySelectorAll('.medida')[1].textContent)).toContain('desde 20/11/2026')
+    expect(screen.getByText('Antigüedad de la cartera').className).toBe('cartera-antiguedad-titulo')
+    expect([...document.querySelectorAll('.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos strong')].map((e) => limpio(e.textContent))).toEqual(['$ 2.000', '$ 1.000', '$ 0', '$ 0', '$ 0'])
   })
 
-  it('pestañas y filtros en la misma fila; página fija, tabla desplazable y recuento solo en el pie', async () => {
+  it('sección segmentada y filtros en la misma fila; página fija, tabla desplazable y recuento solo en el pie', async () => {
     const u = await abrir()
     const fila = document.querySelector('.fila-seccion') as HTMLElement
-    expect(fila.contains(screen.getByRole('tablist'))).toBe(true)
+    expect(fila.contains(screen.getByRole('radiogroup', { name: 'Sección' }))).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Facturas con saldo 3' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Historial de pagos' })).toBeTruthy()
     expect(fila.contains(screen.getByRole('searchbox'))).toBe(true)
     expect(document.querySelector('.pagina-tabla-fija.detalle-cuenta')).not.toBeNull()
     expect(screen.getByRole('region', { name: 'Cuenta contable (desplazable)' }).className).toContain('tabla-viva llena')
@@ -73,17 +79,17 @@ describe('S-124: detalle contable', () => {
     await waitFor(() => expect(screen.getByText('1 registro')).toBeTruthy())
   })
 
-  it('el buscador no baja a una fila propia: ocupa el espacio libre junto a las pestañas', async () => {
+  it('el buscador no baja a una fila propia: ocupa el espacio libre junto a la sección', async () => {
     await abrir()
     expect(document.querySelector('.fila-seccion')?.className).toContain('fila-cuenta')
     const css = readFileSync('src/index.css', 'utf8')
     expect(css).toMatch(/\.fila-seccion\.fila-cuenta > \.fila-seccion-filtros \{[^}]*container-type: normal/)
-    expect(css).toMatch(/\.fila-cuenta \.barra-contable > \.barra-filtros-busqueda \{ flex: 1 1 12rem; width: auto; min-width: 0; \}/)
+    expect(css).toMatch(/\.fila-cuenta \.barra-contable > \.barra-filtros-busqueda \{ order: 0; flex: 1 1 10rem; width: auto; min-width: 0; \}/)
   })
 
-  it('«Estado de cuenta» conserva la fila de pestañas y su recuento va en el paginador', async () => {
+  it('«Estado de cuenta» conserva la fila de sección y su recuento va en el paginador', async () => {
     const u = await abrir()
-    await u.click(screen.getByRole('tab', { name: 'Estado de cuenta' }))
+    await u.click(screen.getByRole('radio', { name: 'Estado de cuenta' }))
     await screen.findByText('Saldo anterior')
     expect((document.querySelector('.fila-seccion') as HTMLElement).contains(screen.getByLabelText('Tipo de movimiento'))).toBe(true)
     expect(screen.getByText('1 registro').closest('.paginacion')).not.toBeNull()
