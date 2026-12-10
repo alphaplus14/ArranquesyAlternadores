@@ -77,14 +77,20 @@ describe('Cartera: barra de filtros', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Limpiar los filtros/ })).toBeNull())
   })
 
-  it('la × de un filtro activo lo quita solo; «Con saldo» (predeterminado) no lleva ×', async () => {
-    montar('/?vencidos=1')
+  it('pulsar un botón de filtro activo lo apaga (interruptor con aria-pressed) y no hay × ni segmentos internos', async () => {
+    const { container } = montar('/?vencidos=1')
     await waitFor(() => expect(llamadas().length).toBeGreaterThan(0))
-    expect(screen.getAllByRole('button', { name: /Quitar el filtro/ })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar el filtro Vencidos' }))
-    await waitFor(() => expect(llamadas().at(-1)).toMatchObject({ solo_vencidos: 0, solo_con_saldo: 1 }))
+    const vencidos = screen.getByRole('button', { name: 'Vencidos' })
+    expect(vencidos.getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('button', { name: /Quitar el filtro/ })).toBeNull()
-    expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.chip-quitar, .chip-filtro-grupo')).toBeNull()
+    fireEvent.click(vencidos)
+    await waitFor(() => expect(llamadas().at(-1)).toMatchObject({ solo_vencidos: 0, solo_con_saldo: 1 }))
+    expect(screen.getByRole('button', { name: 'Vencidos' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByTestId('url').textContent).toBe('')
+    // «Con saldo» también es un interruptor: al pulsarlo activo se apaga.
+    fireEvent.click(screen.getByRole('button', { name: /Con saldo/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('false'))
   })
 
   it('el espacio de «Limpiar» está siempre reservado (ancho fijo): la fila no se mueve al aparecer', async () => {
@@ -95,8 +101,7 @@ describe('Cartera: barra de filtros', () => {
     expect(container.querySelectorAll('.barra-cartera > .limpiar-reserva')).toHaveLength(1)
     expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva \{[^}]*width: 6\.75rem/)
     expect(css).toMatch(/\.ghost-limpiar:focus-visible/)
-    // Los chips y la × también reservan su ancho (✓ y × incluidos): encender o quitar «Vencidos» no mueve la fila.
-    expect(css).toMatch(/\.barra-cartera > \.chip-filtro-grupo \{[^}]*width: 9\.3rem/)
+    // Los chips también reservan su ancho (✓ incluido): encender o apagar un filtro no mueve la fila.
     expect(css).toMatch(/\.barra-cartera > \.chip-tinte \{ min-width: 7\.4rem/)
   })
 

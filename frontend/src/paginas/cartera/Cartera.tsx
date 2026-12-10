@@ -110,16 +110,13 @@ export default function Cartera() {
           clase="barra-lista barra-cartera"
         >
           {/* Botones que se encienden (reemplazan las casillas); «Con saldo» arranca activo y no cuenta como filtro. */}
-          {/* S-124: activos con tinte de acento (no el relleno de «Abonar»). «Con saldo» es el predeterminado: sin ×. Los demás se quitan solos con su ×. */}
+          {/* S-124: interruptores de una sola píldora; activos con ✓ y tinte de acento (no el relleno de «Abonar»). Pulsar un botón activo lo apaga. */}
           <button type="button" className={soloConSaldo ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloConSaldo} onClick={() => fijar({ saldo: soloConSaldo ? '0' : '1' })}>
             {soloConSaldo && <span className="chip-check" aria-hidden>✓</span>}Con saldo
           </button>
-          <span className={soloVencidos ? 'chip-filtro-grupo activa' : 'chip-filtro-grupo'}>
-            <button type="button" className={soloVencidos ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloVencidos} onClick={() => fijar({ vencidos: soloVencidos ? '0' : '1' })}>
-              {soloVencidos && <span className="chip-check" aria-hidden>✓</span>}Vencidos
-            </button>
-            {soloVencidos && <button type="button" className="chip-quitar" aria-label="Quitar el filtro Vencidos" onClick={() => fijar({ vencidos: '0' })}><Icono nombre="quitar" /></button>}
-          </span>
+          <button type="button" className={soloVencidos ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloVencidos} onClick={() => fijar({ vencidos: soloVencidos ? '0' : '1' })}>
+            {soloVencidos && <span className="chip-check" aria-hidden>✓</span>}Vencidos
+          </button>
           {/* Siempre ocupa su lugar (ancho fijo): la fila no se mueve al aparecer; oculto y fuera del orden de tabulación si no hay nada que limpiar. */}
           <span className="limpiar-reserva">
             <button type="button" className="ghost-limpiar" aria-label="Limpiar los filtros y volver a los predeterminados" hidden={activos === 0} onClick={limpiar}>
