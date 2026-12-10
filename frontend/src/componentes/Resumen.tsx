@@ -12,7 +12,7 @@ export default function Resumen({ clave, compacto, children, inicio, linea = fal
   children?: ReactNode
   /** S-146: botón «Regresar» a la izquierda de la franja, en su misma línea (sin fila propia). */
   inicio?: ReactNode
-  /** S-124 (cartera y cuentas): una línea baja con los datos; abierta dice «Resumen» y el detalle es una sola fila baja. */
+  /** S-124 (cartera y cuentas): una línea baja, sin el título «Resumen»; los datos siguen a la vista con el detalle abierto. */
   linea?: boolean
 }) {
   const [abierto, setAbierto] = useState(() => {
@@ -43,20 +43,10 @@ export default function Resumen({ clave, compacto, children, inicio, linea = fal
           return siguiente
         })}
       >
-        {!linea ? (
-          <>
-            <span className="resumen-titulo">{abierto ? 'Ocultar resumen' : 'Resumen'}</span>
-            {!abierto && <span className="resumen-datos">{compacto}</span>}
-          </>
-        ) : abierto ? (
-          // Abierto, la línea no repite los montos: ya están en el detalle.
-          <span className="resumen-titulo-linea">Resumen</span>
-        ) : (
-          <>
-            <span className="solo-lector">Resumen. </span>
-            <span className="resumen-datos">{compacto}</span>
-          </>
-        )}
+        {linea
+          ? <span className="solo-lector">{abierto ? 'Ocultar el detalle del resumen. ' : 'Resumen. '}</span>
+          : <span className="resumen-titulo">{abierto ? 'Ocultar resumen' : 'Resumen'}</span>}
+        {(linea || !abierto) && <span className="resumen-datos">{compacto}</span>}
         <span className="resumen-chevron" aria-hidden><Icono nombre="chevron" /></span>
       </button>
       {abierto && (
