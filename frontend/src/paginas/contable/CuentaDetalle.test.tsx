@@ -110,3 +110,19 @@ describe('S-124: detalle contable', () => {
     expect(screen.getByRole('region', { name: 'Estado de cuenta (desplazable)' }).className).toContain('tabla-viva llena')
   })
 })
+
+describe('S-124: ver la factura sin salir de la cuenta', () => {
+  it('el ojo abre la compra en solo consulta y «Pagar» conserva su texto', async () => {
+    const base = get.getMockImplementation()!
+    get.mockImplementation(async (url: string, cfg?: unknown) => url === '/documentos/ingresos/1'
+      ? { data: { clase: 'ingreso', id: 1, tipo: 'factura', numero: 'D1', estado: 'vigente', forma_pago: 'credito', fecha: '2026-11-01', titular: { nombre: 'Proveedor Uno', documento: '900' }, vence_el: null, usuario: 'Logística', total: '1000.00', pagado: '0.00', pendiente: '1000.00', saldo_inicial: false, corregida: false, cubierta_por: null, items: null } }
+      : base(url, cfg as never))
+    const u = await abrir()
+
+    expect(screen.getAllByRole('button', { name: /^Pagar / })[0].textContent).toBe('Pagar')
+    await u.click(screen.getByRole('button', { name: /^Ver .*D1 de Proveedor Uno/ }))
+    expect(await screen.findByRole('dialog', { name: 'Compra #1 · D1' })).toBeTruthy()
+    await u.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

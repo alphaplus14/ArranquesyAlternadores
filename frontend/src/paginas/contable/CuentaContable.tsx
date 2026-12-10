@@ -9,6 +9,8 @@ import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../c
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import BotonFila from '../../componentes/BotonFila'
+import ModalDocumento from '../../componentes/documentos/ModalDocumento'
+import { useDocumentoUrl } from '../../componentes/documentos/useDocumentoUrl'
 import { DialogoAnular, DialogoMovimiento } from '../../componentes/Cartera'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
 import CeldaDocumento from '../../componentes/cartera/CeldaDocumento'
@@ -89,6 +91,8 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   const [params, setParams] = useSearchParams()
   const pestana = (PESTANAS.some((p) => p.valor === params.get('pestana')) ? params.get('pestana') : 'facturas') as Pestana
   const fijarPestana = (p: Pestana) => setParams((a) => { const n = new URLSearchParams(a); if (p === 'facturas') n.delete('pestana'); else n.set('pestana', p); return n }, { replace: true })
+  // S-124: el documento abierto (?doc=) en solo consulta.
+  const documento = useDocumentoUrl()
   // Cada sección pone sus filtros en la misma fila que su selector (S-124): se montan en este hueco.
   const [hueco, setHueco] = useState<HTMLDivElement | null>(null)
 
@@ -145,6 +149,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
           {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} deCliente={c.tipo === 'cliente'} />}
         </div>
       </section>
+      {documento.id !== null && <ModalDocumento clase={c.tipo === 'proveedor' ? 'ingreso' : 'venta'} id={documento.id} onCerrar={documento.cerrar} />}
     </div>
   )
 }
@@ -167,6 +172,7 @@ function FacturasConSaldo({ config: c, titular, hueco }: {
   const qc = useQueryClient()
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({ f_estado: 'todas', f_q: '' })
   const [pagando, setPagando] = useState<DocumentoPendiente | null>(null)
+  const documento = useDocumentoUrl()
   const params = { estado: f.f_estado, q: f.f_q.trim() || undefined, page: pagina, por_pagina: 25 }
   // La clave empieza como la del saldo: registrar un pago la vuelve a pedir.
   const tabla = useQuery({
@@ -198,7 +204,7 @@ function FacturasConSaldo({ config: c, titular, hueco }: {
         <div role="region" aria-label="Cuenta contable (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
           <table className="documentos-pendientes tabla-documentos" aria-busy={tabla.isFetching}>
             <thead>
-              <tr><th>Documento</th><th>Fecha</th><th className="cifra">Valor</th><th className="cifra">Abonado</th><th className="cifra">Pendiente</th><th>Vence</th><th>Estado</th>{c.conPagar && <th className="boton-fila-columna">Acciones</th>}</tr>
+              <tr><th>Documento</th><th>Fecha</th><th className="cifra">Valor</th><th className="cifra">Abonado</th><th className="cifra">Pendiente</th><th>Vence</th><th>Estado</th><th className="boton-fila-columna">Acciones</th></tr>
             </thead>
             <tbody>
               {visibles.map((d) => (
@@ -214,17 +220,18 @@ function FacturasConSaldo({ config: c, titular, hueco }: {
                       {d.dias_vencido > 0 ? `Vencida · ${d.dias_vencido} d` : !d.vence_el ? 'Sin vencimiento' : d.dias_para_vencer === 0 ? 'Vence hoy' : `Faltan ${d.dias_para_vencer} d`}
                     </InsigniaEstado>
                   </td>
-                  {c.conPagar && (
-                    <td className="boton-fila-columna">
-                      <BotonFila variante="pagar" descripcion={`Pagar ${nombreDocumento(d)} de ${titular}`} onClick={() => setPagando(d)} />
-                    </td>
-                  )}
+                  <td className="boton-fila-columna">
+                    <span className="boton-fila-acciones">
+                      <BotonFila variante="ver" cuadrado title={c.tipo === 'proveedor' ? 'Ver factura' : 'Ver venta'} descripcion={`Ver ${nombreDocumento(d)} de ${titular}`} onClick={() => documento.abrir(d.id)} />
+                      {c.conPagar && <BotonFila variante="pagar" descripcion={`Pagar ${nombreDocumento(d)} de ${titular}`} onClick={() => setPagando(d)} />}
+                    </span>
+                  </td>
                 </tr>
               ))}
               <tr className="fila-total">
                 <td colSpan={4}>{activos > 0 ? 'Pendiente de lo filtrado' : 'Pendiente total'}</td>
                 <td className="cifra">{pesos(pendiente)}</td>
-                <td colSpan={c.conPagar ? 3 : 2} />
+                <td colSpan={3} />
               </tr>
             </tbody>
           </table>
