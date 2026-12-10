@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import Markdown from './Markdown'
+import Markdown, { anclaDe, indiceDe } from './Markdown'
 
 const pintar = (texto: string) => render(<MemoryRouter><Markdown texto={texto} /></MemoryRouter>).container
 
@@ -65,5 +65,15 @@ describe('S-159: renderer de Markdown de los textos legales', () => {
     expect(c.querySelector('ol')?.getAttribute('start')).toBe('3')
     expect(c.querySelector('strong mark.legal-pendiente')?.textContent).toBe('[PENDIENTE: razón social]')
     expect(c.querySelectorAll('p')).toHaveLength(1)
+  })
+
+  it('S-177: los títulos de sección llevan ancla y el índice se arma con los «## »', () => {
+    const md = ['# Título', '', '## 1. Qué datos se guardan', '', 'texto', '', '### Sub título', '', '## 2. **Con quién** se comparte'].join('\n')
+    expect(anclaDe('3. Qué datos se guardan')).toBe('que-datos-se-guardan')
+    expect(indiceDe(md)).toEqual([{ ancla: 'que-datos-se-guardan', titulo: '1. Qué datos se guardan' }, { ancla: 'con-quien-se-comparte', titulo: '2. Con quién se comparte' }])
+    const c = pintar(md)
+    expect(c.querySelector('h2#que-datos-se-guardan')).not.toBeNull()
+    expect(c.querySelector('h3#sub-titulo')).not.toBeNull()
+    expect(c.querySelector('h1')?.id).toBe('')
   })
 })
