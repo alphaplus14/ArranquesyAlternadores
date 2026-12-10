@@ -1,12 +1,16 @@
 /* S-147: «Comparativo» del contable (también lo usa el admin). Solo presentación.
-   Lectura de lo general a lo particular: meses que se comparan → resumen de 4 cifras → un bloque por área.
-   - Cada MES con una identidad fija en toda la pantalla (leyenda, cifras, gráficos y tablas): A, el período principal,
-     cuadro lleno del color --grafico-a, peso fuerte y siempre primero; B, la comparación, cuadro a rayas y tono secundario.
-     La leyenda de arriba lo dice con texto. Nunca solo color.
+   S-175: recorrido de lectura y controles:
+   controles (mes con flechas, «Comparar con» y «Días que se comparan» a la vista) y los dos meses que se comparan →
+   resumen de 5 cifras (cada tarjeta lleva a su bloque) → dos grupos, «Ventas y cobros» y «Compras y pagos».
+   - Cada MES con una identidad fija en toda la pantalla (leyenda, cifras, barras, gráficos y tablas): A, el período
+     principal, cuadro lleno del color --grafico-a, peso fuerte y siempre primero; B, la comparación, cuadro a rayas y
+     tono secundario. La leyenda de arriba lo dice con texto. Nunca solo color.
    - Cada ÁREA con su icono y su acento (--comp-*). La variación NO lleva color de bueno o malo (S-147, punto 6).
-   - Cuadrículas con minmax(0, 1fr): nada desborda a 360 px. Las tarjetas van de a 2 en pantallas anchas.
+   - Los anchos se deciden con consultas de contenedor (la página, cada bloque y cada detalle), no con el ancho de la
+     ventana: el admin tiene menú fijo y el contable no, y así los dos ven lo mismo según el espacio real.
+   - Cuadrículas con minmax(0, 1fr): nada desborda a 360 px.
    Devoluciones.tsx reutiliza .comp-bloques, .comp-bloque, .comp-bloque-cabeza, .comp-contenido, .comp-tabla-accion,
-   .comp-tabla y .variacion: lo nuevo de esta hoja va acotado a [data-area] para no cambiar esa pantalla. */
+   .comp-tabla y .variacion (el Panel también usa .variacion): esas reglas no cambian; lo nuevo va acotado a .comparativo. */
 
 /* ───────── Tokens locales ─────────
    Acento de cada área: el texto y el fondo de las pastillas de index.css (≥ 4,5:1 entre sí). Su versión oscura llega
@@ -26,6 +30,8 @@
   --comp-texto-a: var(--titulo);
   /* Rayas claras del período B, como las de sus columnas (gris azulado en claro, ámbar en oscuro). */
   --comp-rayas-claro: color-mix(in srgb, var(--grafico-b) 45%, var(--sobre-relleno));
+  /* Alto común de los controles (el del control segmentado: 40 px + relleno y borde). */
+  --comp-alto-control: 48px;
   /* Tema oscuro: no hace falta redefinir nada aquí. Todos estos tokens apuntan a tokens que index.css ya redefine en
      html[data-tema='oscuro'] (--chip-*, --titulo, --grafico-b), así que cambian solos; `test:contraste-oscuro` los cubre. */
 }
@@ -36,24 +42,84 @@
 .comparativo [data-area='devoluciones'] { --comp-area: var(--comp-devoluciones); --comp-area-fondo: var(--comp-devoluciones-fondo); }
 
 /* ───────── Página ───────── */
-.pila.comparativo { gap: 16px; min-width: 0; }
+.pila.comparativo { gap: 16px; min-width: 0; container: comparativo / inline-size; }
 .comparativo > * { min-width: 0; }
 .comparativo .pagina-encabezado { margin-bottom: 0; }
 
-/* Controles y, debajo, los dos meses que se comparan (la leyenda de toda la pantalla). */
+/* ───────── Controles ─────────
+   Una fila que se parte en varias si no cabe: Mes · Comparar con · Días que se comparan. Todos del mismo alto. */
 .comp-filtros { display: flex; flex-direction: column; gap: 14px; }
-.comp-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-.comp-controles > label { min-width: 0; flex: 0 1 auto; }
-.comp-controles input, .comp-controles select { min-height: 44px; }
+.comp-controles { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; }
+.comp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.comp-campo-comparar { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; }
+.comparativo .comp-controles .etiqueta-campo { font-weight: 600; color: var(--texto); }
+
+/* Mes: flechas de 48 px a los lados de la lista (nunca solo icono sin nombre: llevan aria-label y title). */
+.comp-paso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.comparativo .comp-paso-boton {
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--comp-alto-control); height: var(--comp-alto-control); padding: 0; border-radius: 10px;
+}
+.comp-paso-boton svg { width: 22px; height: 22px; }
+.comp-paso-anterior svg { transform: scaleX(-1); }
+.comparativo .comp-lista-meses {
+  min-height: var(--comp-alto-control); min-width: 13rem; max-width: 100%; box-sizing: border-box;
+  font-weight: 700; color: var(--comp-texto-a);
+}
+.comparativo .comp-boton-hoy { min-height: var(--comp-alto-control); white-space: nowrap; border-radius: 10px; }
+/* En el mes actual no se ve, pero conserva su lugar (lo demás no se mueve al ir y volver). */
+.comparativo .comp-boton-hoy[data-oculto] { visibility: hidden; }
+.comparativo .comp-campo-mes-b select { min-height: var(--comp-alto-control); min-width: 13rem; font-weight: 600; }
+/* Las opciones del control segmentado bajan de línea si no caben (nunca se cortan ni se desplazan de lado). */
+.comparativo .comp-controles .segmentado { flex-wrap: wrap; overflow-x: visible; }
+/* Mes cerrado: en lugar de las opciones de días, una nota del mismo alto. */
+.comp-nota-cerrado {
+  display: flex; align-items: center; gap: 8px; margin: 0; min-height: var(--comp-alto-control); box-sizing: border-box;
+  padding: 6px 12px; border: 1px dashed var(--borde); border-radius: 10px; color: var(--suave); font-size: 0.9rem;
+}
+.comp-nota-cerrado svg { width: 18px; height: 18px; flex: none; }
+
+/* Los dos meses que se comparan (la leyenda de toda la pantalla) y el aviso de «Actualizando». */
 .comp-meses { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--borde-fila); }
-.comp-periodos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 32px; }
+.comp-meses-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.comp-periodos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .comp-periodo { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.comp-periodo > .comp-muestra { width: 20px; height: 20px; border-radius: 5px; }
+.comp-periodo > .comp-muestra { width: 22px; height: 22px; border-radius: 6px; }
+.comp-periodo-frente { font-size: 0.85rem; color: var(--suave); margin-right: 4px; }
 .comp-periodo-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.comp-periodo-texto strong { font-size: 1.05rem; font-weight: 700; color: var(--comp-texto-a); }
+.comp-periodo-texto strong { font-size: 1.15rem; font-weight: 700; color: var(--comp-texto-a); }
 .comp-periodo-b .comp-periodo-texto strong { font-weight: 600; color: var(--texto); }
 .comp-periodo-texto small { font-size: 0.8rem; color: var(--suave); }
+.comp-actualizando { margin: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 1.5em; font-size: 0.85rem; font-weight: 600; color: var(--suave); }
+.comp-girando {
+  width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--borde); border-top-color: var(--primario); animation: comp-girar 0.8s linear infinite;
+}
+@keyframes comp-girar { to { transform: rotate(360deg); } }
+.comp-aviso-datos { display: flex; align-items: center; gap: 6px; }
+.comp-aviso-datos svg { width: 16px; height: 16px; flex: none; }
 .comp-ayuda { margin: 0; }
+
+/* «¿Cómo leer este comparativo?»: ayuda plegable al pie de los controles. */
+.comp-como-leer { border-top: 1px solid var(--borde-fila); padding-top: 4px; }
+.comp-como-leer summary {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; margin-left: -8px;
+  border-radius: 8px; cursor: pointer; list-style: none; color: var(--primario); font-weight: 600; font-size: 0.9rem;
+}
+.comp-como-leer summary::-webkit-details-marker { display: none; }
+.comp-como-leer summary svg { width: 18px; height: 18px; flex: none; }
+.comp-como-leer summary::after {
+  content: ''; width: 7px; height: 7px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease;
+}
+.comp-como-leer[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.comp-como-leer summary:hover { background: var(--suave-fondo); }
+.comp-como-leer summary:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+.comp-como-leer ul {
+  margin: 4px 0 6px; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 6px;
+  max-width: 72ch; color: var(--texto); font-size: 0.9rem; line-height: 1.5;
+}
+.comp-como-leer .comp-muestra { vertical-align: -1px; }
 
 /* Marca de cada mes: A lleno, B a rayas (además del color cambia la forma). */
 .comp-muestra { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
@@ -63,11 +129,11 @@
   box-shadow: inset 0 0 0 1px var(--grafico-b);
 }
 @media (forced-colors: active) {
-  .comp-muestra { forced-color-adjust: none; }
-  .comp-muestra-a { background: CanvasText; }
-  .comp-muestra-b { background: Canvas; box-shadow: none; border: 2px dashed CanvasText; }
+  .comp-muestra, .comp-par-barra { forced-color-adjust: none; }
+  .comp-muestra-a, .comp-par-a { background: CanvasText; }
+  .comp-muestra-b, .comp-par-b { background: Canvas; box-shadow: none; border: 2px dashed CanvasText; }
 }
-/* La leyenda compartida de cada bloque (LeyendaPeriodos) marca B con la clase .rayas: aquí se dibujan las rayas. */
+/* La leyenda compartida de cada gráfico (LeyendaPeriodos) marca B con la clase .rayas: aquí se dibujan las rayas. */
 .comparativo .grafico-muestra.comp-b.rayas {
   background: repeating-linear-gradient(45deg, var(--grafico-b) 0 3px, var(--comp-rayas-claro) 3px 4.5px);
   box-shadow: inset 0 0 0 1px var(--grafico-b);
@@ -86,6 +152,10 @@
 .comp-cambio { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
 .comp-cambio-ref { font-size: 0.8rem; color: var(--suave); }
 
+/* ───────── Resultados: atenuados mientras llegan las cifras de otro mes ───────── */
+.comp-resultados { display: flex; flex-direction: column; gap: 16px; min-width: 0; transition: opacity 0.2s ease; }
+.comp-resultados[data-actualizando] { opacity: 0.6; }
+
 /* ───────── Cifras grandes (resumen y principal de cada bloque) ───────── */
 .comp-cifra { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .comp-cifra-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--suave); font-size: 0.85rem; font-weight: 600; }
@@ -95,31 +165,61 @@
   color: var(--comp-texto-a); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .comp-cifra-b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; color: var(--suave); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.comp-cifra-b > span:last-child { font-weight: 600; overflow-wrap: anywhere; }
+.comp-cifra-b > span:nth-child(2) { font-weight: 600; overflow-wrap: anywhere; }
 .comp-mes { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); font-size: 0.8rem; text-transform: capitalize; white-space: nowrap; }
 .comp-cifra-a .comp-mes { font-weight: 600; }
 
-/* Resumen: la capa más fuerte. Tarjetas con el acento y el icono del área a la que lleva cada cifra. */
-.comp-resumen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 560px) { .comp-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .comp-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Resumen: la capa más fuerte. 2 columnas en móvil (Ventas a lo ancho), 3 + 2 en medianas y 5 en una fila en anchas:
+   la primera fila es «Ventas y cobros» y la segunda «Compras y pagos», como los grupos de abajo. */
+.comp-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.comp-resumen > :first-child { grid-column: 1 / -1; }
+@container comparativo (min-width: 36rem) {
+  .comp-resumen { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .comp-resumen > :nth-child(-n + 3) { grid-column: span 2; }
+  .comp-resumen > :nth-child(n + 4) { grid-column: span 3; }
+}
+@container comparativo (min-width: 60rem) {
+  .comp-resumen { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .comp-resumen > :nth-child(n) { grid-column: auto; }
+}
 .comp-resumen .comp-cifra {
-  container-type: inline-size;
+  container-type: inline-size; position: relative;
   background: var(--panel); border-radius: var(--radio); padding: 14px 16px 16px;
   border-top: 3px solid var(--comp-area, var(--borde)); box-shadow: var(--sombra-barra);
+  transition: box-shadow 0.15s ease;
 }
 /* Admin (S-119): sus tarjetas llevan borde fino y su sombra; el acento superior se conserva. */
 html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); border-top: 3px solid var(--comp-area, var(--borde)); box-shadow: var(--sombra-tarjeta); }
 .comp-cifra-resumen .comp-cifra-titulo { color: var(--texto); font-size: 0.95rem; margin-bottom: 6px; }
-.comp-cifra-resumen .comp-cifra-a strong { font-size: clamp(1.35rem, 12cqi, 1.9rem); }
-.comp-cifra-principal .comp-cifra-a strong { font-size: 1.6rem; }
-.comp-cifra-principal .comp-cifra-titulo { color: var(--texto); font-size: 0.95rem; }
+.comp-cifra-resumen .comp-cifra-a strong { font-size: clamp(1.25rem, 11cqi, 1.75rem); }
+/* Toda la tarjeta lleva a su bloque (el enlace es el título y su área se extiende a la tarjeta). */
+.comparativo a.comp-cifra-enlace, .comparativo a.comp-cifra-enlace:visited { color: var(--texto); text-decoration: none; }
+.comp-cifra-enlace::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.comp-cifra-enlace > span:not(.comp-area-icono, .comp-cifra-ir) { min-width: 0; overflow-wrap: anywhere; }
+.comp-cifra-ir {
+  display: inline-grid; place-items: center; flex: none; margin-left: auto; width: 28px; height: 28px; border-radius: 8px;
+  color: var(--primario); background: var(--suave-fondo);
+}
+.comp-cifra-ir svg { width: 16px; height: 16px; }
+.comp-cifra-enlazada:hover { box-shadow: 0 0 0 1px var(--comp-area, var(--borde)), var(--sombra-barra); }
+html.app-admin .comp-resumen .comp-cifra-enlazada:hover { box-shadow: 0 0 0 1px var(--comp-area, var(--borde)), var(--sombra-tarjeta); }
+.comp-cifra-enlace:focus-visible { outline: none; }
+.comp-cifra-enlazada:has(.comp-cifra-enlace:focus-visible) { outline: 2px solid var(--resalte); outline-offset: 2px; }
 
-/* ───────── Bloques ───────── */
+/* ───────── Grupos y bloques ───────── */
+.comp-grupos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 16px; align-items: start; }
+@container comparativo (min-width: 72rem) { .comp-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.comp-grupo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.comparativo .comp-grupo .comp-grupo-titulo {
+  display: flex; align-items: center; gap: 12px; margin: 4px 0 0;
+  font-size: 1.05rem; font-weight: 700; color: var(--titulo);
+}
+.comparativo .comp-grupo .comp-grupo-titulo::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
+
 .comp-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @media (min-width: 1100px) {
   .comp-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* El quinto bloque (Devoluciones) ocupa el ancho completo en vez de dejar un hueco al lado. */
+  /* Un bloque impar al final ocupa el ancho completo en vez de dejar un hueco al lado. */
   .comp-bloques > .comp-bloque[data-area]:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .comp-bloque { display: flex; flex-direction: column; gap: 12px; min-width: 0; align-content: normal; container-type: inline-size; }
@@ -127,8 +227,14 @@ html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); borde
 .comp-bloque h3 { font-size: 0.95rem; color: var(--suave); font-weight: 600; }
 .comp-bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 /* Acento del área en el borde superior. Selector con más peso que el borde de las tarjetas del admin. */
-.comparativo .comp-bloque[data-area] { border-top: 3px solid var(--comp-area); }
+.comparativo .comp-bloque[data-area] { border-top: 3px solid var(--comp-area); gap: 16px; scroll-margin-top: calc(4rem + 16px); }
+.comparativo .comp-bloque[data-area]:focus { outline: none; }
+.comparativo .comp-bloque[data-area]:focus-visible { outline: 2px solid var(--resalte); outline-offset: 3px; }
+.comparativo .comp-bloque[data-area] .comp-bloque-cabeza { flex-direction: column; align-items: flex-start; gap: 6px; }
+.comparativo .comp-bloque .comp-bloque-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--titulo); }
 .comp-bloque-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.2rem; }
+.comp-bloque-descripcion { max-width: 72ch; }
+.comparativo .comp-bloque h4 { margin: 0; font-size: 0.95rem; color: var(--suave); font-weight: 600; }
 .comp-area-icono {
   display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px;
   background: var(--comp-area-fondo); color: var(--comp-area);
@@ -137,22 +243,40 @@ html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); borde
 .comp-cifra-resumen .comp-area-icono { width: 30px; height: 30px; border-radius: 8px; }
 .comp-cifra-resumen .comp-area-icono svg { width: 18px; height: 18px; }
 
-/* Tarjetas parejas: el contenido crece y el botón «Ver datos en tabla» queda siempre al pie, a la misma altura que el de la tarjeta vecina. */
 .comp-contenido { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* mismo espacio arriba y abajo en todos los bloques */
+.comp-tabla-accion { display: flex; justify-content: flex-start; margin: 8px 0; } /* Devoluciones: mismo espacio arriba y abajo */
 .comp-tabla-accion .boton-fila { white-space: nowrap; }
 .comp-bloque > .comp-tabla-accion { margin-top: auto; margin-bottom: 0; }
-.comp-seccion { display: flex; flex-direction: column; gap: 6px; min-height: 240px; min-width: 0; }
+.comp-seccion { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
-/* Cifra principal y su gráfico: lado a lado si el bloque es ancho; si no, uno debajo del otro. */
-.comp-destacado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 24px; align-items: start; }
-.comp-destacado-grafico { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-@container (min-width: 34rem) {
-  .comp-destacado { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+/* Cifra principal (con sus barras) y, a su lado si el bloque es ancho, el detalle; si no, uno debajo del otro. */
+.comp-destacado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 32px; align-items: start; }
+@container (min-width: 52rem) {
+  .comp-destacado { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); }
+}
+.comp-cifra-principal { gap: 10px; padding: 14px 16px; border-radius: 10px; background: var(--suave-fondo); }
+.comp-cifra-principal .comp-cifra-titulo { color: var(--texto); font-size: 0.95rem; }
+.comp-cifra-principal :is(.comp-cifra-a, .comp-cifra-b) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mes valor' 'barra barra';
+  align-items: baseline; gap: 4px 12px;
+}
+.comp-cifra-principal .comp-mes { grid-area: mes; }
+.comp-cifra-principal .comp-cifra-a strong { grid-area: valor; justify-self: end; text-align: right; font-size: 1.5rem; }
+.comp-cifra-principal .comp-cifra-b > span:nth-child(2) { grid-area: valor; justify-self: end; text-align: right; font-size: 1rem; color: var(--texto); }
+.comp-cifra-principal .comp-cambio { margin-top: 2px; }
+/* Barras de la cifra principal: misma escala para los dos meses; A lleno, B a rayas. */
+.comp-par-pista { grid-area: barra; display: block; height: 10px; border-radius: 5px; background: var(--panel); overflow: hidden; }
+.comp-par-barra { display: block; height: 100%; border-radius: 5px; }
+.comp-par-a { background: var(--grafico-a); }
+.comp-par-b {
+  background: repeating-linear-gradient(45deg, var(--grafico-b) 0 3px, var(--comp-rayas-claro) 3px 4.5px);
+  box-shadow: inset 0 0 0 1px var(--grafico-b);
 }
 
-/* Detalle: cifras secundarias en filas (nombre, A, B y variación), más chicas y alineadas. */
-.comp-detalle { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 50rem; } /* a ancho completo, las columnas no se separan de más */
+/* Detalle: cifras secundarias en filas (nombre, A, B y variación). El detalle mide su propio ancho: columnas alineadas
+   con encabezado si cabe; si no, cada fila en tres líneas (nombre; A y B; variación). */
+.comp-detalle { display: flex; flex-direction: column; gap: 4px; min-width: 0; container-type: inline-size; }
+.comp-detalle-cabeza { display: none; }
 .comp-filas { list-style: none; margin: 0; padding: 0; }
 .comp-fila {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -165,12 +289,35 @@ html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); borde
 .comp-fila-a strong { font-weight: 700; color: var(--comp-texto-a); }
 .comp-fila-b { grid-area: b; color: var(--suave); font-size: 0.9rem; }
 .comp-fila-cambio { grid-area: cambio; justify-self: start; min-width: 0; }
-@container (min-width: 34rem) {
-  .comp-fila {
-    grid-template-columns: minmax(7rem, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+@container (min-width: 30rem) {
+  .comparativo .comp-fila, .comparativo .comp-detalle-cabeza {
+    grid-template-columns: minmax(7rem, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
     grid-template-areas: 'nombre a b cambio';
   }
+  .comparativo .comp-fila { padding: 9px 8px; margin: 0 -8px; border-radius: 6px; }
+  .comparativo .comp-fila:hover { background: var(--suave-fondo); }
+  .comparativo .comp-detalle-cabeza { display: grid; gap: 4px 12px; padding: 4px 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--suave); }
+  .comparativo .comp-detalle-cabeza > span { display: flex; align-items: center; justify-content: flex-end; gap: 6px; text-transform: capitalize; white-space: nowrap; }
+  .comparativo .comp-detalle-cabeza > span:last-child { justify-content: flex-start; text-transform: none; }
   .comp-fila-a, .comp-fila-b { justify-content: flex-end; text-align: right; }
+}
+
+/* Pie del bloque: sus dos acciones siempre en el mismo lugar. «Ver informe de …» es la principal del bloque (borde y
+   texto en el acento, negrita); «Ver datos en tabla», la secundaria (borde neutro). En bloques angostos, a lo ancho. */
+.comp-bloque-pie {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: auto; padding-top: 14px; border-top: 1px solid var(--borde-fila);
+}
+.comparativo .comp-bloque-pie .boton-fila { min-height: 44px; border-color: var(--borde); color: var(--texto); font-size: 0.9rem; }
+.comparativo .comp-bloque-pie .boton-fila:hover:not(:disabled) { border-color: var(--primario); }
+.comparativo a.comp-boton-informe, .comparativo a.comp-boton-informe:visited, .comparativo a.comp-boton-informe:hover {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box;
+  color: var(--primario); font-weight: 700; text-decoration: none; white-space: normal; text-align: center;
+}
+.comp-boton-informe svg { width: 18px; height: 18px; flex: none; }
+.comp-boton-informe:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
+@container (max-width: 30rem) {
+  .comp-bloque-pie > * { flex: 1 1 100%; }
 }
 
 /* ───────── Tabla de datos plegable ───────── */
@@ -186,10 +333,18 @@ html.app-admin .comp-resumen .comp-cifra { border: 1px solid var(--borde); borde
 .prov-comp-region { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .prov-comp-region:focus-visible, .comp-tabla:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; border-radius: 6px; }
 
-/* ───────── Cargando ───────── */
-.comp-esqueleto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.comp-esqueleto-caja { height: 160px; border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a)); }
-.comp-esqueleto-resumen { height: 128px; }
-.comp-esqueleto-bloque { height: 320px; }
-@media (min-width: 1280px) { .comp-esqueleto { grid-template-columns: repeat(4, minmax(0, 1fr)); } .comp-esqueleto-bloque { grid-column: span 2; } }
-@media (max-width: 559px) { .comp-esqueleto { grid-template-columns: minmax(0, 1fr); } }
+/* ───────── Cargando, sin datos ───────── */
+.comp-esqueleto { display: flex; flex-direction: column; gap: 16px; }
+.comp-esqueleto-caja {
+  border-radius: 12px; background: linear-gradient(90deg, var(--esqueleto-a), var(--esqueleto-b), var(--esqueleto-a));
+  background-size: 200% 100%; animation: comp-brillo 1.4s ease-in-out infinite;
+}
+@keyframes comp-brillo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.comp-esqueleto-resumen { height: 132px; }
+.comp-esqueleto-bloque { height: 420px; }
+.comp-vacio { background: var(--panel); border: 1px dashed var(--borde); border-radius: var(--radio); }
+
+@media (prefers-reduced-motion: reduce) {
+  .comp-girando, .comp-esqueleto-caja { animation: none; }
+  .comp-resultados, .comp-resumen .comp-cifra, .comp-como-leer summary::after { transition: none; }
+}
