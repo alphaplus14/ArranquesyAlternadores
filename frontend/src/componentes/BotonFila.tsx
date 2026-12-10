@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icono, { type IconoNombre } from './Icono'
+import './botonCuadrado.css'
 
 export type VarianteBotonFila = 'ver' | 'abrir' | 'pagar' | 'anular' | 'editar' | 'activar' | 'desactivar' | 'quitar' | 'guardar' | 'cancelar' | 'tabla' | 'lista'
 
@@ -17,7 +18,7 @@ const PELIGRO: VarianteBotonFila[] = ['anular', 'desactivar', 'quitar']
  * S-79: `anular`, `desactivar` y `quitar` son secundarios con texto y borde en el color de peligro y fondo suave;
  * `guardar` es primario; el resto, secundarios. La confirmación y el motivo los pone quien lo usa (reglas 8 y 9).
  */
-export default function BotonFila({ variante, to, state, onClick, etiqueta, descripcion, disabled = false, title, compacto = false, soloIcono = false, onMouseEnter, onFocus, expandido, controla }: {
+export default function BotonFila({ variante, to, state, onClick, etiqueta, descripcion, disabled = false, title, compacto = false, soloIcono = false, cuadrado = false, onMouseEnter, onFocus, expandido, controla }: {
   variante: VarianteBotonFila
   to?: string
   /** Estado de navegación del <Link> (p. ej. los filtros de la lista de origen, para la miga de vuelta). */
@@ -30,6 +31,8 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
   compacto?: boolean
   /** Solo el icono. El nombre queda en aria-label y en el título. */
   soloIcono?: boolean
+  /** S-124: solo el icono, con el borde y el alto de los demás botones de la fila. El texto va en `title`. */
+  cuadrado?: boolean
   /** Al pasar el puntero o enfocar: para precargar el destino. */
   onMouseEnter?: () => void
   onFocus?: () => void
@@ -40,8 +43,8 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
   const icono = ICONO[variante]
   const clase = soloIcono
     ? 'icono-accion'
-    : `boton ${variante === 'pagar' || variante === 'guardar' ? 'primario' : 'secundario'} boton-fila${PELIGRO.includes(variante) ? ' boton-fila-anular' : ''}${compacto ? ' boton-fila-compacto' : ''}`
-  const contenido = soloIcono
+    : `boton ${variante === 'pagar' || variante === 'guardar' ? 'primario' : 'secundario'} boton-fila${PELIGRO.includes(variante) ? ' boton-fila-anular' : ''}${compacto ? ' boton-fila-compacto' : ''}${cuadrado ? ' boton-cuadrado' : ''}`
+  const contenido = soloIcono || cuadrado
     ? <Icono nombre={icono ?? 'editar'} />
     : (
       <>
@@ -51,7 +54,7 @@ export default function BotonFila({ variante, to, state, onClick, etiqueta, desc
         {variante === 'tabla' && <span className="boton-fila-chevron" aria-hidden><Icono nombre="chevron" /></span>}
       </>
     )
-  const titulo = title ?? (soloIcono ? (etiqueta ?? TEXTO[variante]) : undefined)
+  const titulo = title ?? (soloIcono || cuadrado ? (etiqueta ?? TEXTO[variante]) : undefined)
 
   if (to && !disabled) {
     return <Link className={clase} to={to} state={state} aria-label={descripcion} title={titulo} onMouseEnter={onMouseEnter} onFocus={onFocus}>{contenido}</Link>

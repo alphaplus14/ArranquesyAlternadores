@@ -206,7 +206,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                     <td className="cifra">{pesos(fila.vencido)}</td>
                     {RANGOS.map((r) => <td key={r} className="cifra">{pesos(fila.rangos[r])}</td>)}
                     <td className="boton-fila-columna">
-                      {titular && <BotonFila variante="ver" to={`${t.detalle}/${titular.id}`} etiqueta="Ver cuenta" descripcion={`Ver cuenta de ${titular.nombre}`} />}
+                      {titular && <BotonFila variante="ver" cuadrado title={fila.proveedor ? 'Ver proveedor' : 'Ver cliente'} to={`${t.detalle}/${titular.id}`} descripcion={`Ver cuenta de ${titular.nombre}`} />}
                     </td>
                   </tr>
                 )

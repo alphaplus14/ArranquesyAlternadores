@@ -305,7 +305,7 @@ export default function CarteraCliente() {
                     <td data-etiqueta="Estado"><InsigniaEstado variante={VARIANTE_ESTADO[v.estado]}>{v.estado_texto}</InsigniaEstado></td>
                     <td className="celda-accion boton-fila-columna boton-fila-doble">
                       <span className="boton-fila-acciones">
-                        <BotonFila variante="ver" to={`/mostrador/venta?venta=${v.id}`} descripcion={`Ver la venta ${nombreVenta(v)}`} />
+                        <BotonFila variante="ver" cuadrado title="Ver venta" to={`/mostrador/venta?venta=${v.id}`} descripcion={`Ver la venta ${nombreVenta(v)}`} />
                         {Number(v.pendiente) > 0 && c.activo && (
                           <BotonFila
                             variante="pagar"
@@ -358,7 +358,7 @@ export default function CarteraCliente() {
                       <td data-etiqueta="Saldo" className="col-numero mov-saldo"><strong>{textoSaldo(m.saldo)}</strong></td>
                       <td className="celda-accion boton-fila-columna boton-fila-doble">
                         {m.venta_id ? (
-                          <BotonFila variante="ver" to={`/mostrador/venta?venta=${m.venta_id}`} descripcion={`Ver la venta #${m.venta_id}`} />
+                          <BotonFila variante="ver" cuadrado title="Ver venta" to={`/mostrador/venta?venta=${m.venta_id}`} descripcion={`Ver la venta #${m.venta_id}`} />
                         ) : null}
                         <AccionAnularAbono m={m} cajaCerrada={!!cuenta.data?.caja_hoy_cerrada} esAdmin={esAdmin} onAnular={() => { setAviso(null); setAnulando(m) }} />
                       </td>

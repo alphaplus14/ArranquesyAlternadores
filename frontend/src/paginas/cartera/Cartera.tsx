@@ -161,6 +161,8 @@ export default function Cartera() {
                     <div className="acciones-fila boton-fila-acciones">
                       <BotonFila
                         variante="ver"
+                        cuadrado
+                        title="Ver cliente"
                         state={{ lista: filtrosLista }}
                         to={f.coincidencia ? `/cartera/${f.cliente.id}?q=${encodeURIComponent(`#${f.coincidencia.venta_id}`)}` : `/cartera/${f.cliente.id}`}
                         descripcion={f.coincidencia ? `Ver la venta #${f.coincidencia.venta_id} de ${f.cliente.nombre}` : `Ver la cartera de ${f.cliente.nombre}`}
