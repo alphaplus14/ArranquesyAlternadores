@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -70,6 +71,14 @@ describe('S-124: detalle contable', () => {
     expect(screen.getByText('3 registros').closest('.paginacion')).not.toBeNull()
     await u.type(screen.getByRole('searchbox'), 'D2')
     await waitFor(() => expect(screen.getByText('1 registro')).toBeTruthy())
+  })
+
+  it('el buscador no baja a una fila propia: ocupa el espacio libre junto a las pestañas', async () => {
+    await abrir()
+    expect(document.querySelector('.fila-seccion')?.className).toContain('fila-cuenta')
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.fila-seccion\.fila-cuenta > \.fila-seccion-filtros \{[^}]*container-type: normal/)
+    expect(css).toMatch(/\.fila-cuenta \.barra-contable > \.barra-filtros-busqueda \{ flex: 1 1 12rem; width: auto; min-width: 0; \}/)
   })
 
   it('«Estado de cuenta» conserva la fila de pestañas y su recuento va en el paginador', async () => {

@@ -136,7 +136,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
 
       <section className="tarjeta-pagina tarjeta-tabla">
       <BarraAntiguedad valores={data.rangos} titulo="Antigüedad del saldo" />
-      <div className="fila-seccion">
+      <div className="fila-seccion fila-cuenta">
       <div className="pestanas cuenta-pestanas" role="tablist" aria-label="Secciones de la cuenta">
         {PESTANAS.map((p, i) => (
           <button
@@ -293,7 +293,7 @@ function HistorialDinero({ config: c, titular, hueco }: { config: ConfigCuenta; 
         periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
         activos={activos}
         onLimpiar={limpiar}
-        clase="barra-lista barra-contable"
+        clase="barra-lista barra-contable barra-historial"
       >
         <ControlSegmentado<EstadoHistorial>
           id={`${c.tipo}-historial-estado`}
