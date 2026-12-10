@@ -59,6 +59,7 @@ describe('S-124: detalle contable', () => {
     expect(linea).toContain('Próximo vencimiento 15/12/2026')
     await userEvent.click(screen.getByRole('button', { name: /Resumen/ }))
     expect([...document.querySelectorAll('.medida-etiqueta')].map((e) => e.textContent)).toEqual(['Saldo', 'Vencido', 'Próximo vencimiento', 'Facturas con saldo'])
+    expect(limpio(document.querySelectorAll('.medida')[0].textContent)).toContain('Compras $ 3.000 · pagos $ 0')
     expect(limpio(document.querySelectorAll('.medida')[1].textContent)).toContain('desde 20/11/2026')
     expect(screen.getByText('Antigüedad de la cartera').className).toBe('cartera-antiguedad-titulo')
     expect([...document.querySelectorAll('.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos strong')].map((e) => limpio(e.textContent))).toEqual(['$ 2.000', '$ 1.000', '$ 0', '$ 0', '$ 0'])

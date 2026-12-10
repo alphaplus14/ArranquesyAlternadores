@@ -124,7 +124,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
       <ResumenCuenta
         clave={`${c.tipo}-cuenta-resumen`}
         saldo={data.saldo}
-        pieSaldo={c.tipo === 'cliente' ? `Ventas ${pesos(data.cargos)} · abonos ${pesos(data.abonos)}` : ''}
+        pieSaldo={`${c.tipo === 'cliente' ? 'Ventas' : 'Compras'} ${pesos(data.cargos)} · ${c.tipo === 'cliente' ? 'abonos' : 'pagos'} ${pesos(data.abonos)}`}
         vencido={data.vencido ?? '0'}
         vencidaDesde={vencidaDesde}
         proximo={proximo}
