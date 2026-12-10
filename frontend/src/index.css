@@ -1888,18 +1888,17 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 }
 
 /* RF-15 / RF-18 (S-30): cartera de clientes. */
-.cartera-antiguedad { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
-.cartera-antiguedad-titulo { font-size: 0.85rem; color: var(--suave); font-weight: 600; }
-.cartera-antiguedad-barra { display: flex; width: 100%; height: 12px; border-radius: 999px; overflow: hidden; background: var(--suave-fondo); }
+/* S-124: antigüedad compacta: barra de 6 px y una sola línea con los cinco rangos. */
+.cartera-antiguedad { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.cartera-antiguedad-barra { display: flex; width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: var(--suave-fondo); }
 .cartera-antiguedad-barra .tramo { min-width: 4px; }
-.cartera-antiguedad-rangos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.cartera-antiguedad-rangos li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; min-width: 0; }
-/* Nada se parte por palabras: nombre y monto en una línea; la fuente baja con el ancho en vez de partir. */
-.cartera-antiguedad-rangos li strong { font-size: clamp(0.8rem, 1.5vw, 0.95rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cartera-antiguedad-rangos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.cartera-antiguedad-rangos li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cartera-antiguedad-rangos li strong { font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .cartera-antiguedad-rangos li:not(.con-valor) strong { color: var(--suave); font-weight: 500; }
-.rango-nombre { font-size: clamp(0.7rem, 1.3vw, 0.78rem); color: var(--suave); white-space: nowrap; }
-.cartera-antiguedad-rangos li { position: relative; padding-left: 22px; }
-.cartera-antiguedad-rangos .punto { position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; }
+.cartera-antiguedad-rangos li.antiguedad-alerta .rango-nombre, .cartera-antiguedad-rangos li.antiguedad-alerta strong { color: var(--aviso); font-weight: 700; }
+.rango-nombre { font-size: 0.8rem; color: var(--suave); }
+.cartera-antiguedad-rangos .punto { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .tramo.al_dia, .punto.al_dia { background: var(--tramo-al-dia); }
 .tramo.d1_30, .punto.d1_30 { background: var(--tramo-d1-30); }
 .tramo.d31_60, .punto.d31_60 { background: var(--tramo-d31-60); }
@@ -2123,7 +2122,6 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .tabla-cartera .acciones-fila { justify-content: flex-end; }
 .datos-abono { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 639px) {
-  .cartera-antiguedad-rangos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filtros-ventas-cartera { flex-direction: column; align-items: stretch; }
   .filtros-ventas-cartera label, .filtros-ventas-cartera .busca { width: 100%; }
   .filtros-ventas-cartera select, .filtros-ventas-cartera input { width: 100%; }
