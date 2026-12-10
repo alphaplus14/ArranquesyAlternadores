@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import { NOMBRE_MEDIO, type EstadoCuenta, type DetalleCartera, type EstadoFiltroVenta, type MovimientoCuenta, type VentaCartera } from '../../api/tipos'
+import { type EstadoCuenta, type DetalleCartera, type EstadoFiltroVenta, type MovimientoCuenta, type VentaCartera } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
 import { useDebounce } from '../../hooks/useDebounce'
 import BotonFila from '../../componentes/BotonFila'
@@ -11,6 +11,7 @@ import EncabezadoDetalle from '../../componentes/EncabezadoDetalle'
 import InsigniaEstado, { type VarianteInsignia } from '../../componentes/InsigniaEstado'
 import Paginacion, { ConteoRegistros } from '../../componentes/Paginacion'
 import CeldaDocumento from '../../componentes/cartera/CeldaDocumento'
+import CeldaMovimiento, { CifraMovimiento } from '../../componentes/cartera/CeldaMovimiento'
 import ResumenCuenta from '../../componentes/cartera/ResumenCuenta'
 import ControlSegmentado from '../../componentes/ControlSegmentado'
 import FiltroPeriodo, { type ValorPeriodo } from '../../componentes/FiltroPeriodo'
@@ -21,7 +22,6 @@ import DialogoAnularAbono from '../../componentes/cartera/DialogoAnularAbono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { nombreVenta, textoSaldo } from '../../utilidades/cartera'
-import { formatearFechaHora } from '../../utilidades/fechas'
 import { errorRango, esPeriodo, hoyEnBogota, rangoDe } from '../../utilidades/periodos'
 
 type Seccion = 'ventas' | 'cuenta'
@@ -38,9 +38,6 @@ const SECCIONES: { valor: Seccion; texto: string }[] = [
   { valor: 'ventas', texto: 'Ventas a crédito' },
   { valor: 'cuenta', texto: 'Estado de cuenta' },
 ]
-
-/** Fecha y hora en Colombia de un instante (S-38: utilidades/fechas). */
-const fechaHora = formatearFechaHora
 
 /** Insignia de estado de una venta: el texto dice el estado, el color solo lo refuerza. */
 const VARIANTE_ESTADO: Record<VentaCartera['estado'], VarianteInsignia> = { al_dia: 'al-dia', por_vencer: 'por-vencer', vencida: 'vencida' }
@@ -315,7 +312,7 @@ export default function CarteraCliente() {
             </div>
             {errorFechas ? <p className="vacio vacio-recuadro">Corrija el rango de fechas.</p> : cuenta.isError ? <div className="aviso error">{mensajeError(cuenta.error)}</div> : !cuenta.data ? <p className="vacio vacio-recuadro">Cargando…</p> : (
               <div role="region" aria-label="Cuenta del cliente (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
-              <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta actualizando' : 'tabla-apilable tabla-cuenta'}>
+              <table className={cuenta.isFetching ? 'tabla-apilable tabla-cuenta tabla-estado actualizando' : 'tabla-apilable tabla-cuenta tabla-estado'}>
                 <caption className="solo-lector">Estado de cuenta en orden de fecha con saldo acumulado</caption>
                 <thead><tr><th>Fecha</th><th>Movimiento</th><th className="col-numero" title="Ventas por su total con IVA incluido">Cargo (IVA incl.)</th><th className="col-numero">Abono</th><th className="col-numero">Saldo</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
                 <tbody>
@@ -323,8 +320,8 @@ export default function CarteraCliente() {
                     <tr className="fila-saldo-inicial">
                       <td data-etiqueta="Fecha">{rango.desde ? fechaCorta(rango.desde) : ''}</td>
                       <td data-etiqueta="Movimiento">Saldo anterior</td>
-                      <td className="col-numero" /><td className="col-numero" />
-                      <td data-etiqueta="Saldo" className="col-numero"><strong>{textoSaldo(cuenta.data.saldo_inicial)}</strong></td>
+                      <td className="col-numero mov-atenuado">—</td><td className="col-numero mov-atenuado">—</td>
+                      <td data-etiqueta="Saldo" className="col-numero mov-saldo"><strong>{textoSaldo(cuenta.data.saldo_inicial)}</strong></td>
                       <td />
                     </tr>
                   )}
@@ -332,29 +329,13 @@ export default function CarteraCliente() {
                   {cuenta.data.movimientos.map((m) => (
                     <tr key={`${m.tipo}-${m.venta_id ?? ''}-${m.reverso_id ?? ''}-${m.abono_id ?? ''}`} className={m.anulado ? 'movimiento-anulado' : undefined}>
                       <td data-etiqueta="Fecha">{fechaCorta(m.dia)}</td>
-                      <td data-etiqueta="Movimiento">
-                        <span>
-                          {m.venta_id && m.tipo === 'venta'
-                            ? <span className="texto-movimiento">{m.descripcion}</span>
-                            : <span className="texto-movimiento">{m.tipo === 'abono' && m.medio ? `${m.recibo_id ? `Recibo #${m.recibo_id}` : 'Abono'} · ${NOMBRE_MEDIO[m.medio]}${m.referencia ? ` · ${m.referencia}` : ''}` : m.descripcion}</span>}
-                          {m.anulado && <span className="chip anulado"> Anulado</span>}
-                          {m.motivo && <small className="bloque">Motivo: {m.motivo}{m.usuario ? ` · ${m.usuario}` : ''}</small>}
-                          {m.anulacion && <small className="bloque">Anulado por {m.anulacion.usuario ?? '—'} el {fechaHora(m.anulacion.fecha)}: {m.anulacion.motivo}</small>}
-                          {m.tipo === 'abono' && m.aplicaciones ? (
-                            <details className="bloque aplicaciones-recibo">
-                              <summary>Aplicado a {m.aplicaciones.filter((a) => !a.saldo_a_favor).length} documento(s){m.con_saldo_a_favor ? ' y saldo a favor' : ''}</summary>
-                              <ul>{m.aplicaciones.map((a, i) => <li key={`${a.venta_id ?? 'favor'}-${i}`}>{a.documento}: {pesos(a.valor)}</li>)}</ul>
-                            </details>
-                          ) : m.tipo === 'abono' && m.aplicado_a && <small className="bloque aplicado-a">Aplicado a: {m.aplicado_a === 'General' ? 'General (las más antiguas)' : m.aplicado_a}</small>}
-                          {m.tipo === 'abono' && !m.anulacion && m.usuario && <small className="bloque">Registró {m.usuario}</small>}
-                        </span>
-                      </td>
-                      <td data-etiqueta="Cargo" className="col-numero">{Number(m.cargo) > 0 ? pesos(m.cargo) : ''}</td>
-                      <td data-etiqueta="Abono" className="col-numero"><span className={m.anulado ? 'valor-tachado' : undefined}>{Number(m.abono) > 0 ? pesos(m.abono) : ''}</span></td>
-                      <td data-etiqueta="Saldo" className="col-numero"><strong>{textoSaldo(m.saldo)}</strong></td>
+                      <td data-etiqueta="Movimiento"><CeldaMovimiento m={m} /></td>
+                      <td data-etiqueta="Cargo" className="col-numero"><CifraMovimiento valor={m.cargo} /></td>
+                      <td data-etiqueta="Abono" className="col-numero"><CifraMovimiento valor={m.abono} abono tachado={m.anulado} /></td>
+                      <td data-etiqueta="Saldo" className="col-numero mov-saldo"><strong>{textoSaldo(m.saldo)}</strong></td>
                       <td className="celda-accion boton-fila-columna boton-fila-doble">
                         {m.venta_id ? (
-                          <BotonFila variante="ver" to={`/mostrador/venta?venta=${m.venta_id}`} etiqueta="Ver venta" descripcion={`Ver la venta #${m.venta_id}`} />
+                          <BotonFila variante="ver" to={`/mostrador/venta?venta=${m.venta_id}`} descripcion={`Ver la venta #${m.venta_id}`} />
                         ) : null}
                         <AccionAnularAbono m={m} cajaCerrada={!!cuenta.data?.caja_hoy_cerrada} esAdmin={esAdmin} onAnular={() => { setAviso(null); setAnulando(m) }} />
                       </td>

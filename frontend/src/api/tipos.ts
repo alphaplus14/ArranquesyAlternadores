@@ -611,7 +611,19 @@ export interface DetalleCartera {
 
 export type EstadoFiltroVenta = 'todas' | 'pendientes' | 'vencidas' | 'pagadas'
 
+/** S-124: documento de la venta de un movimiento del estado de cuenta. */
+export interface DocumentoMovimiento {
+  venta_id: number
+  tipo: 'factura' | 'remision' | null
+  numero: string | null
+}
+
 export interface MovimientoCuenta {
+  documento?: DocumentoMovimiento | null
+  /** Abonos: cuenta de pago. */
+  cuenta?: string | null
+  /** Anulación de abono: fecha del abono anulado. */
+  fecha_abono?: string
   tipo: 'venta' | 'reverso' | 'abono' | 'anulacion_abono'
   dia: string
   momento: string
@@ -632,7 +644,7 @@ export interface MovimientoCuenta {
   aplicado_a?: string
   /** S-140: abono que es un recibo (una fila con el total) y sus aplicaciones. */
   recibo_id?: number | null
-  aplicaciones?: { venta_id: number | null; documento: string; valor: string; saldo_a_favor: boolean }[] | null
+  aplicaciones?: { venta_id: number | null; documento: string; venta?: DocumentoMovimiento | null; valor: string; saldo_a_favor: boolean }[] | null
   con_saldo_a_favor?: boolean
   cargo: string
   abono: string

@@ -4106,6 +4106,21 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .detalle-cuenta .tabla-documentos td.dato-pendiente { font-size: calc(1em + 1pt); }
 .detalle-cuenta .tabla-documentos td.dato-pendiente strong { font-weight: 600; }
 
+/* Estado de cuenta (S-124): filas de ~48 px; número y etiqueta arriba, el detalle debajo; el abono en verde y el saldo como
+   cifra principal. */
+.detalle-cuenta .tabla-estado td { height: 48px; padding-top: 4px; padding-bottom: 4px; }
+.detalle-cuenta .tabla-estado td.col-numero, .detalle-cuenta .tabla-estado td.cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mov-celda { display: block; min-width: 0; line-height: 1.25; }
+.mov-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mov-titulo strong { font-weight: 600; }
+.mov-titulo .chip { margin: 0; font-size: 0.72rem; line-height: 1.1; padding-top: 1px; padding-bottom: 1px; }
+.mov-detalle { display: block; margin: 0; color: var(--suave); font-size: 0.8rem; }
+.mov-detalle ul { margin: 2px 0; }
+.mov-atenuado, .detalle-cuenta .tabla-estado td.mov-atenuado { color: var(--suave); }
+.mov-abono { color: var(--ok); }
+.detalle-cuenta .tabla-estado td.mov-saldo { font-size: calc(1em + 1pt); }
+.detalle-cuenta .tabla-estado td.mov-saldo strong { font-weight: 600; }
+
 /* El alto fijo del administrador descuenta la barra (59 px), el relleno de arriba (24 px) y el de abajo (40 px); sin esto la
    ventana se desplazaba 15 px. */
 @media (min-width: 1100px) and (min-height: 601px) {

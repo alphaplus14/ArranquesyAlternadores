@@ -299,6 +299,14 @@ class CarteraService
         $zona = config('app.zona_local', 'America/Bogota');
         $local = fn ($momento) => Carbon::parse($momento, config('app.timezone'))->setTimezone($zona);
         $movimientos = collect();
+        // S-124: documento de cada venta (tipo, número) para que la pantalla no tenga que leerlo del texto.
+        $documentos = [];
+        $documento = fn (int $id, ?string $tipo, ?string $numero) => [
+            'venta_id' => $id,
+            // De solo valor, su tipo (S-73); con ítems, «factura» si lleva número de Contapyme.
+            'tipo' => $tipo ?? (($numero ?? '') !== '' ? 'factura' : null),
+            'numero' => ($numero ?? '') !== '' ? $numero : null,
+        ];
 
         // Ventas a crédito cerradas, por el valor de todos sus ítems; los reversos van aparte.
         $ventas = DB::table('ventas as v')
@@ -313,7 +321,9 @@ class CarteraService
 
         foreach ($ventas as $v) {
             $momento = $local($v->cerrada_at);
+            $documentos[(int) $v->id] = $documento((int) $v->id, null, $v->factura_contapyme);
             $movimientos->push([
+                'documento' => $documentos[(int) $v->id],
                 'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
                 'descripcion' => "Venta a crédito #{$v->id}".($v->factura_contapyme ? " · factura {$v->factura_contapyme}" : ''),
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
@@ -331,7 +341,9 @@ class CarteraService
 
         foreach ($soloValor as $v) {
             $momento = $local($v->cerrada_at);
+            $documentos[(int) $v->id] = $documento((int) $v->id, $v->tipo_documento, $v->factura_contapyme);
             $movimientos->push([
+                'documento' => $documentos[(int) $v->id],
                 'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
                 'descripcion' => TipoDocumentoVenta::from($v->tipo_documento)->descripcion($v->factura_contapyme)." · venta a crédito #{$v->id}",
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
@@ -358,6 +370,7 @@ class CarteraService
                 'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
                 'descripcion' => ($r->tipo === 'devolucion' ? 'Devolución' : 'Anulación')." de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
+                'documento' => $documentos[(int) $r->venta_id] ?? null,
                 'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
@@ -378,13 +391,14 @@ class CarteraService
                 'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
                 'descripcion' => "Anulación de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
+                'documento' => $documentos[(int) $r->venta_id] ?? null,
                 'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
 
         // Abonos (también los anulados) y, aparte, sus anulaciones.
         $abonos = AbonoCliente::query()->where('cliente_id', $cliente->id)
-            ->with('usuario:id,name', 'anulacion.usuario:id,name', 'venta:id,factura_contapyme')
+            ->with('usuario:id,name', 'anulacion.usuario:id,name', 'venta:id,factura_contapyme', 'cuenta:id,nombre')
             ->get();
 
         // S-140: las filas de un recibo se muestran como UN abono (valor total) con sus aplicaciones.
@@ -401,9 +415,12 @@ class CarteraService
                 'venta_id' => $esRecibo ? null : $a->venta_id,
                 'aplicado_a' => $esRecibo ? 'Recibo #'.$a->recibo_id : $a->aplicadoA(),
                 'recibo_id' => $a->recibo_id,
+                'documento' => $esRecibo || $a->venta_id === null ? null : ($documentos[(int) $a->venta_id] ?? null),
+                'cuenta' => $a->cuenta?->nombre,
                 'aplicaciones' => $esRecibo ? $grupo->map(fn (AbonoCliente $x) => [
                     'venta_id' => $x->venta_id,
                     'documento' => $x->saldo_a_favor ? 'Saldo a favor' : $x->aplicadoA(),
+                    'venta' => $x->saldo_a_favor || $x->venta_id === null ? null : ($documentos[(int) $x->venta_id] ?? null),
                     'valor' => self::pesos((string) $x->valor),
                     'saldo_a_favor' => (bool) $x->saldo_a_favor,
                 ])->values()->all() : null,
@@ -424,6 +441,8 @@ class CarteraService
                     'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4,
                     'descripcion' => ($esRecibo ? "Anulación del recibo #{$a->recibo_id}" : "Anulación del abono del {$a->fecha->toDateString()}"),
                     'abono_id' => $a->id, 'recibo_id' => $a->recibo_id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
+                    'documento' => $esRecibo || $a->venta_id === null ? null : ($documentos[(int) $a->venta_id] ?? null),
+                    'fecha_abono' => $a->fecha->toDateString(),
                     'cargo' => $valor, 'abono' => '0',
                 ]);
             }
