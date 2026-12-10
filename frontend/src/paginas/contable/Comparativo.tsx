@@ -1,23 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from '../../api/cliente'
+import { api, mensajeError } from '../../api/cliente'
 import ErrorCarga from '../../componentes/ErrorCarga'
-import ColumnasComparadas from '../../componentes/graficos/ColumnasComparadas'
+import Icono from '../../componentes/Icono'
+import LeyendaPeriodos from '../../componentes/graficos/LeyendaPeriodos'
 import LineasComparadas from '../../componentes/graficos/LineasComparadas'
 import ProveedoresComparados from '../../componentes/graficos/ProveedoresComparados'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { pesos } from '../../componentes/numeros'
 import Bloque, { Destacado, Detalle } from './comparativo/Bloque'
-import Cifra, { Fila, FilaComparada } from './comparativo/Cifra'
+import { idBloque } from './comparativo/navegacion'
+import Cifra, { CifraPrincipal, Fila, FilaComparada } from './comparativo/Cifra'
+import ComoLeer from './comparativo/ComoLeer'
+import Esqueleto from './comparativo/Esqueleto'
+import { dias, etiquetaMes, mesActual, nombreMes, rango } from './comparativo/meses'
 import { TramaPeriodoB } from './comparativo/Muestra'
 import PeriodosComparados from './comparativo/PeriodosComparados'
+import SelectorPeriodo, { type FiltrosComparativo } from './comparativo/SelectorPeriodo'
 import { SIN_DATOS } from './comparativo/TextoVariacion'
 import './comparativo.css'
 
 /**
- * S-147 (RF-29, RF-30): «Comparativo» del contable. Solo lectura: todas las cifras, variaciones y series las calcula
- * el servidor (ComparativoService); aquí solo se muestran. Los controles viven en la URL.
- * Recorrido de lectura: los dos meses que se comparan → resumen de 4 cifras → un bloque por área (cifra principal y su
- * gráfico, detalle, gráficos de apoyo y tabla de datos). Los componentes de presentación viven en `./comparativo/`.
+ * S-147 (RF-29, RF-30): «Comparativo» del contable (el admin también lo ve). Solo lectura: todas las cifras, variaciones
+ * y series las calcula el servidor (ComparativoService); aquí solo se muestran. Los controles viven en la URL.
+ * S-175 (presentación y uso, sin cambiar cálculos ni permisos). Recorrido de lectura:
+ * controles y los dos meses que se comparan → resumen de 5 cifras (cada una lleva a su bloque) → dos grupos:
+ * «Ventas y cobros» (Ventas, Devoluciones, Cartera) y «Compras y pagos» (Compras, Proveedores). Cada bloque: qué mide,
+ * su cifra principal con la proporción entre meses, el detalle alineado por columnas, su gráfico de apoyo y, al pie,
+ * «Ver datos en tabla» y «Ver informe de …». Los componentes de presentación viven en `./comparativo/`.
  */
 
 /** La pastilla de variación se mantiene exportada aquí con la misma firma (la usa también la pantalla Devoluciones). */
@@ -37,27 +46,10 @@ export interface Comparativo {
   proveedores: { pagado: Valor; por_pagar: Valor; vencido: Valor }
 }
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-const etiquetaMes = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`
-const nombreMes = (mes: string) => `${MESES_LARGOS[Number(mes.slice(5, 7)) - 1]} ${mes.slice(0, 4)}`
-const rango = (p: Periodo) => `${Number(p.desde.slice(8))}–${Number(p.hasta.slice(8))} ${MESES[Number(p.desde.slice(5, 7)) - 1]}`
 const numero = (v: string | null) => (v === null ? 0 : Number(v))
 const porcentaje = (t: number | null) => (t === null ? '—' : `${t.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`)
 const sinFormato = (n: string) => n
-
-/** Columnas A contra B de una métrica (cada período con su rótulo y su valor escrito). */
-function ParejaColumnas({ valor, a, b, nombre }: { valor: Valor; a: string; b: string; nombre: string }) {
-  const textoB = valor.b === null ? SIN_DATOS : pesos(valor.b)
-  return (
-    <ColumnasComparadas
-      a={{ etiqueta: a, valor: numero(valor.a) }}
-      b={{ etiqueta: b, valor: numero(valor.b), sinDatos: valor.b === null }}
-      nombre={nombre}
-      resumen={`${nombre}: ${a} ${pesos(valor.a)}; ${b} ${textoB}`}
-    />
-  )
-}
+const pesosB = (v: string | null) => (v === null ? SIN_DATOS : pesos(v))
 
 /** El servidor ya entrega los 5 mayores y «Otros»; si llegara la lista completa, se limita igual: 5 y el resto sumado en «Otros». */
 function limitarProveedores(lista: Comparativo['compras']['proveedores']) {
@@ -70,17 +62,7 @@ function limitarProveedores(lista: Comparativo['compras']['proveedores']) {
   return filas
 }
 
-function Esqueleto() {
-  return (
-    <div className="comp-esqueleto" aria-busy="true" aria-live="polite">
-      <span className="solo-lector">Cargando el comparativo…</span>
-      {[0, 1, 2, 3].map((i) => <div key={`r${i}`} className="comp-esqueleto-caja comp-esqueleto-resumen" />)}
-      {[0, 1].map((i) => <div key={`b${i}`} className="comp-esqueleto-caja comp-esqueleto-bloque" />)}
-    </div>
-  )
-}
-
-const POR_DEFECTO = { periodo: '', comparar: 'mes_anterior', mes_b: '', alcance: '' }
+const POR_DEFECTO: FiltrosComparativo = { periodo: '', comparar: 'mes_anterior', mes_b: '', alcance: '' }
 
 export default function ComparativoContable() {
   const { filtros, fijar } = useFiltrosUrl(POR_DEFECTO)
@@ -96,193 +78,182 @@ export default function ComparativoContable() {
     enabled: filtros.comparar !== 'mes' || filtros.mes_b !== '',
   })
   const d = consulta.data
+  // Mientras llegan las cifras de otro mes se siguen viendo las anteriores: se atenúan y se avisa.
+  const actualizando = consulta.isFetching && consulta.isPlaceholderData
   const mesA = d ? etiquetaMes(d.periodos.a.mes) : ''
   const mesB = d ? etiquetaMes(d.periodos.b.mes) : ''
   const anioA = mesA.slice(-4)
   const anioB = mesB.slice(-4)
+  const conDatos = !!d && (d.periodos.a.con_datos || d.periodos.b.con_datos)
+  const enMesActual = !filtros.periodo || filtros.periodo === mesActual()
+  const comun = { a: mesA, b: mesB }
 
   return (
     <div className="pila comparativo">
       <div className="pagina-encabezado">
         <h1>Comparativo</h1>
-        <p>Compara dos meses en compras, ventas, cartera y proveedores. Solo en pantalla.</p>
+        <p>Compare dos meses en ventas, devoluciones, cartera, compras y pagos a proveedores. Se consulta solo en pantalla.</p>
       </div>
 
       <div className="panel comp-filtros">
-        <div className="comp-controles">
-          <label>Período
-            <input type="month" max={new Date().toISOString().slice(0, 7)} value={filtros.periodo || d?.periodos.a.mes || ''} onChange={(e) => fijar({ periodo: e.target.value })} />
-          </label>
-          <label>Comparar con
-            <select value={filtros.comparar} onChange={(e) => fijar({ comparar: e.target.value })}>
-              <option value="mes_anterior">Mes anterior</option>
-              <option value="anio_anterior">Mismo mes del año anterior</option>
-              <option value="mes">Elegir mes</option>
-            </select>
-          </label>
-          {filtros.comparar === 'mes' && (
-            <label>Mes de comparación
-              <input type="month" max={new Date().toISOString().slice(0, 7)} value={filtros.mes_b} onChange={(e) => fijar({ mes_b: e.target.value })} />
-            </label>
-          )}
-          <label>Alcance
-            <select value={filtros.alcance} onChange={(e) => fijar({ alcance: e.target.value })}>
-              <option value="">Automático</option>
-              <option value="hasta_hoy">Hasta la misma fecha</option>
-              <option value="mes_completo">Mes completo</option>
-            </select>
-          </label>
-        </div>
+        <SelectorPeriodo filtros={filtros} fijar={fijar} mesB={d?.periodos.b.mes} />
         {d && (
           <div className="comp-meses">
-            <PeriodosComparados a={nombreMes(d.periodos.a.mes)} b={nombreMes(d.periodos.b.mes)} />
-            <p className="ayuda comp-ayuda" role="status">
+            <PeriodosComparados
+              a={{ nombre: nombreMes(d.periodos.a.mes), dias: dias(d.periodos.a) }}
+              b={{ nombre: nombreMes(d.periodos.b.mes), dias: dias(d.periodos.b) }}
+              actualizando={actualizando}
+            />
+            <p className="solo-lector" role="status">
               {[
                 `Comparando ${rango(d.periodos.a)}${anioA === anioB ? '' : ` ${anioA}`} contra ${rango(d.periodos.b)}${anioA === anioB ? '' : ` ${anioB}`}`,
                 d.periodos.alcance_solicitado === 'hasta_hoy' && d.periodos.alcance === 'mes_completo' ? ' (un mes cerrado se compara completo)' : '',
               ].join('')}.
-              {!d.periodos.b.con_datos && ` ${mesB}: ${SIN_DATOS.toLowerCase()} (es anterior al primer registro del sistema).`}
             </p>
+            {!d.periodos.b.con_datos && (
+              <p className="ayuda comp-aviso-datos"><Icono nombre="info" /><span>{mesB}: {SIN_DATOS.toLowerCase()} (es anterior al primer registro del sistema).</span></p>
+            )}
           </div>
         )}
+        <ComoLeer />
       </div>
 
-      {consulta.isError && <ErrorCarga onReintentar={() => consulta.refetch()} />}
+      {consulta.isError && <ErrorCarga texto={mensajeError(consulta.error)} onReintentar={() => consulta.refetch()} />}
       {consulta.isPending && consulta.fetchStatus !== 'idle' && <Esqueleto />}
-      {d && !d.periodos.a.con_datos && !d.periodos.b.con_datos && <p className="vacio" role="status">Sin datos para este período.</p>}
+      {d && !conDatos && (
+        <div className="vacio vacio-con-accion comp-vacio" role="status">
+          <p><strong>Sin datos para este período.</strong></p>
+          <p>No hay registros en {nombreMes(d.periodos.a.mes)} ni en {nombreMes(d.periodos.b.mes)}. Elija otro mes con las flechas o en la lista «Mes».</p>
+          {!enMesActual && <button type="button" className="boton secundario" onClick={() => fijar({ periodo: '' })}>Volver a este mes</button>}
+        </div>
+      )}
 
-      {d && (d.periodos.a.con_datos || d.periodos.b.con_datos) && (
-        <>
+      {d && conDatos && (
+        <div className="comp-resultados" data-actualizando={actualizando || undefined} aria-busy={actualizando || undefined}>
           <TramaPeriodoB />
           <h2 className="solo-lector">Resumen</h2>
           <div className="comp-resumen">
-            <Cifra tamano="resumen" area="compras" titulo="Compras" valor={d.compras.total} a={mesA} b={mesB} />
-            <Cifra tamano="resumen" area="ventas" titulo="Ventas" valor={d.ventas.total} a={mesA} b={mesB} />
-            <Cifra tamano="resumen" area="cartera" titulo="Recaudo de cartera" valor={d.cartera.recaudo} a={mesA} b={mesB} />
-            <Cifra tamano="resumen" area="proveedores" titulo="Pagado a proveedores" valor={d.proveedores.pagado} a={mesA} b={mesB} />
+            <Cifra area="ventas" titulo="Ventas" valor={d.ventas.total} destino={idBloque('ventas')} {...comun} />
+            <Cifra area="devoluciones" titulo="Devoluciones" valor={d.devoluciones.valor} destino={idBloque('devoluciones')} {...comun} />
+            <Cifra area="cartera" titulo="Recaudo de cartera" valor={d.cartera.recaudo} destino={idBloque('cartera')} {...comun} />
+            <Cifra area="compras" titulo="Compras" valor={d.compras.total} destino={idBloque('compras')} {...comun} />
+            <Cifra area="proveedores" titulo="Pagado a proveedores" valor={d.proveedores.pagado} destino={idBloque('proveedores')} {...comun} />
           </div>
 
-          <div className="comp-bloques">
-            <Bloque area="compras" titulo="Compras" informe="compras" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
-              resumen={`Compras: ${mesA} ${pesos(d.compras.total.a)}, ${mesB} ${d.compras.total.b === null ? SIN_DATOS : pesos(d.compras.total.b)}.`}
-              tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
-                ['Total comprado', pesos(d.compras.total.a), d.compras.total.b === null ? SIN_DATOS : pesos(d.compras.total.b)],
-                ['Documentos', d.compras.documentos.a, d.compras.documentos.b ?? SIN_DATOS],
-                ['De contado', pesos(d.compras.contado.a), d.compras.contado.b === null ? SIN_DATOS : pesos(d.compras.contado.b)],
-                ['A crédito', pesos(d.compras.credito.a), d.compras.credito.b === null ? SIN_DATOS : pesos(d.compras.credito.b)],
-                ...d.compras.proveedores.map((p) => [p.nombre, pesos(p.a), p.b === null ? SIN_DATOS : pesos(p.b)]),
-              ] }}>
-              <Destacado a={mesA} b={mesB}
-                cifra={<Cifra tamano="principal" titulo="Total comprado" valor={d.compras.total} a={mesA} b={mesB} />}
-                grafico={<ParejaColumnas valor={d.compras.total} a={mesA} b={mesB} nombre="Compras" />}
-              />
-              <Detalle>
-                <Fila titulo="Documentos" valor={d.compras.documentos} a={mesA} b={mesB} formato={sinFormato} />
-                <Fila titulo="De contado" valor={d.compras.contado} a={mesA} b={mesB} />
-                <Fila titulo="A crédito" valor={d.compras.credito} a={mesA} b={mesB} />
-              </Detalle>
-              <div className="comp-seccion">
-                <h3>Por proveedor</h3>
-                <ProveedoresComparados
-                  a={mesA} b={mesB}
-                  resumen="Compras por proveedor, los 5 mayores y otros"
-                  filas={limitarProveedores(d.compras.proveedores)}
-                />
-              </div>
-            </Bloque>
+          <div className="comp-grupos">
+            <div className="comp-grupo">
+              <h2 className="comp-grupo-titulo">Ventas y cobros</h2>
 
-            <Bloque area="ventas" titulo="Ventas" informe="ventas-credito" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
-              resumen={`Ventas: ${mesA} ${pesos(d.ventas.total.a)}, ${mesB} ${d.ventas.total.b === null ? SIN_DATOS : pesos(d.ventas.total.b)}.`}
-              tabla={{ cabeza: ['Día', mesA, mesB], filas: d.ventas.acumulado.map((p) => [`Día ${p.dia}`, p.a === null ? '—' : pesos(p.a), p.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : pesos(p.b)]) }}>
-              <Destacado a={mesA} b={mesB}
-                cifra={<Cifra tamano="principal" titulo="Total vendido (con IVA)" valor={d.ventas.total} a={mesA} b={mesB} />}
-                grafico={<ParejaColumnas valor={d.ventas.total} a={mesA} b={mesB} nombre="Ventas" />}
-              />
-              <p className="ayuda">Ventas netas: ya restan las devoluciones de ventas cerradas (con IVA).</p>
-              <Detalle>
-                <Fila titulo="De contado" valor={d.ventas.contado} a={mesA} b={mesB} />
-                <Fila titulo="A crédito" valor={d.ventas.credito} a={mesA} b={mesB} />
-                <Fila titulo="Ventas cerradas" valor={d.ventas.ventas} a={mesA} b={mesB} formato={sinFormato} />
-              </Detalle>
-              <div className="comp-seccion">
-                <h3>Acumulado por día</h3>
-                <LineasComparadas
-                  a={mesA} b={mesB} nombre="Ventas acumuladas"
-                  puntos={d.ventas.acumulado.map((p) => ({ dia: p.dia, a: p.a === null ? null : numero(p.a), b: p.b === null ? null : numero(p.b) }))}
-                  resumen={`Ventas acumuladas por día: ${mesA} ${pesos(d.ventas.total.a)}; ${mesB} ${d.ventas.total.b === null ? SIN_DATOS : pesos(d.ventas.total.b)}`}
-                />
-              </div>
-            </Bloque>
+              <Bloque area="ventas" titulo="Ventas" informe="ventas-credito" nombreInforme="ventas a crédito" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+                descripcion="Ventas netas: ya restan las devoluciones de ventas cerradas. Con IVA, por la fecha de cierre de la venta."
+                resumen={`Ventas: ${mesA} ${pesos(d.ventas.total.a)}, ${mesB} ${pesosB(d.ventas.total.b)}.`}
+                tabla={{ cabeza: ['Día', mesA, mesB], filas: d.ventas.acumulado.map((p) => [`Día ${p.dia}`, p.a === null ? '—' : pesos(p.a), p.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : pesos(p.b)]) }}>
+                <Destacado cifra={<CifraPrincipal titulo="Total vendido (con IVA)" valor={d.ventas.total} {...comun} />}>
+                  <Detalle {...comun}>
+                    <Fila titulo="De contado" valor={d.ventas.contado} {...comun} />
+                    <Fila titulo="A crédito" valor={d.ventas.credito} {...comun} />
+                    <Fila titulo="Ventas cerradas" valor={d.ventas.ventas} formato={sinFormato} {...comun} />
+                  </Detalle>
+                </Destacado>
+                <div className="comp-seccion">
+                  <h4>Acumulado por día</h4>
+                  <LeyendaPeriodos {...comun} />
+                  <LineasComparadas
+                    a={mesA} b={mesB} nombre="Ventas acumuladas"
+                    puntos={d.ventas.acumulado.map((p) => ({ dia: p.dia, a: p.a === null ? null : numero(p.a), b: p.b === null ? null : numero(p.b) }))}
+                    resumen={`Ventas acumuladas por día: ${mesA} ${pesos(d.ventas.total.a)}; ${mesB} ${pesosB(d.ventas.total.b)}`}
+                  />
+                </div>
+              </Bloque>
 
-            <Bloque area="cartera" titulo="Cartera" informe="recaudo-cartera" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
-              resumen={`Recaudo de cartera: ${mesA} ${pesos(d.cartera.recaudo.a)}, ${mesB} ${d.cartera.recaudo.b === null ? SIN_DATOS : pesos(d.cartera.recaudo.b)}.`}
-              tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
-                ['Recaudo de cartera (abonos)', pesos(d.cartera.recaudo.a), d.cartera.recaudo.b === null ? SIN_DATOS : pesos(d.cartera.recaudo.b)],
-                ['Recaudo SAS (anotación)', pesos(d.cartera.recaudo_sas.a), d.cartera.recaudo_sas.b === null ? SIN_DATOS : pesos(d.cartera.recaudo_sas.b)],
-                ['Cartera por cobrar al cierre', pesos(d.cartera.por_cobrar.a), d.cartera.por_cobrar.b === null ? SIN_DATOS : pesos(d.cartera.por_cobrar.b)],
-                ['Cartera vencida al cierre', pesos(d.cartera.vencida.a), d.cartera.vencida.b === null ? SIN_DATOS : pesos(d.cartera.vencida.b)],
-              ] }}>
-              <Destacado a={mesA} b={mesB}
-                cifra={<Cifra tamano="principal" titulo="Recaudo (abonos)" valor={d.cartera.recaudo} a={mesA} b={mesB} />}
-                grafico={<ParejaColumnas valor={d.cartera.recaudo} a={mesA} b={mesB} nombre="Recaudo de cartera" />}
-              />
-              <Detalle>
-                <Fila titulo="Recaudo SAS (anotación)" valor={d.cartera.recaudo_sas} a={mesA} b={mesB} />
-                <Fila titulo="Por cobrar al cierre" valor={d.cartera.por_cobrar} a={mesA} b={mesB} />
-                <Fila titulo="Vencida al cierre" valor={d.cartera.vencida} a={mesA} b={mesB} />
-              </Detalle>
-              <div className="comp-seccion">
-                <h3>Por cobrar al cierre</h3>
-                <ParejaColumnas valor={d.cartera.por_cobrar} a={mesA} b={mesB} nombre="Cartera por cobrar al cierre" />
-              </div>
-            </Bloque>
+              <Bloque area="devoluciones" titulo="Devoluciones" informe="devoluciones" nombreInforme="devoluciones" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+                descripcion="Lo devuelto de ventas ya cerradas, con IVA, por la fecha de la devolución."
+                resumen={`Devoluciones: ${mesA} ${pesos(d.devoluciones.valor.a)}, tasa ${porcentaje(d.devoluciones.tasa.a)}; ${mesB} ${pesosB(d.devoluciones.valor.b)}, tasa ${porcentaje(d.devoluciones.tasa.b)}.`}
+                tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
+                  ['Valor devuelto (con IVA)', pesos(d.devoluciones.valor.a), pesosB(d.devoluciones.valor.b)],
+                  ['Unidades devueltas', d.devoluciones.unidades.a, d.devoluciones.unidades.b ?? SIN_DATOS],
+                  ['Devoluciones', d.devoluciones.devoluciones.a, d.devoluciones.devoluciones.b ?? SIN_DATOS],
+                  ['Tasa de devolución', porcentaje(d.devoluciones.tasa.a), d.periodos.b.con_datos ? porcentaje(d.devoluciones.tasa.b) : SIN_DATOS],
+                ] }}>
+                <Destacado cifra={<CifraPrincipal titulo="Valor devuelto" valor={d.devoluciones.valor} {...comun} />}>
+                  <Detalle {...comun}>
+                    <Fila titulo="Devoluciones" valor={d.devoluciones.devoluciones} formato={sinFormato} {...comun} />
+                    <Fila titulo="Unidades" valor={d.devoluciones.unidades} formato={sinFormato} {...comun} />
+                    <FilaComparada
+                      titulo="Tasa de devolución" {...comun}
+                      textoA={porcentaje(d.devoluciones.tasa.a)}
+                      textoB={d.devoluciones.tasa.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : porcentaje(d.devoluciones.tasa.b)}
+                      cambio={d.devoluciones.tasa.puntos !== null && <span className="variacion neutra">{d.devoluciones.tasa.puntos > 0 ? '↑ +' : d.devoluciones.tasa.puntos < 0 ? '↓ −' : '→ '}{Math.abs(d.devoluciones.tasa.puntos).toLocaleString('es-CO', { minimumFractionDigits: 1 })} puntos</span>}
+                    />
+                  </Detalle>
+                </Destacado>
+                <p className="ayuda">Tasa = valor devuelto ÷ valor vendido (bruto) del mismo período.</p>
+              </Bloque>
 
-            <Bloque area="proveedores" titulo="Proveedores" informe="pagos-proveedores" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
-              resumen={`Pagado a proveedores: ${mesA} ${pesos(d.proveedores.pagado.a)}, ${mesB} ${d.proveedores.pagado.b === null ? SIN_DATOS : pesos(d.proveedores.pagado.b)}.`}
-              tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
-                ['Pagado a proveedores', pesos(d.proveedores.pagado.a), d.proveedores.pagado.b === null ? SIN_DATOS : pesos(d.proveedores.pagado.b)],
-                ['Por pagar al cierre', pesos(d.proveedores.por_pagar.a), d.proveedores.por_pagar.b === null ? SIN_DATOS : pesos(d.proveedores.por_pagar.b)],
-                ['Vencido al cierre', pesos(d.proveedores.vencido.a), d.proveedores.vencido.b === null ? SIN_DATOS : pesos(d.proveedores.vencido.b)],
-              ] }}>
-              <Destacado a={mesA} b={mesB}
-                cifra={<Cifra tamano="principal" titulo="Pagado" valor={d.proveedores.pagado} a={mesA} b={mesB} />}
-                grafico={<ParejaColumnas valor={d.proveedores.pagado} a={mesA} b={mesB} nombre="Pagado a proveedores" />}
-              />
-              <Detalle>
-                <Fila titulo="Por pagar al cierre" valor={d.proveedores.por_pagar} a={mesA} b={mesB} />
-                <Fila titulo="Vencido al cierre" valor={d.proveedores.vencido} a={mesA} b={mesB} />
-              </Detalle>
-              <div className="comp-seccion">
-                <h3>Por pagar al cierre</h3>
-                <ParejaColumnas valor={d.proveedores.por_pagar} a={mesA} b={mesB} nombre="Cuentas por pagar al cierre" />
-              </div>
-            </Bloque>
+              <Bloque area="cartera" titulo="Cartera" informe="recaudo-cartera" nombreInforme="recaudo de cartera" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+                descripcion="Abonos de clientes registrados en el período, sin los anulados. Los saldos son los del último día de cada período."
+                resumen={`Recaudo de cartera: ${mesA} ${pesos(d.cartera.recaudo.a)}, ${mesB} ${pesosB(d.cartera.recaudo.b)}.`}
+                tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
+                  ['Recaudo de cartera (abonos)', pesos(d.cartera.recaudo.a), pesosB(d.cartera.recaudo.b)],
+                  ['Recaudo SAS (anotación)', pesos(d.cartera.recaudo_sas.a), pesosB(d.cartera.recaudo_sas.b)],
+                  ['Cartera por cobrar al cierre', pesos(d.cartera.por_cobrar.a), pesosB(d.cartera.por_cobrar.b)],
+                  ['Cartera vencida al cierre', pesos(d.cartera.vencida.a), pesosB(d.cartera.vencida.b)],
+                ] }}>
+                <Destacado cifra={<CifraPrincipal titulo="Recaudo (abonos)" valor={d.cartera.recaudo} {...comun} />}>
+                  <Detalle {...comun}>
+                    <Fila titulo="Recaudo SAS (anotación)" valor={d.cartera.recaudo_sas} {...comun} />
+                    <Fila titulo="Por cobrar al cierre" valor={d.cartera.por_cobrar} {...comun} />
+                    <Fila titulo="Vencida al cierre" valor={d.cartera.vencida} {...comun} />
+                  </Detalle>
+                </Destacado>
+              </Bloque>
+            </div>
 
-            <Bloque area="devoluciones" titulo="Devoluciones" informe="devoluciones" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
-              resumen={`Devoluciones: ${mesA} ${pesos(d.devoluciones.valor.a)}, tasa ${porcentaje(d.devoluciones.tasa.a)}; ${mesB} ${d.devoluciones.valor.b === null ? SIN_DATOS : pesos(d.devoluciones.valor.b)}, tasa ${d.devoluciones.tasa.b === null ? '—' : porcentaje(d.devoluciones.tasa.b)}.`}
-              tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
-                ['Valor devuelto (con IVA)', pesos(d.devoluciones.valor.a), d.devoluciones.valor.b === null ? SIN_DATOS : pesos(d.devoluciones.valor.b)],
-                ['Unidades devueltas', d.devoluciones.unidades.a, d.devoluciones.unidades.b ?? SIN_DATOS],
-                ['Devoluciones', d.devoluciones.devoluciones.a, d.devoluciones.devoluciones.b ?? SIN_DATOS],
-                ['Tasa de devolución', porcentaje(d.devoluciones.tasa.a), d.periodos.b.con_datos ? porcentaje(d.devoluciones.tasa.b) : SIN_DATOS],
-              ] }}>
-              <Destacado a={mesA} b={mesB}
-                cifra={<Cifra tamano="principal" titulo="Valor devuelto" valor={d.devoluciones.valor} a={mesA} b={mesB} />}
-                grafico={<ParejaColumnas valor={d.devoluciones.valor} a={mesA} b={mesB} nombre="Valor devuelto" />}
-              />
-              <Detalle>
-                <Fila titulo="Unidades" valor={d.devoluciones.unidades} a={mesA} b={mesB} formato={sinFormato} />
-                <FilaComparada
-                  titulo="Tasa de devolución" a={mesA} b={mesB}
-                  textoA={porcentaje(d.devoluciones.tasa.a)}
-                  textoB={d.devoluciones.tasa.b === null ? (d.periodos.b.con_datos ? '—' : SIN_DATOS) : porcentaje(d.devoluciones.tasa.b)}
-                  cambio={d.devoluciones.tasa.puntos !== null && <span className="variacion neutra">{d.devoluciones.tasa.puntos > 0 ? '↑ +' : d.devoluciones.tasa.puntos < 0 ? '↓ −' : '→ '}{Math.abs(d.devoluciones.tasa.puntos).toLocaleString('es-CO', { minimumFractionDigits: 1 })} puntos</span>}
-                />
-              </Detalle>
-              <p className="ayuda">Tasa = valor devuelto ÷ valor vendido (bruto) del mismo período.</p>
-            </Bloque>
+            <div className="comp-grupo">
+              <h2 className="comp-grupo-titulo">Compras y pagos</h2>
+
+              <Bloque area="compras" titulo="Compras" informe="compras" nombreInforme="compras" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+                descripcion="Compras confirmadas, por la fecha del documento. Una remisión ya cubierta por una factura no se cuenta dos veces."
+                resumen={`Compras: ${mesA} ${pesos(d.compras.total.a)}, ${mesB} ${pesosB(d.compras.total.b)}.`}
+                tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
+                  ['Total comprado', pesos(d.compras.total.a), pesosB(d.compras.total.b)],
+                  ['Documentos', d.compras.documentos.a, d.compras.documentos.b ?? SIN_DATOS],
+                  ['De contado', pesos(d.compras.contado.a), pesosB(d.compras.contado.b)],
+                  ['A crédito', pesos(d.compras.credito.a), pesosB(d.compras.credito.b)],
+                  ...d.compras.proveedores.map((p) => [p.nombre, pesos(p.a), pesosB(p.b)]),
+                ] }}>
+                <Destacado cifra={<CifraPrincipal titulo="Total comprado" valor={d.compras.total} {...comun} />}>
+                  <Detalle {...comun}>
+                    <Fila titulo="Documentos" valor={d.compras.documentos} formato={sinFormato} {...comun} />
+                    <Fila titulo="De contado" valor={d.compras.contado} {...comun} />
+                    <Fila titulo="A crédito" valor={d.compras.credito} {...comun} />
+                  </Detalle>
+                </Destacado>
+                <div className="comp-seccion">
+                  <h4>Por proveedor</h4>
+                  <LeyendaPeriodos {...comun} />
+                  <ProveedoresComparados {...comun} resumen="Compras por proveedor, los 5 mayores y otros" filas={limitarProveedores(d.compras.proveedores)} />
+                </div>
+              </Bloque>
+
+              <Bloque area="proveedores" titulo="Proveedores" informe="pagos-proveedores" nombreInforme="pagos a proveedores" desde={d.periodos.a.desde} hasta={d.periodos.a.hasta}
+                descripcion="Pagos a proveedores registrados en el período, sin los anulados. Los saldos son los del último día de cada período."
+                resumen={`Pagado a proveedores: ${mesA} ${pesos(d.proveedores.pagado.a)}, ${mesB} ${pesosB(d.proveedores.pagado.b)}.`}
+                tabla={{ cabeza: ['Concepto', mesA, mesB], filas: [
+                  ['Pagado a proveedores', pesos(d.proveedores.pagado.a), pesosB(d.proveedores.pagado.b)],
+                  ['Por pagar al cierre', pesos(d.proveedores.por_pagar.a), pesosB(d.proveedores.por_pagar.b)],
+                  ['Vencido al cierre', pesos(d.proveedores.vencido.a), pesosB(d.proveedores.vencido.b)],
+                ] }}>
+                <Destacado cifra={<CifraPrincipal titulo="Pagado" valor={d.proveedores.pagado} {...comun} />}>
+                  <Detalle {...comun}>
+                    <Fila titulo="Por pagar al cierre" valor={d.proveedores.por_pagar} {...comun} />
+                    <Fila titulo="Vencido al cierre" valor={d.proveedores.vencido} {...comun} />
+                  </Detalle>
+                </Destacado>
+              </Bloque>
+            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
