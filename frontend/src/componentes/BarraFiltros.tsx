@@ -10,15 +10,17 @@ import Icono from './Icono'
  * (`children`), el contador de filtros activos y "Limpiar filtros" (solo si hay alguno). Se envuelve
  * en varias líneas; campos de 44 px; etiquetas visibles.
  */
-export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase }: {
+export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, children, clase, limpiarDiscreto = false }: {
   busqueda?: { valor: string; onCambio: (v: string) => void; placeholder: string; etiqueta?: string }
   /** `fechasLibres` (Cartera): arranca en «Personalizado», deja vaciar Desde y Hasta y no topa «Hasta» en hoy. */
-  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS }
+  periodo?: { desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; fechasLibres?: boolean; atajos?: typeof ATAJOS; etiqueta?: string; agruparRango?: boolean }
   activos: number
   onLimpiar: () => void
   children?: ReactNode
   /** Clase extra de la barra (p. ej. `barra-compras`, S-91). */
   clase?: string
+  /** S-102 (Cartera): «Limpiar filtros» como enlace discreto, sin contador, y solo si hay algún filtro activo. */
+  limpiarDiscreto?: boolean
 }) {
   const id = useId()
   return (
@@ -26,7 +28,10 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
       {busqueda && <Buscador id={`${id}-q`} {...busqueda} />}
       {periodo && <Periodo id={`${id}-periodo`} {...periodo} />}
       {children}
-      {activos > 0 && (
+      {activos > 0 && limpiarDiscreto && (
+        <button type="button" className="enlace barra-filtros-limpiar-enlace" onClick={onLimpiar}>Limpiar filtros</button>
+      )}
+      {activos > 0 && !limpiarDiscreto && (
         <div className="barra-filtros-limpiar">
           <span className="ayuda" aria-live="polite">{activos === 1 ? '1 filtro activo' : `${activos} filtros activos`}</span>
           <button type="button" className="secundario boton-44" onClick={onLimpiar}>Limpiar filtros</button>
@@ -70,7 +75,7 @@ export function Buscador({ id: idProp, valor, onCambio, placeholder, etiqueta = 
  * hacia adelante y tiene «Todos»); `futuro` deja elegir fechas posteriores a hoy. Se exporta para poder
  * ponerlo en otra posición de la barra, como `Buscador`.
  */
-export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false, fechasLibres = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean; fechasLibres?: boolean }) {
+export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = false, fechasLibres = false, etiqueta = 'Período', agruparRango = false }: { id: string; desde: string; hasta: string; onCambio: (desde: string, hasta: string) => void; atajos?: typeof ATAJOS; futuro?: boolean; fechasLibres?: boolean; etiqueta?: string; agruparRango?: boolean }) {
   const [personal, setPersonal] = useState(() => fechasLibres || atajoDe(desde, hasta, atajos) === 'personalizado')
   const atajo = personal ? 'personalizado' : atajoDe(desde, hasta, atajos)
   const errorRango = desde && hasta && desde > hasta ? '«Desde» no puede ser posterior a «Hasta».' : null
@@ -78,7 +83,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
   return (
     <>
       <label className="barra-filtros-campo" htmlFor={id}>
-        <span className="etiqueta-campo">Período</span>
+        <span className="etiqueta-campo">{etiqueta}</span>
         <select
           id={id}
           value={atajo}
@@ -95,7 +100,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
         </select>
       </label>
       {atajo === 'personalizado' && (
-        <>
+        <span className={agruparRango ? 'barra-filtros-rango' : 'barra-filtros-rango-suelto'} role={agruparRango ? 'group' : undefined} aria-label={agruparRango ? 'Rango de fechas' : undefined}>
           <label className="barra-filtros-campo">
             <span className="etiqueta-campo">Desde</span>
             <input type="date" max={hasta || (fechasLibres || futuro ? undefined : hoy)} value={desde} onChange={(e) => (e.target.value || fechasLibres) && onCambio(e.target.value, hasta)} />
@@ -105,7 +110,7 @@ export function Periodo({ id, desde, hasta, onCambio, atajos = ATAJOS, futuro = 
             <input type="date" min={desde || undefined} max={fechasLibres || futuro ? undefined : hoy} value={hasta} onChange={(e) => (e.target.value || fechasLibres) && onCambio(desde, e.target.value)} />
             {errorRango && <span className="ayuda error" role="alert">{errorRango}</span>}
           </label>
-        </>
+        </span>
       )}
     </>
   )

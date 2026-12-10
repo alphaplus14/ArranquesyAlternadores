@@ -2770,6 +2770,11 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 /* Dos filas cortas: el corte obliga el salto después de «Orden» (el margen negativo anula la separación que añadiría su línea vacía). */
 .barra-compras > .barra-corte { flex: 0 0 100%; height: 0; margin-top: -10px; }
 .barra-compras > .chip-filtro { align-self: flex-end; min-height: 44px; }
+.barra-cartera > .chip-filtro { align-self: flex-end; min-height: 44px; }
+/* Cartera (S-102): rango Desde/Hasta en un solo control; «Limpiar filtros» como enlace discreto; el resto de pantallas conserva su barra. */
+.barra-filtros-rango-suelto { display: contents; }
+.barra-filtros-rango { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 auto; }
+.barra-cartera > .barra-filtros-limpiar-enlace { align-self: flex-end; min-height: 44px; font-size: 0.85rem; color: var(--suave); }
 @media (min-width: 900px) {
   .barra-compras > .barra-filtros-busqueda { flex: 1 1 11rem; min-width: 11rem; }
   .barra-compras .selector.filtro { width: 12rem; min-width: 0; }
@@ -3969,3 +3974,12 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .detalle-compra .tabla-lineas.confirmado .ref-codigo { color: var(--suave); font-size: 0.78rem; font-weight: 400; }
 .detalle-compra .tabla-lineas.confirmado tr.linea-quitada td,
 .detalle-compra .tabla-lineas.confirmado tr.linea-quitada td :is(span, small, button) { color: var(--suave); text-decoration: line-through; }
+
+/* Cartera (S-124, S-102): la página ocupa el alto disponible; solo el cuerpo de la tabla hace scroll, con el encabezado fijo
+   (la base es .pagina-tabla-fija + .tabla-viva.llena). Filas de ~64 px, montos a la derecha y «Vencido» en el rojo de peligro. */
+.pagina-cartera > .tarjeta-tabla > .tabla-cartera-caja { flex: 1 1 auto; min-height: 14rem; }
+.tabla-cartera td { height: 64px; box-sizing: border-box; vertical-align: middle; }
+.tabla-cartera td.col-numero, .tabla-cartera th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-cartera td[data-etiqueta="Cliente"] .nombre-fila { font-weight: 600; }
+.tabla-cartera td[data-etiqueta="Cliente"] small.bloque { color: var(--suave); }
+.tabla-cartera td[data-etiqueta="Vencido"].agotado { color: var(--peligro); font-weight: 600; }
