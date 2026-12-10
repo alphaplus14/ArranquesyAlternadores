@@ -442,6 +442,8 @@ class ReporteService
             'venta_id' => $m['venta_id'] ?? null,
             'abono_id' => $m['abono_id'] ?? null,
             'vence_el' => $m['vence_el'] ?? null,
+            // S-124: el movimiento completo de la cartera, para mostrarlo igual que en el mostrador.
+            'movimiento' => $m,
         ]);
 
         return $this->filtrarEstadoCuenta([

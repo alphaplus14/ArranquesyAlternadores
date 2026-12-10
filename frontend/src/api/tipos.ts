@@ -993,6 +993,8 @@ export type TipoMovimientoCuenta =
   | 'factura' | 'remision' | 'remision_cubierta' | 'pago' | 'anulacion_pago'
 
 export interface FilaEstadoCuenta {
+  /** S-124: solo en clientes; el movimiento completo de la cartera. */
+  movimiento?: MovimientoCuenta
   fecha: string
   tipo: TipoMovimientoCuenta
   detalle: string

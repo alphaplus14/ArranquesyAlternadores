@@ -6,6 +6,7 @@ import { infoPagina, type EstadoCuentaInforme as Estado } from '../../api/tipos'
 import BarraFiltros, {CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import Paginacion from '../../componentes/Paginacion'
+import CeldaMovimiento, { CifraMovimiento } from '../../componentes/cartera/CeldaMovimiento'
 import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
@@ -17,8 +18,10 @@ import '../../componentes/cartera.css'
  * período incluyen todos los movimientos. Filtros en la URL con prefijo `ec_` (convive con los de la
  * cuenta). Por defecto, los últimos 90 días.
  */
-export default function EstadoCuenta({ ruta, hueco }: {
+export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
   ruta: string
+  /** S-124: la cuenta de un cliente usa la misma jerarquía que el mostrador; la de proveedor no cambia. */
+  deCliente?: boolean
   /** Fila de la cuenta donde van los filtros, junto al selector de sección (S-124). */
   hueco: HTMLDivElement | null
 }) {
@@ -56,15 +59,31 @@ export default function EstadoCuenta({ ruta, hueco }: {
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="movimientos" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
-        <table aria-busy={isFetching}>
+        <table aria-busy={isFetching} className={deCliente ? 'tabla-estado' : undefined}>
           <thead>
-            <tr><th>Fecha</th><th>Detalle</th><th>Vence</th><th className="cifra">Cargo</th><th className="cifra">Abono o pago</th><th className="cifra">Saldo</th></tr>
+            {deCliente
+              ? <tr><th>Fecha</th><th>Movimiento</th><th>Vence</th><th className="cifra">Cargo (IVA incl.)</th><th className="cifra">Abono</th><th className="cifra">Saldo</th></tr>
+              : <tr><th>Fecha</th><th>Detalle</th><th>Vence</th><th className="cifra">Cargo</th><th className="cifra">Abono o pago</th><th className="cifra">Saldo</th></tr>}
           </thead>
           <tbody>
             {data && (
-              <tr className="fila-anterior"><td>{fechaCorta(data.desde)}</td><td>Saldo anterior</td><td /><td /><td /><td className="cifra">{pesos(data.saldo_anterior)}</td></tr>
+              <tr className="fila-anterior">
+                <td>{fechaCorta(data.desde)}</td><td>Saldo anterior</td><td />
+                <td className={deCliente ? 'cifra mov-atenuado' : undefined}>{deCliente && '—'}</td>
+                <td className={deCliente ? 'cifra mov-atenuado' : undefined}>{deCliente && '—'}</td>
+                <td className={deCliente ? 'cifra mov-saldo' : 'cifra'}>{deCliente ? <strong>{pesos(data.saldo_anterior)}</strong> : pesos(data.saldo_anterior)}</td>
+              </tr>
             )}
-            {data?.data.map((m, i) => (
+            {data?.data.map((m, i) => deCliente && m.movimiento ? (
+              <tr key={`${m.tipo}-${m.venta_id ?? m.abono_id}-${i}`} className={m.movimiento.anulado ? 'movimiento-anulado' : undefined}>
+                <td>{fechaCorta(m.fecha)}</td>
+                <td><CeldaMovimiento m={m.movimiento} /></td>
+                <td>{m.vence_el ? fechaCorta(m.vence_el) : <span className="mov-atenuado">—</span>}</td>
+                <td className="cifra"><CifraMovimiento valor={m.cargo} /></td>
+                <td className="cifra"><CifraMovimiento valor={m.abono} abono tachado={m.movimiento.anulado} /></td>
+                <td className="cifra mov-saldo"><strong>{pesos(m.saldo)}</strong></td>
+              </tr>
+            ) : (
               <tr key={`${m.tipo}-${m.venta_id ?? m.ingreso_id ?? m.abono_id ?? m.pago_id}-${i}`}>
                 <td>{fechaCorta(m.fecha)}</td>
                 <td>{m.detalle}</td>

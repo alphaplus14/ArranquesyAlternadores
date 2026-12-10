@@ -142,7 +142,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
         <div className="flujo">
           {pestana === 'facturas' && <FacturasConSaldo config={c} titular={t.nombre} hueco={hueco} />}
           {pestana === 'historial' && <HistorialDinero config={c} titular={t.nombre} hueco={hueco} />}
-          {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} />}
+          {pestana === 'estado' && <EstadoCuenta ruta={c.rutaEstado} hueco={hueco} deCliente={c.tipo === 'cliente'} />}
         </div>
       </section>
     </div>
