@@ -19,6 +19,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import { hoyEnBogota, mesCompleto } from '../../utilidades/periodos'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import './cartera.css'
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
 
@@ -69,7 +70,7 @@ export default function Cartera() {
   }
 
   return (
-    <div className="pila">
+    <div className="pila pagina-tabla-fija pagina-cartera">
       <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
@@ -86,9 +87,10 @@ export default function Cartera() {
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
         <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
+        <div className="cartera-resumen-antiguedad"><BarraAntiguedad valores={t?.antiguedad ?? CERO} /></div>
       </Resumen>
 
-      <section className="tarjeta-pagina">
+      <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
           busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura de Contapyme', etiqueta: 'Buscar' }}
           periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), fechasLibres: true }}
@@ -100,7 +102,6 @@ export default function Cartera() {
           <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
         </BarraFiltros>
 
-        <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
         {aviso && <AvisoPagina tono="ok">{aviso}</AvisoPagina>}
 
         {filas.length === 0 && error ? (
@@ -108,7 +109,7 @@ export default function Cartera() {
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
-          <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
+          <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena" aria-busy={cargando}>
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
             <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>

@@ -1,0 +1,48 @@
+/*
+ * Cartera de clientes: la tabla ocupa el alto que queda (un solo scroll, el de la tabla, con encabezado fijo) y la paginación queda
+ * debajo. El resumen y la antigüedad viven en la franja plegable de arriba. Solo presentación; sin `font-family`.
+ */
+.pagina-cartera .resumen { margin-bottom: 0; }
+.pagina-cartera .resumen-barra { min-height: 40px; }
+/* La antigüedad ocupa toda la fila del resumen abierto. */
+.pagina-cartera .cartera-resumen-antiguedad { grid-column: 1 / -1; }
+.pagina-cartera > .tarjeta-tabla { padding-top: 8px; padding-bottom: 4px; }
+.pagina-cartera .barra-lista { margin-bottom: 8px; }
+/* Filas más bajas: más clientes a la vista. */
+.pagina-cartera .tabla-cartera tbody td { padding-top: 7px; padding-bottom: 7px; }
+.pagina-cartera .tabla-cartera thead th { padding-top: 8px; padding-bottom: 8px; }
+.pagina-cartera .tabla-cartera .nombre-fila { font-weight: 600; }
+.pagina-cartera .paginacion { margin: 0; padding-block: 4px; }
+@media (max-width: 768px) {
+  .pagina-cartera .tabla-viva.llena { max-height: none; }
+}
+
+/* Barra de filtros más baja y en una sola línea cuando cabe: campos de 38 px y buscador que cede ancho. */
+.pagina-cartera .barra-lista { gap: 6px 10px; margin-top: 0; }
+.pagina-cartera .barra-lista .barra-filtros-campo > input,
+.pagina-cartera .barra-lista .barra-filtros-campo > select,
+.pagina-cartera .barra-lista .barra-filtros-busqueda .campo-unico input { min-height: 38px; }
+.pagina-cartera .barra-lista > .barra-filtros-busqueda { flex: 1 1 12rem; min-width: 11rem; }
+.pagina-cartera .barra-lista input[type='date'] { max-width: 9.5rem; }
+.pagina-cartera .barra-lista .barra-filtros-check { min-height: 38px; font-size: 0.9rem; gap: 6px; }
+.pagina-cartera .barra-lista .barra-filtros-limpiar { gap: 6px 10px; }
+.pagina-cartera .barra-lista .barra-filtros-limpiar button { min-height: 38px; }
+@media (max-width: 768px) {
+  .pagina-cartera .barra-lista .barra-filtros-campo > input,
+  .pagina-cartera .barra-lista .barra-filtros-campo > select { min-height: 44px; }
+  .pagina-cartera .barra-lista input[type='date'] { max-width: none; }
+}
+.pagina-cartera .barra-lista > .barra-filtros-busqueda { flex: 1 1 9rem; min-width: 9rem; }
+.pagina-cartera .barra-lista input[type='date'] { max-width: 8.8rem; padding-inline: 8px; }
+.pagina-cartera .barra-lista select { max-width: 9.5rem; }
+.pagina-cartera .barra-lista .barra-filtros-limpiar { font-size: 0.85rem; }
+/* Con el menú lateral del mostrador la vista pierde un relleno extra (20 px arriba y abajo): se descuenta para que no haya scroll de página. */
+@media (min-width: 769px) and (min-height: 601px) {
+  html:not(.app-admin) .pagina-cartera.pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 40px); }
+  html.app-admin .pagina-cartera.pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 16px); }
+}
+.pagina-cartera.pila { gap: 8px; }
+.pagina-cartera .resumen-barra { min-height: 34px; padding-block: 4px; }
+.pagina-cartera > .tarjeta-tabla { padding-top: 4px; }
+.pagina-cartera .barra-lista .barra-filtros-limpiar button { min-height: 32px; }
+.pagina-cartera .barra-lista { margin-bottom: 6px; }
