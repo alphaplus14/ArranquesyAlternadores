@@ -21,7 +21,7 @@ function ListaMeses({ id, valor, sinMes, onCambio, describedBy }: { id: string; 
     <select id={id} className="comp-lista-meses" value={valor} onChange={(e) => onCambio(e.target.value)} aria-describedby={describedBy}>
       {mesesPorAnio(actual, 36, [valor]).map((g) => (
         <optgroup key={g.anio} label={g.anio}>
-          {g.meses.filter((m) => m !== sinMes).map((m) => <option key={m} value={m}>{nombreMes(m)}{m === actual ? ' (este mes)' : ''}</option>)}
+          {g.meses.filter((m) => m !== sinMes).map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}
         </optgroup>
       ))}
     </select>
@@ -60,7 +60,11 @@ export default function SelectorPeriodo({ filtros, fijar, mesB }: { filtros: Fil
   return (
     <div className="comp-controles">
       <div className="comp-campo comp-campo-mes">
-        <label className="etiqueta-campo" htmlFor={`${id}-mes`}>Mes</label>
+        {/* «Volver a este mes» va en la línea del rótulo: aparecer o desaparecer no mueve ningún otro control. */}
+        <div className="comp-campo-mes-cabeza">
+          <label className="etiqueta-campo" htmlFor={`${id}-mes`}>Mes</label>
+          {!esActual && <button type="button" className="boton secundario comp-boton-hoy" onClick={() => irAlMes(actual)}>Volver a este mes</button>}
+        </div>
         <div className="comp-paso">
           <button
             type="button" className="boton secundario comp-paso-boton comp-paso-anterior"
@@ -74,12 +78,6 @@ export default function SelectorPeriodo({ filtros, fijar, mesB }: { filtros: Fil
             title={esActual ? 'Este es el mes actual: no hay un mes siguiente con datos' : `Ver el mes siguiente: ${nombreMes(siguiente)}`}
             disabled={esActual} onClick={() => irAlMes(siguiente)}
           ><Icono nombre="abrir" /></button>
-          {/* En el mes actual no se ve, pero reserva su lugar: aparecer o desaparecer no mueve los demás controles. */}
-          <button
-            type="button" className="boton secundario comp-boton-hoy" data-oculto={esActual || undefined}
-            aria-hidden={esActual || undefined} tabIndex={esActual ? -1 : undefined} disabled={esActual}
-            onClick={() => irAlMes(actual)}
-          >Volver a este mes</button>
         </div>
       </div>
 
