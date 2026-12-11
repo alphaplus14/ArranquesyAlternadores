@@ -59,8 +59,8 @@ export function comoLista(valor: Busqueda['referencias'] | undefined): Referenci
 /** S-82: fila pintada en el listado: un universal, una referencia sin universal o una hija desplegada. */
 export type FilaVista =
   | { clase: 'universal'; u: UniversalInventario }
-  | { clase: 'referencia'; r: Referencia }
-  | { clase: 'hija'; r: Referencia; u: UniversalInventario; ultima: boolean }
+  | { clase: 'referencia'; r: Referencia; par: boolean }
+  | { clase: 'hija'; r: Referencia; u: UniversalInventario; ultima: boolean; par: boolean }
 
 /**
  * S-82 (ajuste): orden de las hijas dentro del grupo, solo presentación. Primero las activas con

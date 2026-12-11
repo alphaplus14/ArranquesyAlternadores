@@ -151,12 +151,13 @@ export default function Productos() {
   }, [items, claveLista, universalParam, resaltadas])
 
   /** Lista plana de lo visible: cada universal desplegado inserta sus referencias debajo. */
-  const filas = useMemo<FilaVista[]>(() => items.flatMap((i): FilaVista[] => {
-    if (i.tipo === 'referencia') return [{ clase: 'referencia', r: i }]
+  const filas = useMemo<FilaVista[]>(() => items.flatMap((i, n): FilaVista[] => {
+    // S-182: la cebra sale de la posición real en la lista, no de la fila que la ventana virtual recicla.
+    if (i.tipo === 'referencia') return [{ clase: 'referencia', r: i, par: n % 2 === 1 }]
     const grupo: FilaVista[] = [{ clase: 'universal', u: i }]
     if (desplegados.has(i.id)) {
       const hijas = [...i.referencias].sort(ordenHijas)
-      hijas.forEach((r, k) => grupo.push({ clase: 'hija', r, u: i, ultima: k === hijas.length - 1 }))
+      hijas.forEach((r, k) => grupo.push({ clase: 'hija', r, u: i, ultima: k === hijas.length - 1, par: k % 2 === 1 }))
     }
     return grupo
   }), [items, desplegados])
@@ -509,7 +510,7 @@ export default function Productos() {
                         role="row"
                         key={claveFila(f)}
                         id={hija ? idHija(f.u.id, r.id) : undefined}
-                        className={`tabla-rejilla tabla-fila${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
+                        className={`tabla-rejilla tabla-fila${f.par ? ' fila-par' : ''}${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
                         style={{ height: alto }}
                         onKeyDown={hija ? (e) => plegarConEsc(e, f.u) : undefined}
                         onDoubleClick={dobleClic(movimientosDeReferencia && (() => movimientosDeReferencia(r)))}

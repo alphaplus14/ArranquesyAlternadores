@@ -110,6 +110,8 @@ export default function Agotados() {
   /** Filas agotadas cuyo universal tiene existencia en otras referencias (cada fila lo marca; la alerta lo resume). */
   const enOtras = agotados.filas.filter((r) => r.codigo_universal && (r.universal_existencia ?? 0) > 0).length
   const grupos = porProveedor(agotados.filas)
+  // S-182: la cebra corre seguida a lo largo de los grupos (cada proveedor es su propio <tbody>).
+  const antesDelGrupo = grupos.map((_, i) => grupos.slice(0, i).reduce((s, x) => s + x.filas.length, 0))
   // El servidor no manda el total por proveedor: el primer grupo de una página que no es la primera y el último de una que
   // no es la última pueden estar partidos, y su conteo se aclara como «en esta página».
   const posiblementePartido = (i: number) => !!agotados.info && ((i === 0 && agotados.info.actual > 1) || (i === grupos.length - 1 && agotados.info.actual < agotados.info.ultima))
@@ -165,8 +167,8 @@ export default function Agotados() {
                           </th>
                         </tr>
                       )}
-                      {g.filas.map((r) => (
-                        <tr key={r.id} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
+                      {g.filas.map((r, k) => (
+                        <tr key={r.id} className={(antesDelGrupo[i] + k) % 2 === 1 ? 'fila-par' : undefined} onClick={() => setAbierto({ tipo: 'referencia', id: r.id })}>
                           <td data-etiqueta="Código" className="col-codigo">
                             <button type="button" className="enlace abrir-producto" title={r.codigo_referencia} aria-label={`Ver el detalle de ${r.codigo_referencia}`} onClick={(e) => { e.stopPropagation(); setAbierto({ tipo: 'referencia', id: r.id }) }}>{r.codigo_referencia}</button>
                           </td>

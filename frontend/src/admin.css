@@ -485,3 +485,41 @@ html.app-admin .actividad-mas { display: flex; justify-content: center; padding-
 
 /* S-70: tamaños de letra de las tablas que usan los estilos del admin (acotados al admin: no cambian los demás roles). */
 html.app-admin { --letra-tabla: 1rem; --letra-tabla-sec: 0.8rem; --letra-tabla-th: 0.75rem; }
+
+/* ───────────── 26. Cebra en todas las tablas del admin (S-182) ─────────────
+   Pedido del dueño (10-dic-2026), solo presentación; amplía S-174 (Actividad) a todas las tablas.
+   Las filas pares llevan --fondo-app (el mismo tono de Actividad) y el hover va en --fila-hover. Los estados mandan
+   sobre la cebra (hover, foco, resaltada, error, grupo, totales): por eso llevan :not(#_), que sube su peso por
+   encima de la regla de cebra de index.css. No cambia alturas, rellenos ni la letra (S-172, S-173 y S-178). */
+/* Tablas <table>: index.css ya pinta las filas pares con --fila-par; en el admin ese tono es el de Actividad. */
+html.app-admin { --fila-par: var(--fondo-app); --fila-total: var(--titulo-suave); }
+/* Agotados: cada proveedor es su propio <tbody> con su encabezado de grupo, así que nth-child reiniciaría la cebra en cada
+   grupo (y con un solo ítem por grupo nunca se vería). Agotados.tsx marca `fila-par` con la posición corrida. */
+html.app-admin .tabla-agotados tbody tr:not(.fila-par):not(#_) td { background: var(--panel); }
+html.app-admin .tabla-agotados tbody tr.fila-par:not(#_) td { background: var(--fondo-app); }
+html.app-admin table:not(.tabla-marcos) tbody tr:hover:not(.fila-error):not(.fila-edicion):not(#_) td,
+html.app-admin table:not(.tabla-marcos) tbody tr:focus-within:not(.fila-error):not(.fila-edicion):not(#_) td { background: var(--fila-hover); }
+html.app-admin table:not(.tabla-marcos) tbody tr.resaltada:not(#_) td { background: var(--resaltada-fondo); }
+html.app-admin table:not(.tabla-marcos) tbody tr.fila-total:not(#_) td { background: var(--fila-total); }
+html.app-admin table:not(.tabla-marcos) tbody tr.sin-cerrar:not(#_) td { background: var(--panel-2); }
+html.app-admin table:not(.tabla-marcos) tbody tr:is(.fila-error, .fila-con-error):not(#_) td { background: var(--error-fondo); }
+html.app-admin table:not(.tabla-marcos) tbody tr.fila-edicion:not(#_) td { background: var(--fila-edicion); }
+html.app-admin table:not(.tabla-marcos) tbody tr.fila-quitando:not(#_) td { background: color-mix(in srgb, var(--peligro-texto) 10%, var(--fondo-tarjeta)); }
+html.app-admin table:not(.tabla-marcos) tbody tr.fila-aplicada:not(#_) td { background: color-mix(in srgb, var(--primario, #2563eb) 8%, transparent); }
+html.app-admin table:not(.tabla-marcos) tbody tr.fila-grupo.fila-resaltada:not(#_) td { background: color-mix(in srgb, var(--acento, #F8C800) 28%, transparent); }
+/* Tablas con filas en marco (catálogos, cuentas): cada celda lleva su fondo, así que la cebra va en la celda. */
+html.app-admin .tabla-marcos tbody tr:nth-child(even):not(.tabla-marcos-vacia) td { background: var(--fondo-app); }
+html.app-admin .tabla-marcos tbody tr:hover:not(.tabla-marcos-vacia):not(#_) td { background: var(--fila-hover); }
+/* Tablas en rejilla (Inventario): la paridad la calcula Productos.tsx con la posición real de la fila en la
+   lista (`fila-par`), no con nth-child, porque la ventana virtual recicla filas al desplazarse. Los universales
+   conservan su fondo propio (--panel-2) y no alternan; las referencias sueltas alternan entre sí y las hijas
+   alternan dentro de su universal. */
+html.app-admin .tabla-fila.fila-par { background: var(--fondo-app); }
+html.app-admin .tabla-fila.fila-par:hover:not(#_) { background: var(--fila-hover); }
+html.app-admin .tabla-fila.fila-par.resaltada:not(#_) { background: var(--resaltada-fondo); }
+/* En tarjetas (pantalla angosta) cada fila es una tarjeta con borde: sin cebra. */
+html.app-admin .listado-tarjetas .tabla-rejilla.tabla-fila.fila-par:not(.resaltada):not(:hover):not(#_) { background: var(--panel); }
+/* Tablas apiladas (≤ 768 px) se vuelven tarjetas con borde: conservan su aspecto de tarjeta, sin cebra. */
+@media (max-width: 768px) {
+  html.app-admin .tabla-apilable tbody tr:nth-child(even):not(.resaltada):not(.fila-error):not(.fila-con-error):not(.fila-edicion):not(.fila-total):not(.sin-cerrar):not(:hover):not(#_) td { background: transparent; }
+}
