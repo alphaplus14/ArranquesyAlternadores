@@ -463,8 +463,8 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna boton-fila-icono">
-            {a.cliente && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
+          <td className="boton-fila-columna">
+            {a.cliente && <BotonFila variante="ver" cuadrado title="Ver cliente" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -495,7 +495,7 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
           <td className="cifra"><strong>{pesos(c.recuperado)}</strong></td>
           <td>{fechaCorta(c.ultimo_abono)}</td>
           <td className="cifra">{pesos(c.saldo_actual)}</td>
-          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
+          <td className="boton-fila-columna"><BotonFila variante="ver" cuadrado title="Ver cliente" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
         </tr>
       ))}
       total={(
@@ -574,8 +574,8 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna boton-fila-icono">
-            {p.proveedor && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
+          <td className="boton-fila-columna">
+            {p.proveedor && <BotonFila variante="ver" cuadrado title="Ver proveedor" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -649,7 +649,7 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
           <td className="cifra"><strong>{pesos(p.pagado)}</strong></td>
           <td>{p.ultimo_pago ? fechaCorta(p.ultimo_pago) : '—'}</td>
           <td className="cifra">{pendiente(p.pendiente_actual)}</td>
-          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
+          <td className="boton-fila-columna"><BotonFila variante="ver" cuadrado title="Ver proveedor" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
         </tr>
       ))}
       total={(

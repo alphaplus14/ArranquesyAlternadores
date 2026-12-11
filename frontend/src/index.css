@@ -461,6 +461,12 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
   transition: transform 160ms ease;
 }
 .resumen.abierto .resumen-chevron { transform: rotate(180deg); }
+/* S-124: resumen de cartera y cuentas en una línea baja (~34 px). */
+.resumen.resumen-linea { margin-bottom: 8px; }
+.resumen-linea .resumen-barra { box-sizing: border-box; min-height: 34px; padding: 3px 12px; }
+.resumen-linea .resumen-datos { font-variant-numeric: tabular-nums; }
+.resumen-barra.sin-detalle { cursor: default; }
+.resumen-barra.sin-detalle:hover { background: var(--panel); }
 .resumen.abierto .resumen-barra { border-radius: var(--radio) var(--radio) 0 0; box-shadow: none; }
 .resumen.abierto .medidas {
   padding: 16px;
@@ -2042,18 +2048,17 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 }
 
 /* RF-15 / RF-18 (S-30): cartera de clientes. */
-.cartera-antiguedad { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
-.cartera-antiguedad-titulo { font-size: 0.85rem; color: var(--suave); font-weight: 600; }
-.cartera-antiguedad-barra { display: flex; width: 100%; height: 12px; border-radius: 999px; overflow: hidden; background: var(--suave-fondo); }
+/* S-124: antigüedad compacta: barra de 6 px y una sola línea con los cinco rangos. */
+.cartera-antiguedad { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.cartera-antiguedad-barra { display: flex; width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: var(--suave-fondo); }
 .cartera-antiguedad-barra .tramo { min-width: 4px; }
-.cartera-antiguedad-rangos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.cartera-antiguedad-rangos li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; min-width: 0; }
-/* Nada se parte por palabras: nombre y monto en una línea; la fuente baja con el ancho en vez de partir. */
-.cartera-antiguedad-rangos li strong { font-size: clamp(0.8rem, 1.5vw, 0.95rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cartera-antiguedad-rangos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.cartera-antiguedad-rangos li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cartera-antiguedad-rangos li strong { font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .cartera-antiguedad-rangos li:not(.con-valor) strong { color: var(--suave); font-weight: 500; }
-.rango-nombre { font-size: clamp(0.7rem, 1.3vw, 0.78rem); color: var(--suave); white-space: nowrap; }
-.cartera-antiguedad-rangos li { position: relative; padding-left: 22px; }
-.cartera-antiguedad-rangos .punto { position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; }
+.cartera-antiguedad-rangos li.antiguedad-alerta .rango-nombre, .cartera-antiguedad-rangos li.antiguedad-alerta strong { color: var(--aviso); font-weight: 700; }
+.rango-nombre { font-size: 0.8rem; color: var(--suave); }
+.cartera-antiguedad-rangos .punto { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .tramo.al_dia, .punto.al_dia { background: var(--tramo-al-dia); }
 .tramo.d1_30, .punto.d1_30 { background: var(--tramo-d1-30); }
 .tramo.d31_60, .punto.d31_60 { background: var(--tramo-d31-60); }
@@ -2062,8 +2067,9 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
 /* Detalle de cartera: filtros de "Ventas a crédito" (S-30). */
 .filtros-ventas-cartera { align-items: flex-start; }
 .filtros-ventas-cartera select, .filtros-ventas-cartera input, .filtros-ventas-cartera .busca input { min-height: 44px; box-sizing: border-box; }
-.filtros-ventas-cartera .limpiar-filtros { align-self: flex-end; }
-.contador-ventas { margin: 4px 0 8px; min-height: 1.2em; }
+.filtros-ventas-cartera .busca { flex: 1 1 14rem; min-width: 0; }
+.fila-seccion > .filtros-ventas-cartera { margin: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.filtros-ventas-cartera .limpiar-reserva { display: inline-flex; align-items: center; width: 6.75rem; min-height: 44px; }
 .vacio-con-accion { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .vacio-con-accion p { margin: 0; }
 .coincidencia-venta { color: var(--primario); font-weight: 600; }
@@ -2264,10 +2270,6 @@ input[aria-invalid='true']:not([type='checkbox']):not([type='radio']):focus-visi
   .tabla-lote td.celda-unidades::before { display: none; }
 }
 .chip.saldo-favor { background: var(--ok-fondo); color: var(--ok); font-weight: 600; }
-.chip.estado-venta { font-weight: 600; white-space: nowrap; }
-.chip.estado-venta.al_dia { background: var(--ok-fondo); color: var(--ok); }
-.chip.estado-venta.por_vencer { background: var(--aviso-fondo); color: var(--aviso); }
-.chip.estado-venta.vencida { background: var(--error-fondo); color: var(--peligro); }
 .chip.anulado { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
 small.bloque { display: block; font-size: 0.8rem; }
 .movimiento-anulado .texto-movimiento, .valor-tachado { text-decoration: line-through; color: var(--suave); }
@@ -2277,11 +2279,9 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .tabla-cartera .acciones-fila { justify-content: flex-end; }
 .datos-abono { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 639px) {
-  .cartera-antiguedad-rangos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filtros-ventas-cartera { flex-direction: column; align-items: stretch; }
   .filtros-ventas-cartera label, .filtros-ventas-cartera .busca { width: 100%; }
   .filtros-ventas-cartera select, .filtros-ventas-cartera input { width: 100%; }
-  .filtros-ventas-cartera .limpiar-filtros { align-self: stretch; width: 100%; }
   .tabla-cartera td.celda-accion .acciones-fila > * { flex: 1; }
   .datos-abono { grid-template-columns: 1fr; }
 }
@@ -2517,11 +2517,6 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
   .accion-encabezado > .primario { width: 100%; }
 }
 /* S-79: tarjetas de antigüedad: "Saldo" resaltado; más de 30 días con valor, en advertencia. */
-.antiguedad .antiguedad-saldo { border-width: 2px; border-color: var(--primario); }
-.antiguedad .antiguedad-saldo strong { font-size: 1.1rem; }
-.antiguedad .antiguedad-alerta { border-color: var(--aviso); background: var(--aviso-fondo); }
-.antiguedad .antiguedad-alerta span, .antiguedad .antiguedad-alerta strong { color: var(--aviso); }
-.antiguedad .antiguedad-alerta strong { font-weight: 800; }
 
 /* S-69: botón "Abrir" de cada compra en la tabla Documentos (compacto; 44 px de toque en móvil). */
 .boton.boton-abrir { padding: 4px 12px; font-size: 0.85rem; white-space: nowrap; min-height: 34px; }
@@ -2910,6 +2905,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .barra-filtros-resultados { margin: 0 0 8px; }
 .vacio-filtros { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: center; }
 .cuenta-pestanas { margin: 4px 0 0; }
+.fila-seccion > .cuenta-pestanas { flex: 0 0 auto; margin: 0; }
 @media (max-width: 639px) {
   .barra-filtros-campo, .barra-filtros-limpiar { flex: 1 1 100%; }
   .barra-filtros-limpiar { margin-left: 0; }
@@ -2985,7 +2981,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .chip-cuenta.chip-tinte.activa { background: var(--marca-suave); border-color: var(--marca-texto); color: var(--marca-texto); font-weight: 600; }
 .chip-cuenta.chip-tinte.activa:hover { background: var(--marca-suave-hover); }
 .ghost-limpiar:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }
-.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; width: 6.75rem; min-height: 44px; display: flex; align-items: center; }
+.barra-cartera > .limpiar-reserva { align-self: flex-end; flex: 0 0 auto; min-height: 34px; display: flex; align-items: center; }
 .ghost-limpiar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.9rem;
   background: transparent; border: 1px solid transparent; color: var(--suave); white-space: nowrap; }
 .ghost-limpiar:hover { background: var(--suave-fondo); color: inherit; }
@@ -3460,6 +3456,12 @@ button.boton-volver { cursor: pointer; font-family: inherit; }
 .cuenta-encabezado .cuenta-datos { margin: 2px 0 0; font-size: 0.9rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* S-146: compacto (40 px); en menos de 900 px solo la flecha. */
 a.boton-volver, button.boton-volver { min-height: 40px; }
+/* S-124: acciones del detalle a la derecha, en la misma línea del nombre; «Regresar» del alto de los controles. */
+.cuenta-encabezado .cuenta-titular { flex: 1 1 12rem; min-width: 0; }
+.cuenta-encabezado .cuenta-nombre { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cuenta-encabezado .cuenta-nombre .chip { flex: none; }
+.cuenta-encabezado .cuenta-acciones { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.encabezado-volver.cuenta-encabezado a.boton-volver, .encabezado-volver.cuenta-encabezado button.boton-volver { min-height: 44px; }
 @media (max-width: 899px) { .boton-volver .boton-volver-texto { display: none; } a.boton-volver, button.boton-volver { padding: 0 10px; } }
 /* Botón «Regresar» en la línea de la franja «Resumen». */
 .resumen-fila { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
@@ -4204,3 +4206,152 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-cartera td[data-etiqueta="Cliente"] .nombre-fila { font-weight: 600; }
 .tabla-cartera td[data-etiqueta="Cliente"] small.bloque { color: var(--suave); }
 .tabla-cartera td[data-etiqueta="Vencido"].agotado { color: var(--peligro); font-weight: 600; }
+
+/* S-124: detalle de cartera y cuentas sobre .pagina-tabla-fija: encabezado, resumen, antigüedad, filtros y pie quedan
+   fijos y solo la tabla hace scroll. `.flujo` encadena el encogimiento cuando la tabla va dentro de otras cajas. */
+.pagina-tabla-fija .flujo { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pagina-tabla-fija .flujo > * { flex: 0 0 auto; }
+.pagina-tabla-fija .flujo > .flujo { flex: 0 1 auto; }
+.pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 9rem; }
+.pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla { margin-bottom: 0; }
+.detalle-cuenta .tabla-viva td { height: 56px; box-sizing: border-box; vertical-align: middle; }
+.detalle-cuenta .tabla-viva td.col-numero, .detalle-cuenta .tabla-viva th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.detalle-cuenta td.fecha-vencida { color: var(--peligro); font-weight: 600; }
+/* Selector de sección y filtros en una fila: el selector a la izquierda y los filtros con el espacio libre. */
+.fila-seccion { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 10px; }
+.fila-seccion > .barra-filtros, .fila-seccion > .fila-seccion-filtros { flex: 1 1 26rem; min-width: 0; }
+.fila-seccion .barra-filtros { margin: 0; }
+@media (max-width: 768px), (max-height: 600px) {
+  .pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { min-height: 0; overflow: visible; overflow-x: auto; }
+}
+
+/* S-124 (detalle de cliente): resumen abierto a media altura. Mismos elementos y colores: la etiqueta y el icono comparten
+   línea y se reduce el espacio vertical. Cada columna mide al menos su texto, así que nada se recorta ni se desborda. */
+.resumen.resumen-bajo.abierto .medidas { padding: 3px 8px; gap: 8px; }
+.resumen.resumen-bajo .medidas .medida { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: min-content; align-content: start; column-gap: 8px; row-gap: 0; min-width: 0; min-height: 0; padding: 0 10px; }
+.resumen.resumen-bajo .medida > div { display: contents; }
+.resumen.resumen-bajo .medida-etiqueta { grid-column: 1; grid-row: 1; align-self: center; min-width: 0; margin: 0; }
+.resumen.resumen-bajo .medida-icono { grid-column: 2; grid-row: 1; width: 26px; height: 26px; border-radius: 7px; }
+.resumen.resumen-bajo .medida-icono svg { width: 15px; height: 15px; }
+.resumen.resumen-bajo .medida-numero { grid-column: 1 / -1; min-width: 0; font-size: 19px; line-height: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.resumen.resumen-bajo .medida-pie { grid-column: 1 / -1; min-width: 0; margin: 0; font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; }
+@media (min-width: 1000px) {
+  .resumen.resumen-bajo.abierto .medidas { grid-template-columns: repeat(4, minmax(max-content, 1fr)); }
+  .resumen.resumen-bajo .medidas .medida { grid-column: auto; }
+  .resumen.resumen-bajo .medida-pie { white-space: nowrap; }
+}
+
+/* S-124 (detalle contable): sección y filtros en una fila, controles de 34 px alineados por abajo, el buscador en el espacio
+   libre y «Estado» en el borde de la tabla. Los filtros del historial no caben junto a la sección: bajan juntos. La barra no es
+   aquí un contenedor medido: su regla de «buscador en fila propia» (menos de 1100 px) la apilaba siempre. */
+.fila-seccion.fila-cuenta > .fila-seccion-filtros { flex: 1 1 30rem; min-width: 0; display: flex; container-type: normal; }
+.fila-seccion.fila-cuenta > .fila-seccion-filtros:has(> .barra-historial) { flex-basis: 54rem; }
+.fila-cuenta .barra-filtros.barra-contable { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px 12px; margin: 0; }
+.fila-cuenta .barra-contable > * { order: 2; }
+.fila-cuenta .barra-contable > .barra-filtros-busqueda { order: 0; flex: 1 1 10rem; width: auto; min-width: 0; }
+.fila-cuenta .barra-contable > .barra-filtros-campo:not(.barra-filtros-busqueda) { flex: 0 0 10.5rem; width: 10.5rem; }
+.fila-cuenta .barra-contable > .campo-segmentado { flex: 0 0 auto; width: max-content; min-width: 0; }
+.fila-cuenta .barra-contable .segmentado { width: max-content; min-width: 0; }
+.fila-cuenta .barra-contable .barra-filtros-campo > select, .fila-cuenta .barra-contable .barra-filtros-campo > input,
+.fila-cuenta .barra-contable .campo-unico input { box-sizing: border-box; width: 100%; height: 34px; min-height: 34px; margin: 0; padding-top: 0; padding-bottom: 0; }
+.fila-cuenta .barra-contable .campo-unico > svg, .fila-cuenta .barra-contable .campo-unico .busca-limpiar { transform: translateY(-50%); }
+.fila-cuenta .segmentado button.segmento { padding-left: 2px; padding-right: 6px; gap: 2px; font-size: 0.86rem; white-space: nowrap; }
+.fila-cuenta .barra-contable .campo-unico input { padding-left: 36px; }
+.fila-cuenta .barra-contable .campo-unico > svg { left: 11px; }
+.fila-cuenta .barra-contable.barra-historial > .barra-filtros-campo:last-of-type:not(.barra-filtros-busqueda) { flex-basis: 12rem; width: 12rem; }
+.fila-cuenta .barra-contable > .barra-filtros-limpiar { order: 1; flex: 0 0 auto; margin: 0; }
+.fila-cuenta .barra-contable > .barra-filtros-limpiar > .ayuda { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fila-cuenta .barra-contable > .barra-filtros-limpiar button { height: 34px; min-height: 34px; }
+
+/* S-124 (detalles de cartera y cuentas): resumen y tarjeta de la tabla con el mismo relleno lateral de 20 px, así el texto,
+   las tarjetas, las cajitas, los filtros y la tabla comparten los bordes. */
+.resumen-linea.resumen-bajo .resumen-barra { padding-left: 20px; padding-right: 20px; }
+.resumen.resumen-bajo.abierto .medidas { padding: 8px 20px 12px; gap: 11px; }
+.resumen.resumen-bajo .medidas .medida { padding: 6px 10px 8px; border: 1px solid var(--borde); border-radius: 8px; }
+.pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla { padding-left: 20px; padding-right: 20px; }
+
+/* Antigüedad en cajitas: cinco columnas iguales con punto, rango y monto. */
+.cartera-antiguedad.en-cajas { margin: 0 0 10px; }
+.cartera-antiguedad-titulo { font-size: 0.85rem; color: var(--suave); font-weight: 600; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; padding: 4px 10px; border: 1px solid var(--borde); border-radius: 8px; min-width: 0; }
+.cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li strong { grid-column: 2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 639px) {
+  .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Fila de filtros: todos los controles de 34 px, alineados por abajo y con la etiqueta encima. El buscador toma el espacio
+   libre y «Período» termina en el borde de la tabla; «Limpiar» solo ocupa sitio con filtros y lo toma del buscador. */
+.fila-seccion.fila-detalle { width: 100%; }
+.fila-detalle .segmentado { box-sizing: border-box; height: 34px; padding: 2px 3px; }
+.fila-detalle .segmentado button.segmento { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
+.fila-detalle .filtros-ventas-cartera select, .fila-detalle .filtros-ventas-cartera input, .fila-detalle .filtros-ventas-cartera .busca input { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
+.fila-detalle .filtros-ventas-cartera .limpiar-reserva, .fila-detalle .ghost-limpiar { height: 34px; min-height: 34px; }
+.campo-buscar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@media (min-width: 640px) {
+  .fila-detalle .filtros-ventas-cartera { justify-content: flex-end; }
+  .fila-detalle .filtros-ventas-cartera > * { order: 2; }
+  .fila-detalle .filtros-ventas-cartera > .campo-buscar { order: 0; flex: 1 1 12rem; }
+  .fila-detalle .filtros-ventas-cartera > label { flex: 0 0 10.5rem; width: 10.5rem; }
+  .fila-detalle .filtros-ventas-cartera .campo-buscar .busca { flex: none; width: 100%; }
+  .fila-detalle .campo-buscar .busca input { flex: 1; width: 100%; min-width: 0; }
+  .fila-detalle .filtros-ventas-cartera > .limpiar-reserva { order: 1; width: auto; align-self: flex-end; }
+  .fila-detalle .filtros-ventas-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+}
+
+/* A 1366 px la insignia de estado no se parte y las celdas se aprietan para que la tabla no desborde de lado. */
+.detalle-cuenta .tabla-viva .insignia { white-space: nowrap; }
+@media (min-width: 1100px) and (max-width: 1440px) {
+  .detalle-cuenta .tabla-viva th, .detalle-cuenta .tabla-viva td { padding-left: 7px; padding-right: 7px; }
+}
+
+/* Tablas de documentos (S-124, S-73): filas de ~50 px, el número del documento arriba y su tipo debajo; lo secundario en gris
+   y el pendiente como cifra principal. */
+.detalle-cuenta .tabla-documentos td { height: 50px; padding-top: 4px; padding-bottom: 4px; }
+.doc-cartera { display: block; line-height: 1.25; }
+.doc-cartera strong { display: block; font-weight: 600; }
+.doc-cartera small { display: block; color: var(--suave); font-weight: 400; }
+.doc-cartera .sin-numero { display: block; color: var(--suave); }
+.detalle-cuenta .tabla-documentos td.dato-secundario { color: var(--suave); }
+.detalle-cuenta .tabla-documentos td.dato-pendiente { font-size: calc(1em + 1pt); }
+.detalle-cuenta .tabla-documentos td.dato-pendiente strong { font-weight: 600; }
+
+/* Estado de cuenta (S-124): filas de ~48 px; número y etiqueta arriba, el detalle debajo; el abono en verde y el saldo como
+   cifra principal. */
+.detalle-cuenta .tabla-estado td { height: 48px; padding-top: 4px; padding-bottom: 4px; }
+.detalle-cuenta .tabla-estado td.col-numero, .detalle-cuenta .tabla-estado td.cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mov-celda { display: block; min-width: 0; line-height: 1.25; }
+.mov-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mov-titulo strong { font-weight: 600; }
+.mov-titulo .chip { margin: 0; font-size: 0.72rem; line-height: 1.1; padding-top: 1px; padding-bottom: 1px; }
+.mov-detalle { display: block; margin: 0; color: var(--suave); font-size: 0.8rem; }
+.mov-detalle ul { margin: 2px 0; }
+.mov-atenuado, .detalle-cuenta .tabla-estado td.mov-atenuado { color: var(--suave); }
+.mov-abono { color: var(--ok); }
+.detalle-cuenta .tabla-estado td.mov-saldo { font-size: calc(1em + 1pt); }
+.detalle-cuenta .tabla-estado td.mov-saldo strong { font-weight: 600; }
+
+/* El alto fijo del administrador descuenta la barra (59 px), el relleno de arriba (24 px) y el de abajo (40 px); sin esto la
+   ventana se desplazaba 15 px. */
+@media (min-width: 1100px) and (min-height: 601px) {
+  html.app-admin .contenido .pagina-tabla-fija.detalle-cuenta, html.app-admin .contenido .pagina-tabla-fija.pagina-cartera { height: calc(100dvh - var(--alto-barra) - 64px); }
+  html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.detalle-cuenta, html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.pagina-cartera { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
+}
+
+/* S-124 (lista de Cartera): las cajitas de antigüedad van sobre fondo de superficie. */
+.pagina-cartera .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { background: var(--panel); }
+
+/* S-124 (lista de Cartera): una sola fila de columnas iguales, sean tres tarjetas o cuatro (sin período no hay «Ventas»). */
+@media (min-width: 1000px) {
+  .pagina-cartera .resumen.resumen-bajo.abierto .medidas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 17px; padding-right: 17px; }
+}
+
+/* S-124 (lista de Cartera): filtros a todo el ancho y a 34 px. El buscador toma el espacio libre; «Limpiar» solo ocupa sitio
+   cuando hay algo que limpiar y lo toma del buscador (va antes del período), así lo demás queda pegado al borde derecho. */
+.barra-cartera > * { order: 2; }
+.barra-cartera > .barra-filtros-busqueda { order: 0; }
+.barra-cartera > .limpiar-reserva { order: 1; }
+.barra-cartera > .limpiar-reserva:has(> [hidden]) { display: none; }
+.barra-lista.barra-cartera > .barra-filtros-busqueda { flex: 1 1 0; min-width: 0; }
+.barra-lista.barra-cartera .barra-filtros-campo input, .barra-lista.barra-cartera .barra-filtros-campo select, .barra-cartera > .chip-filtro, .barra-cartera .ghost-limpiar { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
+@media (max-width: 768px) { .barra-lista.barra-cartera > .barra-filtros-busqueda { flex-basis: 100%; } }

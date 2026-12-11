@@ -94,10 +94,10 @@ describe('estado de las listas en la URL', () => {
 
   it('la pestaña activa de la cuenta vive en la URL (?pestana=) y la de por defecto se omite', async () => {
     abrir(['/contable/proveedores/3'])
-    await screen.findByText('Factura F-100')
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Historial de pagos' }))
+    await screen.findByText('F-100')
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Historial de pagos' }))
     await waitFor(() => expect(ubicacion()).toBe('/contable/proveedores/3?pestana=historial'))
-    await userEvent.setup().click(screen.getByRole('tab', { name: /Facturas con saldo/ }))
+    await userEvent.setup().click(screen.getByRole('radio', { name: /Facturas con saldo/ }))
     await waitFor(() => expect(ubicacion()).toBe('/contable/proveedores/3'))
   })
 })
@@ -107,13 +107,13 @@ describe('barras de búsqueda y filtros (RF-29)', () => {
     const { container } = render(<div />)
     container.remove()
     abrir(['/contable/proveedores/3'])
-    await screen.findByText('Factura F-100')
+    await screen.findByText('F-100')
     const barra = () => document.querySelector('.barra-filtros') as HTMLElement
     expect(barra().className).toContain('barra-contable')
     const usuario = userEvent.setup()
     await usuario.type(screen.getByRole('searchbox'), 'F-1')
     await waitFor(() => expect(ubicacion()).toBe('/contable/proveedores/3?f_q=F-1'))
-    await usuario.click(screen.getByRole('tab', { name: 'Historial de pagos' }))
+    await usuario.click(screen.getByRole('radio', { name: 'Historial de pagos' }))
     await waitFor(() => expect(screen.getByPlaceholderText('Referencia, nota o n.º de documento')).toBeTruthy())
     expect(barra().className).toContain('barra-contable')
   })
@@ -130,7 +130,7 @@ describe('«Regresar»', () => {
   it('desde la cuenta vuelve a la lista con sus filtros y su página', async () => {
     abrir(['/contable/cuentas-por-pagar?estado=con_vencido&pagina=2'])
     const usuario = userEvent.setup()
-    await usuario.click(await screen.findByRole('link', { name: /Ver cuenta de Proveedor Uno/ }))
+    await usuario.click(await screen.findByRole('link', { name: 'Ver proveedor' }))
     await screen.findByRole('heading', { name: 'Proveedor Uno' })
     await usuario.click(screen.getByRole('button', { name: /Regresar a Cuentas por pagar/ }))
     await screen.findByText(/^Totales/)
@@ -144,7 +144,7 @@ describe('«Regresar»', () => {
     await usuario.click(await screen.findByRole('link', { name: /Proveedor Uno/ }))
     await screen.findByRole('heading', { name: 'Proveedor Uno' })
     await usuario.click(screen.getByRole('button', { name: /Regresar/ }))
-    await screen.findByText('Factura 100')
+    await screen.findByTitle('Factura 100')
     expect(ubicacion()).toBe('/contable/vencimientos?tipo=por_pagar&estado=vencidas')
   })
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\DocumentoController;
 use App\Http\Controllers\Api\AbonoController;
 use App\Http\Controllers\Api\ActividadController;
 use App\Http\Controllers\Api\ReciboAbonoController;
@@ -260,6 +261,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/devoluciones', [DevolucionController::class, 'store']);
         });
     });
+
+    // S-124: ver un documento en una modal (solo lectura). La venta, quien ve la cartera; la compra, quien ve las cuentas
+    // por pagar. El admin pasa por `rol:`; logística consulta las compras en su propia pantalla.
+    Route::get('/documentos/ventas/{venta}', [DocumentoController::class, 'venta'])->middleware(['rol:mostrador,contable', 'medir:500']);
+    Route::get('/documentos/ingresos/{ingreso}', [DocumentoController::class, 'ingreso'])->middleware(['rol:contable', 'medir:500']);
 
     // RF-15 / RF-18 (S-30): cartera de clientes. Admin y mostrador; logística 403. Los abonos no
     // tienen rutas para editar ni borrar. S-104: los anula el admin (cualquiera) y el mostrador (solo

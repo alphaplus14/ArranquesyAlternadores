@@ -3,17 +3,9 @@
 th.cifra { text-align: right; }
 tr.fila-total td { font-weight: 700; border-top: 2px solid var(--borde); }
 tr.fila-anterior td { color: var(--suave); font-style: italic; }
-.antiguedad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
-.antiguedad div { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
-.antiguedad span { display: block; color: var(--suave); font-size: 0.8rem; }
-.antiguedad strong { font-variant-numeric: tabular-nums; }
-.antiguedad .vencida { border-color: var(--peligro-borde); background: var(--vencida-fondo); }
 .lista-elegir { list-style: none; margin: 8px 0; padding: 0; max-height: 320px; overflow: auto; }
 .lista-elegir li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde); }
 .lista-elegir label { flex-direction: row; align-items: center; gap: 10px; color: var(--texto); }
-@media (max-width: 800px) {
-  .antiguedad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 /* RF-30: insignia de estado por urgencia: píldora semibold con punto de 6 px; colores en variables --badge-* del tema. */
 .chip.insignia, .tabla-datos .chip.insignia { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .insignia-punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -37,3 +29,24 @@ tr.fila-anterior td { color: var(--suave); font-style: italic; }
 .opcion-cuenta:has(input:focus-visible) { outline: 2px solid var(--primario); outline-offset: 2px; }
 /* RF-29: nombre de proveedor/cliente en las tablas del módulo contable (componente NombreTitular): semibold (no 700: la cifra de Saldo es la negrilla). */
 .nombre-titular { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; font-weight: 600; color: var(--texto); }
+
+/* RF-29: Cuentas por pagar y Cartera de clientes con columnas compactas. Con 900 px o más de caja la tabla es fija al 100 %: siete cifras de
+   104 px, el botón de ojo y el proveedor con lo que quede (puntos suspensivos). Más angosta, se desplaza como antes. */
+.tabla-saldos { container: saldos / inline-size; }
+.tabla-saldos th .punto { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; vertical-align: 1px; }
+.tabla-saldos tbody tr:not(.fila-total) td.cifra-vencida { color: var(--peligro); }
+.tabla-saldos tbody tr td.cifra-cero, .tabla-saldos tbody tr td.cifra-cero strong { color: var(--suave); font-weight: 400; }
+.tabla-saldos .celda-titular { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tabla-saldos .celda-titular > .nombre-titular { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.tabla-saldos .celda-titular > .chip { flex: none; }
+@container saldos (min-width: 900px) {
+  .tabla-saldos table { table-layout: fixed; width: 100%; }
+  .tabla-saldos th, .tabla-saldos td { box-sizing: border-box; padding: 6px; white-space: nowrap; overflow: hidden; }
+  .tabla-saldos th:first-child, .tabla-saldos td:first-child { padding-left: 10px; text-overflow: ellipsis; }
+  .tabla-saldos tbody td { height: 50px; }
+  .tabla-saldos th.cifra, .tabla-saldos td.cifra { width: 104px; }
+  .tabla-saldos th.cifra { letter-spacing: 0; }
+  .tabla-saldos td.cifra { font-size: 13px; }
+  .tabla-saldos th.boton-fila-columna, .tabla-saldos td.boton-fila-columna { width: 46px; padding-left: 4px; padding-right: 10px; }
+  .tabla-saldos td.boton-fila-columna .boton-cuadrado { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+}

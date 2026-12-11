@@ -93,16 +93,40 @@ describe('Cartera: barra de filtros', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Con saldo/ }).getAttribute('aria-pressed')).toBe('false'))
   })
 
-  it('el espacio de «Limpiar» está siempre reservado (ancho fijo): la fila no se mueve al aparecer', async () => {
+  it('«Limpiar» solo ocupa sitio cuando hay filtros y lo toma del buscador: lo demás queda pegado al borde derecho', async () => {
     const { container } = montar()
     expect(container.querySelector('.barra-cartera > .limpiar-reserva')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Vencidos' }))
     await screen.findByRole('button', { name: /Limpiar los filtros/ })
     expect(container.querySelectorAll('.barra-cartera > .limpiar-reserva')).toHaveLength(1)
-    expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva \{[^}]*width: 6\.75rem/)
+    expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva:has\(> \[hidden\]\) \{ display: none; \}/)
+    expect(css).toMatch(/\.barra-cartera > \.limpiar-reserva \{ order: 1; \}/)
+    expect(css).toMatch(/\.barra-lista\.barra-cartera > \.barra-filtros-busqueda \{ flex: 1 1 0; min-width: 0; \}/)
     expect(css).toMatch(/\.ghost-limpiar:focus-visible/)
     // Los chips también reservan su ancho (✓ incluido): encender o apagar un filtro no mueve la fila.
     expect(css).toMatch(/\.barra-cartera > \.chip-tinte \{ min-width: 7\.4rem/)
+  })
+
+  it('la antigüedad se muestra en cinco cajitas con un solo título', () => {
+    const { container } = montar()
+    expect(container.querySelector('.cartera-antiguedad.en-cajas')).toBeTruthy()
+    expect(container.querySelectorAll('.cartera-antiguedad-rangos li')).toHaveLength(5)
+    expect(screen.getAllByText('Antigüedad de la cartera')).toHaveLength(1)
+    expect(container.querySelector('.cartera-antiguedad-titulo')?.textContent).toBe('Antigüedad de la cartera')
+  })
+
+  it('el resumen desplegado no tiene la tarjeta «Corte»', () => {
+    const { container } = montar()
+    fireEvent.click(container.querySelector('button.resumen-barra') as HTMLElement)
+    const etiquetas = [...container.querySelectorAll('.medida-etiqueta')].map((e) => e.textContent)
+    expect(etiquetas).toEqual(['Cartera total', 'Vencido', 'Clientes con saldo', 'Ventas del período'])
+    fireEvent.click(container.querySelector('button.resumen-barra') as HTMLElement)
+  })
+
+  it('el resumen es el compacto, en una fila de columnas iguales', () => {
+    const { container } = montar()
+    expect(container.querySelector('.resumen.resumen-bajo')).toBeTruthy()
+    expect(css).toMatch(/\.pagina-cartera \.resumen\.resumen-bajo\.abierto \.medidas \{[^}]*grid-auto-columns: minmax\(0, 1fr\)/)
   })
 
   it('los botones se encienden y apagan y guardan los mismos parámetros de la URL (saldo, vencidos)', async () => {

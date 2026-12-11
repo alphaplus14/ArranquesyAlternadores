@@ -1,0 +1,44 @@
+/* RF-30: tabla de vencimientos sin scroll horizontal y sin saltos de línea. Todo va bajo `.seccion-vencimientos`.
+   El origen del scroll era el reparto automático: el nombre sin partir (hasta 28rem) y los botones forzaban un ancho
+   mayor que la tarjeta y estrujaban las demás columnas. Con anchos fijos, el nombre toma lo que sobra. */
+.seccion-vencimientos { container: vencimientos / inline-size; }
+.tabla-vencimientos .insignia { white-space: nowrap; padding-top: 2px; padding-bottom: 2px; }
+.tabla-vencimientos td.col-tipo, .tabla-vencimientos td.col-documento, .tabla-vencimientos td.col-vence { white-space: nowrap; }
+.tabla-vencimientos tbody td.col-tipo, .tabla-vencimientos tbody td.col-valor { color: var(--suave); }
+.tabla-vencimientos tbody td.col-pendiente strong { font-weight: 600; }
+.tabla-vencimientos tbody td.fecha-vencida { color: var(--peligro); font-weight: 600; }
+.tabla-vencimientos td.cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabla-vencimientos .documento-vencimiento { display: inline-flex; flex-direction: column; max-width: 100%; line-height: 1.25; vertical-align: middle; }
+.tabla-vencimientos .documento-vencimiento > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-vencimientos .documento-vencimiento strong { font-weight: 600; }
+.tabla-vencimientos .documento-vencimiento small { color: var(--suave); font-size: 0.78rem; }
+
+/* Desde 960 px de tarjeta: columnas fijas. Más angosta (tableta, teléfono) la tabla se desplaza como las demás. */
+@container vencimientos (min-width: 960px) {
+  .seccion-vencimientos .tabla-vencimientos-marco { overflow-x: hidden; }
+  .tabla-vencimientos { table-layout: fixed; width: 100%; }
+  .tabla-vencimientos col.c-estado { width: 134px; }
+  .tabla-vencimientos col.c-tipo { width: 90px; }
+  .tabla-vencimientos col.c-documento { width: 112px; }
+  .tabla-vencimientos col.c-vence { width: 98px; }
+  .tabla-vencimientos col.c-valor, .tabla-vencimientos col.c-pendiente { width: 112px; }
+  .tabla-vencimientos col.c-acciones { width: 164px; } /* S-124: ojo + «Pagar» con su texto */
+  .tabla-vencimientos th, .tabla-vencimientos td { padding-left: 8px; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; }
+  .tabla-vencimientos tbody td { height: 52px; box-sizing: border-box; padding-top: 4px; padding-bottom: 4px; vertical-align: middle; }
+  .tabla-vencimientos td .nombre-titular { display: block; max-width: 100%; }
+  .tabla-vencimientos th.boton-fila-columna.boton-fila-doble, .tabla-vencimientos td.boton-fila-columna.boton-fila-doble { width: auto; }
+  .tabla-vencimientos .boton-fila-acciones { gap: 6px; }
+}
+@container vencimientos (min-width: 1280px) {
+  .tabla-vencimientos col.c-estado { width: 170px; }
+  .tabla-vencimientos col.c-tipo { width: 110px; }
+  .tabla-vencimientos col.c-documento { width: 190px; }
+  .tabla-vencimientos col.c-vence { width: 115px; }
+  .tabla-vencimientos col.c-valor, .tabla-vencimientos col.c-pendiente { width: 140px; }
+  .tabla-vencimientos col.c-acciones { width: 232px; }
+}
+
+/* S-124: el nombre lleva a la cuenta (el ojo abre el documento). */
+.enlace-titular { color: inherit; text-decoration: none; }
+.enlace-titular:hover { text-decoration: underline; }
+.enlace-titular:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }

@@ -592,7 +592,16 @@ export interface VentaCartera {
   rango: RangoAntiguedad | null
 }
 
+export interface DatosPagina {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
 export interface DetalleCartera {
+  /** S-124: solo cuando se pide `por_pagina`. */
+  paginacion?: DatosPagina
   resumen: ResumenCartera
   ventas: VentaCartera[]
   /** Ventas a crédito del cliente sin filtros (para "N de M"). */
@@ -602,7 +611,43 @@ export interface DetalleCartera {
 
 export type EstadoFiltroVenta = 'todas' | 'pendientes' | 'vencidas' | 'pagadas'
 
+/** S-124: lo que se ve en la modal de documento (GET /documentos/ventas|ingresos/{id}). */
+export type ClaseDocumento = 'venta' | 'ingreso'
+
+export interface DocumentoConsulta {
+  clase: ClaseDocumento
+  id: number
+  tipo: 'factura' | 'remision' | null
+  numero: string | null
+  estado: 'vigente' | 'vencida' | 'pagada' | 'anulada' | 'cubierta'
+  forma_pago: 'credito' | 'contado'
+  fecha: string | null
+  titular: { nombre: string; documento: string | null }
+  vence_el: string | null
+  usuario: string | null
+  total: string | null
+  pagado: string | null
+  pendiente: string
+  saldo_inicial: boolean
+  corregida: boolean
+  cubierta_por: string | null
+  /** null: el documento no tiene ítems o el rol no los ve. */
+  items: { codigo: string; descripcion: string; cantidad: number; precio: string | null }[] | null
+}
+
+/** S-124: documento de la venta de un movimiento del estado de cuenta. */
+export interface DocumentoMovimiento {
+  venta_id: number
+  tipo: 'factura' | 'remision' | null
+  numero: string | null
+}
+
 export interface MovimientoCuenta {
+  documento?: DocumentoMovimiento | null
+  /** Abonos: cuenta de pago. */
+  cuenta?: string | null
+  /** Anulación de abono: fecha del abono anulado. */
+  fecha_abono?: string
   tipo: 'venta' | 'reverso' | 'abono' | 'anulacion_abono'
   dia: string
   momento: string
@@ -623,7 +668,7 @@ export interface MovimientoCuenta {
   aplicado_a?: string
   /** S-140: abono que es un recibo (una fila con el total) y sus aplicaciones. */
   recibo_id?: number | null
-  aplicaciones?: { venta_id: number | null; documento: string; valor: string; saldo_a_favor: boolean }[] | null
+  aplicaciones?: { venta_id: number | null; documento: string; venta?: DocumentoMovimiento | null; valor: string; saldo_a_favor: boolean }[] | null
   con_saldo_a_favor?: boolean
   cargo: string
   abono: string
@@ -637,6 +682,8 @@ export interface EstadoCuenta {
   saldo_inicial: string
   movimientos: MovimientoCuenta[]
   saldo_final: string
+  /** S-124: presente al pedir `por_pagina`; el saldo de cada fila ya viene acumulado sobre todo el historial. */
+  paginacion?: DatosPagina
   /** S-104: con la caja de hoy cerrada no se anulan abonos. */
   caja_hoy_cerrada?: boolean
 }
@@ -972,6 +1019,8 @@ export type TipoMovimientoCuenta =
   | 'factura' | 'remision' | 'remision_cubierta' | 'pago' | 'anulacion_pago'
 
 export interface FilaEstadoCuenta {
+  /** S-124: solo en clientes; el movimiento completo de la cartera. */
+  movimiento?: MovimientoCuenta
   fecha: string
   tipo: TipoMovimientoCuenta
   detalle: string

@@ -10,6 +10,7 @@ use App\Models\AbonoCliente;
 use App\Models\Cliente;
 use App\Models\Proveedor;
 use App\Support\Antiguedad;
+use App\Support\PaginaDocumentos;
 use App\Support\RangoFechas;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -131,10 +132,13 @@ class CarteraService
      * aplican después, en la consulta exterior: filtrar antes cambiaría el pendiente. El resumen
      * (saldo, vencido, antigüedad) nunca cambia con los filtros.
      *
+     * S-124: con `$porPagina` las ventas filtradas salen por páginas y se agrega `paginacion`; sin él, completas
+     * (los diálogos de abono necesitan todas).
+     *
      * @param  array{busqueda?: string|null, estado?: string|null, desde?: string|null, hasta?: string|null}  $filtros
      * @return array<string, mixed>
      */
-    public function detalle(Cliente $cliente, ?string $corte = null, array $filtros = []): array
+    public function detalle(Cliente $cliente, ?string $corte = null, array $filtros = [], ?int $porPagina = null, int $pagina = 1): array
     {
         $corte = $corte ?: RangoFechas::hoy();
         $todas = DB::query()->fromSub($this->asignacion($corte, $cliente->id), 'f');
@@ -142,6 +146,12 @@ class CarteraService
 
         $consulta = clone $todas;
         $this->filtrarVentas($consulta, $filtros);
+
+        $paginacion = null;
+        if ($porPagina !== null) {
+            $paginacion = PaginaDocumentos::datos((clone $consulta)->count(), $porPagina, $pagina);
+            $consulta->forPage($paginacion['current_page'], $porPagina);
+        }
 
         $ventas = $consulta
             ->orderBy('f.cerrada_at')
@@ -184,7 +194,7 @@ class CarteraService
             'ventas' => $ventas->values()->all(),
             'ventas_total' => $totalVentas,
             'abonos' => $abonos,
-        ];
+        ] + ($paginacion !== null ? ['paginacion' => $paginacion] : []);
     }
 
     /** Filtros de la lista de ventas del detalle, sobre las filas ya calculadas con FIFO. */
@@ -284,11 +294,19 @@ class CarteraService
      *
      * @return array<string, mixed>
      */
-    public function estadoCuenta(Cliente $cliente, ?string $desde = null, ?string $hasta = null): array
+    public function estadoCuenta(Cliente $cliente, ?string $desde = null, ?string $hasta = null, ?int $porPagina = null, int $pagina = 1): array
     {
         $zona = config('app.zona_local', 'America/Bogota');
         $local = fn ($momento) => Carbon::parse($momento, config('app.timezone'))->setTimezone($zona);
         $movimientos = collect();
+        // S-124: documento de cada venta (tipo, número) para que la pantalla no tenga que leerlo del texto.
+        $documentos = [];
+        $documento = fn (int $id, ?string $tipo, ?string $numero) => [
+            'venta_id' => $id,
+            // De solo valor, su tipo (S-73); con ítems, «factura» si lleva número de Contapyme.
+            'tipo' => $tipo ?? (($numero ?? '') !== '' ? 'factura' : null),
+            'numero' => ($numero ?? '') !== '' ? $numero : null,
+        ];
 
         // Ventas a crédito cerradas, por el valor de todos sus ítems; los reversos van aparte.
         $ventas = DB::table('ventas as v')
@@ -303,8 +321,10 @@ class CarteraService
 
         foreach ($ventas as $v) {
             $momento = $local($v->cerrada_at);
+            $documentos[(int) $v->id] = $documento((int) $v->id, null, $v->factura_contapyme);
             $movimientos->push([
-                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
+                'documento' => $documentos[(int) $v->id],
+                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1, 'id_orden' => (int) $v->id,
                 'descripcion' => "Venta a crédito #{$v->id}".($v->factura_contapyme ? " · factura {$v->factura_contapyme}" : ''),
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
                 'cargo' => self::dec($v->valor), 'abono' => '0',
@@ -321,8 +341,10 @@ class CarteraService
 
         foreach ($soloValor as $v) {
             $momento = $local($v->cerrada_at);
+            $documentos[(int) $v->id] = $documento((int) $v->id, $v->tipo_documento, $v->factura_contapyme);
             $movimientos->push([
-                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1,
+                'documento' => $documentos[(int) $v->id],
+                'tipo' => 'venta', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 1, 'id_orden' => (int) $v->id,
                 'descripcion' => TipoDocumentoVenta::from($v->tipo_documento)->descripcion($v->factura_contapyme)." · venta a crédito #{$v->id}",
                 'venta_id' => (int) $v->id, 'vence_el' => $v->vence_el,
                 'cargo' => self::dec($v->valor_total), 'abono' => '0',
@@ -345,9 +367,10 @@ class CarteraService
         foreach ($reversos as $r) {
             $momento = $local($r->momento);
             $movimientos->push([
-                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
+                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2, 'id_orden' => (int) $r->id,
                 'descripcion' => ($r->tipo === 'devolucion' ? 'Devolución' : 'Anulación')." de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
+                'documento' => $documentos[(int) $r->venta_id] ?? null,
                 'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
@@ -365,16 +388,17 @@ class CarteraService
         foreach ($anulacionesSoloValor as $r) {
             $momento = $local($r->momento);
             $movimientos->push([
-                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2,
+                'tipo' => 'reverso', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 2, 'id_orden' => (int) $r->id,
                 'descripcion' => "Anulación de la venta #{$r->venta_id}",
                 'venta_id' => (int) $r->venta_id, 'reverso_id' => (int) $r->id, 'motivo' => $r->motivo, 'usuario' => $r->usuario,
+                'documento' => $documentos[(int) $r->venta_id] ?? null,
                 'cargo' => '0', 'abono' => self::dec($r->valor),
             ]);
         }
 
         // Abonos (también los anulados) y, aparte, sus anulaciones.
         $abonos = AbonoCliente::query()->where('cliente_id', $cliente->id)
-            ->with('usuario:id,name', 'anulacion.usuario:id,name', 'venta:id,factura_contapyme')
+            ->with('usuario:id,name', 'anulacion.usuario:id,name', 'venta:id,factura_contapyme', 'cuenta:id,nombre')
             ->get();
 
         // S-140: las filas de un recibo se muestran como UN abono (valor total) con sus aplicaciones.
@@ -384,16 +408,19 @@ class CarteraService
             $valor = $grupo->reduce(fn (string $suma, AbonoCliente $x) => bcadd($suma, (string) $x->valor, self::ESCALA), '0');
             $favor = $grupo->contains('saldo_a_favor', true);
             $movimientos->push([
-                'tipo' => 'abono', 'dia' => $a->fecha->toDateString(), 'momento' => $local($a->created_at)->toIso8601String(), 'orden' => 3,
+                'tipo' => 'abono', 'dia' => $a->fecha->toDateString(), 'momento' => $local($a->created_at)->toIso8601String(), 'orden' => 3, 'id_orden' => $a->id,
                 'descripcion' => ($esRecibo ? "Recibo #{$a->recibo_id}" : 'Abono').' · '.$a->medio->value.($a->referencia ? " · {$a->referencia}" : ''),
                 'abono_id' => $a->id, 'medio' => $a->medio->value, 'referencia' => $a->referencia, 'nota' => $a->nota,
                 // S-32: a qué se aplicó (venta dirigida o "General"); S-140: el recibo, sus aplicaciones y su saldo a favor.
                 'venta_id' => $esRecibo ? null : $a->venta_id,
                 'aplicado_a' => $esRecibo ? 'Recibo #'.$a->recibo_id : $a->aplicadoA(),
                 'recibo_id' => $a->recibo_id,
+                'documento' => $esRecibo || $a->venta_id === null ? null : ($documentos[(int) $a->venta_id] ?? null),
+                'cuenta' => $a->cuenta?->nombre,
                 'aplicaciones' => $esRecibo ? $grupo->map(fn (AbonoCliente $x) => [
                     'venta_id' => $x->venta_id,
                     'documento' => $x->saldo_a_favor ? 'Saldo a favor' : $x->aplicadoA(),
+                    'venta' => $x->saldo_a_favor || $x->venta_id === null ? null : ($documentos[(int) $x->venta_id] ?? null),
                     'valor' => self::pesos((string) $x->valor),
                     'saldo_a_favor' => (bool) $x->saldo_a_favor,
                 ])->values()->all() : null,
@@ -411,16 +438,18 @@ class CarteraService
             if ($a->anulacion) {
                 $momento = $local($a->anulacion->created_at);
                 $movimientos->push([
-                    'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4,
+                    'tipo' => 'anulacion_abono', 'dia' => $momento->toDateString(), 'momento' => $momento->toIso8601String(), 'orden' => 4, 'id_orden' => $a->id,
                     'descripcion' => ($esRecibo ? "Anulación del recibo #{$a->recibo_id}" : "Anulación del abono del {$a->fecha->toDateString()}"),
                     'abono_id' => $a->id, 'recibo_id' => $a->recibo_id, 'motivo' => $a->anulacion->motivo, 'usuario' => $a->anulacion->usuario?->name,
+                    'documento' => $esRecibo || $a->venta_id === null ? null : ($documentos[(int) $a->venta_id] ?? null),
+                    'fecha_abono' => $a->fecha->toDateString(),
                     'cargo' => $valor, 'abono' => '0',
                 ]);
             }
         }
 
         $ordenados = $movimientos
-            ->sort(fn ($x, $y) => [$x['dia'], $x['momento'], $x['orden']] <=> [$y['dia'], $y['momento'], $y['orden']])
+            ->sort(fn ($x, $y) => [$x['dia'], $x['momento'], $x['orden'], $x['id_orden']] <=> [$y['dia'], $y['momento'], $y['orden'], $y['id_orden']])
             ->values();
 
         $saldoInicial = '0';
@@ -437,13 +466,20 @@ class CarteraService
                 continue;
             }
             $visibles[] = [
-                ...collect($m)->except('orden')->all(),
+                ...collect($m)->except('orden', 'id_orden')->all(),
                 'cargo' => self::pesos($m['cargo']),
                 'abono' => self::pesos($m['abono']),
                 'saldo' => self::pesos($saldo),
             ];
         }
         $saldoFinal = $visibles ? end($visibles)['saldo'] : self::pesos($saldoInicial);
+
+        // S-124: la página se corta DESPUÉS de acumular el saldo sobre todo el historial.
+        $paginacion = null;
+        if ($porPagina !== null) {
+            $paginacion = PaginaDocumentos::datos(count($visibles), $porPagina, $pagina);
+            $visibles = array_slice($visibles, ($paginacion['current_page'] - 1) * $porPagina, $porPagina);
+        }
 
         return [
             'cliente' => ['id' => $cliente->id, 'nombre' => $cliente->nombre, 'documento' => $cliente->documento],
@@ -452,6 +488,7 @@ class CarteraService
             'saldo_inicial' => self::pesos($saldoInicial),
             'movimientos' => $visibles,
             'saldo_final' => $saldoFinal,
+            ...($paginacion ? ['paginacion' => $paginacion] : []),
         ];
     }
 

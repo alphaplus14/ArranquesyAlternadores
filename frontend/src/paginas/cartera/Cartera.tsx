@@ -19,7 +19,6 @@ import Icono from '../../componentes/Icono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
-import { hoyEnBogota } from '../../utilidades/periodos'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import './cartera.css'
@@ -88,6 +87,7 @@ export default function Cartera() {
       <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
+        bajo
         compacto={(
           <>
             <span>Cartera <strong>{t ? pesos(t.cartera_total) : '—'}</strong></span>
@@ -100,8 +100,6 @@ export default function Cartera() {
         <Medida etiqueta="Vencido" valor={t ? pesos(t.vencido_total) : '—'} pie={t ? `${t.clientes_vencidos} cliente(s)` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
-        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
-        <div className="cartera-resumen-antiguedad"><BarraAntiguedad valores={t?.antiguedad ?? CERO} /></div>
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla">
@@ -128,7 +126,8 @@ export default function Cartera() {
           </span>
         </BarraFiltros>
 
-        {aviso && <AvisoPagina tono="ok">{aviso}</AvisoPagina>}
+        <BarraAntiguedad valores={t?.antiguedad ?? CERO} cajas />
+        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
 
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />
@@ -164,8 +163,8 @@ export default function Cartera() {
                     <div className="acciones-fila boton-fila-acciones">
                       <BotonFila
                         variante="ver"
-                        soloIcono
-                        etiqueta={f.coincidencia ? 'Ver venta' : 'Ver cartera'}
+                        cuadrado
+                        title="Ver cliente"
                         state={{ lista: filtrosLista }}
                         to={f.coincidencia ? `/cartera/${f.cliente.id}?q=${encodeURIComponent(`#${f.coincidencia.venta_id}`)}` : `/cartera/${f.cliente.id}`}
                         descripcion={f.coincidencia ? `Ver la venta #${f.coincidencia.venta_id} de ${f.cliente.nombre}` : `Ver la cartera de ${f.cliente.nombre}`}

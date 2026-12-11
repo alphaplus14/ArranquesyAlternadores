@@ -5,12 +5,17 @@ import Icono from './Icono'
  * Las tarjetas de resumen ocupan el alto que necesita el trabajo de la página.
  * Cerrado, queda una línea con los mismos datos. La elección se recuerda en este navegador.
  */
-export default function Resumen({ clave, compacto, children, inicio }: {
+export default function Resumen({ clave, compacto, children, inicio, linea = false, bajo = false }: {
   clave: string
   compacto: ReactNode
-  children: ReactNode
+  /** Detalle desplegable; sin él, la franja es solo la línea (nada que abrir). */
+  children?: ReactNode
   /** S-146: botón «Regresar» a la izquierda de la franja, en su misma línea (sin fila propia). */
   inicio?: ReactNode
+  /** S-124 (cartera y cuentas): una línea baja, sin el título «Resumen»; los datos siguen a la vista con el detalle abierto. */
+  linea?: boolean
+  /** S-124 (detalle de cliente): el detalle abierto ocupa la mitad de alto, con los mismos elementos. */
+  bajo?: boolean
 }) {
   const [abierto, setAbierto] = useState(() => {
     try {
@@ -20,8 +25,15 @@ export default function Resumen({ clave, compacto, children, inicio }: {
     }
   })
 
-  const franja = (
-    <div className={abierto ? 'resumen abierto' : 'resumen'}>
+  const clases = ['resumen', linea && 'resumen-linea', bajo && 'resumen-bajo', abierto && 'abierto'].filter(Boolean).join(' ')
+  const franja = !children ? (
+    <div className={clases}>
+      <div className="resumen-barra sin-detalle" role="group" aria-label="Resumen">
+        <span className="resumen-datos">{compacto}</span>
+      </div>
+    </div>
+  ) : (
+    <div className={clases}>
       <button
         type="button"
         className="resumen-barra"
@@ -33,8 +45,10 @@ export default function Resumen({ clave, compacto, children, inicio }: {
           return siguiente
         })}
       >
-        <span className="resumen-titulo">{abierto ? 'Ocultar resumen' : 'Resumen'}</span>
-        {!abierto && <span className="resumen-datos">{compacto}</span>}
+        {linea
+          ? <span className="solo-lector">{abierto ? 'Ocultar el detalle del resumen. ' : 'Resumen. '}</span>
+          : <span className="resumen-titulo">{abierto ? 'Ocultar resumen' : 'Resumen'}</span>}
+        {(linea || !abierto) && <span className="resumen-datos">{compacto}</span>}
         <span className="resumen-chevron" aria-hidden><Icono nombre="chevron" /></span>
       </button>
       {abierto && (

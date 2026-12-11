@@ -55,6 +55,34 @@ describe('RF-29: nombre en las tablas de saldos', () => {
     expect(nombre.getAttribute('title')).toBe('Cliente Uno')
   })
 
+  it('Cuentas por pagar: columnas compactas, puntos por tramo, vencido en rojo, ceros atenuados y botón de ojo', async () => {
+    abrir('proveedores')
+    await screen.findByText(LARGO)
+    expect(document.querySelector('.tabla-viva')?.className).toContain('tabla-saldos')
+    expect(document.querySelectorAll('thead th')).toHaveLength(9)
+    expect([...document.querySelectorAll('thead .punto')].map((p) => p.className)).toEqual(['punto al_dia', 'punto d1_30', 'punto d31_60', 'punto d61_90', 'punto mas_90'])
+    expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeTruthy()
+    const celdas = document.querySelectorAll('tbody tr:first-child td')
+    expect(celdas[2].className).toBe('cifra cifra-vencida')
+    expect(celdas[3].className).toBe('cifra cifra-cero')
+    const ver = screen.getByRole('link', { name: 'Ver proveedor' })
+    expect(ver.getAttribute('title')).toBe('Ver proveedor')
+    expect(ver.getAttribute('href')).toBe('/contable/proveedores/3')
+    const css = readFileSync('src/componentes/cartera.css', 'utf8')
+    expect(css).toMatch(/\.tabla-saldos table \{ table-layout: fixed; width: 100%; \}/)
+  })
+
+  it('Cartera de clientes: las mismas columnas compactas, con «Ver cliente»', async () => {
+    abrir('clientes')
+    await screen.findByText('Cliente Uno')
+    expect(document.querySelector('.tabla-viva')?.className).toContain('tabla-saldos')
+    expect(document.querySelectorAll('thead th')).toHaveLength(9)
+    expect(document.querySelectorAll('thead .punto')).toHaveLength(5)
+    const ver = screen.getByRole('link', { name: 'Ver cliente' })
+    expect(ver.getAttribute('title')).toBe('Ver cliente')
+    expect(ver.getAttribute('href')).toBe('/contable/clientes/4')
+  })
+
   it('el rótulo «Totales» conserva su estilo: sin la clase del nombre', async () => {
     abrir('proveedores')
     await screen.findByText(LARGO)

@@ -82,7 +82,7 @@ describe('RF-29: encabezado del detalle', () => {
 describe('RF-29: pie de «Facturas con saldo»', () => {
   it.each([['/contable/proveedores/3'], ['/contable/clientes/4']])('%s no muestra textos de ayuda ni enlace al historial', async (ruta) => {
     abrir(ruta)
-    await screen.findByText('Factura F-100')
+    await screen.findByText('F-100')
     expect(screen.queryByText(/Ver el historial completo/)).toBeNull()
     expect(screen.queryByText(/Elija la factura que va a pagar/)).toBeNull()
     expect(screen.queryByText(/Los abonos los registra el mostrador/)).toBeNull()
@@ -103,7 +103,7 @@ describe('RF-29: documento en semibold y estado por color', () => {
 
   it('el documento se marca como celda col-documento', async () => {
     abrir('/contable/proveedores/3')
-    expect((await screen.findByText('Factura F-100')).className).toBe('col-documento')
+    expect((await screen.findByText('F-100')).closest('td')?.className).toBe('col-documento')
   })
 
   it('vencida, por vencer (incluido el borde de aviso_dias = 7), lejana, al día y sin vencimiento', async () => {
@@ -115,7 +115,7 @@ describe('RF-29: documento en semibold y estado por color', () => {
       doc(5, { vence_el: null }),
     ]
     abrir('/contable/proveedores/3')
-    await screen.findByText('Factura D1')
+    await screen.findByText('D1')
     const chip = (t: string) => screen.getByText(t)
     await waitFor(() => expect(chip('Faltan 7 d').className).toContain('por-vencer'))
     expect(chip('Vencida · 3 d').className).toContain('vencida')
