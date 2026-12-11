@@ -39,7 +39,7 @@ describe('Cartera: barra de filtros', () => {
     const { container } = montar()
     const barra = container.querySelector('.barra-filtros') as HTMLElement
     expect(barra.className).toContain('barra-lista')
-    expect((screen.getByRole('searchbox', { name: 'Buscar' }) as HTMLInputElement).placeholder).toBe('Cliente, NIT, n.º de venta o factura')
+    expect((screen.getByRole('searchbox', { name: 'Buscar' }) as HTMLInputElement).placeholder).toBe('Cliente, documento, n.º de venta o factura')
     expect(barra.querySelectorAll('input[type="checkbox"]').length).toBe(0)
     expect(screen.getByLabelText('Ventas del período')).toBeTruthy()
     expect(screen.queryByLabelText('Desde')).toBeNull()
@@ -184,6 +184,13 @@ describe('Cartera: columna «Ventas del período»', () => {
 
   it('reaparece si algún valor es mayor que 0', async () => {
     conFilas('50000.00')
+    montar()
+    await screen.findByText('Ana Pérez')
+    expect(screen.getByRole('columnheader', { name: 'Ventas del período' })).toBeTruthy()
+  })
+
+  it('se decide con el total del servidor: una página sin ventas del período no la esconde si otras páginas sí tienen', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { ...vacia, data: [fila('0.00')], total: 40, totales: { cartera_total: '100.00', vencido_total: '0.00', clientes_con_saldo: 1, clientes_vencidos: 0, saldo_a_favor: '0.00', antiguedad: {}, ventas_periodo_total: '50000.00' } } } as never)
     montar()
     await screen.findByText('Ana Pérez')
     expect(screen.getByRole('columnheader', { name: 'Ventas del período' })).toBeTruthy()

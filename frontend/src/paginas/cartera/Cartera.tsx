@@ -75,8 +75,8 @@ export default function Cartera() {
   })
   const lista = resultado as ListaCartera | undefined
   const t = lista?.totales
-  // S-102: la columna «Ventas del período» solo se muestra si algún valor de la consulta actual es > 0 (los saldos cargados no cuentan).
-  const columnaPeriodo = enPeriodo && filas.some((f) => Number(f.ventas_periodo ?? 0) > 0)
+  // La columna «Ventas del período» se decide con el total de toda la consulta, no con la página que se ve (los saldos cargados no cuentan).
+  const columnaPeriodo = enPeriodo && Number(t?.ventas_periodo_total ?? 0) > 0
 
   const cerrarAbono = () => {
     setAbonando(null)
@@ -106,7 +106,7 @@ export default function Cartera() {
 
       <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
-          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, NIT, n.º de venta o factura', etiqueta: 'Buscar' }}
+          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura', etiqueta: 'Buscar' }}
           periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), atajos: ATAJOS_CARTERA, etiqueta: 'Ventas del período', agruparRango: true }}
           activos={0} // «Limpiar» propio de Cartera (abajo): botón de ancho reservado, sin contador
           onLimpiar={limpiar}
