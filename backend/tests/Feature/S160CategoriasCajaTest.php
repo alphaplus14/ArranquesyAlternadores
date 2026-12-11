@@ -4,6 +4,7 @@ use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\CategoriaCaja;
 use App\Models\MovimientoCaja;
+use App\Support\RangoFechas;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,7 @@ it('RF-25 / S-160: con movimientos NO se borra: se desactiva y el movimiento vie
         ->and(MovimientoCaja::where('categoria_caja_id', $vieja->id)->count())->toBe(1)
         ->and(Auditoria::where('tabla', 'categorias_caja')->where('registro_id', $vieja->id)->where('campo', 'activa')->exists())->toBeTrue();
 
-    $lista = collect($this->getJson('/api/caja/movimientos?desde='.now()->toDateString().'&hasta='.now()->toDateString())->json('data') ?? []);
+    $lista = collect($this->getJson('/api/caja/movimientos?desde='.RangoFechas::hoy().'&hasta='.RangoFechas::hoy())->json('data') ?? []);
     expect($lista->pluck('categoria.nombre')->filter()->all())->toContain('Devolución a cliente');
 });
 
@@ -85,7 +86,7 @@ it('RF-26 / S-160: un movimiento otro_ingreso existente sigue consultable y se a
     actuarComo(Rol::Mostrador);
     $id = movimientoCaja('SERVICIO DE TORNO', 45000)->assertCreated()->json('id');
 
-    $this->getJson('/api/caja/dias/'.now()->toDateString())->assertOk();
+    $this->getJson('/api/caja/dias/'.RangoFechas::hoy())->assertOk();
     $this->postJson("/api/caja/movimientos/{$id}/anulaciones", ['motivo' => 'Error de digitación'])->assertSuccessful();
 });
 
