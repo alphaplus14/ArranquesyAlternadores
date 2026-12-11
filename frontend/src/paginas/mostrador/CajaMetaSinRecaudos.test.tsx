@@ -42,9 +42,9 @@ const registro = {
     meta_sin_recaudos: true, base: '135000.00', papelito: '0.00', ingresos_mostrador_efectivo: '0.00', ingresos_externos: '0.00', gastos: '0.00',
     recaudos_efectivo: '80000.00', abonos_empleados_efectivo: '0.00', prestamos_empleados_efectivo: '0.00', empleados_neto: '0.00',
     saldo_en_caja: '0.00', efectivo_esperado: '135000.00', efectivo_contado: null, arqueo: null,
-    ventas_reales: { papelito: '0.00', ingresos_mostrador_efectivo: '0.00', otras_cuentas: { ingresos_mostrador: '0.00', otros_ingresos: '0.00', recaudos: '0.00', total: '0.00' }, credito: '100000.00', total: '100000.00' },
+    ventas_reales: { papelito: '0.00', ingresos_mostrador_efectivo: '0.00', otras_cuentas: { ingresos_mostrador: '0.00', otros_ingresos: '0.00', recaudos: '0.00', total: '0.00' }, credito: '100000.00' },
   },
-  comparativo_ventas: { ventas_escaneadas: '315000.00', ventas_reales: '100000.00', diferencia: '215000.00' },
+  comparativo_ventas: { ventas_escaneadas: '315000.00' },
   aparte: { recaudos_cartera: { efectivo: '80000.00', otras_cuentas: '0.00', total: '80000.00' }, pagos_proveedores: { efectivo: '0.00', otras_cuentas: '0.00', total: '0.00' } },
   ventas_abiertas_con_items: 0,
 }

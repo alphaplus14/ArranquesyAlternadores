@@ -86,7 +86,7 @@ it('RF-25 / S-157 (n): lunes 2 de noviembre del Excel: saldo en caja 2.853.600 â
     expect($antes['cuadre_dia'])->toMatchArray([
         'base' => '135000.00', 'papelito' => '2853600.00', 'gastos' => '52600.00', 'saldo_en_caja' => '2801000.00',
         'efectivo_esperado' => '2936000.00', 'efectivo_contado' => null, 'arqueo' => null,
-    ])->and($antes['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '2853600.00', 'credito' => '0.00', 'total' => '3053600.00'])
+    ])->and($antes['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '2853600.00', 'credito' => '0.00'])->not->toHaveKey('total')
         ->and($antes['cuadre_dia']['ventas_reales']['otras_cuentas']['total'])->toBe('200000.00')
         ->and($antes['efectivo_esperado'])->toBe('2936000.00')
         ->and($antes['total_ingreso_dia'])->toBe('200000.00'); // S-163: sin contado solo cuenta lo recibido por cuentas; el papelito no suma
@@ -94,7 +94,7 @@ it('RF-25 / S-157 (n): lunes 2 de noviembre del Excel: saldo en caja 2.853.600 â
     // Lo contado menos la base fija = el saldo: arqueo en 0.
     $cierre = $this->postJson('/api/caja/cierres', ['fecha' => '2026-12-10', 'efectivo_contado' => 2936000])->assertCreated()
         ->assertJsonPath('diferencia', '0.00')->assertJsonPath('cuadre_dia.arqueo', '0.00')->assertJsonPath('cuadre_dia.saldo_en_caja', '2801000.00')
-        ->assertJsonPath('cuadre_dia.ventas_reales.total', '3053600.00')->json();
+        ->assertJsonPath('cuadre_dia.ventas_reales_calculadas', '3053600.00')->json();
     expect($cierre)->not->toHaveKey('resultado_dia');
 });
 
@@ -134,7 +134,7 @@ it('RF-26 / S-157 (e): un otro ingreso en efectivo suma a la meta y NO se suma o
         ->and($dia['efectivo']['otros_ingresos'])->toBe('0.00')
         ->and($dia['efectivo']['otros_ingresos_en_papelito'])->toBe('80000.00')
         ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas'])->toMatchArray(['ingresos_mostrador' => '0.00', 'otros_ingresos' => '30000.00', 'recaudos' => '0.00', 'total' => '30000.00'])
-        ->and($dia['cuadre_dia']['ventas_reales']['total'])->toBe('530000.00');
+        ->and($dia['cuadre_dia']['ventas_reales']['papelito'])->toBe('500000.00');
 });
 
 it('RF-26 / S-157 (d): un ingreso de mostrador por banco, datÃ¡fono o llave solo suma a ventas reales y a su cuenta, nunca a la meta ni al efectivo', function () {
@@ -148,7 +148,6 @@ it('RF-26 / S-157 (d): un ingreso de mostrador por banco, datÃ¡fono o llave solo
     expect($dia['total_ingreso_dia'])->toBe('65000.00') // S-163: lo recibido por cuentas suma a la meta (sin contado, solo esa parte)
         ->and($dia['cuadre_dia']['saldo_en_caja'])->toBe('0.00')
         ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['ingresos_mostrador'])->toBe('65000.00')
-        ->and($dia['cuadre_dia']['ventas_reales']['total'])->toBe('65000.00')
         ->and(collect($dia['cuentas'])->firstWhere('cuenta_pago_id', cuentaBanco()->id)['ingresos_mostrador'])->toBe('40000.00');
 });
 
@@ -183,7 +182,7 @@ it('RF-24 / RF-25 / S-157 (f): recaudo de cartera y pago a proveedor en efectivo
     expect(App\Models\AbonoCliente::where('cliente_id', $cliente->id)->count())->toBe(2)->and(App\Models\PagoProveedor::where('proveedor_id', $proveedorId)->count())->toBe(2);
 });
 
-it('RF-25 / S-157: el comparativo es solo informativo (escaneadas frente a ventas reales) y nunca bloquea', function () {
+it('RF-25 / S-157: el comparativo es solo informativo (ventas escaneadas) y nunca bloquea', function () {
     s157cActivar();
     actuarComo(Rol::Mostrador);
     $p = (int) referencia('RN-4410')->precio_venta;
@@ -200,8 +199,6 @@ it('RF-25 / S-157: el comparativo es solo informativo (escaneadas frente a venta
     $dia = s157cDia();
     expect($dia['comparativo_ventas'])->toBe([
         'ventas_escaneadas' => number_format(2 * $p + 70000, 2, '.', ''),
-        'ventas_reales' => '170000.00',   // papelito 100.000 + crÃ©dito 70.000
-        'diferencia' => number_format(2 * $p + 70000 - 170000, 2, '.', ''),
     ]);
     $this->postJson('/api/caja/cierres', ['fecha' => '2026-12-10', 'efectivo_contado' => 235000])->assertCreated();
 });

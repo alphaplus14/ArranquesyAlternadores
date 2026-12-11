@@ -40,9 +40,9 @@ const registro = {
   cuadre_dia: {
     base: '135000.00', papelito: '2853600.00', ingresos_mostrador_efectivo: '0.00', ingresos_externos: '0.00', gastos: '52600.00', empleados_neto: '0.00',
     saldo_en_caja: '2801000.00', efectivo_esperado: '2936000.00', efectivo_contado: null, arqueo: null,
-    ventas_reales: { papelito: '2853600.00', ingresos_mostrador_efectivo: '0.00', otras_cuentas: { ingresos_mostrador: '200000.00', otros_ingresos: '0.00', total: '200000.00' }, credito: '0.00', total: '3053600.00' },
+    ventas_reales: { papelito: '2853600.00', ingresos_mostrador_efectivo: '0.00', otras_cuentas: { ingresos_mostrador: '200000.00', otros_ingresos: '0.00', total: '200000.00' }, credito: '0.00' },
   },
-  comparativo_ventas: { ventas_escaneadas: '900000.00', ventas_reales: '3053600.00', diferencia: '-2153600.00' },
+  comparativo_ventas: { ventas_escaneadas: '900000.00' },
   aparte: { recaudos_cartera: { efectivo: '70000.00', otras_cuentas: '0.00', total: '70000.00' }, pagos_proveedores: { efectivo: '20000.00', otras_cuentas: '0.00', total: '20000.00' } },
   ventas_abiertas_con_items: 2,
 }
