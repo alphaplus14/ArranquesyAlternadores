@@ -3033,7 +3033,7 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
     .tabla-compras col.c-unidades { width: 9.5%; }
     .tabla-compras col.c-estado { width: 12.5%; }
     .tabla-compras col.c-usuario { width: 8.5%; }
-    .tabla-compras col.c-accion { width: 10%; }
+    .tabla-compras col.c-accion { width: 9%; }
     .tabla-compras td.col-fecha, .tabla-compras td.col-creado { font-size: 0.9rem; }
   }
   @container compras (min-width: 1400px) {
