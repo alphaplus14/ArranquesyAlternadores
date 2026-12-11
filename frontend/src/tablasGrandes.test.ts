@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 // S-172: solo Inventario y Compras alargan su tabla; las demás pantallas con `.pagina-tabla-fija` no cambian.
 const css = readFileSync(join(process.cwd(), 'src', 'index.css'), 'utf8').replace(/\r\n/g, '\n')
-const bloque = css.slice(css.indexOf('S-172: Inventario y Compras'))
+// Solo el bloque S-172: desde su comentario hasta el cierre de su @media (lo que viene después es de otras pantallas).
+const inicio = css.indexOf('S-172: Inventario y Compras')
+const media = css.indexOf('@media (min-width: 769px) and (min-height: 601px)', inicio)
+const bloque = css.slice(inicio, css.indexOf('\n}\n', media) + 3)
 const fuente = (ruta: string) => readFileSync(join(process.cwd(), 'src', 'paginas', ...ruta.split('/')), 'utf8')
 
 describe('S-172: tablas grandes en Inventario y Compras', () => {

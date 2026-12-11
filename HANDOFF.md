@@ -1,17 +1,17 @@
-# HANDOFF — Arranques (10-dic-2026)
+# HANDOFF — Arranques (10-dic-2026, noche)
 
-**Objetivo:** diseño por pantallas (S-170 a S-178) y merge con `origin/cesar`.
+**Objetivo:** revisión senior, correcciones, cebra en el admin y merge con `origin/cesar`.
 
 **Hecho (en `rf-21-modulo-contable`, subido):**
-- S-170 barra del admin idéntica a la de los demás roles; S-171 altas en modal; S-172 tablas de Inventario y Compras más altas; S-173 «Regresar» como flecha y Historial; S-174 cebra en Actividad; S-175 Comparativo rediseñado; S-176 Preferencias del admin sin color ni filas; S-177 páginas legales sin aviso de abogado; S-178 Caja y Cartera compactas.
-- Merge de `origin/cesar` (`5360b37`). Por decisión del dueño, sus S-167 a S-169 se quedan; las nuestras pasaron a **S-179** (torno), **S-180** (campana) y **S-181** («Registrar ingreso»). Equivalencias en `CLAUDE.md`.
-- Suites: Pest 1269 (1 omitido); Vitest 946/947 (falla previa `FiltroMovimientosUnaLinea`); lint, build y contraste OK.
+- S-182 cebra en todas las tablas del admin.
+- Correcciones de la revisión Opus (`C:\dev\arranques-wt\revision-opus-REPORTE.md`): `datos:reiniciar` y su suite `Comandos` (B-01/B-02), filtro de Movimientos (B-04), S-183 saldo cargado fuera de «Ventas a crédito», S-184 frenos de `terceros:importar`/`cartera:importar`, actividad sin ruido en cargas y seeders, pruebas reforzadas y detalles de pantalla (B-10 a B-17).
+- Merge de `origin/cesar` (`30cde7f`): en los choques quedó el diseño de César (Cartera, listas del contable, «Ver» con modal); se restauraron el tono de los botones de icono y los avisos por el centro de alertas.
+- Suites: Pest 1311 (1 omitido), Vitest 1004/1004, lint, build y contraste OK. Sin fallas.
 
 **Pendiente:**
-- Avisar a César de la renumeración.
+- Avisar a César: renumeración S-179 a S-181, S-183, S-184 y la restauración de alertas tras su merge.
 - Llenar los `[PENDIENTE]` de `docs/legal/`.
-- Propuestas del Comparativo que necesitan backend (fila S-175).
-- Probar en navegador con datos reales.
-- Reporte del revisor Opus: `C:\dev\arranques-wt\revision-opus-REPORTE.md`.
+- Decidir con el contador: calidad de la carga de cartera (reporte, sección 5).
+- Sugerencias del reporte: peso de logos e `index.css`, filtros de Actividad en móvil, Comparativo con backend.
 
-**Siguiente paso:** leer el reporte del revisor y decidir qué corregir.
+**Siguiente paso:** avisar a César y probar en navegador con datos reales.
