@@ -1272,7 +1272,7 @@ button.pestana.activa .pestana-cuenta { background: var(--primario-suave); color
 }
 .catalogo-barra .boton-alta { flex: none; margin-left: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
 /* Panel de cada pestaña: columna que se encoge; solo la tabla hace scroll (S-91, S-112) y la paginación queda al pie. */
-.pagina-tabla-fija > .tarjeta-tabla > .catalogo-panel { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pagina-tabla-fija > .tarjeta-tabla > .catalogo-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .catalogo-panel > * { flex: 0 0 auto; }
 .catalogo-panel > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
 .catalogo-panel > .paginacion { margin: 0; padding: 8px 18px 0; }
@@ -2922,34 +2922,41 @@ body:has(.ingreso-barra) .aviso-flotante { bottom: 88px; }
 .filtro-elegido { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
 
 /*
- * S-91: pantalla de una sola lista con un solo scroll, el de la tabla (Compras). La página ocupa
- * exactamente el alto libre (ventana − barra superior − relleno del cuerpo), así que la ventana no
- * hace scroll. El encabezado y los filtros toman su alto natural; la tarjeta y la tabla se encogen
- * hasta ese alto y solo entonces la tabla hace scroll; la paginación queda debajo, siempre visible.
- * Con pocas filas la tarjeta mide lo que su contenido: sin hueco.
+ * S-124 (ajusta S-91 y reemplaza S-172): layout de lista. Es opcional: lo pide la página con `.pagina-tabla-fija`.
+ * En escritorio el marco mide la ventana y reparte el alto con flex (barra superior, franja de avisos y página), sin
+ * restar números fijos: la ventana no hace scroll y solo lo hace el cuerpo de la tabla, con su encabezado fijo y la
+ * paginación debajo. Las demás pantallas no cambian. Si algo no cabe, desplaza el área principal: nada queda cortado.
  */
+@media (min-width: 769px) and (min-height: 601px) {
+  .marco:has(.contenido > .pagina-tabla-fija) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .marco:has(.contenido > .pagina-tabla-fija) > .barra-superior { flex: none; }
+  .marco:has(.contenido > .pagina-tabla-fija) > .cuerpo { flex: 1; min-height: 0; padding-bottom: 0; }
+  .marco:has(.contenido > .pagina-tabla-fija) .contenido { align-self: stretch; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding-bottom: 16px; }
+  .marco .contenido > .franja-caja { flex: none; }
+  .marco .contenido > .pagina-tabla-fija { flex: 1 1 0; }
+}
 .pagina-tabla-fija {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px));
   min-height: 0;
 }
 .pagina-tabla-fija > * { flex: 0 0 auto; }
-/* Solo la tarjeta de la lista (`.tarjeta-tabla`) se encoge; las demás conservan su alto. */
-.pagina-tabla-fija > .tarjeta-tabla { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* Solo la tarjeta de la lista (`.tarjeta-tabla`) toma el alto libre; las demás conservan el suyo. */
+.pagina-tabla-fija > .tarjeta-tabla { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
 .pagina-tabla-fija > .tarjeta-tabla > * { flex: 0 0 auto; }
-.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
-/* Inventario: la tabla virtualizada va dentro de .tabla-contenedor, que también se encoge. */
-.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; }
+.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 1 1 auto; min-height: 8rem; }
+/* Inventario: la tabla virtualizada va dentro de .tabla-contenedor, que también toma el alto libre. */
+.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { flex: 1 1 auto; min-height: 8rem; }
+/* Sin filas y sin tabla: el aviso toma el sitio de la tabla, centrado, y la paginación sigue al pie. */
+.pagina-tabla-fija > .tarjeta-tabla > .vacio, .pagina-tabla-fija .flujo > .vacio { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .tabla-viva.llena { max-height: none; overflow: auto; }
 /* El foco con teclado no queda tapado por el encabezado fijo de la tabla. */
 .tabla-viva.llena { scroll-padding-top: 3rem; }
 /* "Rango de fechas" dentro de la barra de filtros, a la altura de los campos. */
 .filtro-mes { min-width: 14rem; }
-/* Móvil o ventana baja: el alto fijo dejaría la tabla con menos de 12 rem; la página hace scroll normal. */
+/* Móvil o ventana baja: la tabla quedaría demasiado baja; la página hace scroll normal. */
 @media (max-width: 768px), (max-height: 600px) {
-  .pagina-tabla-fija { height: auto; }
   .pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena,
   .pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena { max-height: none; min-height: 0; overflow: visible; overflow-x: auto; }
 }
@@ -3334,8 +3341,6 @@ p.vacio.vacio-recuadro {
 :is(.pagina-agotados, .pagina-compacta) .barra-filtros-campo { min-width: 9rem; }
 .pagina-agotados .barra-filtros-busqueda { min-width: 14rem; }
 /* RF-08: la tarjeta toma todo el alto libre aun con pocas filas, y la paginación (con el conteo) queda al pie. */
-.pagina-agotados.pagina-tabla-fija > .tarjeta-tabla { flex: 1 1 auto; margin-bottom: 0; }
-.pagina-agotados.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 1 1 auto; }
 .pagina-agotados.pagina-tabla-fija > .tarjeta-tabla > .paginacion { margin-top: auto; }
 .pagina-agotados .tabla-agotados td, .pagina-agotados .tabla-bajo-minimo td { padding-top: 6px; padding-bottom: 6px; }
 
@@ -3411,20 +3416,6 @@ p.vacio.vacio-recuadro {
 .franja-caja .icono-boton { flex: none; color: inherit; }
 /* Las pantallas de alto fijo ceden el alto de la franja para que la ventana no haga scroll. */
 .contenido:has(> .franja-caja) .detalle-compra { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
-.contenido:has(> .franja-caja) .pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
-
-/*
- * S-172: Inventario y Compras con la tabla más alta. La página deja de encajar en la ventana: la zona de scroll de la
- * tabla mide el 88 % del alto de la ventana (nunca menos de 28 rem) y, si el resto no cabe, la página hace un poco de
- * scroll hacia abajo. Dentro de la zona el encabezado sigue fijo y la tabla virtualizada conserva su altura acotada.
- * Solo escritorio; en móvil o ventana baja rige el scroll normal de la página. Las demás pantallas con
- * `.pagina-tabla-fija` no cambian.
- */
-@media (min-width: 769px) and (min-height: 601px) {
-  :is(.pagina-inventario, .pagina-compras).pagina-tabla-fija { height: auto; }
-  .pagina-inventario.pagina-tabla-fija > .tarjeta-tabla > .tabla-contenedor > .tabla-viva.llena,
-  .pagina-compras.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 0 auto; height: max(88dvh, 28rem); min-height: 0; }
-}
 
 /* Botón de volver de los detalles (contable): a la izquierda del título, alineado con él. */
 .encabezado-volver { display: flex; align-items: flex-start; gap: 12px; }
@@ -4200,7 +4191,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 
 /* Cartera (S-124, S-102): la página ocupa el alto disponible; solo el cuerpo de la tabla hace scroll, con el encabezado fijo
    (la base es .pagina-tabla-fija + .tabla-viva.llena). Filas de ~64 px, montos a la derecha y «Vencido» en el rojo de peligro. */
-.pagina-cartera > .tarjeta-tabla > .tabla-cartera-caja { flex: 1 1 auto; min-height: 14rem; }
+.pagina-cartera > .tarjeta-tabla > .tabla-cartera-caja { flex: 1 1 auto; min-height: 8rem; }
 .tabla-cartera td { height: 64px; box-sizing: border-box; vertical-align: middle; }
 .tabla-cartera td.col-numero, .tabla-cartera th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-cartera td[data-etiqueta="Cliente"] .nombre-fila { font-weight: 600; }
@@ -4209,11 +4200,10 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 
 /* S-124: detalle de cartera y cuentas sobre .pagina-tabla-fija: encabezado, resumen, antigüedad, filtros y pie quedan
    fijos y solo la tabla hace scroll. `.flujo` encadena el encogimiento cuando la tabla va dentro de otras cajas. */
-.pagina-tabla-fija .flujo { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pagina-tabla-fija .flujo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .pagina-tabla-fija .flujo > * { flex: 0 0 auto; }
-.pagina-tabla-fija .flujo > .flujo { flex: 0 1 auto; }
-.pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 9rem; }
-.pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla { margin-bottom: 0; }
+.pagina-tabla-fija .flujo > .flujo { flex: 1 1 auto; }
+.pagina-tabla-fija .flujo > .tabla-viva.llena, .pagina-tabla-fija.detalle-cuenta > .tarjeta-tabla > .tabla-viva.llena { flex: 1 1 auto; min-height: 8rem; }
 .detalle-cuenta .tabla-viva td { height: 56px; box-sizing: border-box; vertical-align: middle; }
 .detalle-cuenta .tabla-viva td.col-numero, .detalle-cuenta .tabla-viva th.col-numero { text-align: right; font-variant-numeric: tabular-nums; }
 .detalle-cuenta td.fecha-vencida { color: var(--peligro); font-weight: 600; }
@@ -4330,20 +4320,6 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .mov-abono { color: var(--ok); }
 .detalle-cuenta .tabla-estado td.mov-saldo { font-size: calc(1em + 1pt); }
 .detalle-cuenta .tabla-estado td.mov-saldo strong { font-weight: 600; }
-
-/* El alto fijo del administrador descuenta la barra (59 px), el relleno de arriba (24 px) y el de abajo (40 px); sin esto la
-   ventana se desplazaba 15 px. */
-@media (min-width: 1100px) and (min-height: 601px) {
-  html.app-admin .contenido .pagina-tabla-fija.detalle-cuenta, html.app-admin .contenido .pagina-tabla-fija.pagina-cartera { height: calc(100dvh - var(--alto-barra) - 64px); }
-  html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.detalle-cuenta, html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.pagina-cartera { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
-}
-
-/* Con el menú lateral (roles distintos del admin) el cuerpo suma 20 px arriba y abajo: se descuentan para que la lista de
-   Cartera y el detalle de cuenta no desplacen la ventana. */
-@media (min-width: 769px) and (min-height: 601px) {
-  html:not(.app-admin) :is(.pagina-cartera, .detalle-cuenta).pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 40px); }
-  html:not(.app-admin) .contenido:has(> .franja-caja) :is(.pagina-cartera, .detalle-cuenta).pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px) - 40px); }
-}
 
 /* S-124 (lista de Cartera): las cajitas de antigüedad van sobre fondo de superficie. */
 .pagina-cartera .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { background: var(--panel); }

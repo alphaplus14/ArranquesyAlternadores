@@ -239,7 +239,8 @@ describe('Cartera: scroll solo en la tabla', () => {
   })
 
   it('el CSS fija el alto de la página, deja el scroll en la tabla y pega el encabezado (sticky, fondo sólido)', () => {
-    expect(css).toMatch(/\.pagina-tabla-fija \{\n\s*display: flex;\n\s*flex-direction: column;\n\s*height: calc\(100dvh/)
+    expect(css).toMatch(/\.pagina-tabla-fija \{\r?\n\s*display: flex;\r?\n\s*flex-direction: column;\r?\n\s*min-height: 0;/)
+    expect(css).toMatch(/\.marco \.contenido > \.pagina-tabla-fija \{ flex: 1 1 0; \}/)
     expect(css).toMatch(/\.tabla-viva\.llena \{ max-height: none; overflow: auto; \}/)
     expect(css).toMatch(/\.tabla-viva thead th \{\n\s*position: sticky; top: 0;/)
     expect(css).toMatch(/thead th \{\n\s*background: var\(--encabezado-tabla\);/)

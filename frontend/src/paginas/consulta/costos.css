@@ -141,8 +141,7 @@ select.costos-select {
   .costos-cabecera-fija .costos-desglose { max-height: 12rem; }
 }
 
-/* S-91: con producto la página es de alto fijo; la tabla nunca queda aplastada (mínimo ~12 rem, y si no cabe la página hace scroll). */
-.costos-pantalla.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { min-height: 12rem; }
+/* S-91: en móvil o ventana baja la tabla no tiene alto mínimo: la página hace scroll. */
 @media (max-width: 768px), (max-height: 600px) {
   .costos-pantalla.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { min-height: 0; }
 }
