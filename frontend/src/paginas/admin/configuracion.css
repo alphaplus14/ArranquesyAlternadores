@@ -20,7 +20,7 @@
 /* admin.css deja 14 px bajo el h1 visible de un encabezado; aquí el texto va pegado al título
    (la clase repetida da el peso justo para ganarle). */
 html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.solo-lector:first-child { margin: 0; }
-.pagina-configuracion .config-encabezado p { margin: 0; max-width: 70ch; color: var(--texto-suave); font-size: 0.9rem; line-height: 1.45; }
+.pagina-configuracion .config-encabezado p { margin: 0; max-width: 70ch; color: var(--texto-suave); }
 
 /* ───────────── Cuerpo: índice + grupos ───────────── */
 .pagina-configuracion .config-cuerpo {
@@ -37,7 +37,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-indice-grupo-enlace {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.95rem 0 0.4rem;
   border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo-tarjeta);
-  color: var(--titulo); font-size: 0.9rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  color: var(--titulo); text-decoration: none; white-space: nowrap;
   transition: background-color 0.12s, border-color 0.12s;
 }
 .pagina-configuracion .config-indice-grupo-enlace:hover { background: var(--suave-fondo); color: var(--titulo); }
@@ -64,7 +64,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   .pagina-configuracion .config-indice-grupo + .config-indice-grupo { margin-top: 0.85rem; }
   .pagina-configuracion .config-indice-grupo-enlace {
     display: flex; gap: 0.6rem; padding: 0 0.6rem; border: 0; border-radius: 9px; background: none; white-space: normal;
-    font-size: 1.05rem;
+
   }
   .pagina-configuracion .config-indice-grupo.activo .config-indice-grupo-enlace { background: none; }
   .pagina-configuracion .config-indice-grupo-enlace:hover,
@@ -76,11 +76,11 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   }
   .pagina-configuracion .config-indice-ajustes a {
     position: relative; display: flex; align-items: center; min-height: 44px; padding: 0.35rem 0.7rem;
-    border-radius: 9px; color: var(--texto-menu, var(--texto-suave)); font-size: 0.9rem; font-weight: 500; line-height: 1.3;
+    border-radius: 9px; color: var(--texto-menu, var(--texto-suave));
     text-decoration: none; transition: background-color 0.12s, color 0.12s;
   }
   .pagina-configuracion .config-indice-ajustes a:hover { background: var(--suave-fondo); color: var(--titulo); }
-  .pagina-configuracion .config-indice-ajustes a[aria-current] { background: var(--titulo-suave); color: var(--titulo); font-weight: 600; }
+  .pagina-configuracion .config-indice-ajustes a[aria-current] { background: var(--titulo-suave); color: var(--titulo); }
   .pagina-configuracion .config-indice-ajustes a[aria-current]::before {
     content: ''; position: absolute; left: calc(-0.55rem - 2.5px); top: 9px; bottom: 9px; width: 3px; border-radius: 3px;
     background: var(--titulo);
@@ -99,10 +99,10 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-grupo-icono svg { width: 20px; height: 20px; }
 .pagina-configuracion .config-grupo-texto { min-width: 0; }
 .pagina-configuracion .config-grupo-texto h2 {
-  margin: 0; font-size: 1.4rem; line-height: 1.2;
+  margin: 0;
   color: var(--titulo); text-wrap: balance;
 }
-.pagina-configuracion .config-grupo-texto p { margin: 2px 0 0; color: var(--texto-suave); font-size: 0.875rem; line-height: 1.4; }
+.pagina-configuracion .config-grupo-texto p { margin: 2px 0 0; color: var(--texto-suave); }
 .pagina-configuracion .config-grupo-ajustes { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; }
 
 /* ───────────── Ajuste (tarjeta) ───────────── */
@@ -124,11 +124,11 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-ajuste-texto { min-width: 0; }
 .pagina-configuracion .config-ajuste-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
 .pagina-configuracion .config-ajuste-titulo h3 {
-  margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.2;
+  margin: 0;
   color: var(--titulo); text-wrap: balance;
 }
-.pagina-configuracion .config-ajuste-efecto { margin: 0.35rem 0 0; max-width: 62ch; color: var(--texto); font-size: 0.95rem; line-height: 1.45; }
-.pagina-configuracion .config-ajuste-afecta { margin: 0.3rem 0 0; max-width: 62ch; color: var(--texto-suave); font-size: 0.85rem; line-height: 1.4; }
+.pagina-configuracion .config-ajuste-efecto { margin: 0.35rem 0 0; max-width: 62ch; color: var(--texto); }
+.pagina-configuracion .config-ajuste-afecta { margin: 0.3rem 0 0; max-width: 62ch; color: var(--texto-suave); }
 .pagina-configuracion .config-ajuste-afecta span { font-weight: 600; color: var(--texto-suave); }
 
 /* Valor actual: la cifra grande en azul, con el filo amarillo del logo. */
@@ -145,7 +145,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   color: var(--titulo); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .pagina-configuracion .config-valor-cifra.atenuado { font-size: 1.2rem; font-weight: 600; color: var(--texto-suave); }
-.pagina-configuracion .config-valor-nuevo { margin-top: 0.15rem; color: var(--alerta); font-size: 0.85rem; font-weight: 600; }
+.pagina-configuracion .config-valor-nuevo { margin-top: 0.15rem; color: var(--alerta); font-weight: 600; }
 .pagina-configuracion .config-valor-nuevo strong { font-weight: 700; }
 
 /* Pastillas junto al título y bajo el valor. */
@@ -167,7 +167,7 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 }
 .pagina-configuracion .config-puntos {
   margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.45rem;
-  color: var(--texto-suave); font-size: 0.9rem; line-height: 1.45;
+  color: var(--texto-suave);
 }
 .pagina-configuracion .config-puntos li { position: relative; padding-left: 1rem; }
 .pagina-configuracion .config-puntos li::before {
@@ -179,11 +179,10 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 /* ───────────── Campo ───────────── */
 .pagina-configuracion .config-ajuste-form { display: flex; flex-direction: column; gap: 0.9rem; margin: 0; min-width: 0; }
 .pagina-configuracion .config-campo { display: flex; flex-direction: column; gap: 0.35rem; max-width: 24rem; min-width: 0; }
-.pagina-configuracion .config-campo > label { color: var(--texto); font-size: 0.875rem; font-weight: 600; }
+.pagina-configuracion .config-campo > label { color: var(--texto); }
 /* 16 px como mínimo: el celular no acerca la pantalla al escribir. */
 .pagina-configuracion .config-campo > input { width: 100%; min-height: 44px; font-size: max(1rem, 16px); }
 .pagina-configuracion .config-campo > input[type='date'] { max-width: 15rem; }
-.pagina-configuracion .config-campo .ayuda { line-height: 1.4; }
 .pagina-configuracion .config-bloqueo {
   display: flex; align-items: flex-start; gap: 0.4rem; padding: 0.5rem 0.7rem; border-radius: 8px;
   background: var(--suave-fondo); color: var(--texto-suave);
@@ -199,13 +198,13 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
 .pagina-configuracion .config-ajuste-acciones button.primario { min-width: 7.5rem; }
 .pagina-configuracion .config-historial {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; border-radius: 6px;
-  color: var(--texto-suave); font-size: 0.875rem; font-weight: 600; text-decoration: none;
+  color: var(--texto-suave); text-decoration: none;
 }
 .pagina-configuracion .config-historial:hover { color: var(--titulo); text-decoration: underline; text-underline-offset: 3px; }
 .pagina-configuracion .config-historial svg { width: 18px; height: 18px; flex: none; }
 
 /* Estado junto a «Guardar»: «Guardado» se desvanece solo; «No se guardó» queda hasta el próximo intento. */
-.pagina-configuracion .config-estado { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.pagina-configuracion .config-estado { display: inline-flex; align-items: center; gap: 0.35rem; }
 .pagina-configuracion .config-estado svg { width: 18px; height: 18px; flex: none; }
 .pagina-configuracion .config-estado.ok { color: var(--exito); animation: config-desvanecer 5s ease-in forwards; }
 .pagina-configuracion .config-estado.error { color: var(--peligro-texto); }
