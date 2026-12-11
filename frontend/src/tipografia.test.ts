@@ -68,6 +68,16 @@ describe('S-170: una sola tipografía para todos los roles', () => {
     expect(malas.map(texto)).toEqual([])
   })
 
+  it('toda regla que le da estilo a code, pre, kbd o samp declara font-family: inherit (si no, el navegador usa su monoespaciada)', () => {
+    const sinHeredar = hojas.flatMap((h) =>
+      [...sinComentarios(h.css).matchAll(/([^{}]+){([^{}]*)}/g)]
+        .filter((m) => m[1].split(',').some((sel) => /(^|[s>+~])(code|pre|kbd|samp)(?![w-])/.test(sel.trim())))
+        .filter((m) => !/font-family:s*(inherit|var(--fuente))/.test(m[2]))
+        .map((m) => `${h.archivo}: ${m[1].trim()}`),
+    )
+    expect(sinHeredar).toEqual([])
+  })
+
   it('el atajo font: solo hereda o termina en var(--fuente)', () => {
     const malas = todas.filter((d) => d.propiedad === 'font' && !PALABRA_CLAVE.test(d.valor) && !/(^| )var\(--fuente(-[\w-]+)?\)$/.test(d.valor))
     expect(malas.map(texto)).toEqual([])

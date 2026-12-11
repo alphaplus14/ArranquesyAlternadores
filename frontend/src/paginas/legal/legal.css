@@ -40,7 +40,7 @@
 .legal-texto strong { font-weight: 700; }
 /* Notas del Markdown (cita): recuadro informativo neutro, no una alerta. */
 .legal-texto blockquote { margin: 0 0 16px; padding: 12px 16px; border-left: 4px solid var(--marca); border-radius: 0 8px 8px 0; background: var(--suave-fondo); color: var(--texto); }
-.legal-texto code { padding: 1px 5px; border-radius: 4px; background: var(--suave-fondo); color: var(--texto); font-size: 0.92em; overflow-wrap: anywhere; }
+.legal-texto code { font-family: inherit; padding: 1px 5px; border-radius: 4px; background: var(--suave-fondo); color: var(--texto); font-size: 0.92em; overflow-wrap: anywhere; }
 
 /* Tablas: en pantallas angostas se desplazan de lado dentro de su recuadro, sin romper la página. */
 .legal-tabla { overflow-x: auto; border: 1px solid var(--borde); border-radius: 10px; }
