@@ -38,6 +38,7 @@ return [
     'vaciar' => [
         'abono_anulaciones',
         'abonos_clientes',
+        'actividad', // S-180: historial de la campana; al vaciarlo, users.actividad_vista_id vuelve a NULL
         'ajuste_items',
         'ajustes_inventario',
         'aperturas_caja',

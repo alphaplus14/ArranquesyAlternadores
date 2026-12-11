@@ -76,6 +76,11 @@ class ReiniciarDatos extends Command
             DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
 
+        // S-180: `actividad` vuelve a empezar sus ids; un «visto hasta» alto dejaría la campana sin contar lo nuevo.
+        if (Schema::hasColumn('users', 'actividad_vista_id')) {
+            DB::table('users')->update(['actividad_vista_id' => null]);
+        }
+
         Log::warning('datos:reiniciar ejecutado', [
             'quien' => get_current_user().'@'.gethostname(),
             'cuando' => now()->toDateTimeString(),
