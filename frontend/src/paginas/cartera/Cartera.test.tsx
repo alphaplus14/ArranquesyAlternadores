@@ -39,7 +39,7 @@ describe('Cartera: barra de filtros', () => {
     const { container } = montar()
     const barra = container.querySelector('.barra-filtros') as HTMLElement
     expect(barra.className).toContain('barra-lista')
-    expect((screen.getByRole('searchbox', { name: 'Buscar' }) as HTMLInputElement).placeholder).toBe('Cliente, documento, n.º de venta o factura')
+    expect((screen.getByRole('searchbox', { name: 'Buscar' }) as HTMLInputElement).placeholder).toBe('Cliente, NIT, n.º de venta o factura')
     expect(barra.querySelectorAll('input[type="checkbox"]').length).toBe(0)
     expect(screen.getByLabelText('Ventas del período')).toBeTruthy()
     expect(screen.queryByLabelText('Desde')).toBeNull()

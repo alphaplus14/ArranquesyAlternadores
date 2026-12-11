@@ -4338,6 +4338,13 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
   html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.detalle-cuenta, html.app-admin .contenido:has(> .franja-caja) .pagina-tabla-fija.pagina-cartera { height: calc(100dvh - var(--alto-barra) - 64px - var(--alto-franja, 56px)); }
 }
 
+/* Con el menú lateral (roles distintos del admin) el cuerpo suma 20 px arriba y abajo: se descuentan para que la lista de
+   Cartera y el detalle de cuenta no desplacen la ventana. */
+@media (min-width: 769px) and (min-height: 601px) {
+  html:not(.app-admin) :is(.pagina-cartera, .detalle-cuenta).pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - 40px); }
+  html:not(.app-admin) .contenido:has(> .franja-caja) :is(.pagina-cartera, .detalle-cuenta).pagina-tabla-fija { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px) - 40px); }
+}
+
 /* S-124 (lista de Cartera): las cajitas de antigüedad van sobre fondo de superficie. */
 .pagina-cartera .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li { background: var(--panel); }
 

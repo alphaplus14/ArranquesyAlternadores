@@ -21,7 +21,6 @@ import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import { TituloOculto } from '../../componentes/TituloOculto'
-import './cartera.css'
 
 /** S-102: «Este mes» arranca el día 1 y termina HOY (no el último día del mes); «Todo» deja las fechas vacías. */
 const ATAJOS_CARTERA: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: string }[] = [
@@ -104,7 +103,7 @@ export default function Cartera() {
 
       <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
-          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura', etiqueta: 'Buscar' }}
+          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, NIT, n.º de venta o factura', etiqueta: 'Buscar' }}
           periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), atajos: ATAJOS_CARTERA, etiqueta: 'Ventas del período', agruparRango: true }}
           activos={0} // «Limpiar» propio de Cartera (abajo): botón de ancho reservado, sin contador
           onLimpiar={limpiar}
@@ -159,7 +158,7 @@ export default function Cartera() {
                   </td>
                   <td data-etiqueta="Vencido" className={Number(f.vencido) > 0 ? 'col-numero agotado' : 'col-numero'}>{pesos(f.vencido)}</td>
                   <td data-etiqueta="Próximo vencimiento">{f.proximo_vencimiento ? fechaCorta(f.proximo_vencimiento) : '—'}</td>
-                  <td className="celda-accion boton-fila-columna boton-fila-icono">
+                  <td className="celda-accion boton-fila-columna boton-fila-doble">
                     <div className="acciones-fila boton-fila-acciones">
                       <BotonFila
                         variante="ver"
@@ -171,7 +170,6 @@ export default function Cartera() {
                       />
                       <BotonFila
                         variante="pagar"
-                        soloIcono
                         etiqueta="Abonar"
                         // S-79: el abono va a una venta con saldo; sin saldo no hay a cuál.
                         disabled={!f.cliente.activo || Number(f.saldo) <= 0}
