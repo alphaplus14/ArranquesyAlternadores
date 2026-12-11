@@ -57,7 +57,7 @@ export default function EstadoCuenta({ ruta, hueco, deCliente = false }: {
           </select>
         </CampoFiltro>
       </BarraFiltros>, hueco)}
-      {data?.filtrado && <p className="aviso info" role="note">Filtro activo: el saldo mostrado incluye todos los movimientos.</p>}
+      {data?.filtrado && <Alerta tono="info">Filtro activo: el saldo mostrado incluye todos los movimientos.</Alerta>}
       {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="movimientos" />}
       {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
       <div key={deCliente ? pagina : undefined} role="region" aria-label="Estado de cuenta (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">

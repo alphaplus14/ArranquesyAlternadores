@@ -127,7 +127,7 @@ export default function Cartera() {
         </BarraFiltros>
 
         <BarraAntiguedad valores={t?.antiguedad ?? CERO} cajas />
-        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
+        {aviso && <AvisoPagina tono="ok">{aviso}</AvisoPagina>}
 
         {filas.length === 0 && error ? (
           <ErrorCarga onReintentar={reintentar} />
