@@ -164,6 +164,7 @@ class ReporteService
             ->where('ventas.forma_pago', FormaPago::Credito->value)
             ->where('ventas.estado', EstadoVenta::Cerrada->value)
             ->whereNotNull('ventas.valor_total')
+            ->where('ventas.saldo_cargado', false) // S-183: un saldo cargado de Contapyme no es una venta a crédito del período
             ->whereBetween('ventas.cerrada_at', $rango)
             ->when($clienteId, fn ($q) => $q->where('ventas.cliente_id', $clienteId))
             ->selectRaw('ventas.id, EXISTS (SELECT 1 FROM reversos WHERE reversos.venta_id = ventas.id) as anulada')
