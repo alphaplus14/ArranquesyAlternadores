@@ -99,9 +99,9 @@ describe('S-154: ventas cerradas recientes', () => {
     const lista = document.querySelector('.lateral .lista-recientes') as HTMLElement
     expect(lista.querySelectorAll('li')).toHaveLength(30)
     expect(document.querySelector('.lateral > h3')?.textContent).toBe('Ventas cerradas recientes') // encabezado fuera de la lista que se desplaza
-    const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/\.pagina-venta \.lista-recientes \{[^}]*overflow-y: auto/)
-    expect(css).toMatch(/\.pagina-venta \.venta > \.panel, \.pagina-venta \.venta > \.lateral \{ max-height: 100%; \}/)
+    const css = readFileSync('src/paginas/mostrador/venta.css', 'utf8')
+    expect(css).toMatch(/\.venta > \.lateral > \.lista-recientes \{[^}]*min-height: 0;[^}]*overflow: hidden auto;/)
+    expect(css).toMatch(/\.pagina-venta > \.venta \{[^}]*grid-template-rows: minmax\(0, 1fr\);/) // las dos columnas miden lo mismo
   })
 
   it('S-155: con 0 ventas muestra un estado vacío corto y sin «Últimas»', async () => {

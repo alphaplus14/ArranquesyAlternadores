@@ -3779,37 +3779,9 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .quitar-confirmar button { min-height: 28px; padding: 2px 12px; font-size: 0.8rem; }
 @media (max-width: 720px) { .quitar-confirmar button { min-height: 44px; min-width: 44px; } .quitar-pregunta { max-width: none; white-space: normal; } }
 
-/*
- * S-153 (RF-06): en la venta de mostrador la ventana NO hace scroll (escritorio). La página ocupa el alto libre
- * (ventana − barra superior − relleno del cuerpo, igual que Compras, S-91); arriba quedan fijos el título, las
- * acciones, la tira de ventas abiertas y el escáner con la cantidad; abajo, el pie con el total y «Cerrar venta».
- * Solo la tabla de ítems (encabezado fijo) y la lista de ventas cerradas recientes hacen scroll por dentro.
- */
-.pagina-venta { display: flex; flex-direction: column; height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); min-height: 0; overflow: hidden; }
-.contenido:has(> .franja-caja) .pagina-venta { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
-.pagina-venta > .pagina-encabezado { flex: none; }
-.pagina-venta > .venta { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-.pagina-venta .venta > .panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.pagina-venta .venta > .panel > * { flex: none; }
-.pagina-venta .venta > .panel > .venta-cuerpo { flex: 1 1 auto; min-height: 0; }
-.pagina-venta .venta-cuerpo > .tabla-venta-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.pagina-venta .venta-cuerpo > .barra-total { flex: none; }
-.pagina-venta .venta-reversos { max-height: 7rem; overflow-y: auto; }
-.pagina-venta .venta > .lateral { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.pagina-venta .venta > .lateral > * { flex: none; }
-.pagina-venta .lista-recientes { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+/* S-153 (RF-06): el reparto del alto y el scroll interno están en paginas/mostrador/venta.css. */
 /* Encabezado de la tabla fijo mientras se desplazan los ítems. */
 .tabla-venta thead th { position: sticky; top: 0; z-index: 1; background: var(--fondo-tarjeta); }
-/* Tableta o móvil, o ventana muy baja: flujo normal, sin alturas fijas. */
-@media (max-width: 899px), (max-height: 600px) {
-  .pagina-venta { height: auto; overflow: visible; }
-  .pagina-venta > .venta { grid-template-rows: none; }
-  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { overflow: visible; }
-  .pagina-venta .venta-cuerpo > .tabla-venta-scroll { overflow-x: auto; overflow-y: visible; }
-  .pagina-venta .venta-reversos { max-height: none; overflow: visible; }
-  .pagina-venta .lista-recientes { max-height: 26rem; }
-}
-
 /* S-153: fila agrupada (chevron, Cantidad, resalte al subir) y unidades expandidas. */
 .chevron-fila { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; margin-right: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer; vertical-align: middle; }
 .chevron-fila:hover { background: var(--fondo-hover); color: var(--texto); }
@@ -3863,18 +3835,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .tabla-venta .icono-accion svg { width: 15px; height: 15px; }
 .acciones-grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 
-/*
- * S-154 (RF-06): la tarjeta de la venta CRECE con su contenido hasta el alto disponible (max-height, no height): con pocos
- * ítems queda compacta y el pie «Total / Cerrar venta» queda justo bajo la tabla; con muchos, solo la tabla hace scroll
- * y el pie sigue visible. La ventana no hace scroll. Además, encabezado y escáner más compactos (mismos textos y botones).
- */
-@media (min-width: 900px) and (min-height: 601px) {
-  .pagina-venta, .contenido:has(> .franja-caja) .pagina-venta { height: auto; }
-  .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); }
-  .contenido:has(> .franja-caja) .pagina-venta { max-height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
-  .pagina-venta > .venta { flex: 0 1 auto; align-items: start; }
-  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { max-height: 100%; }
-}
+/* S-154 (RF-06): encabezado y escáner más compactos (mismos textos y botones). */
 .pagina-venta > .pagina-encabezado { margin-bottom: 8px; }
 .pagina-venta > .pagina-encabezado p { margin: 2px 0 0; }
 .pagina-venta .fila-titulo { margin-bottom: 6px; }

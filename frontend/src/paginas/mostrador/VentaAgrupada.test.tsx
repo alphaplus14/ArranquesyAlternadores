@@ -230,16 +230,14 @@ describe('S-153: filas agrupadas de la venta abierta', () => {
     expect(filas()).toHaveLength(16)
     expect(document.querySelector('.tabla-venta-scroll')?.contains(document.querySelector('table.tabla-venta'))).toBe(true)
     expect(document.querySelector('.pagina-venta')).toBeTruthy()
-    const css = readFileSync('src/index.css', 'utf8')
-    const regla = (sel: string) => css.match(new RegExp(`${sel.replace(/[.[\]>]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
-    expect(regla('.pagina-venta')).toMatch(/height:\s*calc\(100dvh/)
-    expect(regla('.pagina-venta')).toMatch(/overflow:\s*hidden/) // la ventana no hace scroll
-    expect(regla('.pagina-venta .venta-cuerpo > .tabla-venta-scroll')).toMatch(/overflow:\s*auto/) // la tabla sí
-    expect(regla('.tabla-venta thead th')).toMatch(/position:\s*sticky/)
-    expect(regla('.pagina-venta .lista-recientes')).toMatch(/overflow-y:\s*auto/)
-    // S-154: la tarjeta crece con su contenido hasta el alto disponible (max-height), no con un alto fijo.
-    expect(css).toMatch(/@media \(min-width: 900px\) and \(min-height: 601px\) \{\s*\.pagina-venta, \.contenido:has\(> \.franja-caja\) \.pagina-venta \{ height: auto; \}\s*\.pagina-venta \{ max-height: calc\(100dvh/)
-    expect(css).toMatch(/\.pagina-venta > \.venta \{ flex: 0 1 auto; align-items: start; \}/)
-    expect(css).toMatch(/@media \(max-width: 899px\), \(max-height: 600px\) \{\s*\.pagina-venta \{ height: auto; overflow: visible; \}/)
+    const css = readFileSync('src/paginas/mostrador/venta.css', 'utf8')
+    // La ventana no hace scroll: el marco mide la ventana y reparte el alto con flex, sin restar números fijos.
+    expect(css).toMatch(/\.marco:has\(\.contenido > \.pagina-venta\) \{[^}]*height: 100dvh;[^}]*overflow: hidden;/)
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/height:\s*calc\(/)
+    expect(css).toMatch(/\.venta-cuerpo > \.tabla-venta-scroll \{[^}]*min-height: 0; overflow: auto;/) // los ítems sí
+    expect(css).toMatch(/\.venta > \.lateral > \.lista-recientes \{[^}]*overflow: hidden auto;/) // y las recientes
+    expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.tabla-venta thead th \{ position: sticky; top: 0;/)
+    // En móvil o ventana baja rige el flujo normal de la página.
+    expect(css).toContain('@media (min-width: 900px) and (min-height: 601px)')
   })
 })
