@@ -77,8 +77,35 @@ php artisan test                              # Unit + Feature + Concurrencia + 
 ./vendor/bin/pest --testsuite=Feature         # un test por criterio de aceptación de cada RF
 ./vendor/bin/pest --testsuite=Concurrencia    # dos procesos PHP venden la misma unidad: solo uno gana
 ./vendor/bin/pest --testsuite=Busqueda        # búsqueda por texto (FULLTEXT): datos confirmados, sin transacción
+./vendor/bin/pest --testsuite=Comandos        # datos:reiniciar (S-167): TRUNCATE de verdad, solo en una base inventario_test*
 ```
 
+Con `--parallel` cada proceso usa su propia base (`<base>_test_N`); las pruebas de comandos aceptan cualquier base que empiece por `inventario_test`.
+
+## Carga única desde Contapyme (S-167, S-168, S-169, S-184)
+
+Tres comandos, todos con **simulación por defecto** (sin `--ejecutar` no escriben nada y solo informan). Procedimiento, en este orden:
+
+1. **Respaldo.** Un `.sql` no vacío llamado `inventario-*.sql` en `storage/app/private/respaldos` (carpeta y antigüedad máxima, 30 min, en `config/reinicio.php`). Los tres comandos lo exigen para escribir.
+2. **`php artisan datos:reiniciar`** (solo en una base de **pruebas**; se niega en producción). Vacía los datos del negocio y conserva usuarios, catálogos de caja y configuración. Con `--ejecutar` pide escribir el nombre de la base.
+3. **`php artisan terceros:importar <csv> --cartera-proveedores=<csv de cartera de proveedores>`**, primero en simulación y luego con `--ejecutar`.
+4. **`php artisan cartera:importar <clientes.csv> <proveedores.csv>`**, primero en simulación y luego con `--ejecutar`.
+5. **Revisar el CUADRE** que imprime `cartera:importar` (documentos y total de clientes y de proveedores contra el corte) y comparar la cartera en pantalla.
+
+Frenos de `terceros:importar` y `cartera:importar` (no impiden la carga real; obligan a hacerla a propósito):
+
+```bash
+php artisan cartera:importar clientes.csv proveedores.csv --ejecutar                         # pide escribir el nombre de la base
+php artisan cartera:importar clientes.csv proveedores.csv --ejecutar --confirmar-base=NOMBRE # sin interacción
+php artisan cartera:importar clientes.csv proveedores.csv --ejecutar --confirmar-base=NOMBRE --forzar               # base de PRODUCCIÓN
+php artisan cartera:importar clientes.csv proveedores.csv --ejecutar --confirmar-base=NOMBRE --permitir-existentes  # ya hay documentos de esos terceros
+```
+
+- Para escribir: respaldo reciente + nombre exacto de la base (escrito o con `--confirmar-base`). En producción, además `--forzar`, y la salida lo deja dicho.
+- `cartera:importar` revisa antes si ya hay ventas a crédito o remisiones con saldo de esos clientes, o compras a crédito con saldo de esos proveedores, que no vengan de una carga anterior (la deuda quedaría contada dos veces). Las lista, también en la simulación, y no escribe salvo `--permitir-existentes`.
+- `--usuario-id` solo acepta un administrador activo; sin él firma el primero.
+- Cada carga deja **un solo evento** en la Actividad del admin (la carga corre en silencio) y `db:seed` no deja eventos.
+- Deshacer una carga hecha en producción no tiene comando: se restaura el respaldo.
 ## Mantenimiento y rendimiento
 
 ```bash
