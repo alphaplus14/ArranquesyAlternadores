@@ -155,7 +155,7 @@ export default function Ingresos() {
         </div>
         <BarraFiltros
           // S-87: factura, proveedor o NIT; con menos de 2 caracteres no se envía y la tabla conserva lo anterior.
-          busqueda={{ valor: f.q, onCambio: (v) => { if (v === '' || v.length >= 2) fijar({ q: v.slice(0, 60) }) }, placeholder: 'Factura, proveedor o NIT', etiqueta: 'Buscar compras' }}
+          busqueda={{ valor: f.q, onCambio: (v) => { if (v === '' || v.length >= 2) fijar({ q: v.slice(0, 60) }) }, placeholder: 'Factura o proveedor', etiqueta: 'Buscar compras' }}
           activos={activosBarra}
           onLimpiar={limpiarTodo}
           clase="barra-compras"
