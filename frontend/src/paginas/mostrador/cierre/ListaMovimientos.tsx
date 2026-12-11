@@ -1,10 +1,7 @@
-import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useMemo, useState, type ReactNode } from 'react'
 import { type Abono, type MovimientoCaja, type MovimientoEmpleadoDia, type RecaudoDocumento, type ResumenCaja } from '../../../api/tipos'
-import { type Pagina } from '../../../api/tipos'
 import BotonFila from '../../../componentes/BotonFila'
 import ControlSegmentado from '../../../componentes/ControlSegmentado'
-import Paginacion from '../../../componentes/Paginacion'
 import Icono from '../../../componentes/Icono'
 import { pesos } from '../../../componentes/numeros'
 import { diaEnColombia, formatearFechaHora, formatearHora } from '../../../utilidades/fechas'
@@ -63,9 +60,6 @@ const esIngreso = (m: MovimientoCaja) => m.grupo === 'otro_ingreso' || m.grupo =
 /** "−$ 20.000" / "+$ 200.000"; en cero, sin signo. */
 const conSigno = (signo: '−' | '+', valor: string) => (Number(valor) === 0 ? pesos(valor) : `${signo}${pesos(valor)}`)
 
-// Filas por página: más que antes (8) porque las filas son más bajas y la lista se desplaza dentro de su marco.
-const POR_PAGINA = 15
-
 const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
   todos: 'No hay movimientos este día.',
   gastos: 'No hay gastos este día.',
@@ -78,9 +72,7 @@ const VACIO_POR_FILTRO: Record<FiltroMovimientos, string> = {
  * S-75: filtro Todos / Gastos / Ingresos con cantidad y total (del servidor, sin anulados) y pie de
  * totales siempre visible. El filtro es en el cliente: la lista ya viene en la misma respuesta.
  */
-export function ListaMovimientos({ ranuraFiltro, dia, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, totales, onAnular, onAnularRecaudo, onAnularAbono }: {
-  /** Si se da, el filtro Todos / Gastos / … se dibuja ahí (en la línea de las pestañas) y no encima de la tabla. */
-  ranuraFiltro?: HTMLElement | null
+export function ListaMovimientos({ dia, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, totales, onAnular, onAnularRecaudo, onAnularAbono }: {
   /** Día que se está viendo (AAAA-MM-DD): los recaudos de ese día muestran solo la hora. */
   dia?: string
   movimientos: MovimientoCaja[]
@@ -94,7 +86,6 @@ export function ListaMovimientos({ ranuraFiltro, dia, movimientos, recaudos, abo
   onAnularAbono?: (a: Abono) => void
 }) {
   const [filtro, setFiltro] = useState<FiltroMovimientos>('todos')
-  const [pagina, setPagina] = useState(1)
   const gastos = totales?.gastos ?? { cantidad: 0, total: '0' }
   const ingresos = totales?.ingresos ?? { cantidad: 0, total: '0' }
   // «Recaudos» = recaudos de documento (SAS, S-76) + abonos de clientes (Henry, S-105). Solo se muestran juntos:
@@ -122,29 +113,23 @@ export function ListaMovimientos({ ranuraFiltro, dia, movimientos, recaudos, abo
         : f.clase === 'movimiento' && esIngreso(f.m) === (filtro === 'ingresos')
   ))
   const columnas = onAnular || onAnularRecaudo || onAnularAbono ? 5 : 4
-  const total = visibles.length
-  const ultima = Math.max(1, Math.ceil(total / POR_PAGINA))
-  const actual = Math.min(Math.max(1, pagina), ultima)
-  const corte = visibles.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA)
-  const paginaLista: Pagina<FilaMovimiento> = { data: corte, current_page: actual, last_page: ultima, total }
-  const filaTotal = (tipo: 'gastos' | 'ingresos' | 'recaudos') => (
-    <tr key={tipo} className={`caja-total caja-total-${tipo}`}>
-      <th scope="row" colSpan={3}>{tipo === 'gastos' ? 'Total gastos' : tipo === 'ingresos' ? 'Total ingresos' : 'Total recaudos'}</th>
-      <td className="col-numero">{tipo === 'gastos' ? conSigno('−', gastos.total) : conSigno('+', (tipo === 'ingresos' ? ingresos : totalRecaudos).total)}</td>
-      {columnas === 5 && <td />}
-    </tr>
+  /** Una cifra del pie: etiqueta pequeña arriba y cifra abajo (mismos valores, signos y colores). */
+  const total = (clave: string, etiqueta: string, cifra: string, extra?: ReactNode) => (
+    <div key={clave} className={`caja-total ${clave}`}>
+      <dt>{etiqueta}</dt>
+      <dd>{cifra}</dd>
+      {extra}
+    </div>
   )
 
   return (
     <div className="caja-movimientos">
-      {(() => {
-        const filtroUi = (
       <div className="caja-filtro">
         <ControlSegmentado<FiltroMovimientos>
           id="caja-filtro-movimientos"
           etiqueta="Mostrar"
           valor={filtro}
-          onCambio={(valor) => { setFiltro(valor); setPagina(1) }}
+          onCambio={setFiltro}
           opciones={[
             { valor: 'todos', texto: <span className="caja-filtro-conteo">{`Todos (${gastos.cantidad + ingresos.cantidad + totalRecaudos.cantidad + cantidadEmpleados})`}</span> },
             { valor: 'gastos', texto: <><span className="caja-filtro-conteo">Gastos ({gastos.cantidad})</span><span className="caja-filtro-monto caja-gasto">{conSigno('−', gastos.total)}</span></> },
@@ -154,51 +139,39 @@ export function ListaMovimientos({ ranuraFiltro, dia, movimientos, recaudos, abo
           ]}
         />
       </div>
-        )
-        return ranuraFiltro ? createPortal(filtroUi, ranuraFiltro) : filtroUi
-      })()}
       {visibles.length === 0 ? <p className="vacio caja-vacio">{VACIO_POR_FILTRO[filtro]}</p> : (
-    <div className="caja-lista-scroll" role="region" aria-label="Movimientos del día (desplazable)" tabIndex={0}>
-    <table className="tabla-caja caja-tabla-movimientos">
-      <caption className="solo-lector">Movimientos de caja del día</caption>
-      <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
-      <tbody>
-        {corte.map((f) => f.clase === 'recaudo' ? (
-          <FilaRecaudo key={`r-${f.r.id}`} r={f.r} dia={dia} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
-        ) : f.clase === 'abono' ? (
-          <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} dia={dia} conAccion={columnas === 5} onAnular={onAnularAbono} />
-        ) : f.clase === 'empleado' ? (
-          <FilaEmpleado key={`e-${f.e.id}`} e={f.e} conAccion={columnas === 5} />
-        ) : (
-          <FilaMovimientoCaja key={`m-${f.m.id}`} m={f.m} conAccion={columnas === 5} onAnular={onAnular} />
-        ))}
-      </tbody>
-      <tfoot>
-        {(filtro === 'todos' || filtro === 'gastos') && filaTotal('gastos')}
-        {(filtro === 'todos' || filtro === 'ingresos') && filaTotal('ingresos')}
-        {(filtro === 'todos' || filtro === 'recaudos') && filaTotal('recaudos')}
-        {filtro === 'empleados' && (
-          <>
-            <tr className="caja-total empleado-total-prestamos">
-              <th scope="row" colSpan={3}>Total préstamos</th>
-              <td className="col-numero">{conSigno('−', emp.prestamos.total)}</td>
-              {columnas === 5 && <td />}
-            </tr>
-            <tr className="caja-total empleado-total-abonos">
-              <th scope="row" colSpan={3}>
-                Total abonos
-                {emp.abonos_nomina.cantidad > 0 && <small className="bloque empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</small>}
-              </th>
-              <td className="col-numero">{conSigno('+', emp.abonos_caja.total)}</td>
-              {columnas === 5 && <td />}
-            </tr>
-          </>
-        )}
-      </tfoot>
-    </table>
-    </div>
+        <>
+          {/* RF-26: la tabla (encabezado fijo y filas) hace scroll vertical propio; los totales quedan fuera, siempre a la vista. */}
+          <div className="caja-tabla-scroll">
+            <table className="tabla-caja caja-tabla-movimientos">
+              <caption className="solo-lector">Movimientos de caja del día</caption>
+              <colgroup>{Array.from({ length: columnas }, (_, i) => <col key={i} />)}</colgroup>
+              <thead><tr><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th className="col-numero">Valor</th>{columnas === 5 && <th><span className="solo-lector">Acción</span></th>}</tr></thead>
+              <tbody>
+                {visibles.map((f) => f.clase === 'recaudo' ? (
+                  <FilaRecaudo key={`r-${f.r.id}`} r={f.r} dia={dia} conAccion={columnas === 5} onAnular={onAnularRecaudo} />
+                ) : f.clase === 'abono' ? (
+                  <FilaAbonoCaja key={`a-${f.a.id}`} a={f.a} dia={dia} conAccion={columnas === 5} onAnular={onAnularAbono} />
+                ) : f.clase === 'empleado' ? (
+                  <FilaEmpleado key={`e-${f.e.id}`} e={f.e} conAccion={columnas === 5} />
+                ) : (
+                  <FilaMovimientoCaja key={`m-${f.m.id}`} m={f.m} conAccion={columnas === 5} onAnular={onAnular} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Una sola fila fija con las cifras lado a lado, fuera de la zona con scroll. */}
+          <dl className="caja-totales-caja" aria-label="Totales de movimientos">
+            {(filtro === 'todos' || filtro === 'gastos') && total('caja-total-gastos', 'Total gastos', conSigno('−', gastos.total))}
+            {(filtro === 'todos' || filtro === 'ingresos') && total('caja-total-ingresos', 'Total ingresos', conSigno('+', ingresos.total))}
+            {(filtro === 'todos' || filtro === 'recaudos') && total('caja-total-recaudos', 'Total recaudos', conSigno('+', totalRecaudos.total))}
+            {filtro === 'empleados' && total('empleado-total-prestamos', 'Total préstamos', conSigno('−', emp.prestamos.total))}
+            {filtro === 'empleados' && total('empleado-total-abonos', 'Total abonos', conSigno('+', emp.abonos_caja.total), emp.abonos_nomina.cantidad > 0 && (
+              <dd className="empleado-total-nomina"><span className="chip empleado-nomina">Nómina</span> {pesos(emp.abonos_nomina.total)}</dd>
+            ))}
+          </dl>
+        </>
       )}
-      {ultima > 1 && <Paginacion pagina={paginaLista} onCambiar={setPagina} />}
     </div>
   )
 }

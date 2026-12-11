@@ -44,10 +44,11 @@ describe('RF-26: barra de acciones y tabla de movimientos sin cortes', () => {
 })
 
 describe('RF-26: reparto de ancho de la Caja y filtros sin cortes', () => {
-  it('la zona de la caja es una sola columna: el cuadre se abre en un diálogo', () => {
-    expect(css).toMatch(/\.caja-zona \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/)
-    expect(css).not.toMatch(/grid-template-columns: minmax\(0, 1fr\) 400px/)
-    expect(css).not.toMatch(/grid-template-columns: minmax\(0, 1fr\) 440px/)
+  it('grid de dos columnas minmax(0, 1fr) + 400 px (440 px desde 1700 px), una columna bajo 1100 px', () => {
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.caja-zona \{ grid-template-columns: minmax\(0, 1fr\) 400px;/)
+    expect(css).toMatch(/@media \(min-width: 1700px\) \{\s*\.caja-zona \{ grid-template-columns: minmax\(0, 1fr\) 440px;/)
+    expect(css).toMatch(/@media \(max-width: 1099px\) \{\s*\.caja-zona \{ grid-template-columns: minmax\(0, 1fr\);/)
+    expect(css).not.toMatch(/grid-template-columns: minmax\(0, 1fr\) (4[5-9]\d|[5-9]\d\d)px/)
   })
 
   it('cada segmento del filtro es flex 1 con min-width 0, conteo arriba y monto pequeño debajo, sin scroll', () => {
@@ -61,11 +62,12 @@ describe('RF-26: reparto de ancho de la Caja y filtros sin cortes', () => {
 })
 
 describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjetas', () => {
-  const bloque = css.slice(css.indexOf('@media (min-width: 1100px) and (min-height: 601px) {\n  .caja-vista-pantalla'))
+  const bloque = css.slice(css.indexOf('@media (min-width: 1100px) and (min-height: 601px) {\n  /* El marco mide la ventana'))
 
   it('la página mide el alto libre y no se desplaza; la fila del grid ocupa el resto con min-height 0', () => {
-    expect(bloque).toMatch(/\.caja-vista-pantalla \{ height: calc\(100dvh - 4rem - 2 \* var\(--relleno-cuerpo, 20px\)\); min-height: 0; overflow: hidden; \}/)
-    expect(bloque).toMatch(/franja-caja\) \.caja-vista-pantalla \{ height: calc\(.*- var\(--alto-franja, 56px\)\); \}/) // cede el alto MEDIDO de la franja
+    expect(bloque).toMatch(/\.marco:has\(\.caja-vista-pantalla\) \{[^}]*height: 100dvh;[^}]*overflow: hidden;/)
+    expect(bloque).toMatch(/\.marco \.caja > \[role="tabpanel"\] > \.caja-vista-pantalla \{ flex: 1 1 0; min-height: 0; \}/) // sin restar números fijos (franja incluida)
+    expect(bloque).toContain('.caja-vista-pantalla { min-height: 0; overflow: hidden; }')
     expect(bloque).toMatch(/\.caja-zona \{ flex: 1 1 auto; min-height: 0; grid-template-rows: minmax\(0, 1fr\)/)
     expect(bloque).toMatch(/\.caja-medidas \{ flex: none; \}/)   // tarjetas superiores fijas
     expect(bloque).toMatch(/\.caja-acciones \{ flex: none; \}/)   // barra de acciones fija
@@ -85,19 +87,20 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     expect(regla('.caja-cierre-pie')).toMatch(/flex:\s*none/)
   })
 
-  it('con 40 movimientos la tabla se pagina y el total queda en la misma tabla, fuera del filtro', () => {
+  it('con 40 movimientos los totales y los filtros quedan fuera de la zona con scroll', () => {
     const movs = Array.from({ length: 40 }, (_, i) => ({
       id: i + 1, grupo: 'vario', grupo_nombre: 'Gastos varios', categoria: { id: 1, nombre: 'EMPRESA' }, concepto: `Concepto ${i + 1}`, referencia: null, valor: '1000.00',
       cuenta: { id: 1, nombre: 'Efectivo', tipo: 'efectivo' }, usuario: { id: 1, name: 'U' }, created_at: '2026-12-10T15:00:00Z', anulacion: null,
     })) as unknown as MovimientoCaja[]
     const totales = { gastos: { cantidad: 40, total: '40000.00' }, ingresos: { cantidad: 0, total: '0' }, recaudos: { cantidad: 0, total: '0' }, empleados: { prestamos: { cantidad: 0, total: '0' }, abonos_caja: { cantidad: 0, total: '0' }, abonos_nomina: { cantidad: 0, total: '0' } } } as unknown as ResumenCaja['totales_movimientos']
     render(<ListaMovimientos movimientos={movs} recaudos={[]} abonos={[]} movimientosEmpleado={[]} totales={totales} onAnular={() => {}} />)
-    const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
-    expect(within(tabla).getByText('Concepto 1')).toBeTruthy()
-    expect(within(tabla).queryByText('Concepto 40')).toBeNull()
-    expect(within(tabla).getByText('Total gastos')).toBeTruthy()
-    expect(tabla.contains(screen.getByRole('radiogroup', { name: 'Mostrar' }))).toBe(false)
-    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeTruthy()
+    const zona = document.querySelector('.caja-tabla-scroll') as HTMLElement
+    expect(within(zona).getAllByRole('row')).toHaveLength(41) // encabezado + 40 filas
+    const totalesTabla = screen.getByLabelText('Totales de movimientos')
+    expect(zona.contains(totalesTabla)).toBe(false)
+    expect(within(totalesTabla).getByText('Total gastos')).toBeTruthy()
+    expect(zona.contains(screen.getByRole('radiogroup', { name: 'Mostrar' }))).toBe(false)
+    expect(zona.scrollWidth).toBeLessThanOrEqual(zona.clientWidth) // sin scroll horizontal
   })
 
   it('los cinco botones de acciones son hermanos en un mismo contenedor, con el mismo estilo de ancho', () => {
@@ -117,7 +120,8 @@ describe('RF-26 / RF-25: sin scroll de ventana; scroll solo dentro de las tarjet
     expect(regla('.caja-columna-izquierda .caja-medidas .medida-pie,')).toBeDefined()
     expect(css).toMatch(/@media \(max-width: 1279px\) \{\s*\.caja-columna-izquierda \.caja-medidas \.medida-icono \{ display: none; \}/)
     expect(css).toMatch(/\.caja-columna-izquierda \.caja-medidas \.medida-pie \{ display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis/)
-    expect(css).toMatch(/\.caja-zona \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/)
+    // «Cuadre y cierre» no cambia de ancho (400 px / 440 px).
+    expect(css).toMatch(/\.caja-zona \{ grid-template-columns: minmax\(0, 1fr\) 400px;/)
   })
 
   it('ningún botón de la barra está truncado (scrollWidth <= clientWidth)', () => {

@@ -40,7 +40,7 @@ export function CierreGuardado({ cierre, porRegistro = false }: { cierre: Cierre
 
 /**
  * Efectivo contado con diferencia en vivo, observación opcional (plegada tras "+ Agregar
- * observación") y "Cerrar día" con confirmación. Va dentro de la tarjeta del cuadre.
+ * observación") y "Cerrar día" con confirmación. Va al pie de la tarjeta: siempre visible.
  */
 export function FormularioCierre({ fecha, esperado, bloqueado, onCerrado, porRegistro = false, intermedio, onContado }: { fecha: string; esperado: string; bloqueado: boolean; onCerrado: () => void; porRegistro?: boolean; /** Va entre el campo y la observación; recibe el contado digitado (null si está vacío o mal). */ intermedio?: (contado: number | null) => ReactNode; /** S-163: avisa el contado digitado (null si está vacío o mal) para recalcular las tarjetas. */ onContado?: (contado: number | null) => void }) {
   const [contado, setContado] = useState('')

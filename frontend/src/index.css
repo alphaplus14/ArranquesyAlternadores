@@ -2578,31 +2578,14 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 .caja-trabajo > * { margin-top: 0; margin-bottom: 0; }
 .caja-atenuada { opacity: 0.55; }
 .caja-medidas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.caja-medidas .medida { grid-column: auto; min-height: 0; padding: 10px 16px; }
-.caja-medidas .medida-etiqueta { margin-bottom: 2px; font-size: 0.9rem; }
-.caja-medidas .medida-numero { font-size: 1.4rem; }
-.caja-medidas .medida-pie { margin-top: 2px; }
-.caja-zona { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.caja-cierre-abrir {
-  display: flex; align-items: center; gap: 14px; width: 100%; max-width: 28rem;
-  padding: 14px 16px; text-align: left; cursor: pointer;
-  border: 1px solid var(--borde); border-radius: var(--radio);
-  background: var(--panel); color: var(--texto);
-  box-shadow: 0 1px 2px rgba(14, 26, 51, 0.04);
-}
-.caja-cierre-abrir:hover { border-color: var(--primario); background: color-mix(in srgb, var(--primario) 6%, var(--panel)); }
-.caja-cierre-abrir:focus-visible { outline: 3px solid var(--titulo); outline-offset: 2px; }
-.caja-cierre-abrir-marca {
-  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
-  border-radius: 12px; background: var(--acento); color: #fff;
-}
-.caja-cierre-abrir-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.caja-cierre-abrir-titulo { font-weight: 700; color: var(--titulo); }
-.caja-cierre-abrir strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.caja-cierre-abrir-pie { color: var(--suave); font-size: 0.85rem; font-weight: 500; }
-.caja-cierre-dialogo { max-width: 36rem; }
-.caja-cierre-cuerpo { display: flex; flex-direction: column; gap: 16px; padding: 4px 18px 18px; }
-.caja-panel { display: flex; flex-direction: column; min-height: 0; width: 100%; padding: 12px 16px; gap: 8px; }
+.caja-medidas .medida { grid-column: auto; min-height: 0; height: auto; padding: 8px 14px; align-items: center; }
+.caja-medidas .medida-etiqueta { margin-bottom: 0; font-size: 0.85rem; }
+.caja-medidas .medida-numero { font-size: 1.3rem; line-height: 1.25; }
+.caja-medidas .medida-pie { margin-top: 0; font-size: 0.78rem; }
+.caja-medidas .medida-icono { width: 2rem; height: 2rem; border-radius: 8px; }
+.caja-medidas .medida-icono svg { width: 18px; height: 18px; }
+.caja-zona { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 12px; align-items: start; }
+.caja-panel { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; gap: 8px; }
 .caja-panel h2 { margin: 0; font-size: 1.1rem; }
 .caja-panel-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); }
 .caja-panel-cabeza > button { margin-bottom: 6px; }
@@ -2653,7 +2636,8 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 .billeteras-saldo h3 { margin: 0 0 4px; font-size: 1rem; }
 .billeteras-saldo .ayuda { margin: 0 0 8px; }
 .caja-zona, .caja-panel, .caja-panel-cuerpo, .caja-por-cuenta, .billeteras-saldo { min-width: 0; max-width: 100%; }
-.caja-por-cuenta { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; }
+.caja-por-cuenta { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; width: 100%; }
+.caja-por-cuenta .tabla-caja { width: 100%; }
 .caja-tabla-marco { width: 100%; max-width: 100%; overflow-x: auto; }
 .caja-tabla-cuentas { width: 100%; min-width: 880px; }
 .caja-tabla-cuentas th:first-child,
@@ -2705,12 +2689,14 @@ button.empleado-pagar-todo { flex: none; min-height: 44px; white-space: nowrap; 
 /* RF-25: sin alturas fijas. Si la pantalla es baja scrollea la PÁGINA; solo la lista de movimientos tiene scroll propio (cabecera
    fija) y el panel de cierre se ve completo (sticky solo si cabe entero en el alto visible). */
 @media (min-width: 1100px) {
-  .caja-vista-pantalla { height: calc(100vh - 4rem - 40px); min-height: 540px; }
-  .caja-vista-pantalla > .caja-trabajo { flex: 1; min-height: 0; }
-  .caja-vista-pantalla .caja-zona { flex: 1; min-height: 280px; grid-template-rows: auto minmax(0, 1fr); }
-  .caja-vista-pantalla .caja-panel-movimientos { align-self: stretch; min-height: 0; }
+  .caja-zona { align-items: start; }
+  .caja-panel-movimientos .caja-panel-cuerpo { max-height: max(320px, calc(100vh - 20rem)); overflow-y: auto; }
+}
+@media (min-width: 1100px) and (min-height: 860px) {
+  .caja-panel-cierre { position: sticky; top: 4.5rem; }
 }
 @media (max-width: 1099px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr); }
   .caja-medidas { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .caja-panel-cuerpo { overflow: visible; }
 }
@@ -3969,8 +3955,21 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .cuadre-plegable-cuerpo { padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
 .cuadre-plegable-cuerpo h4 { margin: 4px 0 0; font-size: 0.9rem; }
 
-/* El cuadre se abre en un diálogo: la zona de la caja queda en una sola columna (el botón, las acciones y Movimientos). */
+/* RF-26: reparto de ancho de la Caja. Izquierda: barra de acciones + Movimientos; derecha: «Cuadre y cierre» de ancho fijo (400 px,
+   440 px desde 1700 px, nunca más), alineado arriba con la barra. Bajo 1100 px: una columna, el cierre debajo de Movimientos. */
 .caja-columna-izquierda { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (min-width: 1100px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
+}
+@media (min-width: 1700px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr) 440px; }
+}
+/* En portátil (1366) las cinco acciones van en UNA fila: el panel cede 40 px y los botones se compactan. */
+@media (min-width: 1100px) and (max-width: 1499px) {
+  .caja-zona { grid-template-columns: minmax(0, 1fr) 360px; }
+  .caja-columna-izquierda .caja-acciones { flex-wrap: nowrap; gap: 6px; }
+  .caja-columna-izquierda .caja-acciones > button { min-width: 0; padding-inline: 4px; font-size: 0.82rem; }
+}
 .caja-panel-cierre { min-width: 0; box-sizing: border-box; }
 /* Filtros de Movimientos: cinco segmentos iguales (flex 1, min-width 0); conteo en la primera línea y monto, más pequeño, en la segunda. */
 .caja-filtro .segmentado { overflow: hidden; }
@@ -4013,8 +4012,16 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
    franja de días sin cerrar si está); tarjetas y barra son fijas, y solo la zona interna de cada tarjeta se desplaza. Con la ventana
    baja (< 600 px) o angosta (< 1100 px, una columna) vuelve el scroll normal de la página para no dejar nada inalcanzable. */
 @media (min-width: 1100px) and (min-height: 601px) {
-  .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px)); min-height: 0; overflow: hidden; }
-  .contenido:has(> .franja-caja) .caja-vista-pantalla { height: calc(100dvh - 4rem - 2 * var(--relleno-cuerpo, 20px) - var(--alto-franja, 56px)); }
+  /* El marco mide la ventana y la vista toma el alto libre (igual que las listas, S-124): sin restar números fijos. */
+  .marco:has(.caja-vista-pantalla) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .marco:has(.caja-vista-pantalla) > .barra-superior { flex: none; }
+  .marco:has(.caja-vista-pantalla) > .cuerpo { flex: 1; min-height: 0; padding-bottom: 0; }
+  .marco:has(.caja-vista-pantalla) .contenido { align-self: stretch; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding-bottom: 16px; }
+  .marco .contenido > .caja-vista-pantalla,
+  .marco .contenido > .caja:has(.caja-vista-pantalla),
+  .marco .caja > [role="tabpanel"]:has(> .caja-vista-pantalla),
+  .marco .caja > [role="tabpanel"] > .caja-vista-pantalla { flex: 1 1 0; min-height: 0; }
+  .caja-vista-pantalla { min-height: 0; overflow: hidden; }
   .caja-vista-pantalla > .caja-encabezado { flex: none; }
   .caja-vista-pantalla > .caja-trabajo { flex: 1 1 auto; min-height: 0; }
   .caja-vista-pantalla .caja-medidas { flex: none; }
