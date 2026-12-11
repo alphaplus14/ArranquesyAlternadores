@@ -53,6 +53,17 @@ describe('ResumenCompacto', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
+  it('con el resumen oculto, el botón no apunta con aria-controls a un id que no existe', async () => {
+    const u = userEvent.setup()
+    render(<ResumenCompacto clave="t-resumen" etiqueta="r" indicadores={INDICADORES} />)
+    const boton = () => screen.getByRole('button', { name: /resumen/i })
+    expect(boton().getAttribute('aria-controls')).toBe('t-resumen')
+    expect(document.getElementById('t-resumen')).toBeTruthy()
+    await u.click(boton())
+    expect(document.getElementById('t-resumen')).toBeNull()
+    expect(boton().hasAttribute('aria-controls')).toBe(false)
+  })
+
   it('usa las variables del tema (sin colores sueltos) y pasa a otra fila si no cabe', () => {
     expect(hoja).not.toMatch(/#[0-9a-fA-F]{3,6}\b/)
     expect(css('.resumen-compacto-indicadores')).toMatch(/flex-wrap:\s*wrap/)

@@ -63,7 +63,7 @@ export default function ResumenCompacto({ clave, etiqueta, indicadores, children
             ))}
           </ul>
         ) : <span className="resumen-compacto-titulo">Resumen</span>}
-        <button type="button" className="resumen-compacto-boton" aria-expanded={visible} aria-controls={clave} onClick={alternar}>
+        <button type="button" className="resumen-compacto-boton" aria-expanded={visible} aria-controls={visible ? clave : undefined} onClick={alternar}>
           {visible ? 'Ocultar resumen' : 'Mostrar resumen'}
           <span className="resumen-compacto-chevron" aria-hidden><Icono nombre="chevron" /></span>
         </button>
