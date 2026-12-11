@@ -132,7 +132,7 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
       <td className="col-numero">{pesos(d.otros_ingresos)}</td>
       <td className="col-numero">
         <strong>{pesos(d.total_ingreso_dia)}</strong>
-        {d.efectivo_pendiente && <small className="suave" title="S-163: sin el efectivo contado del cierre, la meta solo cuenta lo recibido por cuentas"> · sin cierre</small>}
+        {d.efectivo_pendiente && <small className="suave" title="Sin el efectivo contado del cierre, la meta solo cuenta lo recibido por cuentas"> · sin cierre</small>}
       </td>
       <td className="col-numero">{pesos(d.egresos)}</td>
       <td className="col-numero">{pesos(d.neto_acumulado_mes)}</td>
