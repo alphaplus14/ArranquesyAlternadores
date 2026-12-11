@@ -38,6 +38,8 @@ use App\Observers\Actividad\EmpleadoObserver;
 use App\Observers\Actividad\PagoObserver;
 use App\Observers\Actividad\VentaObserver;
 use App\Services\RegistroActividad;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Support\Facades\Event;
@@ -63,6 +65,10 @@ class ActividadServiceProvider extends ServiceProvider
         // Las migraciones no dejan eventos: el historial empieza vacío al desplegar (y la tabla puede no existir aún).
         Event::listen(MigrationsStarted::class, fn () => $this->app->make(RegistroActividad::class)->pausar());
         Event::listen(MigrationsEnded::class, fn () => $this->app->make(RegistroActividad::class)->reanudar());
+
+        // S-180 (B-08): lo que siembra `db:seed` (datos de muestra, catálogos) tampoco es actividad de nadie.
+        Event::listen(CommandStarting::class, fn (CommandStarting $e) => $e->command === 'db:seed' ? $this->app->make(RegistroActividad::class)->pausar() : null);
+        Event::listen(CommandFinished::class, fn (CommandFinished $e) => $e->command === 'db:seed' ? $this->app->make(RegistroActividad::class)->reanudar() : null);
 
         Venta::observe(VentaObserver::class);
         foreach ([AbonoCliente::class, AbonoAnulacion::class, ReciboAnulacion::class] as $modelo) {

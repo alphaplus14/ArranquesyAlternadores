@@ -210,6 +210,52 @@ class EventosActividad
         );
     }
 
+    /* ───────────── Cargas desde Contapyme (S-168, S-169) ───────────── */
+
+    /**
+     * S-169 / B-08: una carga de cartera deja UN solo evento, a nombre de quien la firmó, y sus saldos de clientes y de
+     * proveedores quedan dentro de él (la carga corre en silencio). Sin saldos cargados no hay evento.
+     */
+    public function carteraCargada(int $saldosClientes, string $totalClientes, int $saldosProveedores, string $totalProveedores, User $usuario): void
+    {
+        $partes = [];
+        if ($saldosClientes > 0) {
+            $partes[] = F::cantidad($saldosClientes, 'saldo', 'saldos').' de clientes por '.F::pesos($totalClientes);
+        }
+        if ($saldosProveedores > 0) {
+            $partes[] = F::cantidad($saldosProveedores, 'saldo', 'saldos').' de proveedores por '.F::pesos($totalProveedores);
+        }
+        if ($partes === []) {
+            return;
+        }
+
+        $this->registro->registrar(
+            $saldosClientes > 0 ? TipoActividad::Cartera : TipoActividad::Proveedores, 'cargo',
+            'cargó '.implode(' y ', $partes).' desde Contapyme', 'ventas', importante: true, usuarioId: $usuario->id,
+        );
+    }
+
+    /** S-168 / B-08: una carga de terceros deja UN solo evento, no uno por cliente o proveedor creado. */
+    public function tercerosCargados(int $clientes, int $proveedores, User $usuario): void
+    {
+        if ($clientes + $proveedores === 0) {
+            return;
+        }
+        $detalle = [];
+        if ($clientes > 0) {
+            $detalle[] = F::cantidad($clientes, 'cliente', 'clientes');
+        }
+        if ($proveedores > 0) {
+            $detalle[] = F::cantidad($proveedores, 'proveedor', 'proveedores');
+        }
+
+        $this->registro->registrar(
+            TipoActividad::Catalogo, 'cargo',
+            'cargó '.F::cantidad($clientes + $proveedores, 'tercero', 'terceros').' desde Contapyme ('.implode(' y ', $detalle).')',
+            'clientes', importante: true, usuarioId: $usuario->id,
+        );
+    }
+
     /* ───────────── Apoyo ───────────── */
 
     private function cliente(?int $id): string
