@@ -10,6 +10,7 @@ use App\Models\Proveedor;
 use App\Models\User;
 use App\Models\Venta;
 use App\Support\DigitoVerificacion;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -29,6 +30,8 @@ class ImportacionCarteraService
         private readonly ImportacionTercerosService $terceros,
         private readonly VentaService $ventas,
         private readonly IngresoService $ingresos,
+        private readonly EventosActividad $eventos,
+        private readonly CarteraService $cartera,
     ) {}
 
     /** @return list<array{codigo: string, nombre: string, numero: string, fecha: string, original: string, saldo: string}> */
@@ -71,12 +74,15 @@ class ImportacionCarteraService
         return $filas;
     }
 
-    /** Usuario que firma la carga: el admin indicado o, si no, el primero. */
+    /** Usuario que firma la carga (B-16): un administrador activo; el indicado o, si no, el primero. */
     public function usuario(?int $id = null): User
     {
-        $usuario = $id ? User::query()->find($id) : User::query()->where('rol', Rol::Admin->value)->orderBy('id')->first();
+        $consulta = User::query()->where('rol', Rol::Admin->value)->where('activo', true);
+        $usuario = $id ? $consulta->whereKey($id)->first() : $consulta->orderBy('id')->first();
         if (! $usuario) {
-            throw new InvalidArgumentException('No hay un usuario admin para firmar la carga.');
+            throw new InvalidArgumentException($id
+                ? 'El usuario indicado no es un administrador activo: la carga solo la puede firmar un administrador.'
+                : 'No hay un administrador activo para firmar la carga.');
         }
 
         return $usuario;
@@ -99,8 +105,19 @@ class ImportacionCarteraService
             'total_archivo' => '0', 'total_a_cargar' => '0', 'terceros' => 0];
         $informe = ['clientes' => $lado(), 'proveedores' => $lado()];
 
-        $this->lado('clientes', $clientes, $ejecutar, $usuario, $informe);
-        $this->lado('proveedores', $proveedores, $ejecutar, $usuario, $informe);
+        // B-08: la carga corre en silencio y deja UN evento (los saldos de proveedores quedan dentro de él).
+        $corre = function () use ($clientes, $proveedores, $ejecutar, $usuario, &$informe) {
+            $this->lado('clientes', $clientes, $ejecutar, $usuario, $informe);
+            $this->lado('proveedores', $proveedores, $ejecutar, $usuario, $informe);
+        };
+        $ejecutar ? $this->eventos->callando($corre) : $corre();
+
+        if ($ejecutar) {
+            $this->eventos->carteraCargada(
+                $informe['clientes']['cargados'], $informe['clientes']['total_a_cargar'],
+                $informe['proveedores']['cargados'], $informe['proveedores']['total_a_cargar'], $usuario,
+            );
+        }
 
         return $informe;
     }
@@ -175,6 +192,59 @@ class ImportacionCarteraService
         }
     }
 
+    /**
+     * S-184 (B-05): lo que ya está en el sistema de los terceros del archivo y que NO viene de una carga anterior: ventas a
+     * crédito o remisiones con saldo pendiente de esos clientes y compras a crédito de esos proveedores (con saldo por
+     * pagar). Si la carga las sumara otra vez, la deuda quedaría contada dos veces. Solo lee; una consulta por tercero
+     * que ya existe (los que se crearían no tienen nada).
+     *
+     * @param  list<array<string, string>>  $clientes
+     * @param  list<array<string, string>>  $proveedores
+     * @return list<array{lado: string, codigo: string, nombre: string, documento: string, valor: string}>
+     */
+    public function posiblesDuplicadas(array $clientes, array $proveedores): array
+    {
+        $hallazgos = [];
+
+        $nombres = [];
+        foreach ($clientes as $fila) {
+            $nombres[$fila['codigo']] ??= $fila['nombre'];
+        }
+        foreach (Cliente::query()->whereIn('documento', array_keys($nombres))->get() as $cliente) {
+            $pendientes = $this->cartera->ventasConSaldo($cliente);
+            $cargadas = Venta::query()->whereIn('id', $pendientes->pluck('id'))->where('saldo_cargado', true)->pluck('id')->all();
+            foreach ($pendientes->reject(fn ($v) => in_array($v['id'], $cargadas, true)) as $v) {
+                $hallazgos[] = ['lado' => 'clientes', 'codigo' => (string) $cliente->documento, 'nombre' => $cliente->nombre,
+                    'documento' => (string) ($v['documento'] ?? 'Documento #'.$v['id']), 'valor' => $v['pendiente']];
+            }
+        }
+
+        $nombres = [];
+        $porProveedor = [];
+        foreach ($proveedores as $fila) {
+            $nombres[$fila['codigo']] ??= $fila['nombre'];
+        }
+        foreach ($nombres as $codigo => $nombre) {
+            if ($proveedor = $this->buscarProveedor((string) $codigo)) {
+                $porProveedor[$proveedor->id] = [$codigo, $proveedor];
+            }
+        }
+        if ($porProveedor !== []) {
+            $compras = $this->cartera->comprasCredito(array_keys($porProveedor), Carbon::today());
+            $iniciales = Ingreso::query()->whereIn('proveedor_id', array_keys($porProveedor))->where('saldo_inicial', true)->pluck('id')->all();
+            foreach ($porProveedor as $id => [$codigo, $proveedor]) {
+                foreach ($compras->get($id, collect())->reject(fn ($c) => in_array($c['id'], $iniciales, true)) as $c) {
+                    if (bccomp($c['valor'], $c['aplicado'], 2) > 0) {
+                        $hallazgos[] = ['lado' => 'proveedores', 'codigo' => $codigo, 'nombre' => $proveedor->nombre,
+                            'documento' => ucfirst($c['tipo']).' '.$c['numero_documento'], 'valor' => bcsub($c['valor'], $c['aplicado'], 2)];
+                    }
+                }
+            }
+        }
+
+        return $hallazgos;
+    }
+
     private function yaExiste(string $lado, int $tercero, string $numero): bool
     {
         return $lado === 'clientes'
@@ -198,16 +268,22 @@ class ImportacionCarteraService
         return [$ejecutar ? Cliente::create(['nombre' => $fila['nombre'], 'documento' => $fila['codigo']])->id : null, null, true];
     }
 
-    private function asegurarProveedor(array $fila, bool $ejecutar): array
+    private function buscarProveedor(string $codigo): ?Proveedor
     {
-        $base = DigitoVerificacion::separar($fila['codigo'])['base'];
-        $candidatos = [Proveedor::normalizarNit($fila['codigo'])];
+        $base = DigitoVerificacion::separar($codigo)['base'];
+        $candidatos = [Proveedor::normalizarNit($codigo)];
         if (DigitoVerificacion::baseValida($base)) {
             $candidatos = array_unique([...$candidatos, $base, $base.DigitoVerificacion::calcular($base)]);
         }
-        $existente = Proveedor::query()->whereNotNull('nit')
+
+        return Proveedor::query()->whereNotNull('nit')
             ->whereRaw("LOWER(REPLACE(REPLACE(REPLACE(nit, '.', ''), '-', ''), ' ', '')) IN (".implode(',', array_fill(0, count($candidatos), '?')).')', array_values($candidatos))
             ->first();
+    }
+
+    private function asegurarProveedor(array $fila, bool $ejecutar): array
+    {
+        $existente = $this->buscarProveedor($fila['codigo']);
         if ($existente) {
             return [$existente->id, null, false];
         }

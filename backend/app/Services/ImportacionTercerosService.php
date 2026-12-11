@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cliente;
 use App\Models\Proveedor;
+use App\Models\User;
 use App\Support\DigitoVerificacion;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -19,6 +20,8 @@ use InvalidArgumentException;
 class ImportacionTercerosService
 {
     public const LOTE = 200;
+
+    public function __construct(private readonly EventosActividad $eventos) {}
 
     /** Palabras sueltas (con límite de palabra) que sugieren un tercero no comercial. */
     private const SIGLAS = ['afp', 'eps', 'arl', 'ips', 'dian', 'sena', 'icbf'];
@@ -105,7 +108,7 @@ class ImportacionTercerosService
      * @param  list<array{codigo: string, nombre: string, tipo: string, telefono: ?string}>  $filas
      * @param  list<string>  $excluir  códigos que no se cargan de ninguna forma (ajuste del usuario)
      */
-    public function importar(array $filas, bool $ejecutar, array $excluir = [], array $conSaldoProveedor = []): array
+    public function importar(array $filas, bool $ejecutar, array $excluir = [], array $conSaldoProveedor = [], ?User $usuario = null): array
     {
         $conSaldoProveedor = array_flip(array_map('trim', $conSaldoProveedor));
         $excluir = array_map('trim', $excluir);
@@ -162,8 +165,15 @@ class ImportacionTercerosService
             }
         }
 
-        $this->procesarClientes($clientes, $ejecutar, $informe);
-        $this->procesarProveedores($proveedores, $ejecutar, $informe);
+        // B-08: la carga corre en silencio y deja UN evento (no uno por cada tercero creado).
+        $corre = function () use ($clientes, $proveedores, $ejecutar, &$informe) {
+            $this->procesarClientes($clientes, $ejecutar, $informe);
+            $this->procesarProveedores($proveedores, $ejecutar, $informe);
+        };
+        $ejecutar ? $this->eventos->callando($corre) : $corre();
+        if ($ejecutar && $usuario) {
+            $this->eventos->tercerosCargados($informe['clientes_cargados'], $informe['proveedores_cargados'], $usuario);
+        }
 
         return $informe;
     }

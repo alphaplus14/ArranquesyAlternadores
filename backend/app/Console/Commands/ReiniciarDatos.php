@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Respaldos;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -46,7 +47,7 @@ class ReiniciarDatos extends Command
         $this->line("Base: {$base} (".config('database.connections.'.config('database.default').'.host').':'.config('database.connections.'.config('database.default').'.port').', APP_ENV='.app()->environment().')');
         $this->table(['tabla', 'acción', 'filas'], $plan);
 
-        $respaldo = $this->respaldoReciente();
+        $respaldo = Respaldos::reciente();
         if (! $this->option('ejecutar')) {
             $this->info('SIMULACIÓN: no se escribió nada. Respaldo reciente: '.($respaldo ?? 'NINGUNO (--ejecutar lo exigirá)'));
 
@@ -95,19 +96,5 @@ class ReiniciarDatos extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    /** Ruta del respaldo `inventario-*.sql` no vacío más reciente si es de los últimos N minutos. */
-    private function respaldoReciente(): ?string
-    {
-        $limite = now()->subMinutes((int) config('reinicio.minutos_respaldo'))->getTimestamp();
-        $mejor = null;
-        foreach (glob(rtrim(config('reinicio.carpeta_respaldos'), '/\\').DIRECTORY_SEPARATOR.'inventario-*.sql') ?: [] as $archivo) {
-            if (filesize($archivo) > 0 && filemtime($archivo) >= $limite && ($mejor === null || filemtime($archivo) > filemtime($mejor))) {
-                $mejor = $archivo;
-            }
-        }
-
-        return $mejor;
     }
 }

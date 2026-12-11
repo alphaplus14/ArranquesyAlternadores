@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Rol;
+use App\Enums\TipoDocumentoVenta;
 use App\Models\AbonoCliente;
 use App\Models\Cliente;
 use App\Models\Ingreso;
@@ -8,6 +9,7 @@ use App\Models\Proveedor;
 use App\Models\User;
 use App\Models\Venta;
 use App\Services\CarteraService;
+use App\Services\VentaService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -35,9 +37,9 @@ function s169Csv(array $filas): string
     return $ruta;
 }
 
-function s169Cargar(array $clientes, array $proveedores, bool $ejecutar = true): string
+function s169Cargar(array $clientes, array $proveedores, bool $ejecutar = true, array $extra = []): string
 {
-    Artisan::call('cartera:importar', ['clientes' => s169Csv($clientes), 'proveedores' => s169Csv($proveedores)] + ($ejecutar ? ['--ejecutar' => true] : []));
+    Artisan::call('cartera:importar', ['clientes' => s169Csv($clientes), 'proveedores' => s169Csv($proveedores)] + ($ejecutar ? ['--ejecutar' => true] + opcionesDeCargaDeliberada() : []) + $extra);
 
     return Artisan::output();
 }
@@ -105,7 +107,7 @@ it('S-169: un proveedor con tipo «Otro tercero» o «Cliente» y saldo entra co
         ."900200001,\"BANCO Con Saldo\",Otro tercero,,,,,,\n900200002,\"Prov y Cliente SA\",\"Proveedor, Cliente\",,,,,,\n900200003,\"BANCO Sin Saldo\",Proveedor,,,,,,\n");
     $cartera = s169Csv([['900200001', 'BANCO Con Saldo', 'F1', '2026-11-01', '100', '100'], ['900200002', 'Prov y Cliente SA', 'F2', '2026-11-02', '100', '100']]);
 
-    Artisan::call('terceros:importar', ['archivo' => $terceros, '--ejecutar' => true, '--cartera-proveedores' => $cartera]);
+    Artisan::call('terceros:importar', ['archivo' => $terceros, '--ejecutar' => true, '--cartera-proveedores' => $cartera] + opcionesDeCargaDeliberada());
 
     expect(Proveedor::orderBy('nit')->pluck('nit')->all())->toBe(['900200001', '900200002'])   // el «BANCO Sin Saldo» sigue excluido
         ->and(Cliente::pluck('documento')->all())->toBe(['900200002']);
@@ -190,7 +192,7 @@ it('S-169: Cartera con período lista al cliente con saldo cargado y su saldo, s
     // Un cliente normal sin ventas en el período sigue sin salir (no cambia el comportamiento previo).
     $otro = Cliente::factory()->create();
     Carbon::setTestNow('2026-06-10 12:00:00');
-    app(\App\Services\VentaService::class)->registrarCredito($otro->id, \App\Enums\TipoDocumentoVenta::Factura, 50000, 'X1', $this->admin);
+    app(VentaService::class)->registrarCredito($otro->id, TipoDocumentoVenta::Factura, 50000, 'X1', $this->admin);
     Carbon::setTestNow('2026-12-10 15:00:00');
     actuarComo(Rol::Mostrador);
     expect(collect(test()->getJson('/api/cartera?desde=2026-12-01&hasta=2026-12-31')->json('data'))->pluck('cliente.id')->all())->not->toContain($otro->id);

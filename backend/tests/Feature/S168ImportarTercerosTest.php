@@ -25,6 +25,9 @@ function csvTerceros(array $filas, string $delimitador = ',', string $bom = ''):
 
 function correrImportacion(string $ruta, array $opciones = []): string
 {
+    if (! empty($opciones['--ejecutar'])) {
+        $opciones += opcionesDeCargaDeliberada();
+    }
     Artisan::call('terceros:importar', ['archivo' => $ruta, ...$opciones]);
 
     return Artisan::output();

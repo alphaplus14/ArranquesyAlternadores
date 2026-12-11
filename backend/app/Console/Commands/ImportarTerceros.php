@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\ExigeCargaDeliberada;
 use App\Services\ImportacionCarteraService;
 use App\Services\ImportacionTercerosService;
 use Illuminate\Console\Command;
@@ -11,10 +12,13 @@ use InvalidArgumentException;
 /**
  * S-168: carga única de clientes y proveedores desde un CSV exportado de Contapyme. Simulación por defecto.
  * No imprime ni registra datos personales: solo conteos y, cuando hace falta, código y nombre.
+ * S-184: para escribir exige respaldo reciente, el nombre de la base (--confirmar-base) y, en producción, --forzar.
  */
 class ImportarTerceros extends Command
 {
-    protected $signature = 'terceros:importar {archivo : Ruta del CSV (o nombre dentro de storage/app/private/importacion)} {--ejecutar : Escribe de verdad (sin esto solo simula)} {--excluir= : Códigos separados por coma que no se cargan} {--cartera-proveedores= : CSV de cartera de proveedores: sus terceros entran siempre como proveedores (S-169)}';
+    use ExigeCargaDeliberada;
+
+    protected $signature = 'terceros:importar {archivo : Ruta del CSV (o nombre dentro de storage/app/private/importacion)} {--ejecutar : Escribe de verdad (sin esto solo simula)} {--excluir= : Códigos separados por coma que no se cargan} {--cartera-proveedores= : CSV de cartera de proveedores: sus terceros entran siempre como proveedores (S-169)} {--usuario-id= : Administrador que firma la carga (por defecto, el primero)} {--confirmar-base= : Nombre de la base, para escribir sin interacción (S-184)} {--forzar : Permite escribir en la base de producción (S-184)}';
 
     protected $description = 'Carga clientes y proveedores desde un CSV de Contapyme (simulación por defecto)';
 
@@ -34,13 +38,26 @@ class ImportarTerceros extends Command
         }
 
         $ejecutar = (bool) $this->option('ejecutar');
+        if (! $this->frenosDeCarga($ejecutar)) {
+            return self::FAILURE;
+        }
+        $usuario = null;
+        if ($ejecutar) {
+            try {
+                $usuario = app(ImportacionCarteraService::class)->usuario($this->option('usuario-id') ? (int) $this->option('usuario-id') : null);
+            } catch (InvalidArgumentException $e) {
+                $this->error($e->getMessage());
+
+                return self::FAILURE;
+            }
+        }
         $excluir = array_filter(array_map('trim', explode(',', (string) $this->option('excluir'))), fn ($c) => $c !== '');
         $conSaldo = [];
         if ($this->option('cartera-proveedores')) {
             $archivoCartera = (string) $this->option('cartera-proveedores');
             $conSaldo = array_values(array_unique(array_column(app(ImportacionCarteraService::class)->leer(is_file($archivoCartera) ? $archivoCartera : storage_path('app/private/importacion/'.$archivoCartera)), 'codigo')));
         }
-        $r = $servicio->importar($filas, $ejecutar, $excluir, $conSaldo);
+        $r = $servicio->importar($filas, $ejecutar, $excluir, $conSaldo, $usuario);
 
         $this->info($ejecutar ? 'EJECUCIÓN' : 'SIMULACIÓN: no se escribió nada.');
         $this->table(['concepto', 'filas'], [
