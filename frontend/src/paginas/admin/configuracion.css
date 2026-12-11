@@ -229,3 +229,12 @@ html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.s
   .pagina-configuracion .config-estado.ok { animation: none; }
   .pagina-configuracion .config-indice a { transition: none; }
 }
+
+/* ───────────── Pantalla ancha: los grupos en dos columnas ─────────────
+   Desde unos 92rem de ancho útil (ventana de ~1700 px) los grupos se reparten en dos columnas equilibradas y la
+   página ya no deja espacio vacío a la derecha. Un grupo nunca se parte entre columnas y cada tarjeta conserva un
+   ancho cómodo de lectura (sus campos tienen su propio límite). */
+@container configuracion (min-width: 92rem) {
+  .pagina-configuracion .config-grupos { display: block; max-width: none; columns: 2; column-gap: 2rem; }
+  .pagina-configuracion .config-grupo { break-inside: avoid; margin-bottom: 2rem; }
+}
