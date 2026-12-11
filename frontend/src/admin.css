@@ -228,8 +228,11 @@ html.app-admin .menu-usuario-item:hover, html.app-admin .menu-usuario-item:focus
 
 /* ───────────── 14. Cuerpo y menú lateral fijo de 236 px ───────────── */
 html.app-admin .cuerpo { --relleno-cuerpo: 24px; padding: 0; gap: 0; align-items: flex-start; }
+/* El contenido ocupa todo el ancho disponible, como en los demás roles (antes tenía un tope de 1400 px y en
+   pantallas anchas sobraba espacio a la derecha). Lo que no debe estirarse lleva su propio límite (Configuración,
+   textos legales, diálogos). */
 html.app-admin .contenido {
-  --relleno-cuerpo: 24px; max-width: 1400px;
+  --relleno-cuerpo: 24px;
   padding: 24px 28px 40px;
 }
 html.app-admin .menu {

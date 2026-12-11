@@ -132,3 +132,14 @@ describe('S-170: la barra superior del admin es la de los demás roles', () => {
     expect(altosAdmin).toEqual([alto])
   })
 })
+
+describe('El contenido del admin ocupa todo el ancho, como en los demás roles', () => {
+  it('admin.css no le pone tope de ancho a .contenido (en pantallas anchas sobraba espacio a la derecha)', () => {
+    const admin = hojas.find((h) => h.archivo === 'admin.css')!
+    const topes = [...sinComentarios(admin.css).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].split(',').some((s) => /\.contenido\s*$/.test(s.trim())))
+      .flatMap((m) => declaraciones('admin.css', `{${m[2]}}`))
+      .filter((d) => d.propiedad === 'max-width' || d.propiedad === 'width')
+    expect(topes.map(texto)).toEqual([])
+  })
+})
