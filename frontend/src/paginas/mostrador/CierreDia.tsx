@@ -27,6 +27,7 @@ import { IngresoRapido } from './cierre/IngresoRapido'
 import { CuadreVentas } from './cierre/ResultadoDia'
 import { metaDelDia } from './cierre/calculoVentas'
 import ResumenCompacto, { type IndicadorResumen } from '../../componentes/ResumenCompacto'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import './cierre/caja.css'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
@@ -158,7 +159,7 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false, ranuraEncabez
       {ranuraEncabezado ? createPortal(encabezado, ranuraEncabezado) : encabezado}
 
       {dia.isLoading && <p className="cargando">Cargando la caja…</p>}
-      {dia.isError && <div className="aviso error">{mensajeError(dia.error)}</div>}
+      {dia.isError && <ErrorCarga texto={mensajeError(dia.error)} onReintentar={() => { void dia.refetch() }} />}
 
       {d && r && (
         <>
