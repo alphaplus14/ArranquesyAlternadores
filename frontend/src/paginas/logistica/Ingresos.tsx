@@ -262,8 +262,8 @@ export default function Ingresos() {
                   {i.proveedor.asesor && <small className="asesor celda-recorte">Asesor: {i.proveedor.asesor}</small>}
                 </td>
                 {i.saldo_inicial
-                  ? <td className="col-unidades cero" title="Saldo inicial: sin líneas ni unidades">—</td>
-                  : <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'}>{i.unidades ?? 0}</td>}
+                  ? <td className="col-unidades cero" data-etiqueta="Unidades" title="Saldo inicial: sin líneas ni unidades">—</td>
+                  : <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'} data-etiqueta="Unidades">{i.unidades ?? 0}</td>}
                 <td className="col-estado">
                   <InsigniaEstado variante={i.estado === 'borrador' ? 'por-vencer' : 'al-dia'}>{i.estado === 'borrador' ? 'Borrador' : 'Confirmado'}</InsigniaEstado>
                 </td>

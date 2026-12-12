@@ -22,7 +22,7 @@
 /* La referencia que abrió el modal. `:not(#_)` gana a la cebra y al hover globales de las tablas. */
 .detalle-producto-modal .detalle-desglose tbody tr.resaltada td:not(#_) { background: var(--resaltada-fondo); font-weight: 500; }
 .detalle-producto-modal .detalle-desglose tbody tr.resaltada td.agotado:not(#_) { font-weight: 700; }
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .detalle-producto-modal .detalle-desglose :is(th, td) { padding-left: 10px; padding-right: 10px; }
   .detalle-producto-modal .detalle-desglose tbody td { height: 48px; box-sizing: border-box; white-space: nowrap; }
   .detalle-producto-modal .detalle-desglose th.col-numero { text-align: right; }

@@ -1976,8 +1976,8 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .barra-lote button { width: 100%; }
   .unidades-ajuste { text-align: right; }
 }
-/* H-09: las tablas apilables pasan a tarjetas a 767 px o menos (iPad vertical y celulares en horizontal). */
-@media (max-width: 767px) {
+/* H-09: las tablas apilables pasan a tarjetas a 768 px o menos (iPad vertical y celulares en horizontal). */
+@media (max-width: 768px) {
   /* Apilada, la tabla es una lista de tarjetas: el marco del contenedor sobra. */
   .tabla-desplazable:has(> .tabla-apilable) { border: 0; background: transparent; overflow: visible; }
   .tabla-apilable thead { display: none; }
@@ -2021,7 +2021,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
 .tabla-agotados .col-universal { position: relative; }
 .tabla-agotados .col-universal .insignia { white-space: nowrap; cursor: help; }
 .tabla-agotados .col-universal .insignia svg { flex: none; width: 14px; height: 14px; }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .tabla-apilable td[data-etiqueta] > span, .desglose-minimo { text-align: right; overflow-wrap: anywhere; }
   .tabla-bajo-minimo .col-numero { text-align: right; }
 }
@@ -2337,12 +2337,12 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .tabla-caja td.acciones-fila { gap: 6px; }
 /* En escritorio la celda sigue siendo celda de tabla. Si es flex, la columna se encoge
    y los iconos se salen hacia la izquierda, encima de «Estado». */
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .tabla-caja td.acciones-fila { display: table-cell; vertical-align: middle; }
   .tabla-caja td.acciones-fila .icono-accion { display: inline-grid; vertical-align: middle; }
   .tabla-caja td.acciones-fila .icono-accion + .icono-accion { margin-left: 6px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   /* H-01: la celda de acciones ocupa toda la tarjeta (el «width: 1%» de escritorio la dejaba en 20 px y los botones salían por la izquierda). */
   .tabla-caja.tabla-apilable td.acciones-fila { width: 100%; justify-content: flex-end; }
   .tabla-caja.tabla-apilable td.acciones-fila::before { margin-right: auto; }
@@ -2506,7 +2506,7 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 @media (max-width: 639px), (pointer: coarse) {
   .boton.boton-fila { min-height: 44px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .tabla-apilable td.boton-fila-columna { width: auto; text-align: left; white-space: normal; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta] { display: block; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta]::before { display: block; margin-bottom: 4px; }
@@ -4145,7 +4145,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 }
 .fila-grupo th strong { font-weight: 600; }
 .fila-grupo th span { font-weight: 400; color: var(--suave); }
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .tabla-agotados { table-layout: fixed; width: 100%; }
   .tabla-agotados col.c-codigo { width: 16%; }
   .tabla-agotados col.c-descripcion { width: auto; }
@@ -4435,3 +4435,60 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .segmentado { max-width: 100%; }
 
 .paginacion { flex-wrap: wrap; }
+
+/* H-03: Compras (lista) en un celular o una tableta vertical: cada compra es una tarjeta con el documento, el proveedor, el estado y
+   el botón «Abrir»; fecha, tipo y unidades van en una línea que baja si no cabe. «Creado» y «Usuario» se ven en el detalle. */
+@media (max-width: 768px) {
+  .tabla-compras-caja { border: 0; background: transparent; overflow: visible; container-type: normal; }
+  .tabla-compras, .tabla-compras tbody { display: block; width: 100%; min-width: 0; table-layout: auto; }
+  .tabla-compras colgroup, .tabla-compras thead, .tabla-compras .col-creado, .tabla-compras .col-usuario { display: none; }
+  .tabla-compras tbody tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box; width: 100%;
+    border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel);
+  }
+  .tabla-compras tbody td { display: block; padding: 0; border: 0; height: auto; min-width: 0; width: auto; position: static; box-shadow: none; background: transparent; text-align: left; }
+  .tabla-compras tbody td.col-documento { order: 1; flex: 1 1 8rem; }
+  .tabla-compras tbody td.col-estado { order: 2; flex: none; text-align: right; overflow: visible; }
+  .tabla-compras tbody td.col-proveedor { order: 3; flex: 1 1 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .tabla-compras tbody td.col-fecha { order: 4; flex: none; }
+  .tabla-compras tbody td.col-tipo { order: 5; flex: none; overflow: visible; }
+  .tabla-compras tbody td.col-unidades { order: 6; flex: none; text-align: left; }
+  .tabla-compras tbody td:not(#_) { background: transparent; box-shadow: none; }
+  .tabla-compras tbody td.col-acciones { order: 7; flex: none; margin-left: auto; }
+  .tabla-compras tbody td.col-acciones .icono-accion { margin: 0; }
+  .tabla-compras tbody td.col-unidades[data-etiqueta]::before { content: attr(data-etiqueta) ': '; }
+  .tabla-compras .celda-documento { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+  .tabla-compras .celda-recorte, .tabla-compras .celda-nombre { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .tabla-compras tbody td.col-fecha, .tabla-compras tbody td.col-tipo, .tabla-compras tbody td.col-unidades { color: var(--suave); }
+}
+
+/* H-04: Caja › Mes y «Billeteras por dueño» en un celular: una tarjeta por día (día, total, meta, faltante y diferencia; el resto, en «Ver día»). */
+@media (max-width: 768px) {
+  .tabla-mes-scroll { overflow: visible; border: 0; background: transparent; }
+  .tabla-mes.tabla-apilable td:not(#_) { background: transparent; }
+  .tabla-mes.tabla-apilable td[data-etiqueta] { align-items: baseline; }
+  .tabla-mes th, .tabla-mes td { white-space: normal; }
+  .tabla-mes.tabla-apilable tbody td, .tabla-mes.tabla-apilable tfoot td { padding: 4px 0; }
+  .tabla-mes.tabla-apilable tfoot, .tabla-mes.tabla-apilable tfoot tr, .tabla-mes.tabla-apilable tfoot td { display: block; width: 100%; box-sizing: border-box; }
+  .tabla-mes.tabla-apilable tfoot td[data-etiqueta] { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  .tabla-mes.tabla-apilable tfoot tr { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; background: var(--fila-total); }
+  .tabla-mes tbody tr, .tabla-mes tfoot tr { position: relative; }
+  .tabla-mes td.col-secundaria, .tabla-mes td.col-observacion.col-secundaria { display: none; }
+  .tabla-mes tbody td.boton-fila-columna { position: absolute; top: 4px; right: 6px; width: auto; padding: 0; }
+  .tabla-mes tbody td:nth-child(2) { font-weight: 700; padding-right: 3rem; }
+  .tabla-mes tfoot td { background: transparent; }
+  .tabla-apilable td:empty:not([data-etiqueta]) { display: none; }
+  .billeteras-saldo .caja-tabla-marco table { min-width: 0; }
+  .billeteras-saldo .caja-tabla-marco { overflow: visible; }
+}
+
+/* H-17, B-08: filtros plegables en un celular («Filtros (N)»); en pantallas más anchas el botón no se ve y todo sigue igual. */
+.barra-filtros-resto { display: contents; }
+.barra-filtros-boton { display: none; }
+@media (max-width: 639px) {
+  .barra-filtros-boton { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; width: 100%; box-sizing: border-box; }
+  .barra-filtros-boton svg { transition: transform 150ms ease; }
+  .barra-filtros-boton[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .barra-filtros-resto { display: none; }
+  .barra-filtros-resto.abierta { display: flex; flex-direction: column; gap: 10px; flex: 1 1 100%; min-width: 0; }
+}

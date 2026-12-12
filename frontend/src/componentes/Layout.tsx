@@ -101,7 +101,10 @@ export default function Layout() {
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', cerrar)
     // Solo si la persona lo abrió con el botón (al cargar la página no se le quita el foco a nadie).
-    if (document.activeElement === botonMenu.current) nav.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
+    if (document.activeElement === botonMenu.current) {
+      nav.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
+      if (!nav.current?.contains(document.activeElement)) nav.current?.focus({ preventScroll: true })
+    }
     return () => {
       document.removeEventListener('keydown', cerrar)
       document.body.style.overflow = anterior
@@ -243,7 +246,7 @@ export default function Layout() {
       </header>
 
       <div className="cuerpo">
-        <nav ref={nav} className="menu" aria-label="Menú principal">
+        <nav ref={nav} tabIndex={-1} className="menu" aria-label="Menú principal">
           <div className="menu-interior">
             {grupos.map((grupo) => {
               // Cada grupo se pliega y despliega con un clic en su título. Por defecto están desplegados;

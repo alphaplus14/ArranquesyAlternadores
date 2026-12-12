@@ -23,7 +23,7 @@ export default function TablaBilleteras({ grupos, etiquetaNeto }: { grupos: Grup
       <h3>Billeteras por dueño</h3>
       <p className="ayuda">El saldo es la suma de lo que ha entrado y salido de cada billetera. No mueve el efectivo de la caja.</p>
       <div role="region" aria-label="Saldos por billetera (desplazable)" tabIndex={0} className="tabla-desplazable caja-tabla-marco">
-      <table className="tabla-caja">
+      <table className="tabla-caja tabla-apilable">
         <caption className="solo-lector">Saldos de billeteras por dueño</caption>
         <thead>
           <tr>
@@ -37,19 +37,19 @@ export default function TablaBilleteras({ grupos, etiquetaNeto }: { grupos: Grup
         {corte.map((g) => (
           <tbody key={g.propietario_id ?? 'sin'}>
             <tr className="fila-total">
-              <td>{g.propietario}</td>
-              <td>{g.cuentas.length === 1 ? g.cuentas[0].nombre : `${g.cuentas.length} billeteras`}</td>
-              <td className="col-numero">{pesos(g.saldo_anterior)}</td>
-              <td className="col-numero">{pesos(g.neto)}</td>
-              <td className="col-numero"><strong>{pesos(g.saldo)}</strong></td>
+              <td data-etiqueta="Dueño">{g.propietario}</td>
+              <td data-etiqueta="Billetera">{g.cuentas.length === 1 ? g.cuentas[0].nombre : `${g.cuentas.length} billeteras`}</td>
+              <td className="col-numero" data-etiqueta="Saldo anterior">{pesos(g.saldo_anterior)}</td>
+              <td className="col-numero" data-etiqueta={etiquetaNeto}>{pesos(g.neto)}</td>
+              <td className="col-numero" data-etiqueta="Saldo"><strong>{pesos(g.saldo)}</strong></td>
             </tr>
             {g.cuentas.length > 1 && g.cuentas.map((c) => (
               <tr key={c.cuenta_pago_id}>
                 <td />
-                <td>{c.nombre}</td>
-                <td className="col-numero">{pesos(c.saldo_anterior)}</td>
-                <td className="col-numero">{pesos(c.neto)}</td>
-                <td className="col-numero">{pesos(c.saldo)}</td>
+                <td data-etiqueta="Billetera">{c.nombre}</td>
+                <td className="col-numero" data-etiqueta="Saldo anterior">{pesos(c.saldo_anterior)}</td>
+                <td className="col-numero" data-etiqueta={etiquetaNeto}>{pesos(c.neto)}</td>
+                <td className="col-numero" data-etiqueta="Saldo">{pesos(c.saldo)}</td>
               </tr>
             ))}
           </tbody>

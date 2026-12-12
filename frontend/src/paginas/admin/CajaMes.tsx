@@ -62,7 +62,7 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
       {datos.isError && <div className="aviso error">{mensajeError(datos.error)}</div>}
       {m && (
         <div className="tabla-mes-scroll">
-          <table className="tabla-caja tabla-mes">
+          <table className="tabla-caja tabla-mes tabla-apilable">
             <caption className="solo-lector">Cuadre mensual de caja de {mes}</caption>
             <thead>
               <tr>
@@ -82,23 +82,23 @@ export default function CajaMes({ onVerDia }: { onVerDia: (fecha: string) => voi
             {m.dias.length > 0 && (
               <tfoot>
                 <tr className="fila-total">
-                  <td className="boton-fila-columna" />
-                  <td>Totales</td>
-                  <td />
-                  <td className="col-numero">{pesos(m.totales.ventas_efectivo)}</td>
-                  <td className="col-numero">{pesos(m.totales.ventas_banco)}</td>
-                  <td className="col-numero">{pesos(m.totales.ventas_datafono)}</td>
-                  <td className="col-numero">{pesos(m.totales.ventas_billetera)}</td>
-                  <td className="col-numero">{pesos(m.totales.ventas_credito)}</td>
-                  <td className="col-numero">{pesos(m.totales.otros_ingresos)}</td>
-                  <td className="col-numero">{pesos(m.totales.total_ingreso_dia)}</td>
-                  <td className="col-numero">{pesos(m.totales.egresos)}</td>
-                  <td className="col-numero">{pesos(m.totales.neto_acumulado_mes)}</td>
-                  <td className="col-numero">{pesos(m.totales.meta)}</td>
-                  <td className="col-numero">{pesos(m.totales.faltante_meta ?? 0)}</td>
-                  <td />
-                  <td className="col-numero">{signo(m.totales.diferencia)}</td>
-                  <td />
+                  <td className="boton-fila-columna col-secundaria" />
+                  <td><strong>Totales del mes</strong></td>
+                  <td className="col-secundaria" />
+                  <td className="col-numero col-secundaria">{pesos(m.totales.ventas_efectivo)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.ventas_banco)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.ventas_datafono)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.ventas_billetera)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.ventas_credito)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.otros_ingresos)}</td>
+                  <td className="col-numero" data-etiqueta="Total">{pesos(m.totales.total_ingreso_dia)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.egresos)}</td>
+                  <td className="col-numero col-secundaria">{pesos(m.totales.neto_acumulado_mes)}</td>
+                  <td className="col-numero" data-etiqueta="Meta">{pesos(m.totales.meta)}</td>
+                  <td className="col-numero" data-etiqueta="Faltante">{pesos(m.totales.faltante_meta ?? 0)}</td>
+                  <td className="col-secundaria" />
+                  <td className="col-numero" data-etiqueta="Diferencia">{signo(m.totales.diferencia)}</td>
+                  <td className="col-secundaria" />
                 </tr>
               </tfoot>
             )}
@@ -121,26 +121,26 @@ function FilaDia({ d, onVerDia }: { d: FilaMesCaja; onVerDia: (fecha: string) =>
         {etiquetaDia(d.fecha)}
         {!d.cerrado && <span className="chip abierta">sin cerrar</span>}
       </td>
-      <td className="col-numero">
+      <td className="col-numero col-secundaria">
         {d.apertura !== null ? pesos(d.apertura) : '—'}
       </td>
-      <td className="col-numero">{pesos(d.ventas_efectivo)}</td>
-      <td className="col-numero">{pesos(d.ventas_banco)}</td>
-      <td className="col-numero">{pesos(d.ventas_datafono)}</td>
-      <td className="col-numero">{pesos(d.ventas_billetera)}</td>
-      <td className="col-numero">{pesos(d.ventas_credito)}</td>
-      <td className="col-numero">{pesos(d.otros_ingresos)}</td>
-      <td className="col-numero">
+      <td className="col-numero col-secundaria">{pesos(d.ventas_efectivo)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.ventas_banco)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.ventas_datafono)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.ventas_billetera)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.ventas_credito)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.otros_ingresos)}</td>
+      <td className="col-numero" data-etiqueta="Total">
         <strong>{pesos(d.total_ingreso_dia)}</strong>
         {d.efectivo_pendiente && <small className="suave" title="Sin el efectivo contado del cierre, la meta solo cuenta lo recibido por cuentas"> · sin cierre</small>}
       </td>
-      <td className="col-numero">{pesos(d.egresos)}</td>
-      <td className="col-numero">{pesos(d.neto_acumulado_mes)}</td>
-      <td className="col-numero">{pesos(d.meta)}</td>
-      <td className={d.faltante_meta !== null && Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{d.faltante_meta === null ? '—' : pesos(d.faltante_meta)}</td>
-      <td className="col-numero suave">{d.base !== null && Number(d.base) > 0 ? pesos(d.base) : '—'}</td>
-      <td className={d.diferencia !== null && Number(d.diferencia) !== 0 ? 'col-numero antes' : 'col-numero'}>{signo(d.diferencia)}</td>
-      <td className="col-observacion" title={d.observacion ?? undefined}><span className="recaudo-recorte">{d.observacion ?? ''}</span></td>
+      <td className="col-numero col-secundaria">{pesos(d.egresos)}</td>
+      <td className="col-numero col-secundaria">{pesos(d.neto_acumulado_mes)}</td>
+      <td className="col-numero" data-etiqueta="Meta">{pesos(d.meta)}</td>
+      <td data-etiqueta="Faltante" className={d.faltante_meta !== null && Number(d.faltante_meta) > 0 ? 'col-numero antes' : 'col-numero despues'}>{d.faltante_meta === null ? '—' : pesos(d.faltante_meta)}</td>
+      <td className="col-numero suave col-secundaria">{d.base !== null && Number(d.base) > 0 ? pesos(d.base) : '—'}</td>
+      <td data-etiqueta="Diferencia" className={d.diferencia !== null && Number(d.diferencia) !== 0 ? 'col-numero antes' : 'col-numero'}>{signo(d.diferencia)}</td>
+      <td className="col-observacion col-secundaria" title={d.observacion ?? undefined}><span className="recaudo-recorte">{d.observacion ?? ''}</span></td>
     </tr>
   )
 }
