@@ -118,3 +118,84 @@
   .pagina-venta .venta-cuerpo > .barra-total > span { min-width: 0; font-size: 0.9rem; }
   .pagina-venta .venta-cuerpo > .barra-total > button { flex: none; }
 }
+
+/* ── Caja › Movimientos y Por cuenta en celular (A-02, B-11) ────────────────────────────────────────────────── */
+/* Cada movimiento es una tarjeta: tipo y valor arriba, el concepto completo debajo, y la cuenta (y la acción) al pie.
+   Sin etiquetas por celda: las columnas son siempre Tipo, Concepto, Cuenta, Valor y (si hay) Acción. */
+@media (max-width: 639px) {
+  .caja-vista table.caja-tabla-movimientos { display: block; table-layout: auto; width: 100%; }
+  .caja-vista table.caja-tabla-movimientos colgroup { display: none; }
+  .caja-vista table.caja-tabla-movimientos thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .caja-vista table.caja-tabla-movimientos tbody { display: block; }
+  .caja-vista table.caja-tabla-movimientos tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 4px; border-bottom: 1px solid var(--borde); align-items: start; }
+  .caja-vista table.caja-tabla-movimientos tbody td { display: block; height: auto; padding: 0; border: 0; overflow: visible; text-overflow: clip; white-space: normal; background: transparent; min-width: 0; }
+  .caja-vista table.caja-tabla-movimientos tbody td:nth-child(1) { grid-column: 1; grid-row: 1; padding: 0; }
+  .caja-vista table.caja-tabla-movimientos tbody td.col-numero { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; font-weight: 600; }
+  .caja-vista table.caja-tabla-movimientos tbody td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+  .caja-vista table.caja-tabla-movimientos tbody td:nth-child(3) { grid-column: 1; grid-row: 3; white-space: normal; font-size: 0.85rem; color: var(--suave); }
+  .caja-vista table.caja-tabla-movimientos tbody td:nth-child(5) { grid-column: 2; grid-row: 3; text-align: right; }
+  .caja-vista .caja-tabla-movimientos .mov-principal, .caja-vista .caja-tabla-movimientos td small.bloque, .caja-vista .caja-tabla-movimientos .mov-secundaria { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; height: auto; line-height: 1.3; }
+  .caja-vista .caja-tabla-movimientos .mov-etiquetas { height: auto; flex-wrap: wrap; overflow: visible; }
+  .caja-vista .caja-tabla-movimientos .mov-etiquetas small { white-space: normal; overflow: visible; }
+  .caja-vista .caja-tabla-movimientos tbody td button { min-width: 44px; min-height: 44px; }
+  /* Por cuenta: las cabeceras no se cortan; pueden partirse en dos líneas. */
+  .caja-vista .tabla-por-cuenta th { white-space: normal; overflow: visible; font-size: 0.75rem; line-height: 1.15; vertical-align: bottom; padding-inline: 4px; }
+  .caja-vista .tabla-por-cuenta td { padding-inline: 4px; }
+}
+@media (max-width: 639px) {
+  .caja-vista table.caja-tabla-movimientos tbody tr:nth-child(even) td { background: transparent; }
+  .caja-vista table.caja-tabla-movimientos tbody tr:nth-child(even) { background: var(--fila-par); }
+  .caja-vista table.caja-tabla-movimientos tbody tr:hover td { background: transparent; }
+  /* Las tres cifras del día, una debajo de otra y completas (antes se cortaban en «$ 95…»). */
+  .caja-vista .caja-medidas { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .caja-vista .caja-medidas .medida-etiqueta, .caja-vista .caja-medidas .medida-numero, .caja-vista .caja-medidas .medida-pie { white-space: normal; overflow: visible; text-overflow: clip; }
+  .caja-vista .caja-medidas .medida > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; width: 100%; }
+  /* Filtro Todos / Gastos / Ingresos / Recaudos / Empleados: en dos columnas, con el texto completo. */
+  .caja-vista .caja-filtro .segmentado { flex-wrap: wrap; overflow: visible; }
+  .caja-vista .caja-filtro .segmentado > [role='radio'] { flex: 1 1 calc(50% - 4px); min-width: 0; height: auto; min-height: 44px; white-space: normal; }
+  .caja-vista .caja-filtro .segmento-texto, .caja-vista .caja-filtro .caja-filtro-conteo, .caja-vista .caja-filtro .caja-filtro-monto { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
+  /* Totales de movimientos: completos, en dos columnas si hace falta. */
+  .caja-vista .caja-totales-caja { flex-wrap: wrap; }
+  .caja-vista .caja-totales-caja .caja-total { flex: 1 1 8rem; }
+  .caja-vista .caja-totales-caja dd { overflow: visible; text-overflow: clip; }
+}
+@media (max-width: 639px) {
+  .caja-vista .caja-pestanas.pestanas { display: flex; overflow: visible; }
+  .caja-vista .caja-pestanas button.pestana { flex: 1 1 auto; padding-inline: 8px; white-space: normal; text-align: center; }
+}
+
+/* ── Cartera del cliente y del contable en celular (M-02, H-15, B-04) ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  /* Encabezado: el título y los datos parten línea; «Registrar abono» pasa debajo en vez de tapar el nombre. */
+  .detalle-cuenta .cuenta-encabezado { flex-wrap: wrap; row-gap: 8px; }
+  .detalle-cuenta .cuenta-titular { flex: 1 1 8rem; min-width: 0; }
+  .detalle-cuenta .cuenta-nombre h1, .detalle-cuenta .cuenta-datos { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .detalle-cuenta .cuenta-acciones { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .detalle-cuenta .cuenta-acciones > button { flex: 1 1 auto; min-height: 44px; }
+  /* «Buscar»: sin el hueco de 14 rem de alto (la base de flex se volvía alto dentro de la columna). */
+  .detalle-cuenta .filtros-ventas-cartera .campo-buscar .busca { flex: none; }
+  .detalle-cuenta .fila-seccion-filtros select, .detalle-cuenta .fila-seccion-filtros input { min-height: 44px; }
+  /* Selector de sección (Ventas a crédito | Estado de cuenta): parte línea en vez de cortarse. */
+  .detalle-cuenta .fila-seccion .segmentado { flex-wrap: wrap; width: 100%; }
+  .detalle-cuenta .fila-seccion .segmentado button.segmento { flex: 1 1 auto; white-space: normal; min-height: 44px; }
+}
+/* Tarjetas apiladas (celular): sin cebra por celda, el fondo va en la tarjeta completa. */
+@media (max-width: 639px) {
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) table.tabla-apilable:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: transparent; }
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) table.tabla-apilable:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) { background: var(--fila-par); }
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .tabla-apilable td { overflow-wrap: anywhere; min-width: 0; }
+}
+/* Paginación: «N registros» y los botones parten línea en vez de salirse (B-04). Botones de 44 px en táctil. */
+@media (max-width: 639px) {
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .paginacion { flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+}
+@media (pointer: coarse) {
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .paginacion button { min-width: 44px; height: 44px; }
+}
+@media (max-width: 639px) {
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .tabla-apilable td[data-etiqueta] { flex-wrap: wrap; }
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .tabla-apilable td[data-etiqueta] > small.bloque { flex: 1 1 100%; text-align: right; }
+  :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .tabla-apilable td[data-etiqueta] .insignia, :is(.pagina-cartera, .detalle-cuenta, .movil-contable) .tabla-apilable td[data-etiqueta] .chip { max-width: 100%; white-space: normal; }
+  .detalle-cuenta .fila-seccion .campo-segmentado .segmentado { height: auto; overflow: visible; }
+  .detalle-cuenta .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li strong { overflow: visible; text-overflow: clip; white-space: nowrap; }
+}
