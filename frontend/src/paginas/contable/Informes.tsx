@@ -386,7 +386,7 @@ function TablaCompras({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fil
       filtrado={filtrado}
       onLimpiar={onLimpiar}
       columnas={8}
-      vacio="No hay compras en el período."
+      vacio="No hay compras en el período. Los saldos iniciales de proveedores cargados desde Contapyme no cuentan como compras; los encuentra en Cuentas por pagar."
       cabeza={<><th>Fecha</th><th>Documento</th><th>Proveedor</th><th>Pago</th><th className="cifra">Subtotal</th><th className="cifra">Descuento</th><th className="cifra">IVA</th><th className="cifra">Total</th></>}
       filas={datos.data.map((f) => (
         <tr key={f.id}>
