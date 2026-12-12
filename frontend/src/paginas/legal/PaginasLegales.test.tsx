@@ -45,7 +45,7 @@ describe('S-159: páginas legales públicas', () => {
     const indice = screen.getByRole('navigation', { name: 'Contenido' })
     const enlaces = within(indice).getAllByRole('link')
     expect(enlaces.map((a) => a.textContent)).toEqual(PARTES)
-    for (const a of enlaces) expect(document.getElementById(a.getAttribute('href')!.slice(1)), a.textContent).not.toBeNull()
+    for (const a of enlaces) expect(document.getElementById(a.getAttribute('href')!.slice(1)), a.textContent ?? '').not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
     const cabeza = document.querySelector('.legal-cabeza-interior') as HTMLElement
     const volver = within(cabeza).getByRole('button', { name: 'Regresar a la pantalla anterior' })
