@@ -45,6 +45,10 @@ export const RUTA_ACTIVIDAD = '/admin/actividad'
 
 /** S-159, S-187: página pública con las tres políticas juntas. Las rutas viejas redirigen a su sección. */
 export const RUTA_INFORMACION_LEGAL = '/informacion-legal'
+
+/** S-185: informe «Recaudos de cartera SAS» del contable (las novedades de su campana llevan aquí, con el día en la URL). */
+export const RUTA_RECAUDOS_SAS = '/contable/recaudos'
+
 export const RUTA_POLITICA_DATOS = '/politica-de-datos'
 export const RUTA_TERMINOS = '/terminos'
 export const RUTA_COOKIES = '/cookies'

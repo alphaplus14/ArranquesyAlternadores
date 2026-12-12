@@ -1,5 +1,5 @@
 import type { EventoActividad, TipoActividad } from '../../api/tipos'
-import { RUTA_AJUSTES, RUTA_CAJA_ADMIN, RUTA_CORRECCIONES } from '../../rutas'
+import { RUTA_AJUSTES, RUTA_CAJA_ADMIN, RUTA_CORRECCIONES, RUTA_RECAUDOS_SAS } from '../../rutas'
 import { aInstante, diaEnColombia, formatearFechaHora, formatearHora } from '../../utilidades/fechas'
 
 /**
@@ -35,10 +35,11 @@ export function iniciales(nombre: string): string {
   return (primera + ultima).toLocaleUpperCase('es')
 }
 
-/** Pantalla del evento, o null si no hay una clara. */
-export function rutaDe(e: EventoActividad): string | null {
+/** Pantalla del evento, o null si no hay una clara. S-185: el contable solo recibe recaudos SAS y va al informe de recaudos de ese día. */
+export function rutaDe(e: EventoActividad, rol?: string): string | null {
   const id = e.registro_id
   const dia = diaEnColombia(e.creado_en)
+  if (rol === 'contable') return e.tabla === 'recaudos_documento' ? `${RUTA_RECAUDOS_SAS}?desde=${dia}&hasta=${dia}` : null
   switch (e.tabla) {
     case 'ingresos': return id ? `/logistica/ingresos/${id}` : '/logistica/ingresos'
     case 'ingreso_correcciones': return RUTA_CORRECCIONES

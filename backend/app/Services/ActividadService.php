@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Rol;
 use App\Models\Actividad;
 use App\Models\User;
 use App\Support\RangoFechas;
@@ -9,13 +10,26 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * S-180: lectura del historial de actividad (solo admin). Página por cursor (id menor que `antes_de`, id desc), sin
+ * S-180: lectura del historial de actividad (admin). S-185: el contable lo lee también, pero SOLO ve los recaudos de cartera SAS
+ * que registra o anula el mostrador (`tabla = recaudos_documento`): el filtro va en el servicio, no depende de lo que pida la
+ * pantalla. Página por cursor (id menor que `antes_de`, id desc), sin
  * repetir ni saltar eventos aunque entren nuevos mientras se lee. «Sin ver» = eventos de OTROS usuarios (o del sistema)
  * posteriores a `users.actividad_vista_id` del admin que consulta: lo propio aparece pero no cuenta.
  */
 class ActividadService
 {
     public const TOPE_SIN_VER = 100;
+
+    /** S-185: lo único de la actividad que ve el contable (el recaudo SAS y su anulación comparten esta tabla). */
+    public const TABLA_RECAUDO_SAS = 'recaudos_documento';
+
+    /** @param  \Illuminate\Database\Eloquent\Builder<Actividad>  $consulta */
+    private function visiblePara(User $usuario, $consulta): void
+    {
+        if ($usuario->rol === Rol::Contable) {
+            $consulta->where('tabla', self::TABLA_RECAUDO_SAS);
+        }
+    }
 
     /**
      * @param  array{antes_de?: int|null, por_pagina?: int|null, usuario_id?: int|null, tipo?: string|null, desde?: string|null, hasta?: string|null, solo_importantes?: bool|null}  $filtros
@@ -34,6 +48,7 @@ class ActividadService
             ->when($filtros['desde'] ?? null, fn ($q, $dia) => $q->where('created_at', '>=', RangoFechas::inicio($dia)))
             ->when($filtros['hasta'] ?? null, fn ($q, $dia) => $q->where('created_at', '<', RangoFechas::finExclusivo($dia)))
             ->when($filtros['solo_importantes'] ?? false, fn ($q) => $q->where('importante', true))
+            ->tap(fn ($q) => $this->visiblePara($admin, $q))
             ->orderByDesc('id')
             ->limit($porPagina + 1)
             ->get();
@@ -53,7 +68,7 @@ class ActividadService
     /** @return array{sin_ver: int, ultimo_id: int|null} Tres consultas por índice: se pide cada 30 s. */
     public function resumen(User $admin): array
     {
-        $ultimo = Actividad::query()->max('id');
+        $ultimo = Actividad::query()->tap(fn ($q) => $this->visiblePara($admin, $q))->max('id');
 
         return ['sin_ver' => $this->sinVer($admin, $this->vistaHasta($admin)), 'ultimo_id' => $ultimo === null ? null : (int) $ultimo];
     }
@@ -83,6 +98,7 @@ class ActividadService
             ->select('id')
             ->where('id', '>', (int) $vista)
             ->where(fn ($q) => $q->whereNull('usuario_id')->orWhere('usuario_id', '!=', $admin->id))
+            ->tap(fn ($q) => $this->visiblePara($admin, $q))
             ->limit(self::TOPE_SIN_VER);
 
         return DB::query()->fromSub($ids, 'sin_ver')->count();

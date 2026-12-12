@@ -36,3 +36,13 @@ describe('S-180: presentación de la actividad', () => {
     expect(rutaDe(base)).toBeNull()
   })
 })
+
+describe('S-185: pantalla de un evento para el contable', () => {
+  it('un recaudo SAS lleva al informe de recaudos de ese día; cualquier otra cosa, a ninguna pantalla', () => {
+    const recaudo = { ...base, tipo: 'caja' as const, tabla: 'recaudos_documento', registro_id: 9 }
+    expect(rutaDe(recaudo, 'contable')).toBe('/contable/recaudos?desde=2026-12-07&hasta=2026-12-07')
+    expect(rutaDe({ ...base, tabla: 'movimientos_caja' }, 'contable')).toBeNull()
+    // El admin sigue yendo a la Caja del día.
+    expect(rutaDe(recaudo, 'admin')).toBe('/admin/caja?fecha=2026-12-07')
+  })
+})

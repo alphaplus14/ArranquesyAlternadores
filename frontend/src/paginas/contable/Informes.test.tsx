@@ -657,3 +657,10 @@ describe('RF-29: resumen compacto unificado en los informes', () => {
     expect(document.querySelector('.resumen-compacto-indicadores')).toBeNull()
   })
 })
+
+describe('S-183: Compras sin resultados explica qué no cuenta', () => {
+  it('sin compras avisa que los saldos iniciales de proveedores no son compras y dónde verlos', async () => {
+    abrir('/contable/informes?informe=compras')
+    expect(await screen.findByText(/No hay compras en el período\. Los saldos iniciales de proveedores cargados desde Contapyme no cuentan como compras; los encuentra en Cuentas por pagar\./)).toBeTruthy()
+  })
+})

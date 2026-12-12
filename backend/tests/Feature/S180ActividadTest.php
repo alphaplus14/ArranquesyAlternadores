@@ -417,14 +417,14 @@ it('S-180: el historial no hace N+1: las consultas no crecen con los eventos ni 
 
 /* ───────────── Criterio 6: solo el admin; inmutables ───────────── */
 
-it('S-180: mostrador, logística y contable reciben 403 en los tres endpoints; sin sesión, 401', function (Rol $rol) {
+it('S-180: mostrador y logística reciben 403 en los tres endpoints (el contable, solo los recaudos SAS: S-185); sin sesión, 401', function (Rol $rol) {
     $evento = app(RegistroActividad::class)->registrar(TipoActividad::Venta, 'cerro', 'x', 'ventas', 1, usuarioId: null);
     actuarComo($rol);
 
     $this->getJson('/api/actividad')->assertForbidden();
     $this->getJson('/api/actividad/resumen')->assertForbidden();
     $this->postJson('/api/actividad/vista', ['hasta_id' => $evento->id])->assertForbidden();
-})->with([Rol::Mostrador, Rol::Logistica, Rol::Contable]);
+})->with([Rol::Mostrador, Rol::Logistica]);
 
 it('S-180: sin sesión los tres endpoints responden 401', function () {
     $this->getJson('/api/actividad')->assertUnauthorized();
