@@ -719,7 +719,8 @@ function LienzoAdaptable({ children }: { children: (alto: number) => ReactNode }
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const medir = () => setAlto(Math.max(ALTO_MIN_GRAFICO, Math.floor(el.clientHeight) - ALTO_LEYENDA))
+    // H-13: en un celular la tarjeta crece con el gráfico y su leyenda (que baja de línea): el alto es el mínimo, no lo que sobra.
+    const medir = () => setAlto(el.clientWidth < 640 ? ALTO_MIN_GRAFICO : Math.max(ALTO_MIN_GRAFICO, Math.floor(el.clientHeight) - ALTO_LEYENDA))
     medir()
     const obs = new ResizeObserver(medir)
     obs.observe(el)

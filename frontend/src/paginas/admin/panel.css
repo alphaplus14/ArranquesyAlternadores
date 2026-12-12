@@ -356,3 +356,14 @@
 .panel-medidas > .panel-kpi { padding-right: 3rem; }
 .panel-medidas > .panel-kpi > .panel-medida-icono { position: absolute; top: 12px; right: 12px; }
 .panel-medidas { gap: 14px; }
+
+/* H-13: Panel en un celular: la tendencia no se sale de su tarjeta y el gráfico de «Ventas por día» crece con su leyenda. */
+@media (max-width: 639px) {
+  .panel-tendencia:not(.corta) { width: min(84px, 40%); }
+  .panel-grafico { height: auto; overflow: visible; }
+}
+
+/* H-25: en pantallas táctiles las tablas del Panel se pintan siempre (en WebKit el contenido diferido impedía tocar los códigos). */
+@media (pointer: coarse) {
+  .panel-tabla { content-visibility: visible; }
+}

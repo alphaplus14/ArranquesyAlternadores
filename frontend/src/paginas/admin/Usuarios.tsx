@@ -99,23 +99,23 @@ export default function Usuarios() {
         <button type="button" className="primario boton-alta boton-44" onClick={() => setAgregando(true)}>Agregar usuario</button>
       </div>
       <div role="region" aria-label="Usuarios (desplazable)" tabIndex={0} className="tabla-desplazable">
-      <table>
+      <table className="tabla-apilable">
         {/* Reglas de diseño del admin: las acciones de la fila van como iconos (con su texto al pasar el mouse) en «Acciones». */}
         <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
         <tbody>
           {filas.map((u) => u.rol === 'admin' ? (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
-              <td>{u.name}</td>
-              <td>{u.usuario}</td>
-              <td>{ROL[u.rol]}</td>
-              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td data-etiqueta="Nombre">{u.name}</td>
+              <td data-etiqueta="Usuario">{u.usuario}</td>
+              <td data-etiqueta="Rol">{ROL[u.rol]}</td>
+              <td data-etiqueta="Estado"><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
               <td className="boton-fila-columna boton-fila-icono"><span className="chip">{u.id === yo?.id ? 'Tu cuenta · Mi cuenta' : 'Protegido'}</span></td>
             </tr>
           ) : (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
-              <td>{u.name}</td>
-              <td>{u.usuario}</td>
-              <td>
+              <td data-etiqueta="Nombre">{u.name}</td>
+              <td data-etiqueta="Usuario">{u.usuario}</td>
+              <td data-etiqueta="Rol">
                 <select aria-label={`Rol de ${u.name}`} value={u.rol} onChange={(e) => {
                   const rol = e.target.value as Rol
                   if (rol !== u.rol) pedirConfirmacion({ tipo: 'rol', id: u.id, nombre: u.name, desde: u.rol, hacia: rol })
@@ -123,7 +123,7 @@ export default function Usuarios() {
                   {ROLES_EMPLEADO.map((r) => <option key={r} value={r}>{ROL[r]}</option>)}
                 </select>
               </td>
-              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td data-etiqueta="Estado"><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
               <td className="boton-fila-columna boton-fila-icono">
                 <span className="boton-fila-acciones">
                   <button

@@ -25,24 +25,22 @@ export default function BarraFiltros({ busqueda, periodo, activos, onLimpiar, ch
   const [desplegada, setDesplegada] = useState(false)
   const hayResto = !!periodo || children != null
   return (
-    <div className={clase ? `barra-filtros ${clase}` : 'barra-filtros'} role="search">
+    <div className={`${clase ? `barra-filtros ${clase}` : 'barra-filtros'}${desplegada ? ' filtros-abiertos' : ''}`} role="search">
       {busqueda && <Buscador id={`${id}-q`} {...busqueda} />}
       {hayResto && (
-        <button type="button" className="barra-filtros-boton secundario" aria-expanded={desplegada} aria-controls={`${id}-resto`} onClick={() => setDesplegada((v) => !v)}>
+        <button type="button" className="barra-filtros-boton secundario" aria-expanded={desplegada} onClick={() => setDesplegada((v) => !v)}>
           <span>{activos > 0 ? `Filtros (${activos})` : 'Filtros'}</span>
           <Icono nombre="chevron" />
         </button>
       )}
-      <div id={`${id}-resto`} className={desplegada ? 'barra-filtros-resto abierta' : 'barra-filtros-resto'}>
-        {periodo && <Periodo id={`${id}-periodo`} {...periodo} />}
-        {children}
-        {activos > 0 && (
-          <div className="barra-filtros-limpiar">
-            <span className="ayuda" aria-live="polite">{activos === 1 ? '1 filtro activo' : `${activos} filtros activos`}</span>
-            <button type="button" className="secundario boton-44" onClick={onLimpiar}>Limpiar filtros</button>
-          </div>
-        )}
-      </div>
+      {periodo && <Periodo id={`${id}-periodo`} {...periodo} />}
+      {children}
+      {activos > 0 && (
+        <div className="barra-filtros-limpiar">
+          <span className="ayuda" aria-live="polite">{activos === 1 ? '1 filtro activo' : `${activos} filtros activos`}</span>
+          <button type="button" className="secundario boton-44" onClick={onLimpiar}>Limpiar filtros</button>
+        </div>
+      )}
     </div>
   )
 }

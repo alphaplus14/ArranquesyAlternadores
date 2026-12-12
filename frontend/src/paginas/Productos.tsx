@@ -168,8 +168,10 @@ export default function Productos() {
   const tarjeta = useAncho<HTMLElement>()
   const modo = modoDe(tarjeta.ancho)
   // Lista virtualizada de alto fijo: cada par que se agrega o se quita cambia el alto de la tarjeta.
+  // H-10: el alto de la tarjeta sigue la preferencia «Tamaño de letra» (la raíz mide 15 px × escala), así el texto no se corta.
+  const escalaLetra = typeof document === 'undefined' ? 1 : (parseFloat(getComputedStyle(document.documentElement).fontSize) / 15 || 1)
   const alto = modo === 'tarjetas'
-    ? (puedeGestionar ? ALTO_TARJETA.conAcciones : ALTO_TARJETA.otro) + (verCostos.ultimo ? ALTO_PAR : 0)
+    ? Math.round(((puedeGestionar ? ALTO_TARJETA.conAcciones : ALTO_TARJETA.otro) + (verCostos.ultimo ? ALTO_PAR : 0)) * Math.max(1, escalaLetra))
     : ALTO_FILA
   const ventana = useVentana(filas, alto)
 

@@ -1870,7 +1870,7 @@ button.busca-limpiar:hover { background: var(--suave-fondo); color: var(--texto)
 /* La flecha del universal con --acento no se veía en oscuro. */
 .pagina-inventario .flecha-universal { color: var(--primario); }
 .menu-fila { position: fixed; z-index: 60; min-width: 160px; padding: 4px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-elevado); box-shadow: var(--sombra-pop); }
-.listado-tarjetas .tabla-rejilla .una-linea { white-space: nowrap; }
+.listado-tarjetas .tabla-rejilla .una-linea { text-overflow: ellipsis; white-space: nowrap; }
 
 /* S-24: diálogos apilados ("Nuevo proveedor", "Nueva categoría") sobre otro diálogo. */
 .modal-apilado { z-index: 70; align-items: center; padding: 32px 16px; }
@@ -4483,12 +4483,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* H-17, B-08: filtros plegables en un celular («Filtros (N)»); en pantallas más anchas el botón no se ve y todo sigue igual. */
-.barra-filtros-resto { display: contents; }
 .barra-filtros-boton { display: none; }
 @media (max-width: 639px) {
-  .barra-filtros-boton { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; width: 100%; box-sizing: border-box; }
+  .barra-filtros-boton { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; width: 100%; box-sizing: border-box; flex: 1 1 100%; order: 1; }
   .barra-filtros-boton svg { transition: transform 150ms ease; }
   .barra-filtros-boton[aria-expanded='true'] svg { transform: rotate(180deg); }
-  .barra-filtros-resto { display: none; }
-  .barra-filtros-resto.abierta { display: flex; flex-direction: column; gap: 10px; flex: 1 1 100%; min-width: 0; }
+  /* Plegada: solo se ven el buscador y el botón; el resto de los controles de la barra queda tras «Filtros». */
+  .barra-filtros:not(.filtros-abiertos) > :not(.barra-filtros-busqueda):not(.barra-filtros-boton) { display: none; }
 }
+
+/* H-07: el campo de escaneo no queda bajo la barra fija «Registrar salida». */
+.escaner { scroll-margin-bottom: 6rem; }
