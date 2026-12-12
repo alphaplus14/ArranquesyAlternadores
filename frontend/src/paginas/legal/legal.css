@@ -1,10 +1,10 @@
-/* S-159, S-177: páginas legales públicas (docs/legal/). Solo variables de S-151 (definidas para claro y oscuro): sin
-   colores a mano y sin familia de letra propia (S-170: la letra es --fuente, heredada). Los enlaces del pie
-   (.pie-legal) siguen en index.css porque también los usan el Login y el menú. */
+/* S-159, S-177, S-187: páginas legales públicas (docs/legal/). Solo variables de S-151 (definidas para claro y
+   oscuro): sin colores a mano y sin familia de letra propia (S-170: la letra es --fuente, heredada). */
 .legal { min-height: 100vh; display: flex; flex-direction: column; background: var(--fondo-app); color: var(--texto); }
-/* Cabecera como la barra superior de la aplicación: el mismo Logo (claro u oscuro) y «Regresar». */
+/* Cabecera: flecha de regreso a la izquierda y el logo. Las tres políticas van en el mismo texto. */
 .legal-cabeza { position: sticky; top: 0; z-index: 30; background: var(--fondo-tarjeta); box-shadow: var(--sombra-barra); }
-.legal-cabeza-interior { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 4rem; max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+.legal-cabeza-interior { display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 4rem; max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+.legal-cabeza .logo-enlace { margin-right: auto; }
 .legal-cuerpo { flex: 1; padding: 20px 16px 8px; }
 /* Escritorio: índice a la izquierda y texto a la derecha. Angosto: el índice va arriba, plegable. */
 .legal-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1080px; margin: 0 auto; align-items: start; }
@@ -30,7 +30,7 @@
 /* Primeros párrafos del documento («Vigente desde», «Datos revisados»): datos de la edición, discretos. */
 .legal-texto h1 + p { margin-bottom: 4px; color: var(--texto-suave); font-size: 0.95rem; }
 .legal-texto h2 { margin: 36px 0 12px; padding-top: 22px; border-top: 1px solid var(--borde); font-size: 1.3rem; line-height: 1.3; color: var(--titulo); scroll-margin-top: 84px; }
-.legal-texto h1 + p ~ h2:first-of-type { margin-top: 28px; }
+.legal-texto h1 + p + h2 { margin-top: 8px; padding-top: 0; border-top: 0; }
 .legal-texto h3 { margin: 24px 0 8px; font-size: 1.05rem; line-height: 1.35; color: var(--texto); scroll-margin-top: 84px; }
 .legal-texto p, .legal-texto ul, .legal-texto ol, .legal-texto .legal-tabla { margin: 0 0 14px; }
 .legal-texto ul, .legal-texto ol { padding-left: 1.5rem; }
@@ -50,7 +50,6 @@
 .legal-texto th { background: var(--encabezado-tabla); color: var(--texto); font-weight: 700; }
 .legal-texto tbody tr:nth-child(even) td { background: var(--fila-par); }
 .legal-pendiente { padding: 0 3px; border-radius: 3px; background: var(--aviso-fondo); color: var(--alerta); }
-.legal-pie { padding: 8px 16px 24px; }
 
 @media (min-width: 960px) {
   .legal-cuerpo { padding-top: 28px; }
@@ -58,6 +57,6 @@
   .legal-indice { position: sticky; top: 84px; max-height: calc(100vh - 108px); overflow-y: auto; }
 }
 @media print {
-  .legal-cabeza, .legal-indice, .legal-pie { display: none; }
+  .legal-cabeza, .legal-indice { display: none; }
   .legal-rejilla { display: block; }
 }

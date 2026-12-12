@@ -27,6 +27,8 @@ export type IconoNombre =
   | 'tabla'
   | 'prohibido'
   | 'configuracion'
+  | 'ajustes'
+  | 'privacidad'
   | 'inventario'
   | 'reactivar'
   | 'billetera'
@@ -95,6 +97,8 @@ const trazos: Record<IconoNombre, ReactNode> = {
   candado: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,
   tabla: <g><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M4 14.5h16M10 10v9" /></g>,
   configuracion: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
+  ajustes: <g><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></g>,
+  privacidad: <path d="M12 3.2 5.2 6.1v5.6c0 4.3 2.8 7.2 6.8 8.9 4-1.7 6.8-4.6 6.8-8.9V6.1z" />, // S-187: política de datos
   inventario: <path d="M9 3.5h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8.5 12h7M8.5 16h4.5" />,
   prohibido: <g><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></g>,
   billetera: <path d="M3.5 8A2.5 2.5 0 0 1 6 5.5h12.5V8.5M3.5 8V17a2 2 0 0 0 2 2h14.5V8.5H6A2.5 2.5 0 0 1 3.5 8zM16.2 13.2h.01" />,

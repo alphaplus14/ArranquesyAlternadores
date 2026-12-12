@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 // vitest no procesa CSS: se leen index.css (variables y pie) y legal.css (la página), como en TemaOscuroMenuLogo.test.tsx.
 const css = ['src/index.css', 'src/paginas/legal/legal.css'].map((f) => readFileSync(resolve(process.cwd(), f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
 const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), cuerpo: m[2] }))
-const legales = reglas.filter((r) => /\.(legal|pie-legal)\b/.test(r.selector))
+const legales = reglas.filter((r) => /\.(legal|menu-legal)\b/.test(r.selector))
 
 function variables(selector: string): Record<string, string> {
   const cuerpo = reglas.find((r) => r.selector === selector)?.cuerpo ?? ''
@@ -27,7 +27,7 @@ function contraste(a: string, b: string) {
 describe('S-159: estilos de los textos legales (tema claro / oscuro)', () => {
   it('existen las reglas del pie, el menú, el índice y la página', () => {
     const selectores = legales.map((r) => r.selector)
-    expect(selectores).toEqual(expect.arrayContaining(['.pie-legal a', '.menu .pie-legal', '.legal', '.legal-cabeza', '.legal-texto blockquote', '.legal-indice', '.legal-pendiente']))
+    expect(selectores).toEqual(expect.arrayContaining(['a.menu-legal-boton', '.legal', '.legal-cabeza', '.legal-texto blockquote', '.legal-indice', '.legal-pendiente']))
   })
 
   it('sin colores escritos a mano: solo var(--…) definidas en :root y en el tema oscuro', () => {
@@ -42,8 +42,8 @@ describe('S-159: estilos de los textos legales (tema claro / oscuro)', () => {
 
   it('los pares de texto y fondo cumplen AA (4,5:1) en claro y en oscuro', () => {
     const pares: [texto: string, fondo: string][] = [
-      ['--texto-suave', '--fondo-app'], // enlaces del pie (Login y páginas legales)
-      ['--texto-suave', '--fondo-tarjeta'], // enlaces al final del menú lateral
+      ['--texto', '--fondo-elevado'], // opciones del menú de ajustes
+      ['--texto', '--suave-fondo'], // opción señalada
       ['--texto', '--fondo-tarjeta'], // el texto legal
       ['--alerta', '--aviso-fondo'], // [PENDIENTE: …]
       ['--texto', '--fila-par'], // filas alternas de las tablas

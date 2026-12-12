@@ -13,7 +13,7 @@ import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
 import { BotonCentroAlertas } from './CentroAlertas'
-import EnlacesLegales from '../paginas/legal/EnlacesLegales'
+import MenuLegal from '../paginas/legal/MenuLegal'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import ActividadCampana from './actividad/ActividadCampana'
@@ -258,9 +258,9 @@ export default function Layout() {
               </div>
               )
             })}
-            {/* S-159: textos legales al final del menú, pequeños y tras una línea (no compiten con los módulos). */}
-            <EnlacesLegales />
           </div>
+          {/* S-187: escudo fijo en la esquina inferior izquierda; abre la página única de información legal. */}
+          <MenuLegal esquina />
         </nav>
         <button type="button" className="velo" aria-label="Cerrar el menú" tabIndex={-1} onClick={() => setAbierto(false)} />
         <main className="contenido">

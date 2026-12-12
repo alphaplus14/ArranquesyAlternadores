@@ -26,14 +26,10 @@ describe('Login', () => {
     await waitFor(() => expect(screen.getByLabelText('Usuario').getAttribute('aria-describedby')).toContain('login-error'))
   })
 
-  it('S-159: debajo del formulario están los enlaces a la política de datos, los términos y las cookies', () => {
+  it('S-187: debajo del formulario, el escudo lleva a la página única de información legal', () => {
     render(<MemoryRouter><AvisosProvider><Login /></AvisosProvider></MemoryRouter>)
-    const pie = screen.getByRole('navigation', { name: 'Información legal' })
-    expect(pie.closest('form')).toBeNull()
-    expect(within(pie).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Política de datos', '/politica-de-datos'],
-      ['Términos y condiciones', '/terminos'],
-      ['Política de cookies', '/cookies'],
-    ])
+    const enlace = screen.getByRole('link', { name: 'Información legal' })
+    expect(enlace.closest('form')).toBeNull()
+    expect(enlace.getAttribute('href')).toBe('/informacion-legal')
   })
 })

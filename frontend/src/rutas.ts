@@ -43,7 +43,8 @@ export const RUTA_CORRECCIONES = '/admin/correcciones'
 /** S-180: historial de actividad de los usuarios (solo admin; también en la campana). */
 export const RUTA_ACTIVIDAD = '/admin/actividad'
 
-/** S-159: textos legales públicos, con o sin sesión (datos personales, términos y cookies); contenido en docs/legal/. */
+/** S-159, S-187: página pública con las tres políticas juntas. Las rutas viejas redirigen a su sección. */
+export const RUTA_INFORMACION_LEGAL = '/informacion-legal'
 export const RUTA_POLITICA_DATOS = '/politica-de-datos'
 export const RUTA_TERMINOS = '/terminos'
 export const RUTA_COOKIES = '/cookies'

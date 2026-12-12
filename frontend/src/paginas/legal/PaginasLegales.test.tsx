@@ -26,11 +26,7 @@ vi.mock('./textos', async () => {
 
 import App from '../../App'
 
-const RUTAS = [
-  { ruta: '/politica-de-datos', titulo: 'Política de tratamiento de datos personales', enlace: 'Política de datos' },
-  { ruta: '/terminos', titulo: 'Términos y condiciones de uso del sistema', enlace: 'Términos y condiciones' },
-  { ruta: '/cookies', titulo: 'Política de cookies', enlace: 'Política de cookies' },
-]
+const PARTES = ['Política de datos', 'Términos de uso', 'Cookies']
 
 beforeEach(() => { window.scrollTo = vi.fn() })
 afterEach(() => {
@@ -40,22 +36,33 @@ afterEach(() => {
 })
 
 describe('S-159: páginas legales públicas', () => {
-  it('las tres rutas se ven sin sesión, con su texto, un índice de secciones, sin aviso de borrador ni de revisión y sin mandar al Login', async () => {
-    for (const { ruta, titulo, enlace } of RUTAS) {
-      render(<MemoryRouter initialEntries={[ruta]}><App /></MemoryRouter>)
-      expect((await screen.findByRole('heading', { level: 1 })).textContent, ruta).toBe(titulo)
-      expect(screen.getByRole('main').textContent, ruta).not.toMatch(/borrador|abogado|asistencia de IA/i)
-      const indice = screen.getByRole('navigation', { name: 'Contenido de este documento' })
-      const enlaces = within(indice).getAllByRole('link')
-      expect(enlaces.length, ruta).toBeGreaterThanOrEqual(6)
-      for (const a of enlaces) expect(document.getElementById(a.getAttribute('href')!.slice(1)), `${ruta} ${a.textContent}`).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'Entrar' }), ruta).toBeNull()
-      const pie = screen.getByRole('navigation', { name: 'Información legal' })
-      expect(within(pie).getByRole('link', { name: enlace }).getAttribute('aria-current'), ruta).toBe('page')
-      expect(screen.getByRole('button', { name: 'Regresar a la pantalla anterior' }), ruta).toBeTruthy()
-      expect(document.title, ruta).toContain('· Inventario la 8va')
-      cleanup()
-    }
+  it('una sola página muestra las tres políticas, con índice, sin aviso de borrador y sin mandar al Login', async () => {
+    render(<MemoryRouter initialEntries={['/informacion-legal']}><App /></MemoryRouter>)
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Información legal')
+    const principal = screen.getByRole('main')
+    expect(principal.textContent).not.toMatch(/borrador|abogado|asistencia de IA/i)
+    for (const titulo of PARTES) expect(within(principal).getByRole('heading', { level: 2, name: titulo })).toBeTruthy()
+    const indice = screen.getByRole('navigation', { name: 'Contenido' })
+    const enlaces = within(indice).getAllByRole('link')
+    expect(enlaces.map((a) => a.textContent)).toEqual(PARTES)
+    for (const a of enlaces) expect(document.getElementById(a.getAttribute('href')!.slice(1)), a.textContent).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
+    const cabeza = document.querySelector('.legal-cabeza-interior') as HTMLElement
+    const volver = within(cabeza).getByRole('button', { name: 'Regresar a la pantalla anterior' })
+    const logo = within(cabeza).getByRole('link', { name: 'Ir al inicio' })
+    expect(cabeza.firstElementChild).toBe(volver)
+    expect(volver.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(volver.querySelector('path')?.getAttribute('d')).toBe('M19 12H5M11 6l-6 6 6 6')
+    expect(within(cabeza).queryByRole('link', { name: 'Información legal' })).toBeNull()
+    expect(document.title).toContain('· Inventario la 8va')
+  })
+
+  it('las rutas anteriores abren la sección correspondiente de la misma página', async () => {
+    render(<MemoryRouter initialEntries={['/politica-de-datos', '/terminos', '/cookies']}><App /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Política de datos' })).toBeTruthy()
+    cleanup()
+    render(<MemoryRouter initialEntries={['/cookies']}><App /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cookies' })).toBeTruthy()
   })
 
   it('usa el Logo de cada tema y respeta el tema guardado en el dispositivo sin sesión', async () => {

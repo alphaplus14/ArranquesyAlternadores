@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
 import type { Rol } from './api/tipos'
 import { useAuth } from './auth/AuthProvider'
-import { RUTA_ACTIVIDAD, RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
+import { destinoLegal } from './paginas/legal/documentos'
+import { RUTA_ACTIVIDAD, RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_INFORMACION_LEGAL, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
 import Layout from './componentes/Layout'
 import Login from './paginas/Login'
 
@@ -54,11 +55,12 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      {/* S-159: textos legales públicos, con o sin sesión y fuera del Layout (contenido en docs/legal/). */}
+      {/* S-159, S-187: una página pública con las tres políticas. Las rutas viejas abren su sección. */}
       <Route element={<Suspense fallback={<div className="cargando">Cargando…</div>}><Outlet /></Suspense>}>
-        <Route path={RUTA_POLITICA_DATOS} element={<PaginaLegal documento="datos" />} />
-        <Route path={RUTA_TERMINOS} element={<PaginaLegal documento="terminos" />} />
-        <Route path={RUTA_COOKIES} element={<PaginaLegal documento="cookies" />} />
+        <Route path={RUTA_INFORMACION_LEGAL} element={<PaginaLegal />} />
+        <Route path={RUTA_POLITICA_DATOS} element={<Navigate to={destinoLegal('datos')} replace />} />
+        <Route path={RUTA_TERMINOS} element={<Navigate to={destinoLegal('terminos')} replace />} />
+        <Route path={RUTA_COOKIES} element={<Navigate to={destinoLegal('cookies')} replace />} />
       </Route>
       <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<Navigate to={usuario ? rutaInicio(usuario.rol) : '/login'} replace />} />

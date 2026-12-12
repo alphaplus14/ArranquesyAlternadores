@@ -362,6 +362,9 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 .cuerpo { --relleno-cuerpo: 20px; display: flex; align-items: flex-start; gap: 20px; padding: var(--relleno-cuerpo); }
 .menu {
   width: 17rem; flex: none; min-width: 0;
+  display: flex; flex-direction: column;
+  height: calc(100dvh - 4rem - 40px);
+  max-height: calc(100dvh - 4rem - 40px);
   background: var(--panel);
   border-radius: var(--radio);
   position: sticky;
@@ -370,8 +373,8 @@ img.logo-oscuro.logo-empresa { height: 2.9rem; }
 }
 .menu-interior {
   width: 17rem;
+  flex: 1 1 auto; min-height: 0;
   padding: 8px 8px 16px;
-  max-height: calc(100vh - 4rem - 40px);
   overflow: auto;
 }
 .menu-grupo {
@@ -1152,16 +1155,29 @@ input[aria-invalid='true'] { border-color: var(--peligro); }
 }
 .cargando { padding: 40px; text-align: center; color: var(--suave); }
 
-/* S-159: textos legales (docs/legal/). Enlaces discretos en el pie del Login, al final del menú lateral y en el pie de
-   las páginas públicas de lectura (el resto de sus estilos, en paginas/legal/legal.css). Solo variables de S-151 (definidas para claro y oscuro): sin colores a mano. */
-.pie-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; font-size: 0.8rem; }
-.pie-legal a { display: inline-flex; align-items: center; min-height: 24px; color: var(--texto-suave); text-decoration: underline; text-underline-offset: 2px; }
-.pie-legal a:hover { color: var(--marca-texto); }
-.pie-legal a[aria-current='page'] { color: var(--marca-texto); font-weight: 600; text-decoration-thickness: 2px; }
-/* En el menú lateral: al final, tras una línea, sin el aspecto de un ítem del menú (no compite con los módulos). */
-.menu .pie-legal { justify-content: flex-start; gap: 0 12px; margin: 16px 4px 0; padding: 8px 8px 0; border-top: 1px solid var(--borde); font-size: 0.75rem; }
-.menu .pie-legal a { display: inline-flex; padding: 0; border-radius: 4px; font-weight: 400; background: none; color: var(--texto-suave); }
-.menu .pie-legal a:hover { background: none; color: var(--marca-texto); }
+/* S-187: el escudo abre la página única. En el menú lateral es chiquito y suave, sin raya,
+   pegado al borde inferior. En el inicio de sesión queda debajo del formulario.
+   Solo variables de S-151, definidas para claro y oscuro. */
+.menu-legal { position: relative; flex: none; }
+.menu-legal-esquina { margin-top: auto; padding: 0 10px 8px; }
+a.menu-legal-boton {
+  width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 999px; background: transparent;
+  color: var(--texto); text-decoration: none; line-height: 0;
+}
+a.menu-legal-boton:hover { background: var(--suave-fondo); border-color: var(--borde); }
+a.menu-legal-boton:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+a.menu-legal-boton svg { width: 22px; height: 22px; display: block; }
+.menu a.menu-legal-boton,
+.menu-legal-esquina a.menu-legal-boton {
+  width: 24px; height: 24px; padding: 0; gap: 0; border-radius: 999px;
+  color: var(--texto-suave); background: transparent; font-weight: 400; opacity: 0.4;
+}
+.menu a.menu-legal-boton svg,
+.menu-legal-esquina a.menu-legal-boton svg { width: 14px; height: 14px; }
+.menu a.menu-legal-boton::before { content: none; }
+.menu a.menu-legal-boton:hover,
+.menu-legal-esquina a.menu-legal-boton:hover { opacity: 1; background: transparent; border-color: transparent; color: var(--texto-suave); }
 .lista { list-style: none; padding: 0; margin: 0; }
 .lista li { padding: 6px 0; border-bottom: 1px solid var(--borde); }
 
@@ -1362,7 +1378,8 @@ td.col-accion .icono-accion { display: inline-grid; vertical-align: middle; }
 @media (max-width: 960px) {
   .menu {
     position: fixed; z-index: 25;
-    top: calc(4rem + 12px); left: 12px;
+    top: calc(4rem + 12px); left: 12px; bottom: 12px;
+    height: auto; max-height: none;
     transform: translateX(-120%);
     transition: transform 160ms ease;
     box-shadow: var(--sombra-barra);

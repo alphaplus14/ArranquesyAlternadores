@@ -6,13 +6,13 @@ Textos basados en lo que el sistema realmente guarda (migraciones, modelos y rut
 
 | Archivo | Para qué | Dónde se ve en el sistema |
 | --- | --- | --- |
-| `politica-tratamiento-datos.md` | Política de tratamiento (Ley 1581 de 2012, Decreto 1377 de 2013 hoy en el Decreto 1074 de 2015, Ley 1266 de 2008 si aplica a cartera) | `/politica-de-datos` |
+| `politica-tratamiento-datos.md` | Política de tratamiento, texto corto (Ley 1581 de 2012) | `/informacion-legal#politica-de-datos` (`/politica-de-datos` redirige) |
 | `aviso-de-privacidad.md` | Versión corta, para el mostrador | No se publica en pantalla (imprimir o pegar donde atiende) |
 | `autorizacion-tratamiento-datos.md` | Formato de autorización del cliente, con casilla, firma, fecha y documento | No se publica en pantalla (se imprime y se firma) |
-| `politica-cookies.md` | Cookies reales (solo sesión y XSRF-TOKEN, necesarias) y lo que la pantalla recuerda en el navegador (`localStorage` y `sessionStorage`: tema, resúmenes, última cuenta de caja, «Registrar otro», alertas vistas, «Regresar» y posición en listas) | `/cookies` |
-| `terminos-y-condiciones.md` | Uso del sistema por personal autorizado | `/terminos` |
+| `politica-cookies.md` | Cookies reales (sesión y XSRF-TOKEN) y lo que la pantalla recuerda en el navegador | `/informacion-legal#cookies` (`/cookies` redirige) |
+| `terminos-y-condiciones.md` | Uso del sistema por personal autorizado | `/informacion-legal#terminos-de-uso` (`/terminos` redirige) |
 
-El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/textos.ts`, paquete aparte que el Login no descarga); **editar el Markdown actualiza la pantalla** al volver a compilar, no hay una segunda copia. Cada página lleva un índice de secciones armado con los títulos `## ` del Markdown. Las páginas son públicas (con o sin sesión), siguen el tema claro u oscuro guardado en el dispositivo y no aceptan HTML: el texto se muestra tal cual y solo se enlazan rutas internas (`/cookies`) y direcciones `https://`, `mailto:` o `tel:`. Los enlaces están en el pie de la pantalla de inicio de sesión y al final del menú lateral.
+El frontend importa estos mismos `.md` (`frontend/src/paginas/legal/textos.ts`, paquete aparte que el Login no descarga); **editar el Markdown actualiza la pantalla** al volver a compilar, no hay una segunda copia. Cada página lleva un índice de secciones armado con los títulos `## ` del Markdown. Las páginas son públicas (con o sin sesión), siguen el tema claro u oscuro guardado en el dispositivo y no aceptan HTML: el texto se muestra tal cual y solo se enlazan rutas internas (`/cookies`) y direcciones `https://`, `mailto:` o `tel:`. Las tres se leen en una sola página. El escudo del menú lateral y del inicio de sesión lleva allá (S-187).
 
 ## Datos personales reales que guarda el sistema (inventario al 3-dic-2026)
 

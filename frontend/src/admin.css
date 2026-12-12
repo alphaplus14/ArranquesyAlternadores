@@ -239,7 +239,7 @@ html.app-admin .menu {
   background: var(--fondo-tarjeta); border-right: 1px solid var(--borde); border-radius: 0; box-shadow: none;
 }
 html.app-admin .menu-interior {
-  width: var(--ancho-menu); height: 100%; max-height: none; padding: 10px 10px 16px;
+  width: var(--ancho-menu); height: auto; flex: 1 1 auto; min-height: 0; max-height: none; padding: 10px 10px 16px;
   overflow-y: auto; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: var(--borde-fuerte) transparent;
 }
@@ -264,10 +264,11 @@ html.app-admin .menu a.active::before {
   border-radius: 0 4px 4px 0; background: var(--acento);
 }
 html.app-admin .menu a:focus-visible { outline: 2px solid var(--titulo); outline-offset: 2px; }
+html.app-admin .menu a.menu-legal-boton { position: static; color: var(--texto-suave); background: transparent; }
+html.app-admin .menu a.menu-legal-boton::before { content: none; }
+html.app-admin .menu a.menu-legal-boton svg { width: 14px; height: 14px; }
+html.app-admin .menu a.menu-legal-boton:hover { color: var(--texto-suave); background: transparent; }
 html.app-admin .menu-contador { padding: 1px 8px; font-size: 0.73rem; font-weight: 600; }
-html.app-admin .menu .pie-legal a { position: static; padding: 0; font-size: inherit; font-weight: 400; background: none; color: var(--texto-suave); }
-html.app-admin .menu .pie-legal a:hover { background: none; color: var(--acento-hover); }
-html.app-admin .menu .pie-legal a::before { content: none; }
 
 /* Escritorio (≥ 861 px): el menú va en el flujo; la hamburguesa lo pliega a 0 (como antes). */
 @media (min-width: 861px) {

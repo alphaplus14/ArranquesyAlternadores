@@ -7,7 +7,7 @@ import { errorUsuario, normalizarUsuario } from '../auth/nombreUsuario'
 import Icono from '../componentes/Icono'
 import Logo from '../componentes/Logo'
 import { rutaInicio } from '../rutas'
-import EnlacesLegales from './legal/EnlacesLegales'
+import MenuLegal from './legal/MenuLegal'
 
 type Campo = 'usuario' | 'password'
 
@@ -164,7 +164,7 @@ export default function Login() {
         </button>
         </form>
       </div>
-      <EnlacesLegales />
+      <MenuLegal />
     </div>
   )
 }

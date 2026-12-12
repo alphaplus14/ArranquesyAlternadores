@@ -91,22 +91,19 @@ describe('menú por rol (I2)', () => {
   })
 })
 
-describe('S-159: enlaces legales en el menú lateral', () => {
-  it('en todos los roles van al final del menú, fuera de los grupos, de la cabecera y del menú del usuario', () => {
+describe('S-187: información legal fija al pie del menú lateral', () => {
+  it('en todos los roles el escudo queda al final del menú, no en la barra, y abre la página única', () => {
     for (const r of ['mostrador', 'logistica', 'contable', 'admin']) {
       menu(r)
       const modulos = screen.getByRole('navigation', { name: 'Menú principal' })
-      const pie = within(modulos).getByRole('navigation', { name: 'Información legal' })
-      expect(pie.parentElement?.lastElementChild, r).toBe(pie)
-      expect(pie.closest('[id^="menu-grupo-"]'), r).toBeNull()
-      expect(document.querySelector('.barra-superior')?.contains(pie), r).toBe(false)
-      const enlaces = within(pie).getAllByRole('link')
-      expect(enlaces.map((a) => a.getAttribute('href')), r).toEqual(['/politica-de-datos', '/terminos', '/cookies'])
-      // No se ven como un módulo: sin la clase ni el estado del ítem activo.
-      expect(enlaces.some((a) => a.classList.contains('active') || a.hasAttribute('aria-current')), r).toBe(false)
-      // La cabecera conserva el logo y el menú del usuario.
-      expect(screen.getByRole('link', { name: 'Ir al inicio' })).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Menú de usuario' })).toBeTruthy()
+      const barra = document.querySelector('.barra-superior') as HTMLElement
+      expect(within(barra).queryByRole('link', { name: 'Información legal' }), r).toBeNull()
+      const enlace = within(modulos).getByRole('link', { name: 'Información legal' })
+      expect(modulos.lastElementChild, r).toBe(enlace.parentElement)
+      expect(enlace.parentElement?.className, r).toContain('menu-legal-esquina')
+      expect(enlace.querySelector('svg')?.getAttribute('data-icono'), r).toBe('privacidad')
+      expect(enlace.getAttribute('href'), r).toBe('/informacion-legal')
+      expect(within(modulos).queryByRole('link', { name: 'Política de datos' }), r).toBeNull()
       cleanup()
     }
   })
