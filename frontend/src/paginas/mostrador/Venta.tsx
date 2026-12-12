@@ -150,7 +150,7 @@ export default function Venta() {
     enabled: !consulta,
   })
 
-  const enfocarLector = () => setTimeout(() => inputRef.current?.focus(), 0)
+  const enfocarLector = () => setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0)
 
   // S-46: empezar una venta nueva no llama al servidor: deja el borrador y enfoca el lector.
   const empezar = useCallback((b: Borrador) => {
@@ -336,7 +336,7 @@ export default function Venta() {
     const destino = focoAlCerrarDialogo.current
     focoAlCerrarDialogo.current = null
     if (destino?.isConnected && !(destino as HTMLButtonElement).disabled) destino.focus()
-    else inputRef.current?.focus()
+    else inputRef.current?.focus({ preventScroll: true })
   }, [hayDialogo, ventaId, abierta, escanear.isPending])
   // Al pulsar un botón que abre un diálogo, el blur llega antes que el clic: el timeout debe leer
   // si hay diálogo cuando corre, no cuando se pintó el input, o le roba el foco al diálogo.
@@ -346,7 +346,7 @@ export default function Venta() {
     // El stepper de cantidad y la barra de ventas también se usan con teclado: no se les roba el foco.
     const activo = document.activeElement
     if (activo?.closest('.campo-cantidad, .ventas-abiertas')) return
-    if (!hayDialogoRef.current) inputRef.current?.focus()
+    if (!hayDialogoRef.current) inputRef.current?.focus({ preventScroll: true })
   }, 0)
 
   const vigentes = useMemo(() => v?.items.filter((i) => !i.reverso_id) ?? [], [v?.items])

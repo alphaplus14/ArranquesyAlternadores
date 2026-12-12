@@ -199,3 +199,12 @@
   .detalle-cuenta .fila-seccion .campo-segmentado .segmentado { height: auto; overflow: visible; }
   .detalle-cuenta .cartera-antiguedad.en-cajas .cartera-antiguedad-rangos li strong { overflow: visible; text-overflow: clip; white-space: nowrap; }
 }
+
+/* ── Tableta horizontal (M-09, A-06) ─────────────────────────────────────────────────────────────────────────── */
+@media (pointer: coarse) and (min-width: 900px) and (max-width: 1279px) {
+  /* Más sitio para los ítems de la venta: se oculta la frase de introducción (los botones y el escáner siguen). */
+  .pagina-venta > .pagina-encabezado > div > p, .pagina-venta > .pagina-encabezado > p { display: none; }
+}
+@media (pointer: coarse) {
+  .caja-vista .caja-acciones button, .caja-vista .caja-pestanas button.pestana, .caja-vista .caja-filtro .segmentado > [role='radio'], .caja-vista .caja-tabla-movimientos button { min-height: 44px; }
+}
