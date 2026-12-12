@@ -138,7 +138,7 @@ export default function Informes() {
     : undefined
 
   return (
-    <div className={devol && vista === 'analisis' ? 'pila' : 'pila pagina-tabla-fija'}>{/* S-149: el análisis crece con la página; las tablas llevan su propio scroll */}
+    <div className={devol && vista === 'analisis' ? 'pila movil-contable' : 'pila pagina-tabla-fija movil-contable'}>{/* S-149: el análisis crece con la página; las tablas llevan su propio scroll */}
       <TituloOculto>Informes</TituloOculto>
       {recuperada && <ResumenRecuperado totales={totalesRecuperados} filtrado={filtrosActivos > 0} />}
       {recaudo && <ResumenRecaudo totales={totalesRecaudo} filtrado={filtrosActivos > 0} />}

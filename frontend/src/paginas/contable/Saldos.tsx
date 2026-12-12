@@ -115,7 +115,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
 
   return (
-    <div className="pila pagina-compacta pagina-tabla-fija">
+    <div className="pila pagina-compacta pagina-tabla-fija movil-contable">
       <TituloOculto>{t.titulo}</TituloOculto>
 
       <Resumen

@@ -32,6 +32,7 @@ import { DetalleCreditoSoloValor } from './venta/DetalleCreditoSoloValor'
 import { Alerta } from '../../componentes/CentroAlertas'
 import { useSeguirUltimo } from './venta/useSeguirUltimo'
 import './venta.css'
+import './movil.css'
 
 
 /** vence_el llega como aaaa-mm-dd: es un día del calendario, no se convierte de zona (S-38). */

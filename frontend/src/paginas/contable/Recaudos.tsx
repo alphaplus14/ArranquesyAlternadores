@@ -53,7 +53,7 @@ export default function Recaudos() {
   const [viendo, setViendo] = useState<RecaudoDocumento | null>(null)
 
   return (
-    <div className="pila pagina-compacta pagina-tabla-fija">
+    <div className="pila pagina-compacta pagina-tabla-fija movil-contable">
       <TituloOculto>Recaudos de cartera SAS</TituloOculto>
 
       <Resumen

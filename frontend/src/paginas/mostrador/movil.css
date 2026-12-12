@@ -1,0 +1,120 @@
+/*
+ * S-189 (presentación en celulares, mostrador y cartera): solo CSS. Va después de `index.css` y sus reglas están
+ * acotadas a las pantallas del mostrador y la cartera; no cambian ningún texto ni dato. Tamaños en rem para que
+ * «Tamaño de letra» (--escala-letra) siga funcionando.
+ */
+
+/* ── «Registrar abono» y «Aplicar saldo a favor» (C-02) ─────────────────────────────────────────────────────────
+   En celular (y en pantallas bajas) el diálogo ocupa toda la pantalla, sin relleno, y desplaza UN solo cuerpo:
+   la lista de facturas deja de ser la única que desplaza y ya no se queda en 0 px de alto. */
+@media (max-width: 719px), (max-height: 500px) {
+  .modal.modal-amplio { padding: 0; align-items: stretch; }
+  .dialogo-apilado.dialogo-amplio { max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .dialogo-amplio .dialogo-apilado-cuerpo { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .dialogo-amplio .recibo-cuerpo, .dialogo-amplio .recibo-facturas, .dialogo-amplio .aplicaciones { flex: none; min-height: auto; }
+  .dialogo-amplio .aplicaciones-lista, .dialogo-amplio .aplicaciones-lista.varias { flex: none; min-height: 0; max-height: none; overflow: visible; }
+  .dialogo-amplio .aplicaciones-busca { flex: 1 1 100%; }
+  .dialogo-amplio .atajos-reparto .aplicaciones-orden { margin-left: 0; flex: 1 1 100%; }
+  .dialogo-amplio .atajos-reparto .aplicaciones-orden select { flex: 1; min-width: 0; }
+}
+/* Pantalla baja (celular acostado): todo el diálogo desplaza, con el pie al final; un pie alto no deja sin alto al cuerpo. */
+@media (max-height: 500px) {
+  .dialogo-apilado.dialogo-amplio { overflow-y: auto; display: block; }
+  .dialogo-amplio .dialogo-apilado-cuerpo { overflow: visible; }
+  .dialogo-amplio .modal-cabeza { position: sticky; top: 0; z-index: 3; background: var(--panel, var(--fondo-tarjeta, #fff)); }
+}
+
+/* ── «Cerrar venta» (C-03, M-01) ──────────────────────────────────────────────────────────────────────────────── */
+/* Celular acostado: pantalla completa y pie compacto (unidades, total y botones en una sola fila). */
+@media (max-height: 500px) {
+  .modal.modal-cierre { padding: 0; align-items: stretch; }
+  .cierre-modal { max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .cierre-pie { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .cierre-pie .cierre-resumen { flex: 1 1 12rem; display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; min-width: 0; }
+  .cierre-pie .cierre-totales { align-self: auto; min-width: 0; margin-left: auto; }
+  .cierre-pie .cierre-totales > div:not(.cierre-total) { display: none; }
+  .cierre-pie .cierre-total { border-top: 0; padding-top: 0; margin-top: 0; gap: 12px; }
+  .cierre-pie .cierre-total dd { font-size: 1.2rem; }
+  .cierre-pie .cierre-botones { flex: none; }
+}
+/* Celular vertical: los ítems en tarjetas de dos líneas (referencia arriba; cantidad, precio y subtotal debajo) y la
+   forma de pago antes de los ítems, para no tener que bajar a buscarla. */
+@media (max-width: 639px) {
+  .cierre-cuerpo { display: flex; flex-direction: column; }
+  .cierre-cuerpo > .forma-pago { order: -1; }
+  .cierre-cuerpo > .aviso, .cierre-cuerpo > .ayuda { order: 1; }
+  .cierre-cuerpo > .tabla-cierre { order: 0; }
+  .tabla-cierre thead { display: none; }
+  .tabla-cierre, .tabla-cierre tbody { display: block; width: 100%; }
+  .tabla-cierre tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 14px; padding: 8px 0; border-top: 1px solid var(--borde); }
+  .tabla-cierre td { display: flex; flex-direction: column; padding: 0; border: 0; min-width: 0; text-align: left; white-space: normal; }
+  .tabla-cierre td[data-etiqueta='Referencia'] { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .tabla-cierre td[data-etiqueta]:not([data-etiqueta='Referencia'])::before { content: attr(data-etiqueta); font-size: 0.78rem; color: var(--suave); }
+  .tabla-cierre td.col-numero { text-align: left; }
+  .tabla-cierre td[data-etiqueta='Subtotal'] { text-align: right; align-items: flex-end; }
+  .tabla-cierre td[data-etiqueta='Precio'] input { width: 100%; }
+}
+
+/* ── iPhone: sin zoom al tocar una casilla (A-01) ─────────────────────────────────────────────────────────────
+   Safari agranda la pantalla si la letra del campo mide menos de 16 px. Solo en pantallas táctiles y solo en los
+   campos de estas pantallas; en escritorio la letra no cambia. 1rem sigue la preferencia de «Tamaño de letra». */
+@media (pointer: coarse) {
+  .pagina-venta :is(input, select, textarea):not([type='checkbox'], [type='radio']),
+  .pagina-cartera :is(input, select, textarea):not([type='checkbox'], [type='radio']),
+  .detalle-cuenta :is(input, select, textarea):not([type='checkbox'], [type='radio']),
+  .caja-vista :is(input, select, textarea):not([type='checkbox'], [type='radio']),
+  .cierre-modal :is(input, select, textarea):not([type='checkbox'], [type='radio']),
+  .dialogo-amplio :is(input, select, textarea):not([type='checkbox'], [type='radio']) { font-size: max(16px, 1rem); }
+}
+
+/* ── Venta abierta en celular (A-03, A-06, M-03, M-09) ──────────────────────────────────────────────────────── */
+/* Total y «Cerrar venta» siempre a la vista: la barra se pega al borde inferior mientras se recorre la lista. */
+@media (max-width: 899px) {
+  .pagina-venta .venta-cuerpo > .barra-total {
+    position: sticky; bottom: 0; z-index: 2; margin: 0 -4px; padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--fondo-tarjeta, var(--panel, #fff)); box-shadow: 0 -6px 12px -8px rgba(15, 23, 42, 0.35);
+  }
+}
+/* Tarjeta compacta por referencia: nombre arriba (hasta dos líneas), código, y cantidad, precio y subtotal en una fila. */
+@media (max-width: 639px) {
+  .pagina-venta .tabla-venta-grupos tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; padding: 8px 10px; margin-bottom: 8px; align-items: start; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta] { display: block; padding: 0; text-align: left; min-width: 0; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Referencia'] { grid-column: 1 / -1; grid-row: 1; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Código'], .pagina-venta .tabla-venta-grupos td[data-etiqueta='Captura'] { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Referencia']::before, .pagina-venta .tabla-venta-grupos td[data-etiqueta='Código']::before, .pagina-venta .tabla-venta-grupos td[data-etiqueta='Captura']::before { display: none; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Cantidad'] { grid-column: 1; grid-row: 3; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Precio unit. (IVA incl.)'] { grid-column: 2; grid-row: 3; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Subtotal'] { grid-column: 3; grid-row: 3; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Cantidad']::before, .pagina-venta .tabla-venta-grupos td[data-etiqueta='Precio unit. (IVA incl.)']::before, .pagina-venta .tabla-venta-grupos td[data-etiqueta='Subtotal']::before {
+    display: block; margin: 0 0 1px; font-size: 0.75rem; content: attr(data-etiqueta);
+  }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Precio unit. (IVA incl.)']::before { content: 'Precio unit.'; }
+  .pagina-venta .tabla-venta-grupos td.col-centro, .pagina-venta .tabla-venta-grupos td.col-numero { text-align: left; }
+  .pagina-venta .tabla-venta-grupos td.celda-accion { grid-column: 1 / -1; grid-row: 4; padding-top: 6px; display: block; }
+  .pagina-venta .tabla-venta-grupos .acciones-grupo { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* El nombre completo se lee en dos líneas (en táctil no hay «title»). */
+  .pagina-venta .tabla-venta-grupos .ref-linea1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
+  .pagina-venta .tabla-venta-grupos .ref-linea2 { white-space: normal; overflow-wrap: anywhere; font-size: 0.8rem; }
+}
+/* Controles pequeños → 44 px para el dedo (celular y tableta), separados entre sí. */
+@media (pointer: coarse) {
+  .pagina-venta .tabla-venta .icono-accion { flex: none; width: 44px; height: 44px; }
+  .pagina-venta .tabla-venta-grupos .chevron-fila { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .pagina-venta .tabla-venta-grupos td button.boton-fila, .pagina-venta .tabla-venta-grupos .quitar-confirmar button, .pagina-venta .tabla-venta button.enlace { min-height: 44px; min-width: 44px; }
+  .pagina-venta .acciones-grupo { gap: 12px; }
+  .pagina-venta .lista-recientes button, .pagina-venta .lista-recientes a { min-height: 44px; }
+}
+@media (max-width: 639px) {
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta] { background: transparent; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta] > span, .pagina-venta .tabla-venta-grupos td[data-etiqueta] > small { text-align: left; }
+  .pagina-venta .tabla-venta-grupos td[data-etiqueta='Código'], .pagina-venta .tabla-venta-grupos td[data-etiqueta='Captura'] { justify-content: flex-start; }
+}
+@media (max-width: 639px) {
+  /* La cebra por celda rompe la tarjeta en bloques grises: en tarjeta, el fondo va en la fila completa. */
+  .pagina-venta table.tabla-venta-grupos:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td { background: transparent; }
+  .pagina-venta .tabla-venta-grupos tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) { background: var(--fila-par); }
+  /* Barra del total en una sola fila: texto a la izquierda y «Cerrar venta» a la derecha. */
+  .pagina-venta .venta-cuerpo > .barra-total { flex-wrap: nowrap; gap: 8px; }
+  .pagina-venta .venta-cuerpo > .barra-total > span { min-width: 0; font-size: 0.9rem; }
+  .pagina-venta .venta-cuerpo > .barra-total > button { flex: none; }
+}

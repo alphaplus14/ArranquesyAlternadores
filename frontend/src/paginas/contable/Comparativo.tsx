@@ -89,7 +89,7 @@ export default function ComparativoContable() {
   const comun = { a: mesA, b: mesB }
 
   return (
-    <div className="pila comparativo">
+    <div className="pila comparativo movil-contable">
       <div className="pagina-encabezado">
         <h1>Comparativo</h1>
         <p>Compare dos meses en ventas, devoluciones, cartera, compras y pagos a proveedores. Se consulta solo en pantalla.</p>

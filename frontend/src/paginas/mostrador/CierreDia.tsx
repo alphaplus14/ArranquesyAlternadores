@@ -25,6 +25,7 @@ import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
 import { CuadreVentas } from './cierre/ResultadoDia'
 import { metaDelDia } from './cierre/calculoVentas'
+import './movil.css'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, FormularioCierre }

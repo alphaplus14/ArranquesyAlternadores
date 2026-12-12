@@ -73,7 +73,7 @@ export default function Vencimientos() {
   const refScroll = useScrollLista(!!data) // RF-30: al volver de una cuenta, la tabla queda donde estaba
 
   return (
-    <div className="pila pagina-compacta pagina-tabla-fija">
+    <div className="pila pagina-compacta pagina-tabla-fija movil-contable">
       <TituloOculto>Vencimientos</TituloOculto>
 
       <Resumen

@@ -116,7 +116,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   }))
 
   return (
-    <div className="pila pagina-tabla-fija detalle-cuenta">
+    <div className="pila pagina-tabla-fija detalle-cuenta movil-contable">
       {/* RF-29: encabezado compacto; el saldo va en la línea de resumen, no se repite en el subtítulo. */}
       <EncabezadoDetalle
         alternativa={urlVolver(c.lista.detalle, c.lista.ruta)}

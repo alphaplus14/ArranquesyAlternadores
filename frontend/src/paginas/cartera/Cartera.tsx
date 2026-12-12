@@ -21,6 +21,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
 import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import '../mostrador/movil.css'
 
 /** S-102: «Este mes» arranca el día 1 y termina HOY (no el último día del mes); «Todo» deja las fechas vacías. */
 const ATAJOS_CARTERA: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: string }[] = [

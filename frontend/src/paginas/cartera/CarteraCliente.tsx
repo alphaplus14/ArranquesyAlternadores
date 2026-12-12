@@ -26,6 +26,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { nombreVenta, textoSaldo } from '../../utilidades/cartera'
 import { errorRango, esPeriodo, hoyEnBogota, rangoDe } from '../../utilidades/periodos'
 import { Alerta } from '../../componentes/CentroAlertas'
+import '../mostrador/movil.css'
 
 type Seccion = 'ventas' | 'cuenta'
 
