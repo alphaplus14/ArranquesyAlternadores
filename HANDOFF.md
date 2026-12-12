@@ -1,17 +1,14 @@
-# HANDOFF — Arranques (10-dic-2026, noche)
+# HANDOFF — Arranques (11-dic-2026)
 
-**Objetivo:** revisión senior, correcciones, cebra en el admin y merge con `origin/cesar`.
+**Objetivo:** merge con `origin/cesar` y corrección de lo que encontró la revisión móvil.
 
 **Hecho (en `rf-21-modulo-contable`, subido):**
-- S-182 cebra en todas las tablas del admin.
-- Correcciones de la revisión Opus (`C:\dev\arranques-wt\revision-opus-REPORTE.md`): `datos:reiniciar` y su suite `Comandos` (B-01/B-02), filtro de Movimientos (B-04), S-183 saldo cargado fuera de «Ventas a crédito», S-184 frenos de `terceros:importar`/`cartera:importar`, actividad sin ruido en cargas y seeders, pruebas reforzadas y detalles de pantalla (B-10 a B-17).
-- Merge de `origin/cesar` (`30cde7f`): en los choques quedó el diseño de César (Cartera, listas del contable, «Ver» con modal); se restauraron el tono de los botones de icono y los avisos por el centro de alertas.
-- Suites: Pest 1311 (1 omitido), Vitest 1004/1004, lint, build y contraste OK. Sin fallas.
+- S-186 la letra del admin con la escala del contable; reportes de revisión en `docs/revisiones/`.
+- Merge de `origin/cesar` (11-dic): su layout de lista y su Caja del 4-dic reemplazan nuestros S-172, S-173 (alto) y S-178 (Caja y Cartera); su Venta sin scroll de ventana; limpieza de S-164 en el backend.
+- Suites: Pest 1311 (1 omitido), Vitest 1014/1014, lint, build y contraste OK.
 
 **Pendiente:**
-- Avisar a César: renumeración S-179 a S-181, S-183, S-184 y la restauración de alertas tras su merge.
+- Corregir lo móvil (`docs/revisiones/2026-12-11-responsive-*.md`): aviso de días sin cerrar en Venta, «Registrar abono», «Cerrar venta» en horizontal, letra de casillas en iPhone.
+- **S-185** (ventas del Panel = ventas reales de la Caja): rama `agente/panel-ventas-s185`, en espera de confirmar con Natalia cómo cuentan los recaudos. César quitó de la Caja el total «ventas reales del papelito» que esa rama reutilizaba.
+- Avisar a César: S-179 a S-181, S-182 a S-186 y los frenos de las cargas.
 - Llenar los `[PENDIENTE]` de `docs/legal/`.
-- Decidir con el contador: calidad de la carga de cartera (reporte, sección 5).
-- Sugerencias del reporte: peso de logos e `index.css`, filtros de Actividad en móvil, Comparativo con backend.
-
-**Siguiente paso:** avisar a César y probar en navegador con datos reales.
