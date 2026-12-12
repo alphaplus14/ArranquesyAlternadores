@@ -1350,11 +1350,10 @@ export interface ResumenCaja {
       ingresos_mostrador_efectivo: string
       otras_cuentas: { ingresos_mostrador: string; otros_ingresos: string; recaudos?: string; total: string }
       credito: string
-      total: string
     }
   }
   /** S-157: SOLO informativo; nunca bloquea el cierre. */
-  comparativo_ventas?: { ventas_escaneadas: string; ventas_reales: string; diferencia: string }
+  comparativo_ventas?: { ventas_escaneadas: string }
   /** S-157/S-162: «Cobros y pagos del día»: recaudos de cartera (ya incluidos en las ventas del día) y pagos a proveedores. */
   aparte?: {
     recaudos_cartera: { efectivo: string; otras_cuentas: string; total: string }

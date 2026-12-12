@@ -113,9 +113,9 @@ it('RF-26 / RF-25 / S-157 (c): el ingreso de mostrador rechaza el efectivo (422)
         ->and(s157Cuenta($dia, cuentaEfectivo())['neto'])->toBe('0.00');
     // Aparece en los totales de «Ingresos» de la pestaña Movimientos.
     expect($dia['totales_movimientos']['ingresos'])->toBe(['cantidad' => 3, 'total' => '200000.00']);
-    // Las ventas reales suman ventas en efectivo calculadas (papelito) + todos los ingresos por cuenta + crédito, sin ajuste.
+    // Las partes de las ventas llevan el papelito y el crédito aparte de los ingresos por cuenta.
     s157Papelito(500000);
-    expect(s157Resumen()['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '500000.00', 'credito' => '0.00', 'total' => '700000.00']);
+    expect(s157Resumen()['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '500000.00', 'credito' => '0.00']);
 
     // Un registro antiguo en efectivo (anterior a esta regla) se conserva tal cual: se ve y suma al efectivo como siempre.
     MovimientoCaja::create([

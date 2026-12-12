@@ -45,13 +45,11 @@ describe('S-143: Caja del día con apertura fija', () => {
     }))
   })
 
-  it('el resumen dice «Apertura $ 135.000 base fija» y no ofrece cambiarla ni abrir la caja', async () => {
+  it('el encabezado dice «Apertura $ 135.000 · base fija» y no ofrece cambiarla ni abrir la caja', async () => {
     pintar()
 
-    expect(await screen.findByText('base fija')).toBeTruthy()
-    const apertura = screen.getByText('Apertura', { selector: '.indicador-etiqueta' }).closest('li')?.textContent?.replace(/\s/g, ' ') ?? ''
-    expect(apertura).toContain('$ 135.000')
-    expect(apertura).toContain('base fija')
+    expect(await screen.findByText('· base fija', { exact: false })).toBeTruthy()
+    expect(screen.getByText(/Apertura/, { selector: '.caja-apertura-texto' }).textContent).toMatch(/Apertura\s+\$\s*135\.000\s*· base fija/)
     expect(screen.queryByRole('button', { name: /Cambiar apertura/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Abrir caja' })).toBeNull()
     expect(screen.queryByText(/del cierre del/)).toBeNull()
@@ -68,14 +66,13 @@ describe('S-143: Caja del día con apertura fija', () => {
     const reintentar = await screen.findByRole('button', { name: 'Reintentar' })
     expect(reintentar.closest('[role="alert"]')).toBeTruthy()
     await userEvent.setup().click(reintentar)
-    expect(await screen.findByText('base fija')).toBeTruthy()
+    expect(await screen.findByText('· base fija', { exact: false })).toBeTruthy()
   })
 
   it('la tarjeta «Efectivo esperado» y el cierre usan base + neto, y el contado es todo el cajón', async () => {
     pintar()
 
     await waitFor(() => expect(screen.getByText('Apertura $ 135.000 + neto $ 50.000')).toBeTruthy())
-    await userEvent.click(screen.getByRole('button', { name: /Efectivo esperado y cierre/ }))
     expect(screen.getByLabelText(/Efectivo contado \(todo el cajón\)/)).toBeTruthy()
     expect(screen.queryByText(/base incluida/)).toBeNull()
     expect(screen.queryByText(/Base de caja \(no cuenta/)).toBeNull()

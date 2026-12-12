@@ -10,10 +10,10 @@ describe('S-124: pie de conteo y detalle de alto fijo', () => {
     expect(screen.getByText(esperado as string).closest('.paginacion')).not.toBeNull()
   })
 
-  it('la ventana no hace scroll: la página tiene el alto libre y solo la tabla se desplaza, con encabezado fijo', () => {
+  it('la ventana no hace scroll: la página toma el alto libre y solo la tabla se desplaza, con encabezado fijo', () => {
     const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/\.pagina-tabla-fija \{[^}]*height: calc\(100dvh - 4rem/)
-    expect(css).toMatch(/\.contenido:has\(> \.franja-caja\) \.pagina-tabla-fija \{[^}]*--alto-franja/)
+    expect(css).toMatch(/\.marco:has\(\.contenido > \.pagina-tabla-fija\) \{[^}]*height: 100dvh/)
+    expect(css).toMatch(/\.marco \.contenido > \.franja-caja \{ flex: none; \}/) // la franja resta su alto sin números fijos
     expect(css).toMatch(/\.pagina-tabla-fija \.flujo \{[^}]*min-height: 0/)
     expect(css).toMatch(/\.tabla-viva\.llena \{[^}]*overflow: auto/)
     expect(css).toMatch(/\.tabla-viva thead th \{[^}]*position: sticky; top: 0/)

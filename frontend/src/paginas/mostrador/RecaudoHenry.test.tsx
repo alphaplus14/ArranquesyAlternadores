@@ -210,7 +210,7 @@ describe('S-105: botones de la Caja', () => {
     panel()
     const gasto = screen.getByRole('button', { name: '+ Registrar gasto' })
     expect(gasto.className).toContain('boton-gasto')
-    expect(gasto.className).toContain('caja-accion')
+    expect(gasto.className).toContain('boton-44')
     expect(screen.queryByText('Agregar movimiento')).toBeNull()
     const hoja = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     expect(hoja).toMatch(/\.boton-gasto \{[^}]*var\(--fill-gasto\)[^}]*var\(--on-gasto\)/)
@@ -253,7 +253,7 @@ describe('S-105: «Recaudos» en Movimientos', () => {
     expect(within(tabla).getByText(/^Documento FE-1042 · /)).toBeTruthy()
     expect(within(tabla).getByText(/^Factura 900 · /)).toBeTruthy()
     expect(tabla.textContent).not.toMatch(/Abono ·|1 docum/)
-    const total = within(tabla).getByText('Total recaudos').closest('tr') as HTMLElement
+    const total = within(screen.getByLabelText('Totales de movimientos')).getByText('Total recaudos').closest('div') as HTMLElement
     expect(total.textContent).toMatch(/\+\$\s*50\.000/)
     expect(screen.getByRole('radio', { name: /Todos \(2\)/ })).toBeTruthy()
   })
@@ -323,12 +323,11 @@ describe('RF-25: anulados y totales de movimientos', () => {
     expect(css).toMatch(/\.caja-tabla-movimientos tr\.reversado td\.col-numero \{ text-decoration: line-through; \}/)
   })
 
-  it('el pie muestra los tres totales, con los mismos valores y signos', () => {
+  it('el pie muestra los tres totales en una sola fila, con los mismos valores y signos', () => {
     panel()
-    const tabla = screen.getByRole('table', { name: 'Movimientos de caja del día' })
-    expect(within(tabla).getByText('Total gastos')).toBeTruthy()
-    expect(within(tabla).getByText('Total ingresos')).toBeTruthy()
-    expect(within(tabla).getByText('Total recaudos').closest('tr')?.textContent).toMatch(/\+\$\s*50\.000/)
+    const pie = screen.getByLabelText('Totales de movimientos')
+    expect([...pie.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Total gastos', 'Total ingresos', 'Total recaudos'])
+    expect(pie.querySelector('.caja-total-recaudos dd')?.textContent).toMatch(/\+\$\s*50\.000/)
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     expect(css).toMatch(/\.caja-totales-caja \{ flex: none; display: flex;/)
   })

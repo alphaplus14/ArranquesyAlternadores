@@ -8,13 +8,3 @@
 .historial-ajustes .cantidad-ajuste { display: inline-block; min-width: 2.2em; padding: 2px 8px; border-radius: 999px; background: var(--suave-fondo); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .historial-ajustes details.unidades-desplegable > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .historial-ajustes .fecha-ajuste { white-space: nowrap; }
-
-/*
- * S-173: la tabla es lo principal de Historial y de Por producto. En pantalla grande la página deja de ser de alto fijo
- * (hace un poco de scroll) para que la tabla ocupe cerca de dos tercios de la ventana; ella sigue desplazándose por dentro.
- * En móvil o ventana baja manda la regla de `.pagina-tabla-fija` de `index.css` (la página hace scroll normal).
- */
-@media (min-width: 769px) and (min-height: 601px) {
-  .ajustes.pagina-tabla-fija { height: auto; }
-  .ajustes.pagina-tabla-fija > .tarjeta-tabla > .tabla-viva.llena { flex: 0 1 auto; min-height: 14rem; max-height: max(26rem, 70dvh); }
-}

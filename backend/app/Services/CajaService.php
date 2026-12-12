@@ -400,8 +400,9 @@ class CajaService
     /**
      * S-157 (provisional): solo en los días por registro. Todo calculado aquí:
      * - `cuadre_dia` (réplica del Excel): saldo en caja (papelito + efectivo externo − gastos), esperado (base + saldo), arqueo
-     *   (contado − esperado; null sin cierre) y ventas reales (papelito + otras cuentas + crédito).
-     * - `comparativo_ventas`: SOLO informativo y nunca bloquea: ventas escaneadas (contado + crédito) frente a las ventas reales.
+     *   (contado − esperado; null sin cierre) y las partes de las ventas (`ventas_reales`: papelito, otras cuentas y crédito).
+     * - `comparativo_ventas`: SOLO informativo y nunca bloquea: ventas escaneadas (contado + crédito). La pantalla las compara
+     *   con las ventas reales calculadas con el contado.
      * - `ventas_abiertas_con_items`: aviso (S-122), sin bloquear, de ventas abiertas con ítems vigentes; 0 con el día cerrado.
      * En un día anterior a la vigencia no agrega nada: la respuesta es la de siempre.
      *
@@ -432,8 +433,6 @@ class CajaService
         // Es el efectivo neto del día: esperado = base + saldo.
         $saldo = $e['neto'];
         $esperado = bcadd($base, $saldo, 2);
-        // Ventas reales (papelito) = papelito + ingresos de mostrador (efectivo y otras cuentas) + otros ingresos por otras cuentas + crédito.
-        $ventasReales = bcadd(bcadd(bcadd($e['ventas_papelito'], $e['ingresos_mostrador'], 2), $porOtrasCuentas, 2), $r['ventas_credito'], 2);
         $escaneadas = bcadd($r['ventas_contado'], $r['ventas_credito'], 2);
 
         // Sin contado: null. La devolución de contado no se ajusta. Pagos a proveedores: fuera (van como ingreso externo +
@@ -465,13 +464,10 @@ class CajaService
                     'ingresos_mostrador_efectivo' => $e['ingresos_mostrador'],
                     'otras_cuentas' => ['ingresos_mostrador' => $mostradorOtras, 'otros_ingresos' => $otrosOtras, 'recaudos' => $recaudosOtras, 'total' => $porOtrasCuentas],
                     'credito' => $r['ventas_credito'],
-                    'total' => $ventasReales,
                 ],
             ],
             'comparativo_ventas' => [
                 'ventas_escaneadas' => $escaneadas,
-                'ventas_reales' => $ventasReales,
-                'diferencia' => bcsub($escaneadas, $ventasReales, 2),
             ],
             'ventas_abiertas_con_items' => $cierre ? 0 : $this->ventasAbiertasConItems($fecha),
         ];
