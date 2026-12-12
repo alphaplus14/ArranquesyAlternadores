@@ -6,11 +6,12 @@ import { RUTA_ACTIVIDAD } from '../../rutas'
 import ErrorCarga from '../ErrorCarga'
 import { useCentroActividad } from './centroActividad'
 import FilaActividad from './FilaActividad'
+import PaginasActividad from './PaginasActividad'
 
 /**
  * S-180 (solo admin; lo monta el Layout): la pestaña «Actividad» de la campana. Pide el resumen cada 30 s (y al volver
- * el foco) y le pasa al centro las novedades sin ver; con la pestaña a la vista pide los últimos 20 eventos y marca
- * visto hasta el más alto mostrado. Lo que estaba sin ver al abrir sigue resaltado hasta cerrar el panel.
+ * el foco) y le pasa al centro las novedades sin ver. Con la pestaña a la vista muestra una página corta y marca
+ * visto hasta el más alto de la primera. Lo que estaba sin ver al abrir sigue resaltado hasta cerrar el panel.
  * Lo propio del admin aparece pero nunca se resalta.
  */
 export default function ActividadCampana({ miId }: { miId: number }) {
@@ -24,7 +25,9 @@ export default function ActividadCampana({ miId }: { miId: number }) {
   useLayoutEffect(() => { informar?.(sinVer) }, [informar, sinVer])
   useLayoutEffect(() => () => informar?.(null), [informar])
 
-  const eventos = useUltimosEventos(visible, resumen.data?.ultimo_id)
+  const [cursor, setCursor] = useState<number | null>(null)
+  const [pila, setPila] = useState<(number | null)[]>([])
+  const eventos = useUltimosEventos(visible, resumen.data?.ultimo_id, cursor)
   const pagina = eventos.data
   const { mutate: marcar } = useMarcarVista()
   /** Lo más alto marcado como visto en esta sesión (la página en caché puede traer un «visto hasta» viejo). */
@@ -33,7 +36,7 @@ export default function ActividadCampana({ miId }: { miId: number }) {
   const [corte, setCorte] = useState<number | null>(null)
 
   useEffect(() => {
-    if (!visible || !pagina) return
+    if (!visible || !pagina || cursor !== null) return
     const visto = Math.max(pagina.vista_hasta ?? 0, marcada.current)
     setCorte((c) => c ?? visto)
     const mayor = pagina.data[0]?.id ?? 0
@@ -41,10 +44,14 @@ export default function ActividadCampana({ miId }: { miId: number }) {
       marcada.current = mayor
       marcar(mayor)
     }
-  }, [visible, pagina, marcar])
+  }, [visible, pagina, cursor, marcar])
 
   useEffect(() => {
-    if (!abierto) setCorte(null)
+    if (!abierto) {
+      setCorte(null)
+      setCursor(null)
+      setPila([])
+    }
   }, [abierto])
 
   if (!centro) return null
@@ -64,6 +71,23 @@ export default function ActividadCampana({ miId }: { miId: number }) {
           ))}
         </ul>
       )}
+      <PaginasActividad
+        numero={pila.length + 1}
+        hayAnterior={pila.length > 0}
+        haySiguiente={pagina?.siguiente != null}
+        cargando={eventos.isFetching}
+        onAnterior={() => setPila((actual) => {
+          const previa = actual[actual.length - 1] ?? null
+          setCursor(previa)
+          return actual.slice(0, -1)
+        })}
+        onSiguiente={() => {
+          const sig = pagina?.siguiente
+          if (sig == null) return
+          setPila((actual) => [...actual, cursor])
+          setCursor(sig)
+        }}
+      />
       <p className="actividad-pie">
         <Link to={RUTA_ACTIVIDAD} onClick={centro.cerrarPanel}>Ver todo el historial</Link>
       </p>

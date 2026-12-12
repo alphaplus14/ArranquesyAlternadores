@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoActividad } from '../../api/tipos'
 
-// S-180: pantalla Actividad del admin: filtros y «Cargar más» con el cursor que manda el servidor.
+// S-180: pantalla Actividad del admin: filtros y una página a la vez, con el cursor que manda el servidor.
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ usuario: { id: 1, name: 'Admin', usuario: 'admin', rol: 'admin', preferencias: {} } }),
 }))
@@ -66,16 +66,21 @@ describe('S-180: pantalla Actividad', () => {
     expect(filas[0].classList.contains('importante')).toBe(true)
   })
 
-  it('«Cargar más» pide antes_de con el siguiente recibido y agrega la página sin repetir', async () => {
+  it('«Página siguiente» pide antes_de y deja solo esa página en la vista; «Anterior» vuelve', async () => {
     const u = montar()
     await screen.findByText(/anuló un gasto de \$ 31\.000/)
 
-    await u.click(screen.getByRole('button', { name: 'Cargar más' }))
+    await u.click(screen.getByRole('button', { name: 'Página siguiente' }))
 
     await screen.findByText(/registró un gasto de \$ 28\.000/)
     expect(llamadasActividad().at(-1)).toMatchObject({ antes_de: 30, por_pagina: 20 })
-    expect(within(screen.getByRole('list', { name: 'Movimientos de los usuarios' })).getAllByRole('listitem')).toHaveLength(4)
-    expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
+    const lista = screen.getByRole('list', { name: 'Movimientos de los usuarios' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(lista).queryByText(/anuló un gasto de \$ 31\.000/)).toBeNull()
+
+    await u.click(screen.getByRole('button', { name: 'Página anterior' }))
+    expect(await within(lista).findByText(/anuló un gasto de \$ 31\.000/)).toBeTruthy()
+    expect(within(lista).queryByText(/registró un gasto de \$ 28\.000/)).toBeNull()
   })
 
   it('filtra por usuario, tipo, fechas y «Solo importantes»', async () => {

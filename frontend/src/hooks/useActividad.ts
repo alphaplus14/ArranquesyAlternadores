@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/cliente'
 import type { PaginaActividad, ResumenActividad, TipoActividad } from '../api/tipos'
 
@@ -7,7 +7,10 @@ import type { PaginaActividad, ResumenActividad, TipoActividad } from '../api/ti
  * El resumen («sin ver») se pide cada 30 s y al volver el foco; sin websockets.
  */
 export const INTERVALO_RESUMEN = 30_000
-export const EVENTOS_CAMPANA = 20
+/** La campana muestra pocas filas: el panel no crece con todo el historial. */
+export const EVENTOS_CAMPANA = 8
+/** La pantalla Actividad muestra una página y pide la siguiente solo al cambiar. */
+export const EVENTOS_PAGINA = 20
 
 export function useResumenActividad(habilitado: boolean) {
   return useQuery({
@@ -20,14 +23,16 @@ export function useResumenActividad(habilitado: boolean) {
   })
 }
 
-/** Los últimos eventos para la campana. Se vuelve a pedir cuando el resumen dice que llegó uno nuevo (`ultimoId`). */
-export function useUltimosEventos(habilitado: boolean, ultimoId: number | null | undefined) {
+/** Una página de la campana. Se vuelve a pedir la primera cuando el resumen dice que llegó uno nuevo (`ultimoId`). */
+export function useUltimosEventos(habilitado: boolean, ultimoId: number | null | undefined, cursor: number | null) {
   return useQuery({
-    queryKey: ['actividad', 'campana', ultimoId ?? 0],
-    queryFn: async () => (await api.get<PaginaActividad>('/actividad', { params: { por_pagina: EVENTOS_CAMPANA } })).data,
+    queryKey: ['actividad', 'campana', ultimoId ?? 0, cursor ?? 0],
+    queryFn: async () => (await api.get<PaginaActividad>('/actividad', {
+      params: { por_pagina: EVENTOS_CAMPANA, antes_de: cursor ?? undefined },
+    })).data,
     enabled: habilitado,
     staleTime: INTERVALO_RESUMEN,
-    placeholderData: (previo) => previo,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -48,15 +53,15 @@ export interface FiltrosActividad {
   solo_importantes?: boolean
 }
 
-/** Pantalla Actividad: páginas por cursor («Cargar más» pide `antes_de` con el `siguiente` recibido). */
-export function useHistorialActividad(filtros: FiltrosActividad, habilitado = true) {
-  return useInfiniteQuery({
-    queryKey: ['actividad', 'historial', filtros],
+/** Pantalla Actividad: una página por cursor. La siguiente se pide solo al pasar de página (`antes_de`). */
+export function useHistorialActividad(filtros: FiltrosActividad, cursor: number | null, habilitado = true) {
+  return useQuery({
+    queryKey: ['actividad', 'historial', filtros, cursor ?? 0],
     enabled: habilitado,
-    queryFn: async ({ pageParam }) => (await api.get<PaginaActividad>('/actividad', {
+    queryFn: async () => (await api.get<PaginaActividad>('/actividad', {
       params: {
-        por_pagina: EVENTOS_CAMPANA,
-        antes_de: pageParam ?? undefined,
+        por_pagina: EVENTOS_PAGINA,
+        antes_de: cursor ?? undefined,
         usuario_id: filtros.usuario_id,
         tipo: filtros.tipo,
         desde: filtros.desde || undefined,
@@ -64,7 +69,6 @@ export function useHistorialActividad(filtros: FiltrosActividad, habilitado = tr
         solo_importantes: filtros.solo_importantes ? 1 : undefined,
       },
     })).data,
-    initialPageParam: null as number | null,
-    getNextPageParam: (ultima) => ultima.siguiente,
+    placeholderData: keepPreviousData,
   })
 }

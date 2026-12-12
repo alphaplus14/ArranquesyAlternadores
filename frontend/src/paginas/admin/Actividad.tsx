@@ -1,18 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import { useAuth } from '../../auth/AuthProvider'
 import type { Pagina, TipoActividad, Usuario } from '../../api/tipos'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import FilaActividad from '../../componentes/actividad/FilaActividad'
+import PaginasActividad from '../../componentes/actividad/PaginasActividad'
 import { ROTULO_TIPO, TIPOS_ACTIVIDAD } from '../../componentes/actividad/actividad'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { useHistorialActividad, type FiltrosActividad } from '../../hooks/useActividad'
 
 /**
- * S-180: historial completo de lo que hacen los usuarios (solo admin). Filtros por usuario, tipo, fechas y «Solo
- * importantes» guardados en la URL; «Cargar más» pide la página siguiente con el cursor del servidor. Lo que está sin
- * ver se resalta igual que en la campana (pero aquí no se marca visto: eso lo hace la campana al abrir su pestaña).
+ * S-180: historial de lo que hacen los usuarios (solo admin). Filtros por usuario, tipo, fechas y «Solo
+ * importantes» guardados en la URL. Se ve una página; la siguiente se pide al pasar, y la anterior sale de la vista.
+ * Lo que está sin ver se resalta igual que en la campana (aquí no se marca visto: eso lo hace la campana).
  */
 export default function Actividad() {
   const { usuario } = useAuth()
@@ -44,11 +46,22 @@ export default function Actividad() {
     solo_importantes: soloImportantes || undefined,
   }
   const errorFechas = desde && hasta && hasta < desde ? 'La fecha final no puede ser anterior a la inicial.' : null
-  const historial = useHistorialActividad(filtros, !errorFechas)
-  const paginas = historial.data?.pages ?? []
-  const eventos = paginas.flatMap((p) => p.data)
-  const vistaHasta = paginas[0]?.vista_hasta ?? 0
+  const claveFiltros = `${usuarioId}|${tipo}|${desde}|${hasta}|${soloImportantes ? 1 : 0}`
+  const [nav, setNav] = useState<{ clave: string; cursor: number | null; pila: (number | null)[] }>({ clave: claveFiltros, cursor: null, pila: [] })
+  const vigente = nav.clave === claveFiltros ? nav : { clave: claveFiltros, cursor: null, pila: [] }
+  if (nav !== vigente) setNav(vigente)
+  const historial = useHistorialActividad(filtros, vigente.cursor, !errorFechas)
+  const eventos = historial.data?.data ?? []
+  const vistaHasta = historial.data?.vista_hasta ?? 0
   const hayFiltros = Boolean(usuarioId || tipo || desde || hasta || soloImportantes)
+  const irSiguiente = () => {
+    const sig = historial.data?.siguiente
+    if (sig == null) return
+    setNav((n) => ({ clave: claveFiltros, cursor: sig, pila: [...n.pila, n.cursor] }))
+  }
+  const irAnterior = () => setNav((n) => (
+    n.pila.length === 0 ? n : { clave: claveFiltros, cursor: n.pila[n.pila.length - 1], pila: n.pila.slice(0, -1) }
+  ))
 
   return (
     <div className="pila pagina-actividad">
@@ -97,13 +110,14 @@ export default function Actividad() {
             ))}
           </ul>
         )}
-        {historial.hasNextPage && (
-          <div className="actividad-mas">
-            <button type="button" className="secundario" disabled={historial.isFetchingNextPage} onClick={() => { void historial.fetchNextPage() }}>
-              {historial.isFetchingNextPage ? 'Cargando…' : 'Cargar más'}
-            </button>
-          </div>
-        )}
+        <PaginasActividad
+          numero={vigente.pila.length + 1}
+          hayAnterior={vigente.pila.length > 0}
+          haySiguiente={historial.data?.siguiente != null}
+          cargando={historial.isFetching}
+          onAnterior={irAnterior}
+          onSiguiente={irSiguiente}
+        />
       </section>
     </div>
   )

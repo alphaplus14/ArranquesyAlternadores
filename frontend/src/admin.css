@@ -478,7 +478,7 @@ html.app-admin .actividad-lista-pagina .actividad-enlace { border-radius: 0; }
 /* Cebra (S-174): las filas pares llevan un fondo suave; el resaltado, la marca, el hover y el foco van en el enlace y mandan encima. */
 html.app-admin .actividad-lista-pagina .actividad-fila:nth-child(even) { background: var(--fondo-app); }
 html.app-admin .actividad-lista-pagina .actividad-fila:not(.sin-ver) a.actividad-enlace:hover { background: var(--titulo-suave); }
-html.app-admin .actividad-mas { display: flex; justify-content: center; padding-top: 14px; }
+html.app-admin .actividad-campana .paginacion { margin: 4px 8px 0; }
 @media (max-width: 639px) {
   html.app-admin .filtros-actividad label { flex: 1 1 100%; }
 }
