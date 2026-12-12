@@ -130,11 +130,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/auditoria', [AuditoriaController::class, 'index']);
 
-        // S-180: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
-        Route::get('/actividad', [ActividadController::class, 'index'])->middleware('medir:500')->name('actividad.index');
-        Route::get('/actividad/resumen', [ActividadController::class, 'resumen'])->middleware('medir:300')->name('actividad.resumen');
-        Route::post('/actividad/vista', [ActividadController::class, 'vista'])->name('actividad.vista');
-
         // RF-22: mínimo general del almacén (auditado).
         Route::get('/configuracion/stock-minimo', [ConfiguracionController::class, 'stockMinimo']);
         Route::put('/configuracion/stock-minimo', [ConfiguracionController::class, 'fijarStockMinimo']);
@@ -179,6 +174,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Módulo contable (RF-29): pagos a proveedores (RF-17), informes (RF-18) y vencimientos (RF-30),
     // solo en pantalla. El admin también entra.
     Route::middleware('rol:contable')->group(function () {
+        // S-180: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
+        // S-185: el contable lo usa para sus «Novedades»; el servicio le entrega SOLO los recaudos de cartera SAS.
+        Route::get('/actividad', [ActividadController::class, 'index'])->middleware('medir:500')->name('actividad.index');
+        Route::get('/actividad/resumen', [ActividadController::class, 'resumen'])->middleware('medir:300')->name('actividad.resumen');
+        Route::post('/actividad/vista', [ActividadController::class, 'vista'])->name('actividad.vista');
+
         Route::get('/proveedores/{proveedor}/saldo', [PagoController::class, 'saldo']);
         Route::post('/proveedores/{proveedor}/pagos', [PagoController::class, 'store']);
 

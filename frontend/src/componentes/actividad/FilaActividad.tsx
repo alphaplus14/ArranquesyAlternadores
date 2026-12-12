@@ -9,15 +9,17 @@ import { ROTULO_TIPO, horaRelativa, iniciales, nombreDe, rutaDe } from './activi
  * pasar el cursor), punto y fondo si está sin ver, marca si es importante y el rótulo de su parte del negocio. Con
  * pantalla conocida es un enlace; sin ella, texto.
  */
-export default function FilaActividad({ evento, sinVer, alAbrir, ahora }: {
+export default function FilaActividad({ evento, sinVer, alAbrir, ahora, rol }: {
   evento: EventoActividad
   sinVer: boolean
   /** Al seguir el enlace (la campana se cierra). */
   alAbrir?: () => void
   ahora?: Date
+  /** S-185: el rol de quien mira decide a qué pantalla lleva el evento (el contable no entra a la Caja del admin). */
+  rol?: string
 }) {
   const nombre = nombreDe(evento)
-  const ruta = rutaDe(evento)
+  const ruta = rutaDe(evento, rol)
   const clase = ['actividad-fila', sinVer ? 'sin-ver' : '', evento.importante ? 'importante' : '', ruta ? 'con-enlace' : ''].filter(Boolean).join(' ')
   const contenido = (
     <>

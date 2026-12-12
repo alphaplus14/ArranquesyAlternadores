@@ -11,8 +11,11 @@ export interface CentroActividad {
   abierto: boolean
   /** El panel está abierto y la pestaña «Actividad» a la vista. */
   visible: boolean
-  /** Anuncia la actividad con su número de novedades sin ver; `null` la retira (vuelve la campana sin pestañas). */
-  informar: (sinVer: number | null) => void
+  /**
+   * Anuncia la actividad con su número de novedades sin ver; `null` la retira (vuelve la campana sin pestañas).
+   * `rotulo` es el nombre de la pestaña («Actividad» para el admin; «Novedades» para el contable, S-185).
+   */
+  informar: (sinVer: number | null, rotulo?: string) => void
   /** Cierra el panel (al seguir el enlace de un evento). */
   cerrarPanel: () => void
 }

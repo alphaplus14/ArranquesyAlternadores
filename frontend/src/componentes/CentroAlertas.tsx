@@ -14,9 +14,10 @@ import { ContextoActividad, type CentroActividad } from './actividad/centroActiv
  * `Alerta` solo lo dibuja, por un portal, dentro del panel. Si deja de renderizarse, desaparece del
  * panel. Sin proveedor (pruebas aisladas) se dibuja en el lugar, como antes.
  *
- * S-180 (solo admin): el Layout del admin monta `ActividadCampana`, que se anuncia con `useCentroActividad`. Entonces
- * el panel tiene dos pestañas («Alertas» y «Actividad»), el número de la campana suma las novedades sin ver y la
- * actividad se dibuja por un portal en su pestaña. Sin ella (los demás roles), la campana es la de siempre.
+ * S-180 (admin) y S-185 (contable): el Layout monta `ActividadCampana`, que se anuncia con `useCentroActividad`. Entonces
+ * el panel tiene dos pestañas («Alertas» y «Actividad»; «Novedades» para el contable, que solo recibe los recaudos de
+ * cartera SAS), el número de la campana suma las novedades sin ver y la actividad se dibuja por un portal en su pestaña.
+ * Sin ella (mostrador y logística), la campana es la de siempre.
  * Una alerta `fija` (estado que sigue vigente, p. ej. días sin cerrar) no se desvanece, no se da por vista y no abre
  * el panel sola: cuenta mientras esté montada.
  */
@@ -155,6 +156,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
   const refrescar = useCallback(() => setVersion((v) => v + 1), [])
   // S-180: actividad del admin. null = no hay (los demás roles): campana sin pestañas.
   const [sinVerActividad, setSinVerActividad] = useState<number | null>(null)
+  const [rotuloActividad, setRotuloActividad] = useState('Actividad') // S-185: «Novedades» en la campana del contable
   const [pestana, setPestana] = useState<Pestana>('alertas')
   const [contenedorActividad] = useState(() => document.createElement('div'))
   const conActividad = sinVerActividad !== null
@@ -339,8 +341,9 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     sinVerPrevio.current = ahora
   }, [sinVerActividad])
 
-  const informar = useCallback((n: number | null) => {
+  const informar = useCallback((n: number | null, rotulo = 'Actividad') => {
     setSinVerActividad(n)
+    setRotuloActividad(rotulo)
     if (n === null) setPestana('alertas')
   }, [])
   const cerrarPanel = useCallback(() => cerrar(false), [cerrar])
@@ -420,7 +423,7 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
             <header className="centro-panel-cabeza">
               <div className="centro-pestanas" role="tablist" aria-label="Alertas y actividad" onKeyDown={moverPestana}>
                 {pestanaBoton('alertas', <>Alertas <span className="centro-pestana-numero">({totalAlertas})</span></>)}
-                {pestanaBoton('actividad', <>Actividad{sinVerActividad > 0 && <span className="centro-pestana-novedades">{corto(sinVerActividad)}<span className="solo-lector"> sin ver</span></span>}</>)}
+                {pestanaBoton('actividad', <>{rotuloActividad}{sinVerActividad > 0 && <span className="centro-pestana-novedades">{corto(sinVerActividad)}<span className="solo-lector"> sin ver</span></span>}</>)}
               </div>
               {botonCerrar}
             </header>

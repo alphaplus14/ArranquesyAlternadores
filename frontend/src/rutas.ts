@@ -43,6 +43,9 @@ export const RUTA_CORRECCIONES = '/admin/correcciones'
 /** S-180: historial de actividad de los usuarios (solo admin; también en la campana). */
 export const RUTA_ACTIVIDAD = '/admin/actividad'
 
+/** S-185: informe «Recaudos de cartera SAS» del contable (las novedades de su campana llevan aquí, con el día en la URL). */
+export const RUTA_RECAUDOS_SAS = '/contable/recaudos'
+
 /** S-159: textos legales públicos, con o sin sesión (datos personales, términos y cookies); contenido en docs/legal/. */
 export const RUTA_POLITICA_DATOS = '/politica-de-datos'
 export const RUTA_TERMINOS = '/terminos'

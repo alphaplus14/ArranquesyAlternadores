@@ -72,6 +72,12 @@ export default function Layout() {
     document.documentElement.classList.toggle('app-admin', esAdmin)
     return () => document.documentElement.classList.remove('app-admin')
   }, [esAdmin])
+  // S-185: el contable no usa el aspecto del admin, solo las reglas de la campana con «Novedades» (admin.css, sección 25).
+  const soloContable = usuario?.rol === 'contable' // (esContable de abajo también deja pasar al admin)
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('app-contable', soloContable)
+    return () => document.documentElement.classList.remove('app-contable')
+  }, [soloContable])
 
   const esContable = tieneRol('contable')
   const vencimientos = useVencimientos({ enabled: esContable })
@@ -275,8 +281,9 @@ export default function Layout() {
           </ErrorPantalla>
         </main>
       </div>
-      {/* S-180: solo el admin tiene la actividad en la campana y ve ahí los días sin cerrar, en cualquier pantalla. */}
-      {esAdmin && usuario && <ActividadCampana miId={usuario.id} />}
+      {/* S-180: el admin tiene la actividad en la campana y ve ahí los días sin cerrar, en cualquier pantalla. S-185: el contable
+          tiene «Novedades» (solo los recaudos de cartera SAS), sin los días sin cerrar. */}
+      {(esAdmin || soloContable) && usuario && <ActividadCampana miId={usuario.id} />}
       {esAdmin && <FranjaDiasSinCerrar />}
       {editandoCuenta && <MiCuenta onCerrar={() => setEditandoCuenta(false)} />}
       {editandoPreferencias && <DialogoPreferencias onCerrar={() => setEditandoPreferencias(false)} />}

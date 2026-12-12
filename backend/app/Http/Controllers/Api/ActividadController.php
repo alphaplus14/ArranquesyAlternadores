@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/** S-180: historial de actividad del administrador (la campana y la pantalla Actividad). Solo lectura más «visto hasta». */
+/** S-180: historial de actividad del administrador (la campana y la pantalla Actividad). Solo lectura más «visto hasta». S-185: el contable recibe solo los recaudos SAS. */
 class ActividadController extends Controller
 {
     public function __construct(private readonly ActividadService $actividad) {}

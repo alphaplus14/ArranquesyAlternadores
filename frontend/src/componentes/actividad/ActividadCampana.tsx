@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useMarcarVista, useResumenActividad, useUltimosEventos } from '../../hooks/useActividad'
-import { RUTA_ACTIVIDAD } from '../../rutas'
+import { useAuth } from '../../auth/AuthProvider'
+import { RUTA_ACTIVIDAD, RUTA_RECAUDOS_SAS } from '../../rutas'
 import ErrorCarga from '../ErrorCarga'
 import { useCentroActividad } from './centroActividad'
 import FilaActividad from './FilaActividad'
@@ -14,6 +15,9 @@ import FilaActividad from './FilaActividad'
  * Lo propio del admin aparece pero nunca se resalta.
  */
 export default function ActividadCampana({ miId }: { miId: number }) {
+  const { usuario } = useAuth()
+  // S-185: el contable usa la misma campana, pero solo recibe los recaudos de cartera SAS: «Novedades» y su informe.
+  const contable = usuario?.rol === 'contable'
   const centro = useCentroActividad()
   const resumen = useResumenActividad(centro !== null)
   const sinVer = resumen.data?.sin_ver ?? 0
@@ -21,7 +25,7 @@ export default function ActividadCampana({ miId }: { miId: number }) {
   const visible = centro?.visible ?? false
   const abierto = centro?.abierto ?? false
 
-  useLayoutEffect(() => { informar?.(sinVer) }, [informar, sinVer])
+  useLayoutEffect(() => { informar?.(sinVer, contable ? 'Novedades' : 'Actividad') }, [informar, sinVer, contable])
   useLayoutEffect(() => () => informar?.(null), [informar])
 
   const eventos = useUltimosEventos(visible, resumen.data?.ultimo_id)
@@ -55,17 +59,21 @@ export default function ActividadCampana({ miId }: { miId: number }) {
       {eventos.isError && !pagina && <ErrorCarga texto="No se pudo cargar la actividad." onReintentar={() => { void eventos.refetch() }} />}
       {!pagina && !eventos.isError && <p className="centro-vacio" aria-busy="true">Cargando la actividad…</p>}
       {pagina && pagina.data.length === 0 && (
-        <p className="centro-vacio">Aquí verá lo que hagan los usuarios desde hoy. Las ediciones anteriores están en Auditoría.</p>
+        <p className="centro-vacio">{contable
+          ? 'Aquí verá los recaudos de cartera SAS que registre el mostrador, desde hoy. Los anteriores están en «Recaudos de cartera SAS».'
+          : 'Aquí verá lo que hagan los usuarios desde hoy. Las ediciones anteriores están en Auditoría.'}</p>
       )}
       {pagina && pagina.data.length > 0 && (
-        <ul className="actividad-lista" aria-label="Últimos movimientos de los usuarios">
+        <ul className="actividad-lista" aria-label={contable ? 'Últimos recaudos de cartera SAS' : 'Últimos movimientos de los usuarios'}>
           {pagina.data.map((e) => (
-            <FilaActividad key={e.id} evento={e} sinVer={e.id > desde && e.usuario?.id !== miId} alAbrir={centro.cerrarPanel} />
+            <FilaActividad key={e.id} evento={e} sinVer={e.id > desde && e.usuario?.id !== miId} alAbrir={centro.cerrarPanel} rol={usuario?.rol} />
           ))}
         </ul>
       )}
       <p className="actividad-pie">
-        <Link to={RUTA_ACTIVIDAD} onClick={centro.cerrarPanel}>Ver todo el historial</Link>
+        {contable
+          ? <Link to={RUTA_RECAUDOS_SAS} onClick={centro.cerrarPanel}>Ver los recaudos de cartera SAS</Link>
+          : <Link to={RUTA_ACTIVIDAD} onClick={centro.cerrarPanel}>Ver todo el historial</Link>}
       </p>
     </div>,
     centro.contenedor,

@@ -197,7 +197,7 @@ describe('S-180: los demás roles ven la campana de siempre', () => {
   })
   afterEach(() => cleanup())
 
-  it.each(['mostrador', 'logistica', 'contable'])('%s: sin pestaña «Actividad» ni consultas de actividad', async (rol) => {
+  it.each(['mostrador', 'logistica'])('%s: sin pestaña «Actividad» ni consultas de actividad', async (rol) => {
     estado.rol = rol
     const u = montar('/productos')
 
@@ -234,5 +234,62 @@ describe('S-180: alerta fija', () => {
     expect(boton.getAttribute('aria-label')).toBe('Alertas, 1 activa')
     expect(boton.getAttribute('aria-expanded')).toBe('false')
     expect(sessionStorage.getItem('centro-alertas-vistas')).toBeNull()
+  })
+})
+
+describe('S-185: la campana del contable trae «Novedades» (solo recaudos de cartera SAS)', () => {
+  const recaudo = (id: number, extra: Partial<EventoActividad> = {}) => evento(id, {
+    tipo: 'caja', tabla: 'recaudos_documento', accion: 'registro', registro_id: id,
+    usuario: { id: 8, nombre: 'Pedro Caja', rol: 'mostrador' }, resumen: 'registró un recaudo de cartera SAS de $ 150.000 (factura 1042) en Efectivo', ...extra,
+  })
+  beforeEach(() => {
+    sessionStorage.clear()
+    estado.rol = 'contable'
+    estado.dias = [{ fecha: '2026-12-05', movimientos: 3, requiere_reabrir: false }] // el contable no ve los días sin cerrar
+    estado.resumen = { sin_ver: 1, ultimo_id: 31 }
+    estado.vistaHasta = 30
+    estado.eventos = [recaudo(31)]
+    vi.mocked(api.get).mockClear()
+    vi.mocked(api.post).mockClear()
+  })
+  afterEach(() => { cleanup(); document.documentElement.classList.remove('app-contable') })
+
+  it('el número cuenta la novedad sin ver y la pestaña se llama «Novedades», no «Actividad»', async () => {
+    const u = montar('/contable/recaudos')
+    await waitFor(() => expect(campana().getAttribute('aria-label')).toBe('Alertas: 0 activas, 1 novedad sin ver'))
+    expect(document.documentElement.classList.contains('app-contable')).toBe(true)
+
+    await u.click(campana())
+    expect(screen.getByRole('tab', { name: /Novedades/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('tab', { name: /^Actividad/ })).toBeNull()
+    // Sin franja ni alerta de días sin cerrar: eso es del mostrador y del admin.
+    expect(document.querySelector('main.contenido .franja-caja')).toBeNull()
+    expect(screen.queryByText(/días sin cerrar|día sin cerrar/)).toBeNull()
+  })
+
+  it('el evento lleva al informe «Recaudos de cartera SAS» con ese día, y abrirlo marca visto', async () => {
+    const u = montar('/productos')
+    await waitFor(() => expect(campana().getAttribute('aria-label')).toMatch(/1 novedad sin ver/))
+
+    await u.click(campana())
+    const panel = screen.getByRole('tabpanel', { name: /Novedades/ })
+    const enlace = await within(panel).findByRole('link', { name: /registró un recaudo de cartera SAS de \$ 150\.000/ })
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/actividad/vista', { hasta_id: 31 }))
+
+    await u.click(enlace)
+    expect(screen.getByTestId('ubicacion').textContent).toMatch(/^\/contable\/recaudos\?desde=\d{4}-\d{2}-\d{2}&hasta=\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('sin novedades explica qué recibirá y el pie lleva a «Recaudos de cartera SAS» (no al historial del admin)', async () => {
+    estado.resumen = { sin_ver: 0, ultimo_id: null }
+    estado.eventos = []
+    const u = montar('/productos')
+    await waitFor(() => expect(campana().getAttribute('aria-label')).toBe('Alertas: 0 activas, 0 novedades sin ver'))
+
+    await u.click(campana())
+    await u.click(screen.getByRole('tab', { name: /Novedades/ }))
+    expect(await screen.findByText(/Aquí verá los recaudos de cartera SAS que registre el mostrador/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los recaudos de cartera SAS' }).getAttribute('href')).toBe('/contable/recaudos')
+    expect(screen.queryByRole('link', { name: 'Ver todo el historial' })).toBeNull()
   })
 })
