@@ -1,3 +1,5 @@
+import { useApilarTablas } from './apilar'
+import './movil.css'
 import { useEffect, useState } from 'react'
 import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
@@ -75,6 +77,7 @@ function atajoDeFecha(corte: string): AtajoCorte {
  * favor. Tarjetas y totales son de lo filtrado.
  */
 export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
+  const apilar = useApilarTablas()
   const t = TEXTOS[de]
   // RF-29: columnas compactas en las dos listas; los ceros van atenuados y el vencido en rojo.
   const cifra = (valor: string) => (Number(valor) === 0 ? 'cifra cifra-cero' : 'cifra')
@@ -115,7 +118,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
 
   return (
-    <div className="pila pagina-compacta pagina-tabla-fija movil-contable">
+    <div className="pila pagina-compacta pagina-tabla-fija movil-contable" ref={apilar}>
       <TituloOculto>{t.titulo}</TituloOculto>
 
       <Resumen

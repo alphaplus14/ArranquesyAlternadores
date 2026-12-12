@@ -1,3 +1,5 @@
+import { useApilarTablas } from './apilar'
+import './movil.css'
 import { useState } from 'react'
 import NombreTitular from '../../componentes/NombreTitular'
 import InsigniaEstado from '../../componentes/InsigniaEstado'
@@ -46,11 +48,13 @@ function Documento({ texto }: { texto: string }) {
  * tarjetas son de lo filtrado.
  */
 export default function Vencimientos() {
+  const apilar = useApilarTablas()
   const qc = useQueryClient()
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({
     tipo: 'todas', estado: 'todos', q: '', vence_desde: '', vence_hasta: '', orden: 'vence_asc',
   })
   const [pagando, setPagando] = useState<FilaVencimiento | null>(null)
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false) // solo se ve en celular: pliega los filtros tras un botón
   // S-124: el documento de la fila en solo consulta (?doc=; doc_tipo=ingreso en las compras).
   const documento = useDocumentoUrl()
   const filtro = f.tipo as Filtro
@@ -73,7 +77,7 @@ export default function Vencimientos() {
   const refScroll = useScrollLista(!!data) // RF-30: al volver de una cuenta, la tabla queda donde estaba
 
   return (
-    <div className="pila pagina-compacta pagina-tabla-fija movil-contable">
+    <div className="pila pagina-compacta pagina-tabla-fija movil-contable" ref={apilar}>
       <TituloOculto>Vencimientos</TituloOculto>
 
       <Resumen
@@ -92,6 +96,8 @@ export default function Vencimientos() {
       </Resumen>
 
       <section className="tarjeta-pagina tarjeta-tabla seccion-vencimientos">
+        <div className={filtrosAbiertos ? 'filtros-plegables abiertos' : 'filtros-plegables'}>
+        <button type="button" className="secundario boton-filtros" aria-expanded={filtrosAbiertos} onClick={() => setFiltrosAbiertos((a) => !a)}>{activos > 0 ? `Filtros (${activos})` : 'Filtros'}</button>
         <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
           <CampoFiltro etiqueta="Tipo">
             <select value={filtro} onChange={(e) => fijar({ tipo: e.target.value })}>
@@ -123,6 +129,7 @@ export default function Vencimientos() {
             </select>
           </CampoFiltro>
         </BarraFiltros>
+        </div>
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}

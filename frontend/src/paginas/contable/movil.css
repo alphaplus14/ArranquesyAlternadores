@@ -1,0 +1,76 @@
+/*
+ * S-189 (presentación en celulares, contable): solo CSS acotado a `.movil-contable` (la raíz de cada pantalla del
+ * contable). Las tablas pasan a tarjetas apiladas hasta 767 px (las etiquetas las copia `apilar.ts` del encabezado);
+ * los filtros de Vencimientos se pliegan tras un botón en celular. Tamaños en rem: «Tamaño de letra» sigue funcionando.
+ */
+
+/* ── Tablas → tarjetas (A-04, H-08) ─────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .movil-contable .tabla-desplazable:has(> table[data-apilada]), .movil-contable .tabla-viva:has(> table[data-apilada]) { overflow-x: visible; border: 0; background: transparent; }
+  .movil-contable table[data-apilada] { display: block; width: 100%; min-width: 0; max-width: 100%; table-layout: auto; border-collapse: separate; }
+  .movil-contable table[data-apilada] colgroup { display: none; }
+  .movil-contable table[data-apilada] > caption { display: block; }
+  .movil-contable table[data-apilada] > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .movil-contable table[data-apilada] > tbody, .movil-contable table[data-apilada] > tbody > tr { display: block; width: 100%; box-sizing: border-box; }
+  .movil-contable table[data-apilada] > tbody > tr { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo-tarjeta, var(--panel, transparent)); height: auto; }
+  .movil-contable table[data-apilada] > tbody > tr > td { display: block; width: auto; max-width: none; height: auto; padding: 4px 0; border: 0; background: transparent; box-sizing: border-box; overflow: visible; text-overflow: clip; white-space: normal; text-align: left; }
+  .movil-contable table[data-apilada] > tbody > tr > td[data-etiqueta] { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; text-align: right; }
+  .movil-contable table[data-apilada] > tbody > tr > td[data-etiqueta]::before { content: attr(data-etiqueta); flex: none; max-width: 45%; color: var(--suave); font-size: 0.85rem; text-align: left; }
+  .movil-contable table[data-apilada] > tbody > tr > td[data-etiqueta] > * { min-width: 0; max-width: 100%; }
+  .movil-contable table[data-apilada] > tbody > tr > td[data-etiqueta] > small.bloque { flex: 1 1 100%; text-align: right; }
+  .movil-contable table[data-apilada] > tbody > tr > td.cifra, .movil-contable table[data-apilada] > tbody > tr > td.col-numero { white-space: nowrap; }
+  .movil-contable table[data-apilada] > tbody > tr > td:not([data-etiqueta]):empty { display: none; }
+  .movil-contable table[data-apilada] > tbody > tr > td:not([data-etiqueta]) { padding-top: 8px; }
+  .movil-contable table[data-apilada] > tbody > tr > td:not([data-etiqueta]) :is(button, a.boton) { min-height: 44px; }
+  .movil-contable table[data-apilada] .documento-vencimiento { align-items: flex-end; }
+  .movil-contable table[data-apilada] .documento-vencimiento > * { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .movil-contable table[data-apilada] .boton-fila-acciones { display: flex; gap: 8px; width: 100%; }
+  .movil-contable table[data-apilada] .boton-fila-acciones > * { flex: 1 1 auto; }
+  /* Cebra y fila bajo el cursor: el fondo va en la tarjeta, no por celda. */
+  .movil-contable table[data-apilada]:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) td, .movil-contable table[data-apilada] tbody tr:hover td { background: transparent; }
+  .movil-contable table[data-apilada]:not(.tabla-marcos) tbody tr:nth-child(even):not(.fila-error):not(.fila-edicion):not(.fila-total) { background: var(--fila-par); }
+  .movil-contable table[data-apilada] tfoot { display: block; }
+  .movil-contable table[data-apilada] tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; }
+  .movil-contable table[data-apilada] tfoot td, .movil-contable table[data-apilada] tfoot th { display: block; padding: 0; border: 0; }
+}
+
+/* ── Vencimientos: filtros tras un botón «Filtros (N)» en celular (B-08, H-17) ───────────────────────────── */
+.filtros-plegables > .boton-filtros { display: none; }
+@media (max-width: 639px) {
+  .filtros-plegables { display: flex; flex-direction: column; gap: 8px; }
+  .filtros-plegables > .boton-filtros { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 44px; }
+  .filtros-plegables:not(.abiertos) .barra-contable > .barra-filtros-campo:not(.barra-filtros-busqueda) { display: none; }
+}
+
+/* ── Celdas, segmentados y paginación (B-04, B-05, M-04) ───────────────────────────────────────────────────── */
+@media (max-width: 639px) {
+  .movil-contable .segmentado { flex-wrap: wrap; overflow: visible; max-width: 100%; }
+  .movil-contable .segmentado > .segmento, .movil-contable .segmentado > [role='radio'] { flex: 1 1 auto; min-width: 0; white-space: normal; min-height: 44px; }
+  .movil-contable .campo-segmentado, .movil-contable .control-segmentado { max-width: 100%; min-width: 0; }
+  .movil-contable .paginacion { flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+}
+@media (pointer: coarse) {
+  .movil-contable .paginacion button { min-width: 44px; height: 44px; }
+  /* iPhone: sin zoom al tocar un campo (la letra de los campos debe ser de 16 px o más; 1rem sigue la preferencia de letra). */
+  .movil-contable :is(input, select, textarea):not([type='checkbox'], [type='radio']), .cuenta-modal :is(input, select, textarea):not([type='checkbox'], [type='radio']) { font-size: max(16px, 1rem) !important; }
+}
+
+/* ── «Ver documento»: la tabla de ítems no se corta (H-05) ─────────────────────────────────────────────────── */
+@media (max-width: 479px) {
+  .cuenta-modal .documento-items { display: block; width: 100%; }
+  .cuenta-modal .documento-items thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cuenta-modal .documento-items tbody, .cuenta-modal .documento-items tr { display: block; }
+  .cuenta-modal .documento-items tr { padding: 6px 0; border-top: 1px solid var(--borde); }
+  .cuenta-modal .documento-items td { display: inline-block; padding: 0 12px 0 0; border: 0; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+  .cuenta-modal .documento-items td:first-child { display: block; padding-bottom: 2px; }
+  .cuenta-modal .documento-items td.cifra { text-align: left; white-space: nowrap; }
+}
+@media (max-width: 767px) {
+  /* Nombres largos (proveedor, cliente, concepto): se leen completos, partidos en líneas. */
+  .movil-contable table[data-apilada] :is(.nombre-titular, .enlace-titular, .nombre-fila, .texto-acotado) { display: block; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-align: right; }
+}
+@media (max-width: 639px) {
+  /* Pestañas y opciones: en cuadrícula de dos columnas (7 informes caben en 4 filas, sin deslizar de lado). */
+  .movil-contable .segmentado { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
+  .movil-contable .segmentado > .segmento, .movil-contable .segmentado > [role='radio'] { justify-content: center; text-align: center; }
+}

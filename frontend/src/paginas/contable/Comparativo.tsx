@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import './movil.css'
 import { api, mensajeError } from '../../api/cliente'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import Icono from '../../componentes/Icono'

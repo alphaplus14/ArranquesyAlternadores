@@ -64,7 +64,7 @@
   .detalle-cuenta :is(input, select, textarea):not([type='checkbox'], [type='radio']),
   .caja-vista :is(input, select, textarea):not([type='checkbox'], [type='radio']),
   .cierre-modal :is(input, select, textarea):not([type='checkbox'], [type='radio']),
-  .dialogo-amplio :is(input, select, textarea):not([type='checkbox'], [type='radio']) { font-size: max(16px, 1rem); }
+  .dialogo-amplio :is(input, select, textarea):not([type='checkbox'], [type='radio']) { font-size: max(16px, 1rem) !important; }
 }
 
 /* ── Venta abierta en celular (A-03, A-06, M-03, M-09) ──────────────────────────────────────────────────────── */

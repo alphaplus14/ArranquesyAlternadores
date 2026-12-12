@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './movil.css'
 import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'

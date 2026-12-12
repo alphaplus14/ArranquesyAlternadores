@@ -1,3 +1,5 @@
+import { useApilarTablas } from './apilar'
+import './movil.css'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
@@ -88,6 +90,7 @@ const PESTANAS: { valor: Pestana; texto: string }[] = [
  * cliente es solo lectura. "Anular" en el historial, solo el admin (S-27).
  */
 export default function CuentaContable({ config: c }: { config: ConfigCuenta }) {
+  const apilar = useApilarTablas()
   const [params, setParams] = useSearchParams()
   const pestana = (PESTANAS.some((p) => p.valor === params.get('pestana')) ? params.get('pestana') : 'facturas') as Pestana
   const fijarPestana = (p: Pestana) => setParams((a) => { const n = new URLSearchParams(a); if (p === 'facturas') n.delete('pestana'); else n.set('pestana', p); return n }, { replace: true })
@@ -116,7 +119,7 @@ export default function CuentaContable({ config: c }: { config: ConfigCuenta }) 
   }))
 
   return (
-    <div className="pila pagina-tabla-fija detalle-cuenta movil-contable">
+    <div className="pila pagina-tabla-fija detalle-cuenta movil-contable" ref={apilar}>
       {/* RF-29: encabezado compacto; el saldo va en la línea de resumen, no se repite en el subtítulo. */}
       <EncabezadoDetalle
         alternativa={urlVolver(c.lista.detalle, c.lista.ruta)}

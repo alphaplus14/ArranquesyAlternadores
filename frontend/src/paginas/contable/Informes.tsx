@@ -1,3 +1,5 @@
+import { useApilarTablas } from './apilar'
+import './movil.css'
 import { useState, type ReactNode } from 'react'
 import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
@@ -57,6 +59,7 @@ const SIN_FILTROS = { proveedor: '', cliente: '', cliente_nombre: '', forma_pago
  * saldo), con período (incluye «Todo»), proveedor, cuenta, estado y búsqueda; un pago anulado nunca suma al total pagado.
  */
 export default function Informes() {
+  const apilar = useApilarTablas()
   const mes = rangoAtajo('este_mes')
   const { filtros: f, fijar, pagina, irA, activos } = useFiltrosUrl({
     informe: 'compras', desde: mes.desde, hasta: mes.hasta, vista: 'detalle', ...SIN_FILTROS,
@@ -138,7 +141,7 @@ export default function Informes() {
     : undefined
 
   return (
-    <div className={devol && vista === 'analisis' ? 'pila movil-contable' : 'pila pagina-tabla-fija movil-contable'}>{/* S-149: el análisis crece con la página; las tablas llevan su propio scroll */}
+    <div className={devol && vista === 'analisis' ? 'pila movil-contable' : 'pila pagina-tabla-fija movil-contable'} ref={apilar}>{/* S-149: el análisis crece con la página; las tablas llevan su propio scroll */}
       <TituloOculto>Informes</TituloOculto>
       {recuperada && <ResumenRecuperado totales={totalesRecuperados} filtrado={filtrosActivos > 0} />}
       {recaudo && <ResumenRecaudo totales={totalesRecaudo} filtrado={filtrosActivos > 0} />}
