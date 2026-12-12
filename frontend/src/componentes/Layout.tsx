@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { useAuth } from '../auth/AuthProvider'
@@ -12,8 +12,9 @@ import MiCuenta from './MiCuenta'
 import DialogoPreferencias from '../preferencias/DialogoPreferencias'
 import { admitePreferencias, useMenuPlegado } from '../preferencias/preferencias'
 import MenuUsuario from './MenuUsuario'
-import { BotonCentroAlertas } from './CentroAlertas'
+import { BotonCentroAlertas, useCerrarCampanaAlNavegar } from './CentroAlertas'
 import MenuLegal from '../paginas/legal/MenuLegal'
+import { hayDialogoAbierto } from './foco'
 import ErrorPantalla from './ErrorPantalla'
 import FranjaDiasSinCerrar from './FranjaDiasSinCerrar'
 import ActividadCampana from './actividad/ActividadCampana'
@@ -82,6 +83,30 @@ export default function Layout() {
   useEffect(() => {
     if (window.innerWidth < (esAdmin ? 861 : 960)) setAbierto(false)
   }, [ubicacion.pathname, esAdmin])
+
+  // H-11: la campana (hoja sobre la pantalla en un celular) se cierra al cambiar de pantalla.
+  useCerrarCampanaAlNavegar(ubicacion.pathname)
+
+  // H-20, B-01: con el cajón abierto, Escape lo cierra, el fondo no se desplaza y el foco entra al menú y vuelve al botón.
+  const botonMenu = useRef<HTMLButtonElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!abierto || !window.matchMedia?.(`(max-width: ${esAdmin ? 860 : 959}px)`).matches) return
+    const cerrar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || hayDialogoAbierto()) return
+      setAbierto(false)
+      botonMenu.current?.focus()
+    }
+    const anterior = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', cerrar)
+    // Solo si la persona lo abrió con el botón (al cargar la página no se le quita el foco a nadie).
+    if (document.activeElement === botonMenu.current) nav.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
+    return () => {
+      document.removeEventListener('keydown', cerrar)
+      document.body.style.overflow = anterior
+    }
+  }, [abierto, esAdmin])
 
   // S-40: ventas abiertas desde un día anterior, del mostrador. S-43: solo el mostrador vende; el
   // admin no ve "Venta" ni consulta sus ventas abiertas para el punto de alerta.
@@ -198,7 +223,7 @@ export default function Layout() {
   return (
     <div className={abierto ? 'marco menu-abierto' : 'marco'}>
       <header className="barra-superior">
-        <button type="button" className="icono-boton" aria-label="Abrir o cerrar el menú" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+        <button ref={botonMenu} type="button" className="icono-boton" aria-label="Abrir o cerrar el menú" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
           <Icono nombre="menu" />
         </button>
         <Link to={usuario ? rutaInicio(usuario.rol) : '/login'} className="logo-enlace" aria-label="Ir al inicio">
@@ -218,7 +243,7 @@ export default function Layout() {
       </header>
 
       <div className="cuerpo">
-        <nav className="menu" aria-label="Menú principal">
+        <nav ref={nav} className="menu" aria-label="Menú principal">
           <div className="menu-interior">
             {grupos.map((grupo) => {
               // Cada grupo se pliega y despliega con un clic en su título. Por defecto están desplegados;

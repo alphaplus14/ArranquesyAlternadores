@@ -25,6 +25,8 @@ export type { TonoAlerta }
 
 const GRAVEDAD: Record<TonoAlerta, number> = { error: 0, atencion: 1, info: 2, ok: 3 }
 const ROTULO: Record<TonoAlerta, string> = { error: 'Error', atencion: 'Atención', info: 'Información', ok: 'Listo' }
+/** Por debajo de este ancho el panel es una hoja sobre la pantalla: se cierra al tocar fuera y al cambiar de pantalla. */
+const CORTE_PANEL_MOVIL = '(max-width: 859px)'
 const CLAVE_ABIERTO = 'centro-alertas-abierto'
 /** Alertas de la página que ya salieron en esta sesión: no vuelven a abrirse al recargar. */
 const CLAVE_VISTAS = 'centro-alertas-vistas'
@@ -67,6 +69,8 @@ interface Campana {
   botonBarra: RefObject<HTMLButtonElement | null>
   botonFlotante: RefObject<HTMLButtonElement | null>
   alternar: () => void
+  /** H-11: cierra el panel (al cambiar de pantalla en un celular). */
+  cerrarPanel: () => void
   /** Anuncia que hay una campana en la barra: el proveedor deja de pintar el botón flotante. Devuelve cómo retirarla. */
   montar: () => () => void
   alTeclear: (e: ReactKeyboardEvent<HTMLElement>) => void
@@ -325,6 +329,18 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', alPulsar)
   }, [abierto, cerrar])
 
+  // H-11: en un celular o tablet angosta el panel se cierra al tocar fuera de él (así tampoco tapa el menú del usuario).
+  useEffect(() => {
+    if (!abierto) return
+    const fuera = (e: PointerEvent) => {
+      if (!window.matchMedia?.(CORTE_PANEL_MOVIL).matches) return
+      if (e.target instanceof Element && e.target.closest(`[${ATRIBUTO_CENTRO}]`)) return
+      cerrar(false)
+    }
+    document.addEventListener('pointerdown', fuera)
+    return () => document.removeEventListener('pointerdown', fuera)
+  }, [abierto, cerrar])
+
   const centro = useMemo<Centro>(() => ({ abierto, registrar, quitar }), [abierto, registrar, quitar])
   const nombre = conActividad
     ? `Alertas: ${totalAlertas} ${totalAlertas === 1 ? 'activa' : 'activas'}, ${(sinVerActividad ?? 0) > 99 ? 'más de 99' : sinVerActividad} ${sinVerActividad === 1 ? 'novedad sin ver' : 'novedades sin ver'}`
@@ -379,8 +395,8 @@ export function CentroAlertasProvider({ children }: { children: ReactNode }) {
     } else atraparTabCentro(e)
   }, [cerrar])
   const campana = useMemo<Campana>(
-    () => ({ total, peor, pulso, abierto, idPanel, nombre, botonBarra, botonFlotante, alternar, montar, alTeclear }),
-    [total, peor, pulso, abierto, idPanel, nombre, alternar, montar, alTeclear],
+    () => ({ total, peor, pulso, abierto, idPanel, nombre, botonBarra, botonFlotante, alternar, cerrarPanel, montar, alTeclear }),
+    [total, peor, pulso, abierto, idPanel, nombre, alternar, cerrarPanel, montar, alTeclear],
   )
 
   const botonCerrar = (
@@ -494,6 +510,17 @@ function BotonCampana({ className, flotante = false }: { className: string; flot
  * La campana del centro de alertas en la barra superior: siempre visible, también con 0 alertas.
  * Mientras esté montada, el proveedor no pinta el botón flotante. Sin proveedor no pinta nada.
  */
+/** H-11: la campana se cierra al cambiar de pantalla en un celular. El Layout lo llama con la ruta actual. */
+export function useCerrarCampanaAlNavegar(ruta: string) {
+  const cerrarPanel = useContext(ContextoCampana)?.cerrarPanel
+  const anterior = useRef(ruta)
+  useEffect(() => {
+    if (anterior.current === ruta) return
+    anterior.current = ruta
+    if (window.matchMedia?.(CORTE_PANEL_MOVIL).matches) cerrarPanel?.()
+  }, [ruta, cerrarPanel])
+}
+
 export function BotonCentroAlertas() {
   const c = useContext(ContextoCampana)
   const montar = c?.montar

@@ -7,7 +7,7 @@
 .detalle-desglose h3 { font-size: 1rem; margin: 0 0 8px; }
 /* RF-02: modal de Agotados y mínimos (~960 px). Cabecera, datos y pie fijos; el único scroll es el de la tabla del
    desglose. Todo va bajo `.detalle-producto-modal`: `.detalle-producto` también la usa el diálogo de Compras. */
-.ficha-modal.detalle-producto-modal { display: flex; flex-direction: column; width: min(960px, 100vw - 2rem); max-width: 960px; max-height: calc(100vh - 4rem); overflow: hidden; }
+.ficha-modal.detalle-producto-modal { display: flex; flex-direction: column; width: min(960px, 100vw - 2rem); max-width: 960px; max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow: hidden; }
 .detalle-producto-modal > :is(.modal-cabeza, .modal-pie) { flex: none; }
 .detalle-producto-modal > .modal-seccion { flex: 1 1 auto; min-height: 0; }
 .detalle-producto-modal > .modal-seccion > * { flex: none; }
@@ -22,7 +22,7 @@
 /* La referencia que abrió el modal. `:not(#_)` gana a la cebra y al hover globales de las tablas. */
 .detalle-producto-modal .detalle-desglose tbody tr.resaltada td:not(#_) { background: var(--resaltada-fondo); font-weight: 500; }
 .detalle-producto-modal .detalle-desglose tbody tr.resaltada td.agotado:not(#_) { font-weight: 700; }
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .detalle-producto-modal .detalle-desglose :is(th, td) { padding-left: 10px; padding-right: 10px; }
   .detalle-producto-modal .detalle-desglose tbody td { height: 48px; box-sizing: border-box; white-space: nowrap; }
   .detalle-producto-modal .detalle-desglose th.col-numero { text-align: right; }

@@ -186,3 +186,56 @@ export function useEscape(esTope: boolean, solicitarCierre: () => void) {
     return () => document.removeEventListener('keydown', alPulsar, true)
   }, [esTope, solicitarCierre])
 }
+
+/**
+ * Botón «atrás» (Android) y gesto de regreso (iOS) con un diálogo abierto (H-12, A-05): en vez de salir
+ * de la pantalla cierran el diálogo, por el mismo camino de la X (`solicitarCierre`), así que también
+ * pregunta «¿Salir sin guardar?». Al abrir se agrega una entrada al historial; si el diálogo se cierra
+ * por otra vía (X, Cancelar, guardar) esa entrada se quita. Solo atiende el diálogo de encima.
+ */
+const MARCA_HISTORIAL = '__dialogoAtras'
+const atenciones = new Map<number, { esTope: () => boolean; atender: () => void }>()
+let atrasPorIgnorar = 0
+let oyendoAtras = false
+
+function alRetroceder() {
+  if (atrasPorIgnorar > 0) { atrasPorIgnorar -= 1; return }
+  for (const a of atenciones.values()) if (a.esTope()) { a.atender(); return }
+}
+
+function entradaDeDialogo(): boolean {
+  const estado = window.history.state as Record<string, unknown> | null
+  return !!estado && estado[MARCA_HISTORIAL] === true
+}
+
+export function useAtrasCierraDialogo(esTope: boolean, solicitarCierre: () => void) {
+  const cierre = useRef(solicitarCierre)
+  cierre.current = solicitarCierre
+  const tope = useRef(esTope)
+  tope.current = esTope
+  const id = useRef(0)
+  if (id.current === 0) id.current = ++secuenciaDialogo
+
+  useEffect(() => {
+    const propio = id.current
+    let puesta = false
+    const poner = () => {
+      window.history.pushState({ ...(window.history.state as object | null), [MARCA_HISTORIAL]: true }, '')
+      puesta = true
+    }
+    // En el siguiente turno: el doble montaje de desarrollo no deja entradas de sobra.
+    const espera = window.setTimeout(poner, 0)
+    if (!oyendoAtras) { window.addEventListener('popstate', alRetroceder); oyendoAtras = true }
+    atenciones.set(propio, {
+      esTope: () => tope.current,
+      // La entrada ya se gastó con «atrás»: se vuelve a poner por si el diálogo pregunta o no puede cerrarse.
+      atender: () => { poner(); cierre.current() },
+    })
+    return () => {
+      window.clearTimeout(espera)
+      atenciones.delete(propio)
+      // Si se cerró por otra vía y la entrada sigue ahí encima, se quita; si la pantalla ya cambió, no se toca.
+      if (puesta && entradaDeDialogo()) { atrasPorIgnorar += 1; window.history.back() }
+    }
+  }, [])
+}

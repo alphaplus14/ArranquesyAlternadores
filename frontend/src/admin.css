@@ -414,7 +414,7 @@ html.app-admin .pagina-agotados .medidas .medida:nth-child(3n+3) { border-left-c
 
 /* ───────────── 25. Campana con actividad y pantalla Actividad (S-180) ───────────── */
 /* Pestañas «Alertas» y «Actividad» en la cabeza del panel. */
-html.app-admin .centro-alertas.con-actividad .centro-panel { width: min(26rem, calc(100vw - 24px)); max-height: min(70vh, 38rem); }
+html.app-admin .centro-alertas.con-actividad .centro-panel { width: min(26rem, calc(100vw - 24px)); max-height: min(70vh, 38rem); max-height: min(70dvh, 38rem); }
 html.app-admin .centro-pestanas { display: flex; gap: 2px; align-self: stretch; }
 html.app-admin button.centro-pestana {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;

@@ -1,7 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBloquearScroll } from '../hooks/useBloquearScroll'
-import { ATRIBUTO_DIALOGO, ContextoCierreDialogo, useClicEnFondo, useEscape, useSalidaDialogo, useTope } from './dialogoCierre'
+import { ATRIBUTO_DIALOGO, ContextoCierreDialogo, useClicEnFondo, useEscape, useAtrasCierraDialogo, useSalidaDialogo, useTope } from './dialogoCierre'
 import DialogoSalir from './DialogoSalir'
 // Tab y Shift+Tab no salen del diálogo (el lector de la venta queda detrás), pero sí alcanzan el centro de alertas (S-158).
 import { atraparTab } from './foco'
@@ -96,6 +96,7 @@ export default function Dialogo({
   useBloquearScroll()
   const { contexto, preguntando, seguirEditando } = useSalidaDialogo({ cajaRef, onCerrar, pendiente, modificado, confirmarSalida })
   useEscape(esTope, contexto.solicitarCierre)
+  useAtrasCierraDialogo(esTope, contexto.solicitarCierre)
   const fondo = useClicEnFondo(contexto.solicitarCierre)
 
   const caja = (

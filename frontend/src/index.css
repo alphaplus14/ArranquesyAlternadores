@@ -271,7 +271,7 @@ input:not([type='checkbox']):not([type='radio']):focus-visible, select:focus-vis
 .tabla-rejilla .dos-lineas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
 
 /* Barra y menú, al estilo del cascarón claro: tarjeta flotante, rótulos en mayúsculas. */
-.marco { min-height: 100vh; background: var(--fondo); }
+.marco { min-height: 100vh; min-height: 100dvh; background: var(--fondo); }
 .barra-superior {
   height: 4rem;
   display: flex;
@@ -815,9 +815,9 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 @keyframes centro-late { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
 .centro-panel {
   display: none; flex-direction: column;
-  width: min(22rem, calc(100vw - 24px)); max-height: min(60vh, 32rem);
+  width: min(22rem, calc(100vw - 24px)); max-height: min(60vh, 32rem); max-height: min(60dvh, 32rem);
   background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio);
-  box-shadow: 0 12px 32px rgba(14, 26, 51, 0.22); overflow: hidden;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--texto) 22%, transparent); overflow: hidden;
 }
 .centro-alertas.abierto .centro-panel { display: flex; animation: aviso-entra 180ms ease-out; }
 .centro-panel-cabeza {
@@ -861,7 +861,7 @@ tr.reversado td:has(.icono-accion) { text-decoration: none; }
 .centro-vista {
   display: flex; align-items: flex-start; gap: 8px; max-width: min(22rem, calc(100vw - 24px)); text-align: left;
   padding: 8px 12px; border-radius: 10px; border: 0; font-weight: 600; font-size: 0.88rem; line-height: 1.3;
-  box-shadow: 0 8px 24px rgba(14, 26, 51, 0.22); animation: aviso-entra 180ms ease-out;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--texto) 22%, transparent); animation: aviso-entra 180ms ease-out;
 }
 .centro-vista span:last-child { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
 .centro-vista.ok { background: var(--ok-fondo); color: var(--ok); }
@@ -1973,6 +1973,11 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .ajustes-motivo { grid-template-columns: 1fr; }
   .filtros-ajustes label { flex: 1 1 140px; min-width: 0; }
   .filtros-ajustes select, .filtros-ajustes input { width: 100%; box-sizing: border-box; }
+  .barra-lote button { width: 100%; }
+  .unidades-ajuste { text-align: right; }
+}
+/* H-09: las tablas apilables pasan a tarjetas a 767 px o menos (iPad vertical y celulares en horizontal). */
+@media (max-width: 767px) {
   /* Apilada, la tabla es una lista de tarjetas: el marco del contenedor sobra. */
   .tabla-desplazable:has(> .tabla-apilable) { border: 0; background: transparent; overflow: visible; }
   .tabla-apilable thead { display: none; }
@@ -1991,8 +1996,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
   .tabla-apilable td.celda-accion button, .tabla-apilable td[data-etiqueta] > button.enlace { min-height: 44px; }
   .tabla-apilable td.celda-accion button { flex: 1; width: 100%; }
   .tabla-apilable td.celda-accion { text-align: left; padding-top: 8px; }
-  .tabla-apilable td.celda-accion button, .barra-lote button { width: 100%; }
-  .unidades-ajuste { text-align: right; }
+  .tabla-apilable td.celda-accion button { width: 100%; }
 }
 
 /* RF-22: stock mínimo. */
@@ -2017,7 +2021,7 @@ tr.fila-con-error td { background: var(--error-fondo); }
 .tabla-agotados .col-universal { position: relative; }
 .tabla-agotados .col-universal .insignia { white-space: nowrap; cursor: help; }
 .tabla-agotados .col-universal .insignia svg { flex: none; width: 14px; height: 14px; }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .tabla-apilable td[data-etiqueta] > span, .desglose-minimo { text-align: right; overflow-wrap: anywhere; }
   .tabla-bajo-minimo .col-numero { text-align: right; }
 }
@@ -2333,13 +2337,14 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .tabla-caja td.acciones-fila { gap: 6px; }
 /* En escritorio la celda sigue siendo celda de tabla. Si es flex, la columna se encoge
    y los iconos se salen hacia la izquierda, encima de «Estado». */
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .tabla-caja td.acciones-fila { display: table-cell; vertical-align: middle; }
   .tabla-caja td.acciones-fila .icono-accion { display: inline-grid; vertical-align: middle; }
   .tabla-caja td.acciones-fila .icono-accion + .icono-accion { margin-left: 6px; }
 }
-@media (max-width: 639px) {
-  .tabla-caja.tabla-apilable td.acciones-fila { justify-content: flex-end; }
+@media (max-width: 767px) {
+  /* H-01: la celda de acciones ocupa toda la tarjeta (el «width: 1%» de escritorio la dejaba en 20 px y los botones salían por la izquierda). */
+  .tabla-caja.tabla-apilable td.acciones-fila { width: 100%; justify-content: flex-end; }
   .tabla-caja.tabla-apilable td.acciones-fila::before { margin-right: auto; }
   .tabla-caja.tabla-apilable td.acciones-fila .icono-accion { flex: none; width: 44px; height: 44px; }
 }
@@ -2501,7 +2506,7 @@ th.boton-fila-columna.boton-fila-triple, td.boton-fila-columna.boton-fila-triple
 @media (max-width: 639px), (pointer: coarse) {
   .boton.boton-fila { min-height: 44px; }
 }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .tabla-apilable td.boton-fila-columna { width: auto; text-align: left; white-space: normal; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta] { display: block; }
   .tabla-apilable td.boton-fila-columna[data-etiqueta]::before { display: block; margin-bottom: 4px; }
@@ -2803,7 +2808,7 @@ button.preferencias-switch[aria-checked="true"] span { transform: translateX(18p
 .buscador-ref .escaner { width: 100%; box-sizing: border-box; }
 .buscador-ref-lista {
   position: absolute; left: 0; top: calc(100% + 2px); width: 100%; box-sizing: border-box; z-index: 30;
-  max-height: min(24rem, 60vh); overflow-y: auto;
+  max-height: min(24rem, 60vh); max-height: min(24rem, 60dvh); overflow-y: auto;
   border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: var(--sombra-pop);
 }
 .buscador-ref-lista ul { list-style: none; margin: 0; padding: 4px; }
@@ -4140,7 +4145,7 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 }
 .fila-grupo th strong { font-weight: 600; }
 .fila-grupo th span { font-weight: 400; color: var(--suave); }
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .tabla-agotados { table-layout: fixed; width: 100%; }
   .tabla-agotados col.c-codigo { width: 16%; }
   .tabla-agotados col.c-descripcion { width: auto; }
@@ -4323,3 +4328,110 @@ html[data-tema='oscuro'] .barra-compras .filtro-mes:disabled, html[data-tema='os
 .barra-lista.barra-cartera > .barra-filtros-busqueda { flex: 1 1 0; min-width: 0; }
 .barra-lista.barra-cartera .barra-filtros-campo input, .barra-lista.barra-cartera .barra-filtros-campo select, .barra-cartera > .chip-filtro, .barra-cartera .ghost-limpiar { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; }
 @media (max-width: 768px) { .barra-lista.barra-cartera > .barra-filtros-busqueda { flex-basis: 100%; } }
+
+/* ==========================================================================
+   S-190: presentación en celulares y tabletas (revisión del 11-dic-2026, H-xx y B-xx).
+   Solo presentación y comportamiento táctil: no cambia datos ni la letra de escritorio.
+   ========================================================================== */
+
+/* B-09: Safari no agranda el texto al girar el celular. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* H-02: Safari del iPhone acerca la pantalla al tocar un campo de menos de 16 px. En pantallas táctiles y angostas,
+   los campos miden 16 px o más (en rem, así crecen con «Tamaño de letra»). `:not(#_)` gana a las reglas por clase. */
+@media (pointer: coarse), (max-width: 767px) {
+  input:not(#_):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  select:not(#_), textarea:not(#_) { font-size: max(1rem, 16px); }
+}
+@supports (-webkit-touch-callout: none) {
+  input:not(#_):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  select:not(#_), textarea:not(#_) { font-size: max(1rem, 16px); }
+}
+
+/* H-16, H-19: objetivos táctiles de 44 px en pantallas táctiles; los enlaces de texto amplían su área sin cambiar el renglón. */
+@media (pointer: coarse) {
+  .icono-boton:not(#_) { width: max(2.75rem, 44px); height: max(2.75rem, 44px); }
+  .paginacion button { min-width: max(2.75rem, 44px); height: max(2.75rem, 44px); }
+  .paginacion-controles { gap: 6px; }
+  .menu a { min-height: 44px; box-sizing: border-box; }
+  button.pestana { min-height: 44px; box-sizing: border-box; }
+  .flecha-universal { min-width: 44px; min-height: 44px; }
+  .modal-pie button, .modal-pie .boton, .modal-pie a.boton { min-height: 44px; }
+  .menu-grupo-boton { min-height: 44px; }
+}
+.enlace, .accion-campo { position: relative; }
+@media (pointer: coarse), (max-width: 767px) {
+  .enlace::after, .accion-campo::after { content: ''; position: absolute; inset: -6px -2px; }
+  .accion-campo { min-height: 24px; }
+}
+
+/* B-03, H-23: la letra no baja de 12 px en celular (solo lo que hoy queda por debajo). */
+@media (pointer: coarse), (max-width: 767px) {
+  :root { --letra-tabla-th: max(0.75rem, 12px); --letra-tabla-sec: max(0.8rem, 12px); }
+  .menu-grupo:not(#_), .pie-legal:not(#_), .pie-legal a:not(#_), .menu-contador:not(#_), .centro-contador, .chip:not(#_), .pestana-cuenta,
+  .panel-filtros-cuenta, .mov-titulo .chip, .tabla-compras tbody td.col-documento .chip.corregida,
+  .caja-tabla-movimientos .mov-etiquetas .chip, .costos-tabla .costos-linea .chip, .resumen-totales-concepto > span,
+  .documento-datos dt, .documento-cifras dt, .modal-seccion h3, .referencia-grilla .ayuda { font-size: max(0.75rem, 12px); }
+  .resumen.resumen-bajo .medida-pie { font-size: max(0.75rem, 12px); line-height: 1.25; }
+}
+
+/* H-20, B-01: el cajón no ocupa toda la pantalla: siempre queda un trozo del velo para cerrarlo con un toque. */
+@media (max-width: 960px) {
+  .menu { max-width: calc(100vw - 48px); }
+  .menu-interior { width: min(17rem, calc(100vw - 48px)); }
+}
+/* El fondo no se desplaza mientras el cajón está abierto. */
+.menu-interior { overscroll-behavior: contain; }
+
+/* B-06, H-24: celular en horizontal: barra superior de 48 px y diálogos que aprovechan el alto. */
+@media (max-height: 500px) and (max-width: 1000px) {
+  :root { --alto-barra: 48px; }
+  .barra-superior { height: 48px; }
+  .logo-empresa { height: 2.4rem; }
+  img.logo-oscuro.logo-empresa { height: 2.2rem; }
+  .menu { top: calc(48px + 8px); }
+  .menu-abierto .velo { inset: 48px 0 0 0; }
+  .menu-usuario-panel { top: calc(48px + 8px); }
+  .modal.modal-cuenta, .modal-ficha, .modal.modal-ingreso, .modal.modal-proveedor { padding: 8px 16px; }
+  .modal-cuenta .cuenta-modal, .ficha-modal { max-height: calc(100dvh - 16px); }
+  .modal-cabeza { padding-top: 10px; padding-bottom: 10px; }
+  .modal-pie { padding-top: 8px; padding-bottom: 8px; }
+}
+
+/* H-14: Nueva / Editar referencia: la cabecera y el pie fijos van pegados al borde (el relleno vertical de la caja dejaba
+   ver el contenido por encima y por debajo) y el alto máximo sigue a la pantalla visible de Safari. */
+.ficha-modal.referencia-modal { padding: 0 20px; max-height: 92vh; max-height: 92dvh; }
+.referencia-modal .modal-cabeza { padding-top: 20px; }
+.referencia-modal .modal-pie { padding-bottom: 20px; }
+@media (max-width: 719px) {
+  .ficha-modal.referencia-modal { padding: 0 14px; }
+}
+
+/* H-05: «Ver documento»: la tabla de ítems cabe en 280 px: el código se parte donde haga falta y la cifra no se corta. */
+.documento-items td:first-child, .documento-items th:first-child { min-width: 0; overflow-wrap: anywhere; }
+.documento-items .cifra { padding-left: 8px; }
+
+/* H-22: el pie de un diálogo pasa a otra línea si no cabe; «Restablecer» queda en su propia fila en pantallas angostas. */
+.modal-pie { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .modal-pie .preferencias-restablecer { flex: 1 1 100%; margin-right: 0; }
+}
+
+/* H-06: encabezado del detalle: los botones pasan a su propia fila y el título largo se parte. */
+@media (max-width: 767px) {
+  .encabezado-volver { flex-wrap: wrap; }
+  .encabezado-volver > .ingreso-acciones { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+  .encabezado-volver h1 { overflow-wrap: anywhere; }
+}
+
+/* H-21: pestañas que se desplazan: un degradado en el borde avisa que hay más (y el segmentado nunca se sale de su tarjeta). */
+.pestanas {
+  background:
+    linear-gradient(to right, var(--panel, #fff) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--panel, #fff) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--texto) 22%, transparent), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--texto) 22%, transparent), transparent) right center / 10px 100% no-repeat scroll;
+}
+.segmentado { max-width: 100%; }
+
+.paginacion { flex-wrap: wrap; }

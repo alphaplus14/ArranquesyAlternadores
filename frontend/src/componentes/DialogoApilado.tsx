@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from '
 import { createPortal } from 'react-dom'
 import { atraparTab } from './foco'
 import { useBloquearScroll } from '../hooks/useBloquearScroll'
-import { ATRIBUTO_DIALOGO, ContextoCierreDialogo, useClicEnFondo, useEscape, useSalidaDialogo, useTope } from './dialogoCierre'
+import { ATRIBUTO_DIALOGO, ContextoCierreDialogo, useClicEnFondo, useEscape, useAtrasCierraDialogo, useSalidaDialogo, useTope } from './dialogoCierre'
 import DialogoSalir from './DialogoSalir'
 
 /**
@@ -46,6 +46,7 @@ export default function DialogoApilado({ titulo, nota, onCerrar, onEnviar, pie, 
   const esTope = useTope()
   const { contexto, preguntando, seguirEditando } = useSalidaDialogo({ cajaRef, onCerrar, pendiente, modificado, confirmarSalida })
   useEscape(esTope, contexto.solicitarCierre)
+  useAtrasCierraDialogo(esTope, contexto.solicitarCierre)
   const fondo = useClicEnFondo(contexto.solicitarCierre)
 
   return createPortal(

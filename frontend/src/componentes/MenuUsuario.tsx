@@ -79,6 +79,18 @@ export default function MenuUsuario({ usuario, onEditarCuenta, onPreferencias, o
     }
   }, [abierto])
 
+  // B-02: Escape lo cierra aunque el foco no esté dentro del panel (por ejemplo, tras tocar la pastilla en un celular).
+  useEffect(() => {
+    if (!abierto) return
+    const alPulsar = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      setAbierto(false)
+      boton.current?.focus()
+    }
+    document.addEventListener('keydown', alPulsar)
+    return () => document.removeEventListener('keydown', alPulsar)
+  }, [abierto])
+
   const alTeclearBoton = (e: KeyboardEvent<HTMLButtonElement>) => {
     // Enter y Espacio ya hacen clic en un botón; la flecha abajo también abre.
     if (e.key === 'ArrowDown' && !abierto) {
