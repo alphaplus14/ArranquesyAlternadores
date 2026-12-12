@@ -19,6 +19,7 @@ use App\Models\VentaPago;
 use App\Support\RangoFechas;
 use App\Support\TotalesVenta;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +38,7 @@ class VentaService
         private readonly InventarioService $inventario,
         private readonly ResolverCodigoService $resolver,
         private readonly CajaService $caja,
+        private readonly EventosActividad $actividad,
     ) {}
 
     /**
@@ -120,7 +122,7 @@ class VentaService
         }
 
         return DB::transaction(function () use ($ids, $actor) {
-            $descartadas = 0;
+            $descartadas = [];
             $ahora = now();
 
             foreach ($ids as $id) {
@@ -144,10 +146,13 @@ class VentaService
                     'usuario_id' => $actor?->id,
                     'created_at' => $ahora,
                 ]);
-                $descartadas++;
+                $descartadas[] = $venta->id;
+            }
+            if ($descartadas !== []) {
+                $this->actividad->ventasDescartadas($descartadas, $actor); // S-180: un evento por descarte
             }
 
-            return $descartadas;
+            return count($descartadas);
         });
     }
 
@@ -312,6 +317,7 @@ class VentaService
                 'usuario_id' => $usuario->id,
                 'created_at' => now(),
             ]);
+            $this->actividad->preciosCambiados($venta, [$item->id => $anterior], $item->precio_unitario, $usuario); // S-180
 
             return $venta;
         });
@@ -359,6 +365,7 @@ class VentaService
             }
 
             $ahora = now();
+            $anteriores = [];
             foreach ($items as $item) {
                 $anterior = $item->precio_unitario;
                 $item->precio_unitario = $precio;
@@ -376,7 +383,9 @@ class VentaService
                     'usuario_id' => $usuario->id,
                     'created_at' => $ahora,
                 ]);
+                $anteriores[$item->id] = $anterior;
             }
+            $this->actividad->preciosCambiados($venta, $anteriores, $precio, $usuario); // S-180: el lote es un solo evento
 
             return $venta;
         });
@@ -465,6 +474,72 @@ class VentaService
                     'factura_contapyme' => $numero,
                     'valor_total' => CajaService::dinero($valor),
                     'estado' => EstadoVenta::Cerrada->value,
+                    'vence_el' => $venta->vence_el->toDateString(),
+                ], JSON_UNESCAPED_UNICODE),
+                'usuario_id' => $usuario->id,
+                'created_at' => now(),
+            ]);
+
+            return $venta;
+        });
+    }
+
+    /**
+     * S-169 (provisional): carga de prueba de la cartera de Contapyme. Registro de cartera como el de S-73/S-74
+     * (cliente + factura + valor con IVA, sin ítems, cerrado, sin tocar inventario ni caja), pero con la FECHA
+     * ORIGINAL del documento, vencimiento = esa fecha + plazo del cliente (S-11), sin exigir la caja de hoy
+     * abierta y marcado `saldo_cargado`: cuenta en saldos, cartera y vencimientos, y no como venta del período
+     * (panel, caja, meta, comparativo, devoluciones). `$valor` es el SALDO pendiente: los abonos antiguos no se
+     * registran. Único por (cliente, factura, número) entre los vigentes.
+     */
+    public function registrarSaldoCargado(int $clienteId, string $numero, string $fecha, string|int|float $valor, User $usuario): Venta
+    {
+        $valor = (string) $valor;
+        $numero = trim($numero);
+        if ($numero === '' || ! is_numeric($valor) || bccomp($valor, '0', 2) <= 0 || preg_match('/\.\d{3,}$/', $valor)) {
+            throw new ReglaInventarioException('Un saldo cargado necesita número y un valor mayor que 0 con máximo 2 decimales.', 422);
+        }
+
+        return DB::transaction(function () use ($clienteId, $numero, $fecha, $valor, $usuario) {
+            $cliente = Cliente::query()->lockForUpdate()->find($clienteId);
+            if (! $cliente || ! $cliente->activo) {
+                throw new ReglaInventarioException('Elija un cliente activo.', 422, ['errors' => ['cliente_id' => ['Elija un cliente activo.']]]);
+            }
+            if (Venta::query()->where('cliente_id', $cliente->id)->where('forma_pago', FormaPago::Credito->value)
+                ->where('tipo_documento', TipoDocumentoVenta::Factura->value)->where('factura_contapyme', $numero)
+                ->whereDoesntHave('reversos')->exists()) {
+                throw new ReglaInventarioException("Ya hay una venta a crédito vigente de {$cliente->nombre} con la factura {$numero}.", 422);
+            }
+
+            $venta = new Venta([
+                'usuario_id' => $usuario->id,
+                'forma_pago' => FormaPago::Credito,
+                'cliente_id' => $cliente->id,
+                'factura_contapyme' => $numero,
+                'tipo_documento' => TipoDocumentoVenta::Factura,
+                'valor_total' => $valor,
+            ]);
+            $venta->estado = EstadoVenta::Cerrada;
+            $venta->saldo_cargado = true;
+            // Mediodía local del día del documento: el «día» no se corre por la zona horaria.
+            $venta->cerrada_at = Carbon::parse($fecha, config('app.timezone'))->setTime(12, 0);
+            $venta->vence_el = $venta->cerrada_at->copy()->startOfDay()->addDays((int) $cliente->plazo_dias);
+            $venta->save();
+
+            Auditoria::insert([
+                'tabla' => 'ventas',
+                'registro_id' => $venta->id,
+                'campo' => '*',
+                'valor_anterior' => null,
+                'valor_nuevo' => json_encode([
+                    'forma_pago' => FormaPago::Credito->value,
+                    'cliente_id' => $cliente->id,
+                    'tipo_documento' => TipoDocumentoVenta::Factura->value,
+                    'factura_contapyme' => $numero,
+                    'valor_total' => CajaService::dinero($valor),
+                    'estado' => EstadoVenta::Cerrada->value,
+                    'saldo_cargado' => true,
+                    'cerrada_at' => $venta->cerrada_at->toDateString(),
                     'vence_el' => $venta->vence_el->toDateString(),
                 ], JSON_UNESCAPED_UNICODE),
                 'usuario_id' => $usuario->id,

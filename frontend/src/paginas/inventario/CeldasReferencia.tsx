@@ -8,9 +8,12 @@ import '../consulta/costos.css'
 import type { Modo } from './listado'
 import { sinPrecio } from './listado'
 import { CeldaUltimoCosto } from './CeldaUltimoCosto'
+import { MenuFila } from './MenuFila'
 
 export interface PropsCeldasReferencia {
   r: Referencia
+  /** Solo en las hijas de un universal. */
+  descripcionUniversal?: string | null
   modo: Modo
   verCostos: ReturnType<typeof useVerCostos>
   esAdmin: boolean
@@ -29,26 +32,24 @@ export interface PropsCeldasReferencia {
 }
 
 /** Celdas de una referencia (suelta o hija) y sus acciones, según el rol. */
-export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+export function CeldasReferencia({ r, descripcionUniversal, verCostos, esAdmin, esMostrador, puedeGestionar, confirmando, errorFila, cambiandoEstado, onEditar, onVerMovimientos, onCambiarEstado, onPedirDesactivar, onCancelarDesactivar, onCerrarError }: PropsCeldasReferencia) {
+  // La hija que repite la descripción de su universal se atenúa (no se oculta: sigue siendo buscable).
+  const repiteUniversal = !!descripcionUniversal && descripcionUniversal.trim().toUpperCase() === r.descripcion.trim().toUpperCase()
+  // Un hueco por acción aunque no aplique: los iconos quedan en la misma columna en todas las filas.
   const accionesReferencia = () => (
     <div role="cell" className="acciones-fila">
-      {onVerMovimientos && (
+      {onVerMovimientos ? (
         <button type="button" className="icono-accion" aria-label={`Ver movimientos de ${r.codigo_referencia}`} title="Ver movimientos (doble clic en la fila)" onClick={() => onVerMovimientos(r)}>
           <Icono nombre="inventario" />
         </button>
-      )}
-      {r.activo !== false && (
-        <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
-          <Icono nombre="editar" />
-        </button>
-      )}
+      ) : <span className="hueco-accion" />}
       {r.activo === false ? (
         <button type="button" className="icono-accion ok" aria-label={`Reactivar ${r.codigo_referencia}`} title="Reactivar" disabled={cambiandoEstado} onClick={() => onCambiarEstado(r, 'reactivar')}>
           <Icono nombre="reactivar" />
         </button>
       ) : (
-        <button type="button" className="icono-accion peligro" aria-label={`Desactivar ${r.codigo_referencia}`} title="Desactivar" onClick={() => onPedirDesactivar(r.id)}>
-          <Icono nombre="prohibido" />
+        <button type="button" className="icono-accion" aria-label={`Editar ${r.codigo_referencia}`} title="Editar" onClick={() => onEditar(r)}>
+          <Icono nombre="editar" />
         </button>
       )}
       {esAdmin && (
@@ -56,22 +57,27 @@ export function CeldasReferencia({ r, verCostos, esAdmin, esMostrador, puedeGest
           <Icono nombre="auditoria" />
         </Link>
       )}
+      {r.activo === false
+        ? <span className="hueco-accion" />
+        : <MenuFila etiqueta={`Más acciones de ${r.codigo_referencia}`} opciones={[{ texto: 'Desactivar', peligro: true, onElegir: () => onPedirDesactivar(r.id) }]} />}
     </div>
   )
 
   return (
     <>
       <div role="cell" className="corta celda-referencia" title={r.codigo_fabricante ? `${r.codigo_referencia} · código de barras ${r.codigo_fabricante}` : r.codigo_referencia}>
-        <strong className="nombre-fila">{r.codigo_referencia}</strong>
-        {r.activo === false && <span className="chip inactiva">Inactiva</span>}
-        {r.calidad && <> <ChipCalidad calidad={r.calidad} /></>}
+        <span className="referencia-linea">
+          <strong className="nombre-fila">{r.codigo_referencia}</strong>
+          <ChipCalidad calidad={r.calidad} />
+          {r.activo === false && <span className="chip inactiva">Inactiva</span>}
+        </span>
         {r.codigo_fabricante && r.codigo_fabricante.toUpperCase() !== r.codigo_referencia.toUpperCase() && (
           <small className="codigo-barras" aria-label={`Código de barras ${r.codigo_fabricante}`}>▮ {r.codigo_fabricante}</small>
         )}
       </div>
-      <div role="cell" data-etiqueta="Descripción" className="dos-lineas" title={r.descripcion}>{r.descripcion}</div>
-      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
-      <div role="cell" data-etiqueta="Precio" className="col-numero">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
+      <div role="cell" data-etiqueta="Descripción" className={`una-linea${repiteUniversal ? ' descripcion-repetida' : ''}`} title={r.descripcion}>{r.descripcion}</div>
+      <div role="cell" data-etiqueta="Proveedor" className="dos-lineas celda-proveedor" title={r.proveedor?.nombre}>{r.proveedor?.nombre}</div>
+      <div role="cell" data-etiqueta="Precio" className="col-numero celda-precio">{sinPrecio(r) ? <span className="chip sin-precio" title="No se puede vender hasta que el administrador le asigne un precio">Sin precio</span> : Number(r.precio_venta).toLocaleString('es-CO')}</div>
       {verCostos.ultimo && (
         <div role="cell" data-etiqueta="Costo" className="col-numero costos-celda">
           <CeldaUltimoCosto r={r} conEnlace={verCostos.historial} />

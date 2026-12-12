@@ -9,16 +9,27 @@ import ErrorCarga from '../../componentes/ErrorCarga'
 import { AvisoPagina } from '../../componentes/AvisoPagina'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import BarraFiltros from '../../componentes/BarraFiltros'
+import type { AtajoPeriodo } from '../../utilidades/atajosPeriodo'
 import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BarraAntiguedad from '../../componentes/cartera/BarraAntiguedad'
 import DialogoRegistrarAbono from '../../componentes/cartera/DialogoRegistrarAbono'
+import Icono from '../../componentes/Icono'
 import { pesos } from '../../componentes/numeros'
 import { fechaCorta } from '../../componentes/fechas'
 import { textoSaldo } from '../../utilidades/cartera'
-import { hoyEnBogota, mesCompleto } from '../../utilidades/periodos'
+import { rangoAtajo } from '../../utilidades/atajosPeriodo'
 import { TituloOculto } from '../../componentes/TituloOculto'
+
+/** S-102: «Este mes» arranca el día 1 y termina HOY (no el último día del mes); «Todo» deja las fechas vacías. */
+const ATAJOS_CARTERA: { valor: Exclude<AtajoPeriodo, 'personalizado'>; texto: string }[] = [
+  { valor: 'este_mes', texto: 'Este mes' },
+  { valor: 'mes_anterior', texto: 'Mes anterior' },
+  { valor: 'ultimos_90', texto: 'Últimos 90 días' },
+  { valor: 'este_anio', texto: 'Este año' },
+  { valor: 'todos', texto: 'Todo' },
+]
 
 const CERO = { al_dia: '0.00', d1_30: '0.00', d31_60: '0.00', d61_90: '0.00', mas_90: '0.00' }
 
@@ -31,7 +42,7 @@ export default function Cartera() {
   const { search: filtrosLista } = useLocation() // la miga de la ficha vuelve con estos filtros
   // S-89: filtros en la URL (se conservan al entrar a un cliente y volver).
   // Período: arranca en el mes actual (Bogotá) ya en la primera consulta; si el usuario vacía una fecha, queda vacía (`?desde=`).
-  const mes = mesCompleto(hoyEnBogota())
+  const mes = rangoAtajo('este_mes')
   const { filtros: f, fijar, activos, limpiar } = useFiltrosUrl({ q: '', saldo: '1', vencidos: '0', desde: mes.desde, hasta: mes.hasta }, '', 'pagina', ['desde', 'hasta'])
   const q = f.q
   const soloConSaldo = f.saldo === '1'
@@ -44,7 +55,7 @@ export default function Cartera() {
   const termino = q.trim() // el buscador de BarraFiltros ya espera 300 ms
 
   const filtros = { termino, soloConSaldo, soloVencidos, desde, hasta }
-  const { filas, resultado, info, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
+  const { filas, resultado, irA, cargando, error, reintentar } = useListaPaginada<ResumenCartera>({
     clave: ['cartera', filtros],
     filtros: { q, soloConSaldo, soloVencidos, desde, hasta },
     porPagina: { defecto: 25 }, // S-70
@@ -62,6 +73,8 @@ export default function Cartera() {
   })
   const lista = resultado as ListaCartera | undefined
   const t = lista?.totales
+  // La columna «Ventas del período» se decide con el total de toda la consulta, no con la página que se ve (los saldos cargados no cuentan).
+  const columnaPeriodo = enPeriodo && Number(t?.ventas_periodo_total ?? 0) > 0
 
   const cerrarAbono = () => {
     setAbonando(null)
@@ -69,10 +82,11 @@ export default function Cartera() {
   }
 
   return (
-    <div className="pila">
+    <div className="pila pagina-tabla-fija pagina-cartera">
       <TituloOculto>Cartera</TituloOculto>
       <Resumen
         clave="cartera-resumen"
+        bajo
         compacto={(
           <>
             <span>Cartera <strong>{t ? pesos(t.cartera_total) : '—'}</strong></span>
@@ -85,22 +99,33 @@ export default function Cartera() {
         <Medida etiqueta="Vencido" valor={t ? pesos(t.vencido_total) : '—'} pie={t ? `${t.clientes_vencidos} cliente(s)` : undefined} tono="rojo" icono="agotados" />
         <Medida etiqueta="Clientes con saldo" valor={t ? t.clientes_con_saldo : '—'} tono="amarillo" icono="persona" />
         {enPeriodo && <Medida etiqueta="Ventas del período" valor={t?.ventas_periodo_total ? pesos(t.ventas_periodo_total) : '—'} pie="a crédito, cerradas en el rango" tono="azul" icono="billetera" />}
-        <Medida etiqueta="Corte" valor={fechaCorta(lista?.corte ?? hoyEnBogota())} pie="hoy" tono="verde" icono="auditoria" />
       </Resumen>
 
-      <section className="tarjeta-pagina">
+      <section className="tarjeta-pagina tarjeta-tabla">
         <BarraFiltros
-          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, documento, n.º de venta o factura de Contapyme', etiqueta: 'Buscar' }}
-          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), fechasLibres: true }}
-          activos={activos}
+          busqueda={{ valor: q, onCambio: (v) => fijar({ q: v }), placeholder: 'Cliente, NIT, n.º de venta o factura', etiqueta: 'Buscar' }}
+          periodo={{ desde, hasta, onCambio: (d, h) => fijar({ desde: d, hasta: h }), atajos: ATAJOS_CARTERA, etiqueta: 'Ventas del período', agruparRango: true }}
+          activos={0} // «Limpiar» propio de Cartera (abajo): botón de ancho reservado, sin contador
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-cartera"
         >
-          <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloConSaldo} onChange={(e) => fijar({ saldo: e.target.checked ? '1' : '0' })} /> Solo con saldo</label>
-          <label className="casilla barra-filtros-check"><input type="checkbox" checked={soloVencidos} onChange={(e) => fijar({ vencidos: e.target.checked ? '1' : '0' })} /> Solo vencidos</label>
+          {/* Botones que se encienden (reemplazan las casillas); «Con saldo» arranca activo y no cuenta como filtro. */}
+          {/* S-124: interruptores de una sola píldora; activos con ✓ y tinte de acento (no el relleno de «Abonar»). Pulsar un botón activo lo apaga. */}
+          <button type="button" className={soloConSaldo ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloConSaldo} onClick={() => fijar({ saldo: soloConSaldo ? '0' : '1' })}>
+            {soloConSaldo && <span className="chip-check" aria-hidden>✓</span>}Con saldo
+          </button>
+          <button type="button" className={soloVencidos ? 'chip-cuenta chip-filtro chip-tinte activa' : 'chip-cuenta chip-filtro chip-tinte'} aria-pressed={soloVencidos} onClick={() => fijar({ vencidos: soloVencidos ? '0' : '1' })}>
+            {soloVencidos && <span className="chip-check" aria-hidden>✓</span>}Vencidos
+          </button>
+          {/* Siempre ocupa su lugar (ancho fijo): la fila no se mueve al aparecer; oculto y fuera del orden de tabulación si no hay nada que limpiar. */}
+          <span className="limpiar-reserva">
+            <button type="button" className="ghost-limpiar" aria-label="Limpiar los filtros y volver a los predeterminados" hidden={activos === 0} onClick={limpiar}>
+              <Icono nombre="filtro-limpiar" /><span>Limpiar</span>
+            </button>
+          </span>
         </BarraFiltros>
 
-        <BarraAntiguedad valores={t?.antiguedad ?? CERO} />
+        <BarraAntiguedad valores={t?.antiguedad ?? CERO} cajas />
         {aviso && <AvisoPagina tono="ok">{aviso}</AvisoPagina>}
 
         {filas.length === 0 && error ? (
@@ -108,10 +133,10 @@ export default function Cartera() {
         ) : filas.length === 0 ? (
           <p className="vacio vacio-recuadro">{cargando ? 'Cargando…' : 'Ningún cliente con esos filtros.'}</p>
         ) : (
-          <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable">
+          <div role="region" aria-label="Cartera (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena tabla-cartera-caja" aria-busy={cargando}>
           <table className={cargando ? 'tabla-apilable tabla-cartera actualizando' : 'tabla-apilable tabla-cartera'}>
             <caption className="solo-lector">Clientes con su saldo, mayor saldo primero</caption>
-            <thead><tr><th>Cliente</th>{enPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
+            <thead><tr><th>Cliente</th>{columnaPeriodo && <th className="col-numero">Ventas del período</th>}<th className="col-numero">Saldo</th><th className="col-numero">Vencido</th><th>Próximo vencimiento</th><th className="boton-fila-columna boton-fila-doble">Acciones</th></tr></thead>
             <tbody>
               {filas.map((f) => f.cliente && (
                 <tr key={f.cliente.id}>
@@ -125,7 +150,7 @@ export default function Cartera() {
                       )}
                     </span>
                   </td>
-                  {enPeriodo && <td data-etiqueta="Ventas del período" className="col-numero">{pesos(f.ventas_periodo ?? '0')}</td>}
+                  {columnaPeriodo && <td data-etiqueta="Ventas del período" className="col-numero">{pesos(f.ventas_periodo ?? '0')}</td>}
                   <td data-etiqueta="Saldo" className="col-numero">
                     {f.saldo_a_favor ? <span className="chip saldo-favor">{textoSaldo(f.saldo)}</span> : <strong>{pesos(f.saldo)}</strong>}
                     {/* S-140: saldo a favor por aplicar a facturas (recibos con excedente). */}
@@ -133,19 +158,18 @@ export default function Cartera() {
                   </td>
                   <td data-etiqueta="Vencido" className={Number(f.vencido) > 0 ? 'col-numero agotado' : 'col-numero'}>{pesos(f.vencido)}</td>
                   <td data-etiqueta="Próximo vencimiento">{f.proximo_vencimiento ? fechaCorta(f.proximo_vencimiento) : '—'}</td>
-                  <td className="celda-accion boton-fila-columna boton-fila-icono">
+                  <td className="celda-accion boton-fila-columna boton-fila-doble">
                     <div className="acciones-fila boton-fila-acciones">
                       <BotonFila
                         variante="ver"
-                        soloIcono
-                        etiqueta={f.coincidencia ? 'Ver venta' : 'Ver cartera'}
+                        cuadrado
+                        title="Ver cliente"
                         state={{ lista: filtrosLista }}
                         to={f.coincidencia ? `/cartera/${f.cliente.id}?q=${encodeURIComponent(`#${f.coincidencia.venta_id}`)}` : `/cartera/${f.cliente.id}`}
                         descripcion={f.coincidencia ? `Ver la venta #${f.coincidencia.venta_id} de ${f.cliente.nombre}` : `Ver la cartera de ${f.cliente.nombre}`}
                       />
                       <BotonFila
                         variante="pagar"
-                        soloIcono
                         etiqueta="Abonar"
                         // S-79: el abono va a una venta con saldo; sin saldo no hay a cuál.
                         disabled={!f.cliente.activo || Number(f.saldo) <= 0}
@@ -162,7 +186,6 @@ export default function Cartera() {
           </div>
         )}
         <Paginacion pagina={resultado} onCambiar={irA} />
-        {info && info.total > 0 && <p className="ayuda">Mostrando {filas.length} de {info.total} clientes.</p>}
       </section>
 
       {abonando?.cliente && (

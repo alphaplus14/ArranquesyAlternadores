@@ -47,9 +47,13 @@ export type IconoNombre =
   | 'edificio'
   | 'calendario'
   | 'filtro'
+  | 'filtro-limpiar'
   | 'recibo'
   | 'objetivo'
   | 'check'
+  | 'puntos'
+  | 'candado'
+  | 'info'
 
 /** Trazos propios, trazo continuo al estilo de un tablero (sin fuente de iconos). */
 export default function Icono({ nombre }: { nombre: IconoNombre }) {
@@ -61,6 +65,7 @@ export default function Icono({ nombre }: { nombre: IconoNombre }) {
 }
 
 const trazos: Record<IconoNombre, ReactNode> = {
+  info: <g><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.6h.01" /></g>, // S-47: aviso informativo
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   caja: <path d="M3.5 7.5 12 3.5l8.5 4L12 11.5 3.5 7.5zM3.5 7.5V16L12 20.5 20.5 16V7.5M12 11.5V20.5" />,
   venta: <path d="M4 5h1.8l1.6 9.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.75L20 8H7.2M9 20.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zM17 20.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z" />,
@@ -81,11 +86,13 @@ const trazos: Record<IconoNombre, ReactNode> = {
   salir: <path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l-4-4 4-4M6 12h10" />,
   ojo: <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
   'ojo-cerrado': <path d="M3 3l18 18M10.6 6.1A10.4 10.4 0 0 1 12 5.8c6.6 0 10 6.2 10 6.2a17 17 0 0 1-3.1 3.6M6.3 6.4C3.9 8.2 2 12 2 12s3.4 6.2 10 6.2a10 10 0 0 0 3.8-.8" />,
+  puntos: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   editar: <path d="M11 4H4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />,
   activar: <path d="M5 12.5l5 5L19.5 7" />,
   desactivar: <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM7.2 7.2l9.6 9.6" />,
   clave: <g><circle cx="7.5" cy="15.5" r="3.5" /><path d="M10.6 13.4L21 3M16 8l2 2M19 5l2 2" /></g>,
   chevron: <path d="M6 9l6 6 6-6" />,
+  candado: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,
   tabla: <g><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M4 14.5h16M10 10v9" /></g>,
   configuracion: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
   inventario: <path d="M9 3.5h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8.5 12h7M8.5 16h4.5" />,
@@ -102,6 +109,7 @@ const trazos: Record<IconoNombre, ReactNode> = {
   edificio: <g><path d="M5 20V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v14M15 10h3a1 1 0 0 1 1 1v9M3.5 20h17" /><path d="M8.5 9h3M8.5 12.5h3M8.5 16h3" /></g>, // RF-16: proveedor
   calendario: <g><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></g>, // RF-16: fecha
   filtro: <path d="M3 5h18L14 12.4V19l-4 2v-8.6L3 5z" />,
+  'filtro-limpiar': <path d="M3 5h18L14 12.4V19l-4 2v-8.6L3 5zM3 21L21 3" />,
   salida: <g><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4" /><path d="M13 8l4 4-4 4M8 12h9" /></g>,
   entrada: <g><path d="M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M11 8l-4 4 4 4M16 12H7" /></g>,
   devolucion: <g><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H12" /></g>,

@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import { useAvisoTexto } from '../../componentes/Avisos'
+import { useAviso, useAvisoTexto } from '../../componentes/Avisos'
 import type { Pagina, Rol, Usuario } from '../../api/tipos'
 import { useAuth } from '../../auth/AuthProvider'
-import { normalizarUsuario } from '../../auth/nombreUsuario'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
-import { useAviso } from '../../componentes/Avisos'
 import Confirmar from '../../componentes/Confirmar'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
 import Icono from '../../componentes/Icono'
@@ -15,21 +13,22 @@ import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
 import BotonCancelar from '../../componentes/BotonCancelar'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import DialogoAgregarUsuario from './DialogoAgregarUsuario'
+import { ROL, ROLES_EMPLEADO } from './rolesUsuario'
 
 type Confirmacion =
   | { tipo: 'rol'; id: number; nombre: string; desde: Rol; hacia: Rol }
   | { tipo: 'activo'; id: number; nombre: string; activo: boolean }
 
-const ROLES: Rol[] = ['admin', 'logistica', 'mostrador', 'contable']
-/** Un empleado cambia entre estos roles; un admin nuevo se crea como cuenta nueva. */
-const ROLES_EMPLEADO: Rol[] = ['logistica', 'mostrador', 'contable']
-const ROL: Record<Rol, string> = { admin: 'Administrador', logistica: 'Logística', mostrador: 'Mostrador', contable: 'Contable' }
-
-/** Usuarios: no se borran, se desactivan. Las cuentas admin están protegidas (el backend lo exige). */
+/**
+ * Usuarios: no se borran, se desactivan. Las cuentas admin están protegidas (el backend lo exige).
+ * S-171: el alta va en una modal («Agregar usuario»).
+ */
 export default function Usuarios() {
   const qc = useQueryClient()
+  const avisos = useAviso()
   const { usuario: yo } = useAuth()
-  const [nuevo, setNuevo] = useState({ name: '', usuario: '', password: '', rol: 'mostrador' as Rol })
+  const [agregando, setAgregando] = useState(false)
   const [cambiandoClave, setCambiandoClave] = useState<Usuario | null>(null)
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
 
@@ -40,10 +39,9 @@ export default function Usuarios() {
   })
   const refrescar = () => qc.invalidateQueries({ queryKey: ['usuarios'] })
 
-  const crear = useMutation({ mutationFn: () => api.post('/usuarios', nuevo), onSuccess: () => { setNuevo({ name: '', usuario: '', password: '', rol: 'mostrador' }); refrescar() } })
   const cambiar = useMutation({ mutationFn: ({ id, ...datos }: Partial<Usuario> & { id: number }) => api.patch(`/usuarios/${id}`, datos), onSuccess: refrescar })
-  const error = confirmacion ? crear.error : (crear.error ?? cambiar.error)
-  useAvisoTexto(error ? mensajeError(error) : null)
+  // Con la confirmación abierta, su error se ve dentro de ella.
+  useAvisoTexto(!confirmacion && cambiar.error ? mensajeError(cambiar.error) : null)
 
   const pedirConfirmacion = (c: Confirmacion) => { cambiar.reset(); setConfirmacion(c) }
   const aplicarConfirmacion = () => {
@@ -95,32 +93,23 @@ export default function Usuarios() {
         <Medida etiqueta="Inactivos aquí" valor={resultado ? filas.length - activos : '—'} tono="rojo" icono="agotados" />
         <Medida etiqueta="Página" valor={info ? `${info.actual} / ${info.ultima}` : '—'} tono="amarillo" icono="auditoria" />
       </Resumen>
-    <section className="tarjeta-pagina">
-      <h2>Nuevo usuario</h2>
-      <form className="formulario en-linea" onSubmit={(e) => { e.preventDefault(); crear.mutate() }}>
-        <input required placeholder="Nombre" value={nuevo.name} onChange={(e) => setNuevo({ ...nuevo, name: e.target.value })} />
-        <input required placeholder="Usuario" aria-label="Usuario" autoComplete="off" autoCapitalize="none" spellCheck={false} value={nuevo.usuario} onChange={(e) => setNuevo({ ...nuevo, usuario: normalizarUsuario(e.target.value) })} />
-        <input required type="password" minLength={8} placeholder="Contraseña" value={nuevo.password} onChange={(e) => setNuevo({ ...nuevo, password: e.target.value })} />
-        <select value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Rol })}>
-          {ROLES.map((r) => <option key={r} value={r}>{ROL[r]}</option>)}
-        </select>
-        <button className="primario" disabled={crear.isPending}>Crear usuario</button>
-      </form>
-      </section>
-
       <section className="tarjeta-pagina">
-      <h2>Listado</h2>
+      <div className="fila-titulo">
+        <h2>Listado</h2>
+        <button type="button" className="primario boton-alta boton-44" onClick={() => setAgregando(true)}>Agregar usuario</button>
+      </div>
       <div role="region" aria-label="Usuarios (desplazable)" tabIndex={0} className="tabla-desplazable">
       <table>
-        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Contraseña</th></tr></thead>
+        {/* Reglas de diseño del admin: las acciones de la fila van como iconos (con su texto al pasar el mouse) en «Acciones». */}
+        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></tr></thead>
         <tbody>
           {filas.map((u) => u.rol === 'admin' ? (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
               <td>{u.name}</td>
               <td>{u.usuario}</td>
               <td>{ROL[u.rol]}</td>
-              <td>{u.activo ? 'Activo' : 'Inactivo'}</td>
-              <td><span className="chip">{u.id === yo?.id ? 'Tu cuenta · Mi cuenta' : 'Protegido'}</span></td>
+              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td className="boton-fila-columna boton-fila-icono"><span className="chip">{u.id === yo?.id ? 'Tu cuenta · Mi cuenta' : 'Protegido'}</span></td>
             </tr>
           ) : (
             <tr key={u.id} className={u.activo ? '' : 'reversado'}>
@@ -134,27 +123,28 @@ export default function Usuarios() {
                   {ROLES_EMPLEADO.map((r) => <option key={r} value={r}>{ROL[r]}</option>)}
                 </select>
               </td>
-              <td>
-                <button
-                  type="button"
-                  className={`icono-accion ${u.activo ? 'peligro' : 'ok'}`}
-                  title={u.activo ? 'Desactivar' : 'Activar'}
-                  aria-label={u.activo ? `Desactivar a ${u.name}` : `Activar a ${u.name}`}
-                  onClick={() => pedirConfirmacion({ tipo: 'activo', id: u.id, nombre: u.name, activo: u.activo !== false })}
-                >
-                  <Icono nombre={u.activo ? 'desactivar' : 'activar'} />
-                </button>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="icono-accion"
-                  title="Cambiar contraseña"
-                  aria-label={`Cambiar contraseña de ${u.name}`}
-                  onClick={() => setCambiandoClave(u)}
-                >
-                  <Icono nombre="clave" />
-                </button>
+              <td><span className={u.activo ? 'chip cerrada' : 'chip'}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+              <td className="boton-fila-columna boton-fila-icono">
+                <span className="boton-fila-acciones">
+                  <button
+                    type="button"
+                    className="icono-accion"
+                    title="Cambiar contraseña"
+                    aria-label={`Cambiar contraseña de ${u.name}`}
+                    onClick={() => setCambiandoClave(u)}
+                  >
+                    <Icono nombre="clave" />
+                  </button>
+                  <button
+                    type="button"
+                    className={`icono-accion ${u.activo ? 'peligro' : 'ok'}`}
+                    title={u.activo ? 'Desactivar' : 'Activar'}
+                    aria-label={u.activo ? `Desactivar a ${u.name}` : `Activar a ${u.name}`}
+                    onClick={() => pedirConfirmacion({ tipo: 'activo', id: u.id, nombre: u.name, activo: u.activo !== false })}
+                  >
+                    <Icono nombre={u.activo ? 'desactivar' : 'activar'} />
+                  </button>
+                </span>
               </td>
             </tr>
           ))}
@@ -164,6 +154,12 @@ export default function Usuarios() {
       <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
 
+      {agregando && (
+        <DialogoAgregarUsuario
+          onCerrar={() => setAgregando(false)}
+          onCreado={(nombre) => { setAgregando(false); refrescar(); avisos.mostrar('ok', `Usuario ${nombre} agregado.`, undefined, 5000) }}
+        />
+      )}
       {cambiandoClave && <CambiarClave usuario={cambiandoClave} onCerrar={() => setCambiandoClave(null)} />}
       {confirmacion && (
         <Confirmar

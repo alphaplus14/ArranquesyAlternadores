@@ -148,8 +148,8 @@ class ComparativoService
     private function primerRegistro(): ?string
     {
         $fechas = array_filter([
-            DB::table('ingresos')->where('estado', EstadoIngreso::Confirmado->value)->min('fecha'),
-            DB::table('ventas')->where('estado', EstadoVenta::Cerrada->value)->min('cerrada_at'),
+            DB::table('ingresos')->where('estado', EstadoIngreso::Confirmado->value)->where('saldo_inicial', false)->min('fecha'),
+            DB::table('ventas')->where('estado', EstadoVenta::Cerrada->value)->where('saldo_cargado', false)->min('cerrada_at'),
             DB::table('abonos_clientes')->min('fecha'),
             DB::table('pagos_proveedores')->min('fecha'),
         ]);

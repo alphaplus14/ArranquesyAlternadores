@@ -3,8 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // S-159: el CSS de los textos legales usa solo variables de S-151, definidas para claro y oscuro, con pares AA.
-// vitest no procesa CSS: se lee index.css (como en TemaOscuroMenuLogo.test.tsx).
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+// vitest no procesa CSS: se leen index.css (variables y pie) y legal.css (la página), como en TemaOscuroMenuLogo.test.tsx.
+const css = ['src/index.css', 'src/paginas/legal/legal.css'].map((f) => readFileSync(resolve(process.cwd(), f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
 const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), cuerpo: m[2] }))
 const legales = reglas.filter((r) => /\.(legal|pie-legal)\b/.test(r.selector))
 
@@ -25,9 +25,9 @@ function contraste(a: string, b: string) {
 }
 
 describe('S-159: estilos de los textos legales (tema claro / oscuro)', () => {
-  it('existen las reglas del pie, el menú y la página', () => {
+  it('existen las reglas del pie, el menú, el índice y la página', () => {
     const selectores = legales.map((r) => r.selector)
-    expect(selectores).toEqual(expect.arrayContaining(['.pie-legal a', '.menu .pie-legal', '.legal', '.legal-cabeza', '.legal-texto blockquote', '.legal-pendiente']))
+    expect(selectores).toEqual(expect.arrayContaining(['.pie-legal a', '.menu .pie-legal', '.legal', '.legal-cabeza', '.legal-texto blockquote', '.legal-indice', '.legal-pendiente']))
   })
 
   it('sin colores escritos a mano: solo var(--…) definidas en :root y en el tema oscuro', () => {
@@ -45,7 +45,9 @@ describe('S-159: estilos de los textos legales (tema claro / oscuro)', () => {
       ['--texto-suave', '--fondo-app'], // enlaces del pie (Login y páginas legales)
       ['--texto-suave', '--fondo-tarjeta'], // enlaces al final del menú lateral
       ['--texto', '--fondo-tarjeta'], // el texto legal
-      ['--alerta', '--aviso-fondo'], // aviso de borrador y [PENDIENTE: …]
+      ['--alerta', '--aviso-fondo'], // [PENDIENTE: …]
+      ['--texto', '--fila-par'], // filas alternas de las tablas
+      ['--texto-suave', '--fondo-tarjeta'], // enlaces del índice
       ['--texto', '--encabezado-tabla'], // encabezados de tabla
       ['--texto', '--suave-fondo'], // `código`
     ]

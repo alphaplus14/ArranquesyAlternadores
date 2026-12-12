@@ -8,6 +8,8 @@ alwaysApply: false
 
 ## Convenciones
 
+- Altas (S-171): agregar un usuario, un cliente o un empleado es un botón primario «Agregar …» que abre una modal (`componentes/Dialogo.tsx`) con todos los campos, cada uno con su etiqueta. Nunca un formulario abierto en la página.
+- Tipografía (S-170, regla 23): ver `tipografia.mdc`.
 - Todos los botones del panel de administración usan fondo sólido y un diseño conciso: los informativos y también los de desactivar o eliminar información. No basta un borde o un contorno. La regla no se limita a un solo tipo de botón.
 - Ejemplo señalado por el usuario: el botón «Ver informe» (`button.boton.secundario.boton-fila`, «Ver el informe de devoluciones del mes»). Falta confirmar el detalle exacto de esa etiqueta: en la llamada no se vio la referencia visual.
 - Toda tabla del panel de administración con demasiados datos va siempre paginada, para que no desborde el frontend. La cantidad de filas por página la decide el agente según las medidas del diseño; la paginación es obligatoria en todo caso.

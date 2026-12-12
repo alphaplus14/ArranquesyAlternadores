@@ -112,6 +112,7 @@ class DevolucionesService
         return DB::table('reversos as r')
             ->join('ventas as v', 'v.id', '=', 'r.venta_id')
             ->whereNotNull('r.valor')
+            ->where('v.saldo_cargado', false) // S-169: anular un saldo cargado no es una devolución
             ->where('r.es_correccion_captura', false) // S-152
             ->where('r.created_at', '>=', $ini)->where('r.created_at', '<', $fin)
             ->tap(fn ($q) => $this->filtrosComunes($q, $f, false))
@@ -145,6 +146,7 @@ class DevolucionesService
         return DB::table('ventas as v')
             ->where('v.estado', EstadoVenta::Cerrada->value)
             ->whereNotNull('v.valor_total')
+            ->where('v.saldo_cargado', false) // S-169
             ->where('v.cerrada_at', '>=', $ini)->where('v.cerrada_at', '<', $fin)
             ->tap(fn ($q) => $this->filtrosComunes($q, $f, false));
     }

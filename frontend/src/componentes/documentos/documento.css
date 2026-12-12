@@ -1,0 +1,15 @@
+/* S-124: modal de solo consulta de una venta o compra. Usa el marco y el scroll interno del diálogo «cuenta». */
+.documento-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.documento-datos .documento-ancho { grid-column: 1 / -1; }
+.documento-datos dt, .documento-cifras dt { color: var(--suave); font-size: 0.78rem; }
+.documento-datos dd, .documento-cifras dd { margin: 2px 0 0; }
+.documento-datos small, .documento-atenuado { color: var(--suave); }
+.documento-vencido { color: var(--peligro); font-weight: 600; }
+.documento-insignias { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.documento-insignias .chip { margin: 0; }
+.documento-cifras { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 12px 14px; border-radius: var(--radio); background: var(--suave-fondo); }
+.documento-cifras dd { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.documento-cifras .documento-pendiente { margin-left: auto; text-align: right; }
+.documento-items { width: 100%; }
+.documento-items small { display: block; color: var(--suave); }
+.documento-items .cifra { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

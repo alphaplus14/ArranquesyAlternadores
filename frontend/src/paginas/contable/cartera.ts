@@ -15,3 +15,16 @@ export function guardarVolver(detalle: string, url: string) {
 export function urlVolver(detalle: string, porDefecto: string): string {
   try { return sessionStorage.getItem(`volver:${detalle}`) ?? porDefecto } catch { return porDefecto }
 }
+
+export type VarianteVencimiento = 'vencida' | 'por-vencer' | 'lejana' | 'al-dia'
+
+/**
+ * RF-29 / RF-30: variante de la insignia de estado de un documento con saldo. Vencida → rojo; vence dentro de
+ * `avisoDias` (cartera.aviso_dias, el mismo umbral de la bandeja; el borde exacto cuenta como por vencer) → ámbar;
+ * más lejos → azul suave; sin vencimiento → verde. Sin el umbral cargado aún no se marca ámbar.
+ */
+export function varianteVencimiento(d: { vence_el: string | null; dias_vencido: number; dias_para_vencer: number }, avisoDias?: number): VarianteVencimiento {
+  if (d.dias_vencido > 0) return 'vencida'
+  if (!d.vence_el) return 'al-dia'
+  return avisoDias !== undefined && d.dias_para_vencer <= avisoDias ? 'por-vencer' : 'lejana'
+}

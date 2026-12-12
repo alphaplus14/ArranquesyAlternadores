@@ -115,9 +115,10 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     const encabezados = Array.from(document.querySelectorAll('.tabla-compras thead th')).map((t) => t.textContent)
     expect(encabezados.slice(0, 3)).toEqual(['Fecha', 'Creado', 'Tipo'])
     const celdas = Array.from(document.querySelectorAll('.tabla-compras tbody tr:first-child td')).map((c) => c.textContent)
-    expect(celdas[0]).toBe('2026-11-20') // el día del documento, como siempre
-    expect(celdas[1]).toBe('2026-12-01') // S-129: solo el día, en hora de Bogotá
-    expect(document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')?.getAttribute('title')).toContain('2026-12-01 15:46') // la hora queda en el tooltip (20:46 UTC)
+    expect(celdas[0]).toBe('20/11/2026') // el día del documento, en dd/mm/aaaa
+    expect(celdas[1]).toBe('01/12/2026') // S-129: solo el día, en hora de Bogotá
+    const titulo = document.querySelector('.tabla-compras tbody tr:first-child td.col-creado')!.getAttribute('title')!.replace(/\s/g, ' ')
+    expect(titulo).toContain('01/12/2026 3:46') // la hora queda en el tooltip (20:46 UTC)
   })
 
   it('un documento sin created_at muestra «—» en Creado', async () => {
@@ -149,5 +150,83 @@ describe('S-125: columna «Creado», «Acciones» y «Abrir»', () => {
     await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.orden).toBe('creados'))
     expect((screen.getByLabelText('Orden') as HTMLSelectElement).value).toBe('creados')
     expect(screen.queryByText(/filtros? activos?/)).toBeNull() // el orden no cuenta como filtro
+  })
+})
+
+describe('Compras: jerarquía de la tabla y de la barra', () => {
+  const conFilas = (filas: unknown[]) => get.mockImplementation(async (url: string) => (url === '/ingresos' ? pagina(filas) : url === '/ingresos/meses' ? { data: { data: [] } } : { data: [] }))
+
+  it('«Solo corregidas» es un chip que se activa, envía corregidos=1 y se puede desactivar', async () => {
+    montar()
+    await screen.findByText('F-100')
+    const u = userEvent.setup()
+    expect(screen.queryByRole('checkbox', { name: 'Solo corregidas' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false')
+    await u.click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    await waitFor(() => expect(llamadas('/ingresos').at(-1)![1].params.corregidos).toBe(1))
+    expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('true')
+    await u.click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Solo corregidas' }).getAttribute('aria-pressed')).toBe('false'))
+  })
+
+  it('S-169: un saldo inicial muestra la insignia «Saldo inicial» en Tipo (no «Factura»), una sola insignia en Estado y «—» en Unidades', async () => {
+    const proveedor = { nombre: 'COMERCIALIZADORA INTERNACIONAL DE LLANTAS S.A.S' }
+    conFilas([{ ...fila, id: 5, numero_documento: 'FP-9', saldo_inicial: true, unidades: null, proveedor }, { ...fila, id: 6, numero_documento: 'F-1', unidades: '0' }])
+    montar()
+    const filaSaldo = (await screen.findByText('FP-9')).closest('tr')!
+    const tipo = filaSaldo.querySelector('td.col-tipo')!
+    expect(within(tipo as HTMLElement).getByText('Saldo inicial').className).toContain('insignia')
+    expect(tipo.textContent).not.toContain('Factura')
+    // Estado: una sola insignia, «Confirmado» (la de Saldo inicial vive en Tipo).
+    const estado = filaSaldo.querySelector('td.col-estado')!
+    expect(estado.querySelectorAll('.insignia')).toHaveLength(1)
+    expect(estado.textContent).toBe('Confirmado')
+    // Unidades: «—» tenue, no «0»; el documento normal sigue mostrando su 0.
+    const unidades = filaSaldo.querySelector('td.col-unidades')!
+    expect(unidades.textContent).toBe('—')
+    expect(unidades.className).toContain('cero')
+    const normal = screen.getByText('F-1').closest('tr')!
+    expect(normal.querySelector('td.col-unidades')!.textContent).toBe('0')
+    expect(within(normal.querySelector('td.col-tipo') as HTMLElement).queryByText('Saldo inicial')).toBeNull()
+    expect(normal.querySelector('td.col-tipo')!.textContent).toBe('Factura')
+    // Proveedor: el nombre completo en el title de la celda.
+    expect(filaSaldo.querySelector('td.col-proveedor')!.getAttribute('title')).toBe('COMERCIALIZADORA INTERNACIONAL DE LLANTAS S.A.S')
+  })
+
+  it('el estado usa la insignia compartida: Borrador en ámbar y Confirmado en verde', async () => {
+    conFilas([{ ...fila, id: 1, estado: 'borrador', numero_documento: 'B-1' }, { ...fila, id: 2, estado: 'confirmado', numero_documento: 'C-1' }])
+    montar()
+    await screen.findByText('B-1')
+    expect(screen.getByText('Borrador', { selector: '.insignia' }).className).toContain('por-vencer')
+    expect(screen.getByText('Confirmado', { selector: '.insignia' }).className).toContain('al-dia')
+  })
+
+  it('«Corregida» va debajo del número, las unidades en 0 quedan tenues', async () => {
+    conFilas([{ ...fila, corregido: true, unidades: null }])
+    montar()
+    await screen.findByText('F-100')
+    expect(Array.from(document.querySelector('.celda-documento')!.children).map((h) => h.textContent)).toEqual(['F-100', 'Corregida'])
+    expect(document.querySelector('td.col-unidades.cero')?.textContent).toBe('0')
+  })
+
+  it('el conteo va solo en el pie, con el total filtrado del servidor y no con las filas de la página', async () => {
+    get.mockImplementation(async (url: string, o?: { params?: Record<string, unknown> }) => {
+      if (url === '/ingresos/meses') return { data: { data: [{ mes: '2026-11', total: 40 }] } }
+      if (url !== '/ingresos') return { data: [] }
+      const total = o?.params?.corregidos ? 3 : 40
+      return { data: { data: [fila], current_page: 1, last_page: 2, per_page: 25, total, from: 1, to: 1 } }
+    })
+    montar('/?q=F-1&proveedor=7&estado=confirmado&tipo=factura&mes=2026-11')
+    expect(await screen.findByText('40 registros')).toBeTruthy()
+    expect(llamadas('/ingresos')[0][1].params).toMatchObject({ q: 'F-1', proveedor_id: '7', estado: 'confirmado', tipo: 'factura', mes: '2026-11' })
+    expect(screen.queryByText(/de [\d.]+ documentos/)).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Solo corregidas' }))
+    expect(await screen.findByText('3 registros')).toBeTruthy()
+  })
+
+  it('con rango personalizado el pie muestra el total de ese rango', async () => {
+    montar('/?desde=2026-11-01&hasta=2026-11-30')
+    expect(await screen.findByText('1 registro')).toBeTruthy()
+    expect(llamadas('/ingresos')[0][1].params).toMatchObject({ desde: '2026-11-01', hasta: '2026-11-30' })
   })
 })

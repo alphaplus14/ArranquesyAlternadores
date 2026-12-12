@@ -40,11 +40,15 @@ afterEach(() => {
 })
 
 describe('S-159: páginas legales públicas', () => {
-  it('las tres rutas se ven sin sesión, con su texto, el aviso de borrador y sin mandar al Login', async () => {
+  it('las tres rutas se ven sin sesión, con su texto, un índice de secciones, sin aviso de borrador ni de revisión y sin mandar al Login', async () => {
     for (const { ruta, titulo, enlace } of RUTAS) {
       render(<MemoryRouter initialEntries={[ruta]}><App /></MemoryRouter>)
       expect((await screen.findByRole('heading', { level: 1 })).textContent, ruta).toBe(titulo)
-      expect(screen.getByRole('main').textContent, ruta).toMatch(/Borrador elaborado con asistencia de IA; debe ser revisado por un abogado/)
+      expect(screen.getByRole('main').textContent, ruta).not.toMatch(/borrador|abogado|asistencia de IA/i)
+      const indice = screen.getByRole('navigation', { name: 'Contenido de este documento' })
+      const enlaces = within(indice).getAllByRole('link')
+      expect(enlaces.length, ruta).toBeGreaterThanOrEqual(6)
+      for (const a of enlaces) expect(document.getElementById(a.getAttribute('href')!.slice(1)), `${ruta} ${a.textContent}`).not.toBeNull()
       expect(screen.queryByRole('button', { name: 'Entrar' }), ruta).toBeNull()
       const pie = screen.getByRole('navigation', { name: 'Información legal' })
       expect(within(pie).getByRole('link', { name: enlace }).getAttribute('aria-current'), ruta).toBe('page')

@@ -1,20 +1,17 @@
-# HANDOFF — Arranques (5-dic-2026)
+# HANDOFF — Arranques (10-dic-2026, noche)
 
-**Objetivo:** rediseñar el frontend del admin (Panel de gestión y su navegación).
+**Objetivo:** revisión senior, correcciones, cebra en el admin y merge con `origin/cesar`.
 
-**Hecho (todo en `origin/rf-21-modulo-contable`; no existe rama `frank`):**
-- `5ba8289`: tablas del panel paginadas (más vendidos, reabastecer, rotación) y variación de unidades en el resumen; panel, caja y listados con el diseño nuevo.
-- `356ff5a`: merge de `origin/cesar` (cuadre de caja nuevo, S-161 y S-162; su S-160 quedó como S-162) sin perder el frontend de esta rama.
-- `0096bc2`: `.cursor/rules/design-rules.mdc` con las reglas de diseño del admin: botones sólidos, tablas paginadas, íconos en «Acciones», bordes redondeados y responsive.
+**Hecho (en `rf-21-modulo-contable`, subido):**
+- S-182 cebra en todas las tablas del admin.
+- Correcciones de la revisión Opus (`C:\dev\arranques-wt\revision-opus-REPORTE.md`): `datos:reiniciar` y su suite `Comandos` (B-01/B-02), filtro de Movimientos (B-04), S-183 saldo cargado fuera de «Ventas a crédito», S-184 frenos de `terceros:importar`/`cartera:importar`, actividad sin ruido en cargas y seeders, pruebas reforzadas y detalles de pantalla (B-10 a B-17).
+- Merge de `origin/cesar` (`30cde7f`): en los choques quedó el diseño de César (Cartera, listas del contable, «Ver» con modal); se restauraron el tono de los botones de icono y los avisos por el centro de alertas.
+- Suites: Pest 1311 (1 omitido), Vitest 1004/1004, lint, build y contraste OK. Sin fallas.
 
 **Pendiente:**
-- Correr las dos suites tras el merge: no se verificó y MySQL 3307 estaba apagado.
-- Aplicar las reglas de diseño al resto del admin. Falta confirmar el detalle del botón «Ver informe».
-- Decidir si los mensajes dicen «ingreso» o «compra».
-- Fechas de caja en dd/mm/aaaa.
-- Franja S-122 y S-128: acordarla con César.
-- Worktree `inventario-linea`: tiene `index.css` sin commit; parecen restos.
+- Avisar a César: renumeración S-179 a S-181, S-183, S-184 y la restauración de alertas tras su merge.
+- Llenar los `[PENDIENTE]` de `docs/legal/`.
+- Decidir con el contador: calidad de la carga de cartera (reporte, sección 5).
+- Sugerencias del reporte: peso de logos e `index.css`, filtros de Actividad en móvil, Comparativo con backend.
 
-**Verificar:** `C:\mysql8\iniciar-mysql.cmd`; backend `bash .claude/scripts/agentes.sh tests --parallel` (antes 1181 ✓); en `frontend/`: `npm run lint && npm run build && npm test && npm run test:contraste` (antes 681 ✓).
-
-**Siguiente paso:** correr las suites y seguir con el rediseño.
+**Siguiente paso:** avisar a César y probar en navegador con datos reales.

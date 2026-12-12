@@ -62,6 +62,7 @@ export default function Dialogo({
   alertdialog = false,
   modificado,
   confirmarSalida = true,
+  textoSalir,
   onEnviar,
   pie,
   children,
@@ -82,6 +83,8 @@ export default function Dialogo({
   modificado?: boolean
   /** false: confirmaciones de sí/no y vistas de solo lectura cierran directo, sin preguntar. */
   confirmarSalida?: boolean
+  /** Texto de la pregunta de salida cuando hay cambios (por defecto, «¿Salir sin guardar?»). */
+  textoSalir?: { titulo: string; descripcion: string }
   /** Si viene, el diálogo es un formulario y Enter lo envía. */
   onEnviar?: () => void
   pie?: ReactNode
@@ -128,7 +131,7 @@ export default function Dialogo({
           ? <form ref={(el) => { cajaRef.current = el }} {...props} onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); onEnviar() }}>{caja}</form>
           : <div ref={(el) => { cajaRef.current = el }} {...props}>{caja}</div>}
       </div>
-      {preguntando && <DialogoSalir onSeguir={seguirEditando} onSalir={contexto.cerrarSinPreguntar} />}
+      {preguntando && <DialogoSalir onSeguir={seguirEditando} onSalir={contexto.cerrarSinPreguntar} {...textoSalir} />}
     </ContextoCierreDialogo.Provider>,
     document.body,
   )

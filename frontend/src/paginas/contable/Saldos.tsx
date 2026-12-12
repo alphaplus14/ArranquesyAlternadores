@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { api } from '../../api/cliente'
@@ -13,6 +14,7 @@ import { hoy } from '../../componentes/fechas'
 import { infoPagina } from '../../api/tipos'
 import { pesos } from '../../componentes/numeros'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { guardarVolver } from './cartera'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -74,6 +76,9 @@ function atajoDeFecha(corte: string): AtajoCorte {
  */
 export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   const t = TEXTOS[de]
+  // RF-29: columnas compactas en las dos listas; los ceros van atenuados y el vencido en rojo.
+  const cifra = (valor: string) => (Number(valor) === 0 ? 'cifra cifra-cero' : 'cifra')
+  const cifraVencido = (valor: string) => (Number(valor) > 0 ? 'cifra cifra-vencida' : cifra(valor))
   const { filtros: f, fijar, pagina, irA, activos, limpiar } = useFiltrosUrl({
     q: '', corte: '', estado: 'todos', antiguedad: 'cualquiera', orden: 'nombre', a_favor: '',
   })
@@ -104,6 +109,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
   })
   const totales = data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver de una cuenta, la tabla queda donde estaba
   const pctVencido = totales && Number(totales.saldo) > 0 ? Math.round((Number(totales.vencido) / Number(totales.saldo)) * 100) : 0
   // La miga de la cuenta vuelve a esta lista con sus filtros.
   useEffect(() => { guardarVolver(t.detalle, `${ubicacion.pathname}${ubicacion.search}`) }, [t.detalle, ubicacion.pathname, ubicacion.search])
@@ -132,7 +138,7 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
           busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: t.buscar }}
           activos={activos}
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-contable"
         >
           <CampoFiltro etiqueta="Corte">
             <select value={atajo} onChange={(e) => elegirAtajo(e.target.value as AtajoCorte)}>
@@ -179,15 +185,20 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de={de === 'clientes' ? 'clientes' : 'proveedores'} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
+        <div ref={refScroll} role="region" aria-label="Saldos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena tabla-saldos">
           <table aria-busy={isFetching}>
             <thead>
               <tr>
                 <th>{t.titular}</th>
                 <th className="cifra">Saldo</th>
                 <th className="cifra">Vencido</th>
-                {RANGOS.map((r) => <th key={r} className="cifra">{r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} d`}</th>)}
-                <th className="boton-fila-columna boton-fila-icono">Acciones</th>
+                {RANGOS.map((r) => (
+                  <th key={r} className="cifra">
+                    <span className={`punto ${r}`} aria-hidden />
+                    {r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} d`}
+                  </th>
+                ))}
+                <th className="boton-fila-columna"><span className="solo-lector">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
@@ -196,14 +207,16 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
                 return (
                   <tr key={titular?.id}>
                     <td>
-                      {titular?.nombre}
-                      {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
+                      <div className="celda-titular">
+                        {titular && <NombreTitular nombre={titular.nombre} />}
+                        {Number(fila.a_favor) > 0 && <> <span className="chip">A favor {pesos(fila.a_favor)}</span></>}
+                      </div>
                     </td>
-                    <td className="cifra"><strong>{pesos(fila.saldo)}</strong></td>
-                    <td className="cifra">{pesos(fila.vencido)}</td>
-                    {RANGOS.map((r) => <td key={r} className="cifra">{pesos(fila.rangos[r])}</td>)}
-                    <td className="boton-fila-columna boton-fila-icono">
-                      {titular && <BotonFila variante="ver" soloIcono to={`${t.detalle}/${titular.id}`} etiqueta="Ver cuenta" descripcion={`Ver cuenta de ${titular.nombre}`} />}
+                    <td className={cifra(fila.saldo)}><strong>{pesos(fila.saldo)}</strong></td>
+                    <td className={cifraVencido(fila.vencido)}>{pesos(fila.vencido)}</td>
+                    {RANGOS.map((r) => <td key={r} className={cifra(fila.rangos[r])}>{pesos(fila.rangos[r])}</td>)}
+                    <td className="boton-fila-columna">
+                      {titular && <BotonFila variante="ver" cuadrado title={fila.proveedor ? 'Ver proveedor' : 'Ver cliente'} to={`${t.detalle}/${titular.id}`} descripcion={fila.proveedor ? 'Ver proveedor' : 'Ver cliente'} />}
                     </td>
                   </tr>
                 )
@@ -216,9 +229,9 @@ export default function Saldos({ de }: { de: keyof typeof TEXTOS }) {
               {data && data.data.length > 0 && totales && (
                 <tr className="fila-total">
                   <td>{activos > 0 ? 'Totales de lo filtrado' : 'Totales'}</td>
-                  <td className="cifra">{pesos(totales.saldo)}</td>
-                  <td className="cifra">{pesos(totales.vencido)}</td>
-                  {RANGOS.map((r) => <td key={r} className="cifra">{pesos(totales.rangos[r])}</td>)}
+                  <td className={cifra(totales.saldo)}>{pesos(totales.saldo)}</td>
+                  <td className={cifraVencido(totales.vencido)}>{pesos(totales.vencido)}</td>
+                  {RANGOS.map((r) => <td key={r} className={cifra(totales.rangos[r])}>{pesos(totales.rangos[r])}</td>)}
                   <td className="boton-fila-columna" />
                 </tr>
               )}

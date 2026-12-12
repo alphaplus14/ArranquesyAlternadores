@@ -60,7 +60,7 @@ export default function Caja() {
         ))}
       </div>
       <div role="tabpanel" id={`panel-caja-${activa}`} aria-labelledby={`pestana-caja-${activa}`} className="pila">
-        {activa === 'dia' && <VistaDia soloConsulta />}
+        {activa === 'dia' && <VistaDia soloConsulta pantalla />}
         {activa === 'mes' && <CajaMes onVerDia={(fecha) => setActiva('dia', { fecha })} />}
         {activa === 'catalogos' && <CatalogosCaja />}
         {activa === 'empleados' && <section className="panel catalogo"><EmpleadosCaja /></section>}

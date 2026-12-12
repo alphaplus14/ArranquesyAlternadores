@@ -105,7 +105,7 @@ describe('RF-28: «Quitar» compacto', () => {
 })
 
 describe('RF-16: encabezado del detalle de ingreso (solo estilo)', () => {
-  it('título «Factura N» con su estado; proveedor, fecha dd/mm/aaaa y «Asesor: nombre» en la segunda línea, cada uno con su icono y sin separadores', async () => {
+  it('título «Factura N» con su estado; proveedor, fecha dd/mm/aaaa y «Asesor: nombre» en la segunda línea, separados por «·»', async () => {
     montarDetalle()
     expect(await screen.findByRole('heading', { level: 1, name: 'Factura 22512' })).toBeTruthy()
     const linea = document.querySelector('.ingreso-subtitulo') as HTMLElement
@@ -114,15 +114,14 @@ describe('RF-16: encabezado del detalle de ingreso (solo estilo)', () => {
     expect(linea.textContent).not.toContain('2026-11-26') // la fecha ISO no se muestra
     expect(linea.querySelector('.asesor-etiqueta')?.textContent).toBe('Asesor:')
     expect(linea.querySelector('.asesor-nombre')?.textContent).toBe('Mario')
-    expect(linea.querySelectorAll('.separador')).toHaveLength(0)
-    const datos = linea.querySelectorAll('.dato-ingreso')
-    expect(datos).toHaveLength(3)
-    datos.forEach((d) => expect(d.querySelector('svg')).toBeTruthy()) // un icono por dato
+    expect(linea.querySelectorAll('.dato-ingreso')).toHaveLength(3)
+    expect(linea.querySelectorAll('svg')).toHaveLength(0) // los separa un «·», sin iconos
+    expect(regla('.ingreso-subtitulo .dato-ingreso + .dato-ingreso::before')).toMatch(/content:\s*'·'/)
     // Una sola pastilla en el encabezado: el estado que la pantalla ya conoce.
     const chips = document.querySelectorAll('.encabezado-volver .chip')
     expect(chips).toHaveLength(1)
     expect(chips[0].textContent).toBe('Confirmada')
-    expect(chips[0].className).toContain('confirmado')
+    expect(chips[0].className).toContain('al-dia')
   })
 
   it('un borrador se muestra como «Borrador» y no inventa otro estado', async () => {

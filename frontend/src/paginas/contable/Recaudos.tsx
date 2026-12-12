@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -15,6 +16,7 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { formatearFechaHora } from '../../utilidades/fechas'
 import '../../componentes/cartera.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
@@ -25,7 +27,7 @@ type FiltroTipo = 'todos' | TipoDocumentoVenta
  * S-76, S-148: recaudos de facturas de Contapyme registrados en la caja del mostrador (a crédito, que no son
  * ventas a crédito del sistema); los de remisión que ya existían se siguen listando como historial. Solo lectura y solo en pantalla.
  * Los totales cubren todo el rango filtrado, sin los anulados. S-89: barra común (atajos de período,
- * filtros en la URL, "Limpiar filtros" y "Mostrando N de M").
+ * filtros en la URL, "Limpiar filtros" y total en el paginador).
  */
 export default function Recaudos() {
   const mes = rangoAtajo('este_mes')
@@ -46,6 +48,7 @@ export default function Recaudos() {
   })
   const t = data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver, la tabla queda donde estaba
   // S-99: el motivo completo de una anulación se lee en un diálogo (Escape cierra; el foco vuelve al botón).
   const [viendo, setViendo] = useState<RecaudoDocumento | null>(null)
 
@@ -77,7 +80,7 @@ export default function Recaudos() {
           periodo={{ desde: f.desde, hasta: f.hasta, onCambio: (desde, hasta) => fijar({ desde, hasta }) }}
           activos={activos}
           onLimpiar={limpiar}
-          clase="barra-lista"
+          clase="barra-lista barra-contable"
         >
           <CampoFiltro etiqueta="Tipo">
             <select value={f.tipo as FiltroTipo} onChange={(e) => fijar({ tipo: e.target.value })}>
@@ -96,7 +99,7 @@ export default function Recaudos() {
 
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="recaudos" />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
+        <div ref={refScroll} className="tabla-desplazable tabla-viva llena" aria-busy={isFetching}>
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && (
             <table className="recaudo-tabla">
@@ -136,7 +139,7 @@ export default function Recaudos() {
                             Anulado por {r.anulacion.usuario?.name ?? '—'} · «{r.anulacion.motivo}»
                           </small>
                         </>
-                      ) : <span className="chip vigente">Vigente</span>}
+                      ) : <InsigniaEstado variante="al-dia">Vigente</InsigniaEstado>}
                     </td>
                   </tr>
                 ))}

@@ -32,6 +32,7 @@ export function CifrasIngreso({ ingreso: i, borrador }: { ingreso: Ingreso; borr
   return (
     <ResumenTotales
       etiqueta="Totales del documento"
+      clase={borrador ? undefined : 'totales-confirmado'}
       conceptos={conceptos}
       total={{ clave: 'total', etiqueta: 'Total', valor: pesos(total), numero: Number(total) }}
     />

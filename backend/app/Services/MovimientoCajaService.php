@@ -28,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  */
 class MovimientoCajaService
 {
+    /** S-157: motivo de la anulación automática del papelito anterior al registrar uno nuevo (S-180: no deja evento aparte). */
+    public const MOTIVO_CAMBIO_PAPELITO = 'Corrección del total del papelito';
+
     public function __construct(private readonly CajaService $caja) {}
 
     /** @param  array{fecha?: ?string, categoria_caja_id: int, concepto?: ?string, valor: string|int|float, cuenta_pago_id: int, referencia?: ?string}  $datos */
@@ -132,7 +135,7 @@ class MovimientoCajaService
                 return $vigente;
             }
             if ($vigente) {
-                MovimientoCajaAnulacion::create(['movimiento_id' => $vigente->id, 'motivo' => 'Corrección del total del papelito', 'usuario_id' => $usuario->id]);
+                MovimientoCajaAnulacion::create(['movimiento_id' => $vigente->id, 'motivo' => self::MOTIVO_CAMBIO_PAPELITO, 'usuario_id' => $usuario->id]);
             }
 
             return MovimientoCaja::create([

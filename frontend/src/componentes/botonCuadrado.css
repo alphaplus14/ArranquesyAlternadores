@@ -1,0 +1,5 @@
+/* S-124: «Ver» solo con el icono: cuadrado y de la misma altura que los demás botones de la fila (BotonFila `cuadrado`). */
+.boton.boton-fila.boton-cuadrado { width: calc(var(--espacio-fila) * 1.3334 + 21.33px); min-width: 0; padding: 0; flex: none; }
+@media (max-width: 639px), (pointer: coarse) {
+  .boton.boton-fila.boton-cuadrado { width: 44px; }
+}

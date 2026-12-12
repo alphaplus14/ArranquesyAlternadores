@@ -6,11 +6,10 @@ import { queryClient } from './api/queryClient'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { AvisosProvider } from './componentes/Avisos'
 import App from './App'
-import '@fontsource/barlow-semi-condensed/latin-500.css'
-import '@fontsource/barlow-semi-condensed/latin-600.css'
-import '@fontsource/barlow-semi-condensed/latin-700.css'
-import './fuentes.css'
+// S-170: sin fuentes propias: todos los roles usan --fuente de index.css (Segoe UI del sistema).
 import './index.css'
+// S-119: aspecto del administrador (solo bajo html.app-admin). Va después de index.css para ganar en el orden.
+import './admin.css'
 
 // Cada pantalla es un paquete aparte (App.tsx) y `vite build` borra los del despliegue anterior: una
 // pestaña abierta desde antes ya no encuentra el de la pantalla que abre. Se recarga para traer la

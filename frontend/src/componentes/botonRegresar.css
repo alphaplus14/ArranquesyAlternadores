@@ -1,0 +1,8 @@
+/* S-173: «Regresar» es solo una flecha: cuadrado de 44 px (objetivo táctil), centrado y con foco visible.
+   Los selectores pesan más que los de `index.css` (incluidos los de `.cuenta-encabezado` y los de menos de 900 px). */
+button.boton-volver.boton-volver-flecha {
+  width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; gap: 0; justify-content: center;
+  box-sizing: border-box;
+}
+button.boton-volver.boton-volver-flecha svg { width: 20px; height: 20px; flex: none; }
+button.boton-volver.boton-volver-flecha:focus-visible { outline: 2px solid var(--resalte); outline-offset: 2px; }

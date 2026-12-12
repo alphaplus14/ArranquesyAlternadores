@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import { useQueryClient } from '@tanstack/react-query'
 import { infoPagina, type FilaVencimiento, type TipoVencimiento } from '../../api/tipos'
 import { useVencimientos, type FiltrosVencimientos } from '../../hooks/useVencimientos'
@@ -6,8 +8,12 @@ import ErrorCarga from '../../componentes/ErrorCarga'
 import BarraFiltros, { CampoFiltro, Periodo, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
 import { ATAJOS_VENCIMIENTO } from '../../utilidades/atajosPeriodo'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import { DialogoMovimiento } from '../../componentes/Cartera'
+import { Link } from 'react-router-dom'
 import BotonFila from '../../componentes/BotonFila'
+import ModalDocumento from '../../componentes/documentos/ModalDocumento'
+import { useDocumentoUrl } from '../../componentes/documentos/useDocumentoUrl'
 import Medida from '../../componentes/Medida'
 import Resumen from '../../componentes/Resumen'
 import Paginacion from '../../componentes/Paginacion'
@@ -15,10 +21,23 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { invalidarCartera } from './cartera'
 import '../../componentes/cartera.css'
+import './vencimientos.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 
 type Filtro = 'todas' | TipoVencimiento
 type Estado = 'todos' | 'vencidas' | 'por_vencer'
+
+/** «Factura N.º X» en dos líneas controladas: el número y, debajo, su tipo. «Venta #5» queda en una. */
+function Documento({ texto }: { texto: string }) {
+  const partes = /^(Factura|Remisión)\s+(?:N\.º\s+)?(.+)$/.exec(texto)
+  const numero = partes ? (partes[2] === 'sin número' ? 'Sin número' : partes[2]) : texto
+  return (
+    <span className="documento-vencimiento" title={texto}>
+      <strong>{numero}</strong>
+      {partes && <small>{partes[1]}</small>}
+    </span>
+  )
+}
 
 /**
  * RF-30: lo vencido y lo que vence dentro del aviso, por pagar (proveedores) y por cobrar
@@ -32,6 +51,8 @@ export default function Vencimientos() {
     tipo: 'todas', estado: 'todos', q: '', vence_desde: '', vence_hasta: '', orden: 'vence_asc',
   })
   const [pagando, setPagando] = useState<FilaVencimiento | null>(null)
+  // S-124: el documento de la fila en solo consulta (?doc=; doc_tipo=ingreso en las compras).
+  const documento = useDocumentoUrl()
   const filtro = f.tipo as Filtro
   const tipo = filtro === 'todas' ? undefined : filtro
   const rangoValido = !(f.vence_desde && f.vence_hasta && f.vence_desde > f.vence_hasta)
@@ -49,6 +70,7 @@ export default function Vencimientos() {
   // sin filtros que alimenta la insignia del menú (misma clave de caché, sin pedido extra). «Pendiente» sí es de lo filtrado.
   const reales = useVencimientos({}).data?.totales
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-30: al volver de una cuenta, la tabla queda donde estaba
 
   return (
     <div className="pila pagina-compacta pagina-tabla-fija">
@@ -69,8 +91,8 @@ export default function Vencimientos() {
         <Medida etiqueta={activos > 0 ? 'Pendiente (filtrado)' : 'Pendiente total'} valor={totales ? pesos(totales.todas.pendiente) : '—'} tono="azul" icono="caja" />
       </Resumen>
 
-      <section className="tarjeta-pagina tarjeta-tabla">
-        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista">
+      <section className="tarjeta-pagina tarjeta-tabla seccion-vencimientos">
+        <BarraFiltros busqueda={{ valor: f.q, onCambio: (q) => fijar({ q }), placeholder: 'Proveedor, cliente o n.º de documento' }} activos={activos} onLimpiar={limpiar} clase="barra-lista barra-contable">
           <CampoFiltro etiqueta="Tipo">
             <select value={filtro} onChange={(e) => fijar({ tipo: e.target.value })}>
               <option value="todas">Todo</option>
@@ -104,8 +126,12 @@ export default function Vencimientos() {
         {info && <TextoResultados mostrando={data!.data.length} total={info.total} de="documentos" />}
 
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena">
-          <table aria-busy={isFetching}>
+        <div ref={refScroll} role="region" aria-label="Vencimientos (desplazable)" tabIndex={0} className="tabla-desplazable tabla-viva llena tabla-vencimientos-marco">
+          <table className="tabla-vencimientos" aria-busy={isFetching}>
+            <colgroup>
+              <col className="c-estado" /><col className="c-tipo" /><col className="c-titular" /><col className="c-documento" />
+              <col className="c-vence" /><col className="c-valor" /><col className="c-pendiente" /><col className="c-acciones" />
+            </colgroup>
             <thead>
               <tr>
                 <th>Estado</th><th>Tipo</th><th>Proveedor o cliente</th><th>Documento</th><th>Vence</th>
@@ -117,26 +143,30 @@ export default function Vencimientos() {
                 <tr key={`${f.tipo}-${f.documento_id}`}>
                   <td>
                     {f.estado === 'vencida'
-                      ? <span className="chip vencida">Vencida · {f.dias_vencido} {f.dias_vencido === 1 ? 'día' : 'días'}</span>
-                      : <span className="chip por-vencer">{f.dias_para_vencer === 0 ? 'Vence hoy' : f.dias_para_vencer === 1 ? 'Vence mañana' : `En ${f.dias_para_vencer} días`}</span>}
+                      ? <InsigniaEstado variante="vencida" titulo={`Vencida hace ${f.dias_vencido} ${f.dias_vencido === 1 ? 'día' : 'días'}`}>Vencida · {f.dias_vencido} d</InsigniaEstado>
+                      : <InsigniaEstado variante="por-vencer">{f.dias_para_vencer === 0 ? 'Vence hoy' : f.dias_para_vencer === 1 ? 'Vence mañana' : `En ${f.dias_para_vencer} días`}</InsigniaEstado>}
                   </td>
-                  <td>{f.tipo === 'por_pagar' ? 'Por pagar' : 'Por cobrar'}</td>
-                  <td>{f.titular.nombre}</td>
-                  <td>{f.documento}</td>
-                  <td>{fechaCorta(f.vence_el)}</td>
-                  <td className="cifra">{pesos(f.valor)}</td>
-                  <td className="cifra"><strong>{pesos(f.pendiente)}</strong></td>
-                  <td className="boton-fila-columna boton-fila-icono">
+                  <td className="col-tipo">{f.tipo === 'por_pagar' ? 'Por pagar' : 'Por cobrar'}</td>
+                  <td>
+                    <Link className="enlace-titular" to={`${f.tipo === 'por_pagar' ? '/contable/proveedores' : '/contable/clientes'}/${f.titular.id}`} aria-label={`Ver cuenta de ${f.titular.nombre}`}>
+                      <NombreTitular nombre={f.titular.nombre} />
+                    </Link>
+                  </td>
+                  <td className="col-documento"><Documento texto={f.documento} /></td>
+                  <td className={f.estado === 'vencida' ? 'col-vence fecha-vencida' : 'col-vence'}>{fechaCorta(f.vence_el)}</td>
+                  <td className="cifra col-valor">{pesos(f.valor)}</td>
+                  <td className="cifra col-pendiente"><strong>{pesos(f.pendiente)}</strong></td>
+                  <td className="boton-fila-columna boton-fila-doble">
                     <span className="boton-fila-acciones">
                       <BotonFila
                         variante="ver"
-                        soloIcono
-                        etiqueta="Ver cuenta"
-                        to={`${f.tipo === 'por_pagar' ? '/contable/proveedores' : '/contable/clientes'}/${f.titular.id}`}
-                        descripcion={`Ver cuenta de ${f.titular.nombre}`}
+                        cuadrado
+                        title={f.tipo === 'por_pagar' ? 'Ver factura' : 'Ver venta'}
+                        descripcion={`Ver ${f.documento} de ${f.titular.nombre}`}
+                        onClick={() => documento.abrir(f.documento_id, f.tipo === 'por_pagar' ? 'ingreso' : 'venta')}
                       />
                       {f.tipo === 'por_pagar' && (
-                        <BotonFila variante="pagar" soloIcono descripcion={`Pagar ${f.documento} de ${f.titular.nombre}`} onClick={() => setPagando(f)} />
+                        <BotonFila variante="pagar" title="Pagar" descripcion={`Pagar ${f.documento} de ${f.titular.nombre}`} onClick={() => setPagando(f)} />
                       )}
                     </span>
                   </td>
@@ -151,6 +181,7 @@ export default function Vencimientos() {
         <Paginacion pagina={data} onCambiar={irA} />
       </section>
 
+      {documento.id !== null && <ModalDocumento clase={documento.clase} id={documento.id} onCerrar={documento.cerrar} />}
       {pagando && (
         <DialogoMovimiento
           titulo="Registrar pago"

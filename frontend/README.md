@@ -26,7 +26,7 @@ src/
   paginas/      una carpeta por módulo, igual que los roles del backend
     mostrador/  Venta (RF-06, RF-07, RF-12)
     logistica/  Ingresos, IngresoDetalle (RF-05, RF-09, RF-10), IngresoQr (RF-04), Etiquetas (RF-03)
-    admin/      Referencias (RF-01), Universales y su desglose (RF-02), Proveedores y categorías (`Catalogos.tsx`), Usuarios, Auditoría (RF-11)
+    admin/      Referencias (RF-01), Universales y su desglose (RF-02), Proveedores y categorías (`Catalogos.tsx`), Usuarios, Auditoría (RF-11), Actividad (S-180: historial de lo que hacen los usuarios; también en la pestaña «Actividad» de la campana, `componentes/actividad/`)
     Agotados    común a todos los roles (RF-08)
   App.tsx       rutas protegidas por rol (el backend vuelve a validar cada endpoint)
 ```
@@ -59,9 +59,18 @@ Se usa siempre el componente `componentes/Logo.tsx` (nunca un `<img>` suelto): m
 
 El original del logo claro, sin modificar, es `assets/logoArranquesyAlternadores.png` (1552×1013; no se importa en la app). `scripts/generar_logo_oscuro.py` generaba la variante «sticker» anterior (ya no se usa; queda de referencia). Para regenerar el claro: `python -c "from PIL import Image; Image.open('src/assets/logoArranquesyAlternadores.png').convert('RGB').resize((776, 506), Image.LANCZOS).save('src/assets/logo-claro.png', optimize=True)"`.
 
+## Tipografía (S-170)
+
+Una sola familia de letra para todos los roles: `--fuente` (`'Segoe UI', sans-serif`, la de logística), definida una vez en el `:root` de `index.css`. Títulos, cifras, tablas, diálogos y códigos de referencia la usan (los códigos se distinguen por color y peso, no por una monoespaciada).
+
+- En CSS se escribe `font-family: var(--fuente)` o `inherit` (o nada, porque `body`, `button`, `input`, `select` y `textarea` ya la llevan). Nunca un nombre de fuente, una variable nueva con fuente propia ni `fontFamily` en línea; `--fuente-nombre` (S-142) es solo un alias de `var(--fuente)`.
+- `admin.css` cambia colores, bordes y espaciado del admin, pero no la familia ni la barra superior: es la misma de los demás roles (alto, logo, botón de menú, campana y pastilla del usuario de `index.css`; `admin.css` no le pone reglas y su `--alto-barra` vale lo mismo, 4rem).
+- No se cargan fuentes propias: sin `@font-face`, `@fontsource` ni CDN.
+- `src/tipografia.test.ts` recorre todas las hojas de `src` y falla si algo de lo anterior se rompe.
+
 ## Alertas
 
-Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana abajo a la derecha con contador y un panel flotante con todas las alertas vivas. Lo monta `AvisosProvider` (en `main.tsx`, con el id del usuario como `sesion`: al cambiar de usuario o cerrar sesión se descarta todo).
+Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana en la barra superior, junto a la pastilla del usuario y siempre visible, con contador y un panel desplegable con todas las alertas vivas (`BotonCentroAlertas`, que pinta `Layout`; fuera del Layout, Login y páginas legales, queda un botón flotante abajo a la derecha). Lo monta `AvisosProvider` (en `main.tsx`, con el id del usuario como `sesion`: al cambiar de usuario o cerrar sesión se descarta todo).
 
 - **Usa `<Alerta tono="error|atencion|info|ok">`** (`componentes/CentroAlertas.tsx`) en el mismo sitio donde antes iba el aviso; para resultados de una acción, `useAviso` o `AvisoPagina`. No escribas un `div.aviso` nuevo, salvo las excepciones de abajo.
 - **Llegan al panel:** estados del mostrador (caja cerrada, días sin cierre, ventas abiertas, venta vieja, sin precio, descuentos), resultados de guardar, errores de un envío y filtros activos de un informe.
@@ -69,4 +78,4 @@ Centro de alertas (S-158; nació como S-120 en la rama de Franklin): una campana
 - **Se abren solas** un error nuevo y una alerta de atención persistente nueva (sin `alCerrar`) al montarse la pantalla o el diálogo; una sola vez por texto. Con un diálogo abierto (`[data-dialogo]`) no se abren: salen en una vista previa de 5 s. Se anuncian una vez, por id, tono y texto, en regiones vivas persistentes.
 - **`espera`** se acota (`acotarEspera`: NaN toma el valor por defecto; tope de 2^31-1 ms).
 - **`data-escape-local`**: el centro lo lleva, así Esc dentro de él cierra el panel y no el diálogo de debajo. Con un diálogo, Tab recorre sus controles y luego la campana y el panel (`componentes/foco.ts`).
-- **`--base-centro`** (en `.centro-alertas`) es la distancia de la campana al borde inferior: sube con una barra fija (`.ingreso-barra`) o un diálogo abierto. `.contenido` reserva 72 px abajo para que la campana no tape las acciones del fondo.
+- **Tokens de título** (`--titulo`, `--titulo-suave`…) viven en `:root` de `index.css`, con su valor para el tema oscuro; `admin.css` redefine sus colores para el admin. No hay fuente de título: los títulos usan `--fuente` (S-170).

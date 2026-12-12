@@ -1,0 +1,38 @@
+/*
+ * RF-06 (ajusta S-153 y S-154): venta de mostrador sin scroll de ventana. En escritorio el marco mide la ventana y
+ * reparte el alto con flex (barra superior, franja de días sin cerrar y página), sin restar números fijos. Las dos
+ * columnas miden lo mismo y llenan el espacio; solo hacen scroll los ítems de la venta y las ventas recientes.
+ * Todo va acotado a `.pagina-venta`: las demás pantallas no cambian.
+ */
+@media (min-width: 900px) and (min-height: 601px) {
+  .marco:has(.contenido > .pagina-venta) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .marco:has(.contenido > .pagina-venta) > .barra-superior { flex: none; }
+  .marco:has(.contenido > .pagina-venta) > .cuerpo { flex: 1; min-height: 0; padding-bottom: 0; }
+  /* Si algo no cabe (ventana baja con muchos avisos), desplaza el área principal: nada queda cortado. */
+  .marco:has(.contenido > .pagina-venta) .contenido { align-self: stretch; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding-bottom: 16px; }
+  .marco .contenido:has(> .pagina-venta) > .franja-caja { flex: none; }
+
+  .contenido > .pagina-venta { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+  .pagina-venta > .pagina-encabezado { flex: none; }
+  .pagina-venta > .venta { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .pagina-venta .venta > .panel, .pagina-venta .venta > .lateral { display: flex; flex-direction: column; min-height: 0; margin-bottom: 0; }
+
+  /* Tarjeta de la venta: arriba y abajo fijos, la lista de ítems toma el resto. */
+  .pagina-venta .venta > .panel { overflow: hidden auto; }
+  .pagina-venta .venta > .panel > * { flex: none; }
+  .pagina-venta .venta > .panel > .venta-cuerpo { flex: 1 1 0; min-height: 11.5rem; }
+  .pagina-venta .venta-cuerpo > .tabla-venta-scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
+  .pagina-venta .venta-cuerpo > .barra-total { flex: none; }
+  .pagina-venta .venta > .panel > .venta-borrador { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; }
+  /* Si falta alto (franja de días sin cerrar, venta con cliente), cede primero la lista de reversos, no la de ítems. */
+  .pagina-venta .venta > .panel > .venta-reversos { flex: 0 1 auto; min-height: 2.75rem; max-height: 7rem; overflow-y: auto; }
+
+  /* Ventas cerradas recientes: encabezado fijo y la lista con su propio scroll vertical. */
+  .pagina-venta .venta > .lateral { overflow: hidden; }
+  .pagina-venta .venta > .lateral > * { flex: none; }
+  .pagina-venta .venta > .lateral > .lista-recientes { flex: 1 1 0; min-height: 0; max-height: none; overflow: hidden auto; scrollbar-width: thin; }
+}
+/* Tableta o móvil, o ventana muy baja: flujo normal; la página hace scroll. */
+@media (max-width: 899px), (max-height: 600px) {
+  .pagina-venta .lista-recientes { max-height: 26rem; }
+}

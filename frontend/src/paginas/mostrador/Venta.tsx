@@ -30,6 +30,8 @@ import { agruparVigentes } from './venta/agrupar'
 import { DialogoCredito } from './venta/DialogoCredito'
 import { DetalleCreditoSoloValor } from './venta/DetalleCreditoSoloValor'
 import { Alerta } from '../../componentes/CentroAlertas'
+import { useSeguirUltimo } from './venta/useSeguirUltimo'
+import './venta.css'
 
 
 /** vence_el llega como aaaa-mm-dd: es un día del calendario, no se convierte de zona (S-38). */
@@ -378,6 +380,7 @@ export default function Venta() {
     if (maxVigente > previo.current.max) setResalte((r) => ({ id: maxVigente, tick: r.tick + 1 }))
     previo.current.max = maxVigente
   }, [v, maxVigente])
+  const seguir = useSeguirUltimo(v?.id ?? null, resalte.tick)
   const pedirReverso = useCallback((item: VentaItem, tipo: ReversoPendiente['tipo']) => setReverso({ item, tipo }), [])
   const precioGuardado = useCallback((nueva: TVenta, item: VentaItem, precio: number) => {
     qc.setQueryData(['venta', nueva.id], nueva)
@@ -516,7 +519,7 @@ export default function Venta() {
         {v && !soloValor && (
           <div className="venta-cuerpo">
             {/* La tabla se desplaza por dentro: la página nunca se desborda. */}
-            <div className="tabla-venta-scroll">
+            <div className="tabla-venta-scroll" ref={seguir.caja} onScroll={seguir.onScroll}>
             <table className={abierta ? 'tabla-apilable tabla-venta tabla-venta-grupos' : 'tabla-apilable tabla-venta'}>
               {abierta && <colgroup><col className="col-codigo" /><col className="col-ref" /><col className="col-cant" /><col className="col-precio" /><col className="col-sub" /><col className="col-acc" /></colgroup>}
               <thead>

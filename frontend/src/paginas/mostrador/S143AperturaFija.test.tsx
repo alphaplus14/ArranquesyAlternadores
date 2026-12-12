@@ -55,11 +55,24 @@ describe('S-143: Caja del día con apertura fija', () => {
     expect(screen.queryByText(/del cierre del/)).toBeNull()
   })
 
+  it('si la caja no carga, muestra el error con «Reintentar» y vuelve a pedirla', async () => {
+    get.mockReset()
+    get.mockRejectedValueOnce(new Error('falla')).mockImplementation((url: string) => Promise.resolve({
+      data: url.startsWith('/caja/dias/')
+        ? { fecha: hoy, hoy, resumen, movimientos: [], recaudos: [], movimientos_empleado: [], abonos: [], cierre: null, cierres_reabiertos: [], ventas_abiertas: [] }
+        : [],
+    }))
+    pintar()
+    const reintentar = await screen.findByRole('button', { name: 'Reintentar' })
+    expect(reintentar.closest('[role="alert"]')).toBeTruthy()
+    await userEvent.setup().click(reintentar)
+    expect(await screen.findByText('· base fija', { exact: false })).toBeTruthy()
+  })
+
   it('la tarjeta «Efectivo esperado» y el cierre usan base + neto, y el contado es todo el cajón', async () => {
     pintar()
 
     await waitFor(() => expect(screen.getByText('Apertura $ 135.000 + neto $ 50.000')).toBeTruthy())
-    await userEvent.click(screen.getByRole('button', { name: /Efectivo esperado y cierre/ }))
     expect(screen.getByLabelText(/Efectivo contado \(todo el cajón\)/)).toBeTruthy()
     expect(screen.queryByText(/base incluida/)).toBeNull()
     expect(screen.queryByText(/Base de caja \(no cuenta/)).toBeNull()

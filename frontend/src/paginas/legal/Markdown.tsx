@@ -1,3 +1,4 @@
+import { anclaDe } from './anclas'
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -21,12 +22,12 @@ function enLinea(texto: string): ReactNode[] {
     if (trozo === '') return null
     if (trozo.startsWith('**') && trozo.endsWith('**') && trozo.length > 4) return <strong key={i}>{enLinea(trozo.slice(2, -2))}</strong>
     if (trozo.startsWith('`') && trozo.endsWith('`') && trozo.length > 2) return <code key={i}>{trozo.slice(1, -1)}</code>
-    if (trozo.startsWith('[PENDIENTE:')) return <mark key={i} className="legal-pendiente">{trozo}</mark>
+    if (trozo.startsWith('[PENDIENTE:')) return <mark key={i} className='legal-pendiente'>{trozo}</mark>
     const enlace = ENLACE.exec(trozo)
     if (enlace) {
       const [, etiqueta, destino] = enlace
       if (RUTA_INTERNA.test(destino)) return <Link key={i} to={destino}>{etiqueta}</Link>
-      if (ESQUEMA_EXTERNO.test(destino)) return <a key={i} href={destino} target="_blank" rel="noopener noreferrer">{etiqueta}</a>
+      if (ESQUEMA_EXTERNO.test(destino)) return <a key={i} href={destino} target='_blank' rel='noopener noreferrer'>{etiqueta}</a>
       return <Fragment key={i}>{etiqueta}</Fragment>
     }
     return <Fragment key={i}>{trozo}</Fragment>
@@ -59,6 +60,7 @@ function Lista({ lista }: { lista: ListaMd }) {
   return lista.ordenada ? <ol start={lista.inicio !== 1 ? lista.inicio : undefined}>{items}</ol> : <ul>{items}</ul>
 }
 
+
 const celdas = (fila: string) => fila.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 const iniciaBloque = (l: string) => /^(#{1,6}\s|>|\|)/.test(l) || ITEM.test(l)
 
@@ -73,7 +75,7 @@ export default function Markdown({ texto }: { texto: string }) {
     const titulo = TITULO.exec(l)
     if (titulo) {
       const Etiqueta = `h${titulo[1].length}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
-      salida.push(<Etiqueta key={clave}>{enLinea(titulo[2])}</Etiqueta>)
+      salida.push(<Etiqueta key={clave} id={titulo[1].length >= 2 && titulo[1].length <= 3 ? anclaDe(titulo[2]) : undefined}>{enLinea(titulo[2])}</Etiqueta>)
       i++
     } else if (l.startsWith('>')) {
       const partes: string[] = []
@@ -88,9 +90,9 @@ export default function Markdown({ texto }: { texto: string }) {
       const [cabeza, ...cuerpo] = filas
       if (!cabeza) continue
       salida.push(
-        <div key={clave} className="legal-tabla">
+        <div key={clave} className='legal-tabla'>
           <table>
-            <thead><tr>{cabeza.map((c, j) => <th key={j} scope="col">{enLinea(c)}</th>)}</tr></thead>
+            <thead><tr>{cabeza.map((c, j) => <th key={j} scope='col'>{enLinea(c)}</th>)}</tr></thead>
             <tbody>{cuerpo.map((f, j) => <tr key={j}>{f.map((c, k) => <td key={k}>{enLinea(c)}</td>)}</tr>)}</tbody>
           </table>
         </div>,

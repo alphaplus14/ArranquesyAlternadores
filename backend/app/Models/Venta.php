@@ -36,6 +36,7 @@ class Venta extends Model
             'vence_el' => 'date',
             'tipo_documento' => TipoDocumentoVenta::class, // S-73
             'valor_total' => 'decimal:2',
+            'saldo_cargado' => 'boolean', // S-169
         ];
     }
 

@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EmpleadoService
 {
-    public function __construct(private readonly CajaService $caja) {}
+    public function __construct(private readonly CajaService $caja, private readonly EventosActividad $actividad) {}
 
     /* ───────────────────────── Empleados ───────────────────────── */
 
@@ -66,6 +66,7 @@ class EmpleadoService
                     'usuario_id' => $usuario->id,
                 ]);
             }
+            $this->actividad->empleadoCreado($empleado, $apertura, $usuario); // S-180: con la apertura, un solo evento
 
             return $empleado;
         });

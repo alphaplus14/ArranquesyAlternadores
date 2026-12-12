@@ -35,6 +35,9 @@ export const PALETAS = paletas
 
 const ROLES_CON_PREFERENCIAS: Rol[] = ['admin', 'logistica', 'contable']
 
+/** S-176: el admin no elige color ni filas por página; sus valores guardados de antes se ignoran. */
+const CLAVES_SIN_ADMIN: ClavePreferencia[] = ['acento', 'filas_por_pagina']
+
 /** El mostrador no tiene preferencias: su pantalla se ve igual para todos. */
 export function admitePreferencias(rol: Rol | null | undefined): boolean {
   return !!rol && ROLES_CON_PREFERENCIAS.includes(rol)
@@ -43,6 +46,14 @@ export function admitePreferencias(rol: Rol | null | undefined): boolean {
 /** Valores por defecto del rol (los de hoy). filas_por_pagina no tiene: cada listado conserva el suyo. */
 export function porDefecto(): Required<Omit<Preferencias, 'filas_por_pagina'>> {
   return { tamano_letra: 'normal', densidad: 'comoda', acento: 'rojo', menu_plegado: false }
+}
+
+/** S-176: quita de un rol las claves que no puede elegir (el admin: color y filas por página). */
+function paraRol(p: Preferencias, rol: Rol | null): Preferencias {
+  if (rol !== 'admin') return p
+  const r: Preferencias = { ...p }
+  for (const k of CLAVES_SIN_ADMIN) delete r[k]
+  return r
 }
 
 /* ───────────── Variables CSS ───────────── */
@@ -100,9 +111,14 @@ function limpiar(p: unknown): Preferencias {
 /** Al entrar (/me o login) y al salir. Llega en la misma respuesta de /me: sin peticiones nuevas. */
 export function iniciarPreferencias(rol: Rol | null, preferencias?: unknown) {
   rolActual = rol
-  guardadas = admitePreferencias(rol) ? limpiar(preferencias) : {}
+  guardadas = admitePreferencias(rol) ? paraRol(limpiar(preferencias), rol) : {}
   aplicarVariables(guardadas)
   notificar()
+}
+
+/** S-176: solo logística y contable eligen color y filas por página (el admin no). */
+export function puedeElegirColorYFilas(): boolean {
+  return rolActual !== 'admin'
 }
 
 export function preferenciasGuardadas(): Preferencias {
@@ -127,7 +143,7 @@ export function revertirVistaPrevia() {
 /** UN PATCH con solo lo que cambió (null borra la clave). Actualiza el store con la respuesta. */
 export async function guardarPreferencias(cambios: Partial<Record<ClavePreferencia, Preferencias[ClavePreferencia] | null>>) {
   const r = await api.patch<{ preferencias: unknown }>('/me/preferencias', cambios)
-  guardadas = limpiar(r.data.preferencias)
+  guardadas = paraRol(limpiar(r.data.preferencias), rolActual)
   aplicarVariables(guardadas)
   notificar()
 }

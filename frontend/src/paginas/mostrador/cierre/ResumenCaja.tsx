@@ -1,12 +1,9 @@
 import { useId, useState, type ReactNode } from 'react'
-import { type FilaCuentaCaja, type Pagina, type ResumenCaja } from '../../../api/tipos'
+import { type FilaCuentaCaja, type ResumenCaja } from '../../../api/tipos'
 import { useAuth } from '../../../auth/AuthProvider'
 import Icono from '../../../componentes/Icono'
-import Paginacion from '../../../componentes/Paginacion'
 import { pesos } from '../../../componentes/numeros'
 import TablaBilleteras from '../../../componentes/caja/TablaBilleteras'
-
-const POR_PAGINA_CUENTAS = 5
 
 const CAMPOS_CUENTA = ['ventas', 'ventas_papelito', 'recaudo', 'otros_ingresos', 'ingresos_mostrador', 'ingresos_externos', 'pagos_proveedores', 'egresos', 'devoluciones', 'neto'] as const
 
@@ -19,40 +16,33 @@ export function ResumenPorCuenta({ resumen: r }: { resumen: ResumenCaja }) {
   const { usuario } = useAuth()
   const verDueno = usuario?.rol === 'admin' || usuario?.rol === 'contable'
   const [todas, setTodas] = useState(false)
-  const [pagina, setPagina] = useState(1)
   const conValor = r.cuentas.filter((c) => CAMPOS_CUENTA.some((k) => Number(c[k] ?? 0) !== 0)
     || Number(c.abonos_empleados ?? 0) !== 0 || Number(c.prestamos_empleados ?? 0) !== 0)
   const filas = todas ? r.cuentas : conValor
-  const total = filas.length
-  const ultima = Math.max(1, Math.ceil(total / POR_PAGINA_CUENTAS))
-  const actual = Math.min(Math.max(1, pagina), ultima)
-  const corte = filas.slice((actual - 1) * POR_PAGINA_CUENTAS, actual * POR_PAGINA_CUENTAS)
-  const paginaLista: Pagina<ResumenCaja['cuentas'][number]> = { data: corte, current_page: actual, last_page: ultima, total }
 
   return (
     <div className="caja-por-cuenta">
       <div className="caja-por-cuenta-titulo">
         <h3>Resumen por cuenta</h3>
         <InfoCaja etiqueta="Qué cuenta para la meta">
-          Ventas a crédito del día: <strong>{pesos(r.ventas_credito)}</strong> (cuentan para la meta, no entran a ninguna cuenta). El recaudo de cartera y los ingresos externos no cuentan para la meta.
+          {r.cuadre_por_registro
+            ? <>La meta cuenta lo que se recibe: el efectivo del día (con los recaudos en efectivo) y lo recibido por cuentas. Las ventas descargadas, las ventas a crédito (<strong>{pesos(r.ventas_credito)}</strong> hoy), los ingresos externos, los movimientos de empleados y los gastos no cuentan.</>
+            : <>Ventas a crédito del día: <strong>{pesos(r.ventas_credito)}</strong> (cuentan para la meta, no entran a ninguna cuenta). El recaudo de cartera y los ingresos externos no cuentan para la meta.</>}
         </InfoCaja>
         <span className="caja-credito">Crédito del día <strong>{pesos(r.ventas_credito)}</strong></span>
       </div>
       {filas.length === 0 ? <p className="vacio caja-vacio">Sin movimiento por cuenta</p> : (
-        <div className="tabla-desplazable caja-tabla-marco">
         <table className="tabla-caja tabla-por-cuenta">
           <caption className="solo-lector">Movimiento del día por cuenta</caption>
           <colgroup><col className="col-cuenta" /><col className="col-valor" /><col className="col-valor" /><col className="col-valor" /></colgroup>
           <thead>
             <tr><th scope="col">Cuenta</th><th scope="col" className="col-numero">Entradas</th><th scope="col" className="col-numero">Salidas</th><th scope="col" className="col-numero">Neto</th></tr>
           </thead>
-          {corte.map((c) => <FilaCuenta key={c.cuenta_pago_id ?? 'sin'} c={c} verDueno={verDueno} />)}
+          {filas.map((c) => <FilaCuenta key={c.cuenta_pago_id ?? 'sin'} c={c} verDueno={verDueno} />)}
         </table>
-        </div>
       )}
-      {ultima > 1 && <Paginacion pagina={paginaLista} onCambiar={setPagina} />}
       {conValor.length < r.cuentas.length && (
-        <button type="button" className="secundario boton-44 caja-ver-cuentas" onClick={() => { setTodas((t) => !t); setPagina(1) }}>{todas ? 'Ver solo las cuentas con movimiento' : 'Ver todas las cuentas'}</button>
+        <button type="button" className="secundario boton-44 caja-ver-cuentas" onClick={() => setTodas((t) => !t)}>{todas ? 'Ver solo las cuentas con movimiento' : 'Ver todas las cuentas'}</button>
       )}
       {verDueno && <TablaBilleteras grupos={r.billeteras ?? []} etiquetaNeto="Movimiento del día" />}
     </div>

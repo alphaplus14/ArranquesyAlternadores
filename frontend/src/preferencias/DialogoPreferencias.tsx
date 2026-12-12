@@ -6,6 +6,7 @@ import ControlSegmentado from '../componentes/ControlSegmentado'
 import Dialogo, { DialogoSeccion } from '../componentes/Dialogo'
 import {
   ACENTOS, CLAVES, FILAS, PALETAS, efectivas, guardarPreferencias, porDefecto, preferenciasGuardadas,
+  puedeElegirColorYFilas,
   revertirVistaPrevia, vistaPrevia,
   type Acento, type ClavePreferencia, type Densidad, type Preferencias, type TamanoLetra,
 } from './preferencias'
@@ -105,14 +106,19 @@ export default function DialogoPreferencias({ onCerrar }: { onCerrar: () => void
           valor={b.densidad}
           onCambio={(v) => cambiar('densidad', v)}
         />
-        <SelectorColor valor={b.acento} onCambio={(v) => cambiar('acento', v)} />
-        <ControlSegmentado
-          id="pref-filas"
-          etiqueta="Filas por página"
-          opciones={FILAS.map((n) => ({ valor: String(n), texto: String(n) }))}
-          valor={b.filas_por_pagina ? String(b.filas_por_pagina) : ''}
-          onCambio={(v) => cambiar('filas_por_pagina', Number(v) as Borrador['filas_por_pagina'])}
-        />
+        {/* S-176: solo logística y contable eligen color y filas por página. */}
+        {puedeElegirColorYFilas() && (
+          <>
+            <SelectorColor valor={b.acento} onCambio={(v) => cambiar('acento', v)} />
+            <ControlSegmentado
+              id="pref-filas"
+              etiqueta="Filas por página"
+              opciones={FILAS.map((n) => ({ valor: String(n), texto: String(n) }))}
+              valor={b.filas_por_pagina ? String(b.filas_por_pagina) : ''}
+              onCambio={(v) => cambiar('filas_por_pagina', Number(v) as Borrador['filas_por_pagina'])}
+            />
+          </>
+        )}
         <div className="preferencias-interruptor">
           <span id="pref-menu-etiqueta">Menú lateral plegado por defecto</span>
           <button

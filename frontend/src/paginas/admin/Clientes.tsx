@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, mensajeError } from '../../api/cliente'
-import { useAvisoTexto } from '../../componentes/Avisos'
+import { useAviso, useAvisoTexto } from '../../componentes/Avisos'
 import type { Cliente, Pagina } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
 import Icono from '../../componentes/Icono'
@@ -11,29 +11,18 @@ import Paginacion from '../../componentes/Paginacion'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useListaPaginada } from '../../hooks/useListaPaginada'
 import { TituloOculto } from '../../componentes/TituloOculto'
+import DialogoAgregarCliente from './DialogoAgregarCliente'
+import { datosDe, type BorradorCliente as Borrador } from './datosCliente'
 
 type FiltroActivo = '' | '1' | '0'
-interface Borrador { nombre: string; documento: string; telefono: string; plazo_dias: string }
 
-/** S-11: el plazo por defecto de un cliente nuevo es 30 días (visible, editable). */
-const vacio: Borrador = { nombre: '', documento: '', telefono: '', plazo_dias: '30' }
-
-/** Texto vacío = null; plazo vacío no se envía (el backend pone el suyo por defecto). */
-function datosDe(b: Borrador) {
-  return {
-    nombre: b.nombre.trim(),
-    documento: b.documento.trim() || null,
-    telefono: b.telefono.trim() || null,
-    ...(b.plazo_dias !== '' ? { plazo_dias: Number(b.plazo_dias) } : {}),
-  }
-}
-
-/** RF-13: clientes. No se borran: se desactivan. Solo el admin edita. */
+/** RF-13: clientes. No se borran: se desactivan. Solo el admin edita. S-171: el alta va en una modal. */
 export default function Clientes() {
   const qc = useQueryClient()
+  const avisos = useAviso()
   const [q, setQ] = useState('')
   const [activo, setActivo] = useState<FiltroActivo>('')
-  const [nuevo, setNuevo] = useState<Borrador>(vacio)
+  const [agregando, setAgregando] = useState(false)
   const [editando, setEditando] = useState<{ id: number; datos: Borrador } | null>(null)
   const termino = useDebounce(q.trim())
 
@@ -47,10 +36,6 @@ export default function Clientes() {
   })
   const refrescar = () => qc.invalidateQueries({ queryKey: ['clientes'] })
 
-  const crear = useMutation({
-    mutationFn: () => api.post('/clientes', datosDe(nuevo)),
-    onSuccess: () => { setNuevo(vacio); refrescar() },
-  })
   const guardar = useMutation({
     mutationFn: ({ id, datos }: { id: number; datos: Borrador }) => api.patch(`/clientes/${id}`, datosDe(datos)),
     onSuccess: () => { setEditando(null); refrescar() },
@@ -59,11 +44,9 @@ export default function Clientes() {
     mutationFn: (c: Cliente) => api.patch(`/clientes/${c.id}`, { activo: !c.activo }),
     onSuccess: refrescar,
   })
-  useAvisoTexto(crear.isError ? mensajeError(crear.error) : null)
   useAvisoTexto((guardar.isError || alternar.isError) ? mensajeError(guardar.error ?? alternar.error) : null)
 
   const activos = filas.filter((c) => c.activo).length
-  const campoNuevo = (k: keyof Borrador) => ({ value: nuevo[k], onChange: (e: { target: { value: string } }) => setNuevo({ ...nuevo, [k]: e.target.value }) })
   const campoEdicion = (k: keyof Borrador) => ({
     value: editando?.datos[k] ?? '',
     onChange: (e: { target: { value: string } }) => setEditando((ed) => ed && { ...ed, datos: { ...ed.datos, [k]: e.target.value } }),
@@ -90,17 +73,6 @@ export default function Clientes() {
       </Resumen>
 
       <section className="tarjeta-pagina">
-        <h2>Nuevo cliente</h2>
-        <form className="formulario en-linea formulario-cliente" onSubmit={(e) => { e.preventDefault(); crear.mutate() }}>
-          <label><span className="etiqueta-campo">Nombre<span className="obligatorio" aria-hidden="true">*</span></span><input required maxLength={150} {...campoNuevo('nombre')} /></label>
-          <label><span className="etiqueta-campo">Documento (opcional)</span><input maxLength={30} {...campoNuevo('documento')} /></label>
-          <label><span className="etiqueta-campo">Teléfono (opcional)</span><input maxLength={30} inputMode="tel" {...campoNuevo('telefono')} /></label>
-          <label><span className="etiqueta-campo">Plazo (días)</span><input type="number" min={0} max={365} title="Si lo deja vacío, el sistema pone el plazo por defecto" {...campoNuevo('plazo_dias')} /></label>
-          <button className="primario boton-44" disabled={crear.isPending || nuevo.nombre.trim() === ''}>Crear cliente</button>
-        </form>
-      </section>
-
-      <section className="tarjeta-pagina">
         <div className="fila-titulo">
           <h2>Listado</h2>
           <div className="acciones">
@@ -113,6 +85,7 @@ export default function Clientes() {
               <option value="1">Activos</option>
               <option value="0">Inactivos</option>
             </select>
+            <button type="button" className="primario boton-alta boton-44" onClick={() => setAgregando(true)}>Agregar cliente</button>
           </div>
         </div>
         <div role="region" aria-label="Clientes (desplazable)" tabIndex={0} className="tabla-desplazable">
@@ -170,6 +143,13 @@ export default function Clientes() {
         </div>
         <Paginacion pagina={resultado} onCambiar={irA} />
       </section>
+
+      {agregando && (
+        <DialogoAgregarCliente
+          onCerrar={() => setAgregando(false)}
+          onCreado={(nombre) => { setAgregando(false); refrescar(); avisos.mostrar('ok', `Cliente ${nombre} agregado.`, undefined, 5000) }}
+        />
+      )}
     </div>
   )
 }

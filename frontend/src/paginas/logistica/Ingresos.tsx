@@ -6,20 +6,21 @@ import { AxiosError } from 'axios'
 import { api, erroresCampo, mensajeError } from '../../api/cliente'
 import { useAvisoTexto } from '../../componentes/Avisos'
 import Dialogo, { DialogoSeccion } from '../../componentes/Dialogo'
-import { infoPagina, type FormaPago, type Ingreso, type Pagina, type TipoIngreso } from '../../api/tipos'
+import type { FormaPago, Ingreso, Pagina, TipoIngreso } from '../../api/tipos'
 import { sumarDias } from '../../componentes/fechas'
-import { fechaCompacta, fechaHoraCompacta } from '../../utilidades/fechas'
+import { formatearFecha, formatearFechaHora } from '../../utilidades/fechas'
 import { hoyEnBogota } from '../../utilidades/periodos'
 import ControlSegmentado, { type OpcionSegmento } from '../../componentes/ControlSegmentado'
 import SelectorProveedor from '../../componentes/SelectorProveedor'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
-import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
+import BarraFiltros, { CampoFiltro, VacioFiltros } from '../../componentes/BarraFiltros'
 import { useProveedores } from '../../hooks/useCatalogos'
 import Paginacion from '../../componentes/Paginacion'
 import Icono from '../../componentes/Icono'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import ErrorCarga from '../../componentes/ErrorCarga'
+import InsigniaEstado from '../../componentes/InsigniaEstado'
 import BotonFila from '../../componentes/BotonFila'
 import BotonCancelar from '../../componentes/BotonCancelar'
 
@@ -31,6 +32,8 @@ interface FilaIngreso {
   /** S-125: cuándo se creó el documento (instante ISO en UTC). */
   created_at?: string
   estado: string
+  /** S-169: documento de solo valor de la carga de la cartera (sin líneas ni inventario). */
+  saldo_inicial?: boolean
   unidades: string | null
   proveedor: { nombre: string; asesor?: string | null }
   usuario: { name: string }
@@ -130,7 +133,6 @@ export default function Ingresos() {
 
   const resultado = lista.data
   const filas = resultado?.data ?? []
-  const info = resultado ? infoPagina(resultado) : null
   const limpiarTodo = () => { setPersonalAbierta(false); limpiar() }
   const precargar = (id: number) => {
     const clave = String(id)
@@ -141,7 +143,7 @@ export default function Ingresos() {
   }
 
   return (
-    <div className="pila pagina-tabla-fija">
+    <div className="pila pagina-tabla-fija pagina-compras">
       <TituloOculto>Compras</TituloOculto>
       <section className="tarjeta-pagina tarjeta-tabla">
         <div className="fila-titulo">
@@ -153,14 +155,14 @@ export default function Ingresos() {
         </div>
         <BarraFiltros
           // S-87: factura, proveedor o NIT; con menos de 2 caracteres no se envía y la tabla conserva lo anterior.
-          busqueda={{ valor: f.q, onCambio: (v) => { if (v === '' || v.length >= 2) fijar({ q: v.slice(0, 60) }) }, placeholder: 'Factura, proveedor o NIT', etiqueta: 'Buscar compras' }}
+          busqueda={{ valor: f.q, onCambio: (v) => { if (v === '' || v.length >= 2) fijar({ q: v.slice(0, 60) }) }, placeholder: 'Factura o proveedor', etiqueta: 'Buscar compras' }}
           activos={activosBarra}
           onLimpiar={limpiarTodo}
           clase="barra-compras"
         >
           <div className="barra-filtros-campo">
             <span className="etiqueta-campo" aria-hidden>Proveedor</span>
-            <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(v) => fijar({ proveedor: v })} opcionTodos="Todos los proveedores" />
+            <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(v) => fijar({ proveedor: v })} opcionTodos="Todos" />
           </div>
           <CampoFiltro etiqueta="Estado">
             <select value={estadoActual} onChange={(e) => fijar({ estado: e.target.value, borradores: '' })}>
@@ -183,6 +185,8 @@ export default function Ingresos() {
               <option value="editados">Más recientemente editados</option>
             </select>
           </CampoFiltro>
+          {/* Corte de fila: arriba buscar y filtrar; abajo el período y «Solo corregidas». */}
+          <span className="barra-corte" aria-hidden />
           <CampoFiltro etiqueta="Mes">
             <select className="filtro-mes" disabled={personalizada} value={personalizada ? '' : f.mes} onChange={(e) => fijar({ mes: e.target.value, desde: '', hasta: '' })}>
               <option value="">Todos los meses</option>
@@ -216,11 +220,16 @@ export default function Ingresos() {
               </label>
             </>
           )}
-          <label className="casilla barra-filtros-check">
-            <input type="checkbox" checked={f.corregidos === '1'} onChange={(e) => fijar({ corregidos: e.target.checked ? '1' : '' })} /> Solo corregidas
-          </label>
+          <button
+            type="button"
+            className={f.corregidos === '1' ? 'chip-cuenta chip-filtro activa' : 'chip-cuenta chip-filtro'}
+            aria-pressed={f.corregidos === '1'}
+            onClick={() => fijar({ corregidos: f.corregidos === '1' ? '' : '1' })}
+          >
+            {f.corregidos === '1' && <span className="chip-check" aria-hidden>✓</span>}
+            Solo corregidas
+          </button>
         </BarraFiltros>
-        {info && <TextoResultados mostrando={filas.length} total={info.total} de="documentos" />}
         {!resultado && lista.isError ? (
           <ErrorCarga texto={mensajeError(lista.error)} onReintentar={() => void lista.refetch()} />
         ) : !resultado ? (
@@ -239,9 +248,9 @@ export default function Ingresos() {
           <tbody>
             {filas.map((i) => (
               <tr key={i.id}>
-                <td className="col-fecha">{i.fecha.slice(0, 10)}</td>
-                <td className="col-creado" title={`Creado el ${fechaHoraCompacta(i.created_at)} (hora de Colombia)`}>{fechaCompacta(i.created_at)}</td>
-                <td className="col-tipo">{TIPO[i.tipo] ?? i.tipo}</td>
+                <td className="col-fecha">{formatearFecha(i.fecha.slice(0, 10))}</td>
+                <td className="col-creado" title={`Creado el ${formatearFechaHora(i.created_at)} (hora de Colombia)`}>{formatearFecha(i.created_at)}</td>
+                <td className="col-tipo">{i.saldo_inicial ? <InsigniaEstado variante="lejana">Saldo inicial</InsigniaEstado> : (TIPO[i.tipo] ?? i.tipo)}</td>
                 <td className="col-documento">
                   <span className="celda-documento">
                     <span className="celda-recorte" title={i.numero_documento}>{i.numero_documento}</span>
@@ -252,8 +261,12 @@ export default function Ingresos() {
                   <span className="celda-nombre">{i.proveedor.nombre}</span>
                   {i.proveedor.asesor && <small className="asesor celda-recorte">Asesor: {i.proveedor.asesor}</small>}
                 </td>
-                <td className="col-unidades">{i.unidades ?? 0}</td>
-                <td className="col-estado"><span className={`chip ${i.estado}`}>{i.estado}</span></td>
+                {i.saldo_inicial
+                  ? <td className="col-unidades cero" title="Saldo inicial: sin líneas ni unidades">—</td>
+                  : <td className={Number(i.unidades ?? 0) === 0 ? 'col-unidades cero' : 'col-unidades'}>{i.unidades ?? 0}</td>}
+                <td className="col-estado">
+                  <InsigniaEstado variante={i.estado === 'borrador' ? 'por-vencer' : 'al-dia'}>{i.estado === 'borrador' ? 'Borrador' : 'Confirmado'}</InsigniaEstado>
+                </td>
                 <td className="col-usuario"><span className="celda-recorte" title={i.usuario.name}>{i.usuario.name}</span></td>
                 {/* S-69: la compra se abre con un botón, no con el número. */}
                 <td className="boton-fila-columna col-acciones">

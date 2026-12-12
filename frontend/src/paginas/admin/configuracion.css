@@ -1,0 +1,240 @@
+/* ==========================================================================
+   S-119: Configuración del administrador. Solo presentación; todo bajo .pagina-configuracion.
+   - Colores, radios y sombras salen de los tokens (index.css y, para el admin, admin.css): sin colores a mano.
+   - Celular primero: una columna y una fila de accesos a los grupos. Con ancho (consulta de contenedor, así cuenta
+     también el menú lateral abierto o plegado) el índice pasa a una columna fija a la izquierda.
+   - Cada ajuste es una tarjeta: título, qué hace, qué afecta y el valor actual a la vista; el campo y, en el pie,
+     «Guardar», «Deshacer», el estado y «Ver cambios anteriores».
+   ========================================================================== */
+
+.pagina-configuracion {
+  container: configuracion / inline-size;
+  /* Hueco bajo la barra superior al llevar a un ajuste (ancla o índice). */
+  --config-separacion: calc(var(--alto-barra, 4rem) + 1rem);
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+/* ───────────── Encabezado ───────────── */
+.pagina-configuracion .config-encabezado { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* admin.css deja 14 px bajo el h1 visible de un encabezado; aquí el texto va pegado al título
+   (la clase repetida da el peso justo para ganarle). */
+html.app-admin .pagina-configuracion .config-encabezado.config-encabezado > h1.solo-lector:first-child { margin: 0; }
+.pagina-configuracion .config-encabezado p { margin: 0; max-width: 70ch; color: var(--texto-suave); font-size: 0.9rem; line-height: 1.45; }
+
+/* ───────────── Cuerpo: índice + grupos ───────────── */
+.pagina-configuracion .config-cuerpo {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; align-items: start; min-width: 0;
+}
+.pagina-configuracion .config-grupos { display: flex; flex-direction: column; gap: 2rem; min-width: 0; max-width: 54rem; }
+
+/* ───────────── Índice (celular: fila de accesos a los grupos) ───────────── */
+.pagina-configuracion .config-indice { min-width: 0; }
+.pagina-configuracion .config-indice ul { list-style: none; margin: 0; padding: 0; }
+.pagina-configuracion .config-indice-titulo { display: none; }
+.pagina-configuracion .config-indice-grupos { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pagina-configuracion .config-indice-ajustes { display: none; }
+.pagina-configuracion .config-indice-grupo-enlace {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.95rem 0 0.4rem;
+  border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo-tarjeta);
+  color: var(--titulo); font-size: 0.9rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+.pagina-configuracion .config-indice-grupo-enlace:hover { background: var(--suave-fondo); color: var(--titulo); }
+.pagina-configuracion .config-indice-grupo.activo .config-indice-grupo-enlace { background: var(--titulo-suave); border-color: var(--titulo); }
+.pagina-configuracion .config-indice-icono {
+  width: 2rem; height: 2rem; border-radius: 999px; flex: none; display: grid; place-items: center;
+}
+.pagina-configuracion .config-indice-icono svg { width: 16px; height: 16px; }
+
+/* Iconos de grupo: los tres colores del logo, como las tarjetas del panel. */
+.pagina-configuracion :is(.config-indice-icono, .config-grupo-icono).tono-amarillo { background: var(--amarillo-suave); color: var(--titulo); }
+.pagina-configuracion :is(.config-indice-icono, .config-grupo-icono).tono-azul { background: var(--titulo-suave); color: var(--titulo); }
+.pagina-configuracion :is(.config-indice-icono, .config-grupo-icono).tono-rojo { background: var(--acento-suave); color: var(--acento-hover); }
+
+/* ───────────── Índice en escritorio: columna fija con los grupos y sus ajustes ───────────── */
+@container configuracion (min-width: 52rem) {
+  .pagina-configuracion .config-cuerpo { grid-template-columns: 14rem minmax(0, 1fr); }
+  .pagina-configuracion .config-indice { position: sticky; top: var(--config-separacion); }
+  .pagina-configuracion .config-indice-titulo {
+    display: block; margin: 0.35rem 0 0.6rem 0.65rem;
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--texto-suave);
+  }
+  .pagina-configuracion .config-indice-grupos { display: block; }
+  .pagina-configuracion .config-indice-grupo + .config-indice-grupo { margin-top: 0.85rem; }
+  .pagina-configuracion .config-indice-grupo-enlace {
+    display: flex; gap: 0.6rem; padding: 0 0.6rem; border: 0; border-radius: 9px; background: none; white-space: normal;
+    font-size: 1.05rem;
+  }
+  .pagina-configuracion .config-indice-grupo.activo .config-indice-grupo-enlace { background: none; }
+  .pagina-configuracion .config-indice-grupo-enlace:hover,
+  .pagina-configuracion .config-indice-grupo.activo .config-indice-grupo-enlace:hover { background: var(--suave-fondo); }
+  .pagina-configuracion .config-indice-icono { width: 1.75rem; height: 1.75rem; border-radius: 8px; }
+  /* Riel bajo el icono del grupo; el ajuste que se está viendo lleva su marca sobre el riel. */
+  .pagina-configuracion .config-indice ul.config-indice-ajustes {
+    display: block; margin: 0.15rem 0 0 1.45rem; padding-left: 0.55rem; border-left: 2px solid var(--borde);
+  }
+  .pagina-configuracion .config-indice-ajustes a {
+    position: relative; display: flex; align-items: center; min-height: 44px; padding: 0.35rem 0.7rem;
+    border-radius: 9px; color: var(--texto-menu, var(--texto-suave)); font-size: 0.9rem; font-weight: 500; line-height: 1.3;
+    text-decoration: none; transition: background-color 0.12s, color 0.12s;
+  }
+  .pagina-configuracion .config-indice-ajustes a:hover { background: var(--suave-fondo); color: var(--titulo); }
+  .pagina-configuracion .config-indice-ajustes a[aria-current] { background: var(--titulo-suave); color: var(--titulo); font-weight: 600; }
+  .pagina-configuracion .config-indice-ajustes a[aria-current]::before {
+    content: ''; position: absolute; left: calc(-0.55rem - 2.5px); top: 9px; bottom: 9px; width: 3px; border-radius: 3px;
+    background: var(--titulo);
+  }
+}
+
+/* ───────────── Grupo ───────────── */
+.pagina-configuracion .config-grupo {
+  display: flex; flex-direction: column; gap: 0.85rem; min-width: 0;
+  scroll-margin-top: var(--config-separacion); border-radius: var(--radio);
+}
+.pagina-configuracion .config-grupo-cabeza { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.pagina-configuracion .config-grupo-icono {
+  width: 2.5rem; height: 2.5rem; border-radius: 10px; flex: none; display: grid; place-items: center;
+}
+.pagina-configuracion .config-grupo-icono svg { width: 20px; height: 20px; }
+.pagina-configuracion .config-grupo-texto { min-width: 0; }
+.pagina-configuracion .config-grupo-texto h2 {
+  margin: 0; font-size: 1.4rem; line-height: 1.2;
+  color: var(--titulo); text-wrap: balance;
+}
+.pagina-configuracion .config-grupo-texto p { margin: 2px 0 0; color: var(--texto-suave); font-size: 0.875rem; line-height: 1.4; }
+.pagina-configuracion .config-grupo-ajustes { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; }
+
+/* ───────────── Ajuste (tarjeta) ───────────── */
+.pagina-configuracion .config-ajuste {
+  container: ajuste / inline-size;
+  display: flex; flex-direction: column; gap: 1rem; min-width: 0;
+  padding: 1.15rem 1.25rem 1rem;
+  scroll-margin-top: var(--config-separacion);
+}
+@container configuracion (max-width: 30rem) {
+  .pagina-configuracion .config-ajuste { padding: 1rem 1rem 0.85rem; }
+}
+.pagina-configuracion .config-ajuste-cabeza {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem 1.5rem; align-items: start;
+}
+@container ajuste (min-width: 36rem) {
+  .pagina-configuracion .config-ajuste-cabeza { grid-template-columns: minmax(0, 1fr) minmax(11.5rem, auto); }
+}
+.pagina-configuracion .config-ajuste-texto { min-width: 0; }
+.pagina-configuracion .config-ajuste-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.pagina-configuracion .config-ajuste-titulo h3 {
+  margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.2;
+  color: var(--titulo); text-wrap: balance;
+}
+.pagina-configuracion .config-ajuste-efecto { margin: 0.35rem 0 0; max-width: 62ch; color: var(--texto); font-size: 0.95rem; line-height: 1.45; }
+.pagina-configuracion .config-ajuste-afecta { margin: 0.3rem 0 0; max-width: 62ch; color: var(--texto-suave); font-size: 0.85rem; line-height: 1.4; }
+.pagina-configuracion .config-ajuste-afecta span { font-weight: 600; color: var(--texto-suave); }
+
+/* Valor actual: la cifra grande en azul, con el filo amarillo del logo. */
+.pagina-configuracion .config-valor {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0;
+  padding: 0.65rem 0.9rem; border-radius: 10px;
+  background: var(--fondo-app); border: 1px solid var(--borde-fila); box-shadow: inset 3px 0 0 var(--foco);
+}
+.pagina-configuracion .config-valor-rotulo {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave);
+}
+.pagina-configuracion .config-valor-cifra {
+  font-size: 1.65rem; font-weight: 700; line-height: 1.2;
+  color: var(--titulo); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.pagina-configuracion .config-valor-cifra.atenuado { font-size: 1.2rem; font-weight: 600; color: var(--texto-suave); }
+.pagina-configuracion .config-valor-nuevo { margin-top: 0.15rem; color: var(--alerta); font-size: 0.85rem; font-weight: 600; }
+.pagina-configuracion .config-valor-nuevo strong { font-weight: 700; }
+
+/* Pastillas junto al título y bajo el valor. */
+.pagina-configuracion .config-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 2px 9px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.pagina-configuracion .config-chip svg { width: 14px; height: 14px; flex: none; }
+.pagina-configuracion .config-chip.confirma { background: var(--aviso-fondo); color: var(--alerta); }
+.pagina-configuracion .config-chip.provisional { background: var(--suave-fondo); color: var(--texto-suave); }
+.pagina-configuracion .config-chip.rige { background: var(--ok-fondo); color: var(--exito); }
+.pagina-configuracion .config-chip.programado { background: var(--titulo-suave); color: var(--titulo); }
+.pagina-configuracion .config-valor .config-chip { margin-top: 0.15rem; }
+
+/* Lo que cambia y lo que no (cuadre por registro). */
+.pagina-configuracion .config-nota {
+  display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem 1rem; border-radius: 10px;
+  background: var(--fondo-app); border: 1px solid var(--borde-fila);
+}
+.pagina-configuracion .config-puntos {
+  margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.45rem;
+  color: var(--texto-suave); font-size: 0.9rem; line-height: 1.45;
+}
+.pagina-configuracion .config-puntos li { position: relative; padding-left: 1rem; }
+.pagina-configuracion .config-puntos li::before {
+  content: ''; position: absolute; left: 0.1rem; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--titulo);
+}
+.pagina-configuracion .config-puntos strong { color: var(--texto); }
+.pagina-configuracion .config-nota-pie { margin: 0; color: var(--texto-suave); font-size: 0.8rem; }
+
+/* ───────────── Campo ───────────── */
+.pagina-configuracion .config-ajuste-form { display: flex; flex-direction: column; gap: 0.9rem; margin: 0; min-width: 0; }
+.pagina-configuracion .config-campo { display: flex; flex-direction: column; gap: 0.35rem; max-width: 24rem; min-width: 0; }
+.pagina-configuracion .config-campo > label { color: var(--texto); font-size: 0.875rem; font-weight: 600; }
+/* 16 px como mínimo: el celular no acerca la pantalla al escribir. */
+.pagina-configuracion .config-campo > input { width: 100%; min-height: 44px; font-size: max(1rem, 16px); }
+.pagina-configuracion .config-campo > input[type='date'] { max-width: 15rem; }
+.pagina-configuracion .config-campo .ayuda { line-height: 1.4; }
+.pagina-configuracion .config-bloqueo {
+  display: flex; align-items: flex-start; gap: 0.4rem; padding: 0.5rem 0.7rem; border-radius: 8px;
+  background: var(--suave-fondo); color: var(--texto-suave);
+}
+.pagina-configuracion .config-bloqueo svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+
+/* ───────────── Pie: acciones, estado y cambios anteriores ───────────── */
+.pagina-configuracion .config-ajuste-pie {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
+  padding-top: 0.85rem; border-top: 1px solid var(--borde-fila);
+}
+.pagina-configuracion .config-ajuste-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
+.pagina-configuracion .config-ajuste-acciones button.primario { min-width: 7.5rem; }
+.pagina-configuracion .config-historial {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; border-radius: 6px;
+  color: var(--texto-suave); font-size: 0.875rem; font-weight: 600; text-decoration: none;
+}
+.pagina-configuracion .config-historial:hover { color: var(--titulo); text-decoration: underline; text-underline-offset: 3px; }
+.pagina-configuracion .config-historial svg { width: 18px; height: 18px; flex: none; }
+
+/* Estado junto a «Guardar»: «Guardado» se desvanece solo; «No se guardó» queda hasta el próximo intento. */
+.pagina-configuracion .config-estado { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.pagina-configuracion .config-estado svg { width: 18px; height: 18px; flex: none; }
+.pagina-configuracion .config-estado.ok { color: var(--exito); animation: config-desvanecer 5s ease-in forwards; }
+.pagina-configuracion .config-estado.error { color: var(--peligro-texto); }
+@keyframes config-desvanecer {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* ───────────── Llegada a un ajuste (ancla o índice) ───────────── */
+.pagina-configuracion :is(.config-ajuste, .config-grupo):focus { outline: none; }
+.pagina-configuracion :is(.config-ajuste, .config-grupo):focus-visible { outline: 2px solid var(--titulo); outline-offset: 3px; }
+/* La tarjeta destella una vez en amarillo suave, como las filas resaltadas. */
+.pagina-configuracion .config-ajuste[data-resaltado] { animation: config-resalte 1.6s ease-out; }
+@keyframes config-resalte {
+  0%, 30% { background-color: var(--resaltada-fondo); }
+  100% { background-color: var(--fondo-tarjeta); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pagina-configuracion .config-ajuste[data-resaltado],
+  .pagina-configuracion .config-estado.ok { animation: none; }
+  .pagina-configuracion .config-indice a { transition: none; }
+}
+
+/* ───────────── Pantalla ancha: los grupos en dos columnas ─────────────
+   Desde unos 92rem de ancho útil (ventana de ~1700 px) los grupos se reparten en dos columnas equilibradas y la
+   página ya no deja espacio vacío a la derecha. Un grupo nunca se parte entre columnas y cada tarjeta conserva un
+   ancho cómodo de lectura (sus campos tienen su propio límite). */
+@container configuracion (min-width: 92rem) {
+  .pagina-configuracion .config-grupos { display: block; max-width: none; columns: 2; column-gap: 2rem; }
+  .pagina-configuracion .config-grupo { break-inside: avoid; margin-bottom: 2rem; }
+}

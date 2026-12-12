@@ -43,3 +43,20 @@ describe('BotonFila: variantes de acción', () => {
     expect(screen.getByRole('button', { name: 'Ver' }).getAttribute('aria-expanded')).toBe('false')
   })
 })
+
+describe('S-124: «Ver» solo con icono', () => {
+  it('conserva el nombre accesible, el tooltip y el estilo secundario, sin texto', () => {
+    render(<MemoryRouter><>
+      <BotonFila variante="ver" cuadrado title="Ver venta" descripcion="Ver la venta F-1" />
+      <BotonFila variante="ver" cuadrado title="Ver cliente" to="/cartera/7" descripcion="Ver la cartera de Taller" />
+    </></MemoryRouter>)
+
+    for (const el of [screen.getByRole('button', { name: 'Ver la venta F-1' }), screen.getByRole('link', { name: 'Ver la cartera de Taller' })]) {
+      expect(el.textContent).toBe('')
+      expect(el.querySelector('svg')).not.toBeNull()
+      expect(el.className).toContain('secundario boton-fila boton-cuadrado')
+    }
+    expect(screen.getByRole('button').getAttribute('title')).toBe('Ver venta')
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/cartera/7')
+  })
+})

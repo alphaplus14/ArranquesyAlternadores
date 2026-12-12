@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\DocumentoController;
 use App\Http\Controllers\Api\AbonoController;
+use App\Http\Controllers\Api\ActividadController;
 use App\Http\Controllers\Api\ReciboAbonoController;
 use App\Http\Controllers\Api\AjusteController;
 use App\Http\Controllers\Api\AuditoriaController;
@@ -39,7 +41,7 @@ use Illuminate\Support\Facades\Route;
  * Regla 14: todo endpoint protegido por rol. Middleware "rol": el admin pasa siempre; "solo_rol"
  * (S-43, S-44): sin el pase del admin (vender es solo del mostrador; operar ajustes y devoluciones,
  * solo de logística). El admin consulta todo y tiene su panel de gestión (RF-23, S-45).
- * No hay rutas DELETE para ventas, venta_items, reversos, movimientos, abonos, pagos, auditoría ni caja
+ * No hay rutas DELETE para ventas, venta_items, reversos, movimientos, abonos, pagos, auditoría, actividad (S-180) ni caja
  * (cuentas, categorías, movimientos, cierres) (RF-07, RF-11, RF-15, RF-17, RF-24 a RF-26).
  */
 
@@ -172,6 +174,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Módulo contable (RF-29): pagos a proveedores (RF-17), informes (RF-18) y vencimientos (RF-30),
     // solo en pantalla. El admin también entra.
     Route::middleware('rol:contable')->group(function () {
+        // S-180: historial de actividad (la campana del admin). Sin DELETE ni edición: los eventos son inmutables.
+        // S-185: el contable lo usa para sus «Novedades»; el servicio le entrega SOLO los recaudos de cartera SAS.
+        Route::get('/actividad', [ActividadController::class, 'index'])->middleware('medir:500')->name('actividad.index');
+        Route::get('/actividad/resumen', [ActividadController::class, 'resumen'])->middleware('medir:300')->name('actividad.resumen');
+        Route::post('/actividad/vista', [ActividadController::class, 'vista'])->name('actividad.vista');
+
         Route::get('/proveedores/{proveedor}/saldo', [PagoController::class, 'saldo']);
         Route::post('/proveedores/{proveedor}/pagos', [PagoController::class, 'store']);
 
@@ -254,6 +262,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/devoluciones', [DevolucionController::class, 'store']);
         });
     });
+
+    // S-124: ver un documento en una modal (solo lectura). La venta, quien ve la cartera; la compra, quien ve las cuentas
+    // por pagar. El admin pasa por `rol:`; logística consulta las compras en su propia pantalla.
+    Route::get('/documentos/ventas/{venta}', [DocumentoController::class, 'venta'])->middleware(['rol:mostrador,contable', 'medir:500']);
+    Route::get('/documentos/ingresos/{ingreso}', [DocumentoController::class, 'ingreso'])->middleware(['rol:contable', 'medir:500']);
 
     // RF-15 / RF-18 (S-30): cartera de clientes. Admin y mostrador; logística 403. Los abonos no
     // tienen rutas para editar ni borrar. S-104: los anula el admin (cualquiera) y el mostrador (solo

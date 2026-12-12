@@ -14,7 +14,6 @@ use App\Models\Referencia;
 use App\Models\Unidad;
 use App\Models\User;
 use App\Models\Venta;
-use App\Services\CajaService;
 use App\Services\CarteraService;
 use App\Services\IngresoService;
 use App\Services\VentaService;
@@ -363,7 +362,8 @@ function venderS38(array $codigos, ?Cliente $cliente = null, bool $cerrar = true
 
 function categoriaCaja(string $nombre): CategoriaCaja
 {
-    return CategoriaCaja::where('nombre', $nombre)->firstOrFail();
+    // S-161: «SERVICIO DE TORNO» existe como gasto (vario) y como otro ingreso; sin más datos, el helper devuelve la que NO es de gasto.
+    return CategoriaCaja::where('nombre', $nombre)->orderByRaw("grupo = 'vario'")->firstOrFail();
 }
 
 /** POST /caja/movimientos con la categoría por nombre (Efectivo por defecto). */
@@ -390,4 +390,33 @@ function lineaEscaneada(TestResponse $respuesta): array
     expect($linea)->not->toBeNull();
 
     return $linea;
+}
+
+// S-167: datos:reiniciar hace TRUNCATE (commit implícito en MySQL): fuera de una transacción.
+pest()->extend(TestCase::class)
+    ->use(DatabaseTruncation::class)
+    ->in('Comandos');
+
+/**
+ * S-184: deja listo lo que las cargas desde Contapyme exigen para escribir (respaldo reciente en una carpeta temporal, un
+ * administrador que firme y el nombre de la base) y devuelve las opciones de comando que lo confirman.
+ *
+ * @return array<string, mixed>
+ */
+function opcionesDeCargaDeliberada(): array
+{
+    $carpeta = sys_get_temp_dir().DIRECTORY_SEPARATOR.'respaldos-carga-'.uniqid();
+    mkdir($carpeta);
+    file_put_contents($carpeta.DIRECTORY_SEPARATOR.'inventario-prueba.sql', '-- dump');
+    touch($carpeta.DIRECTORY_SEPARATOR.'inventario-prueba.sql', now()->getTimestamp()); // con la hora congelada, fresco respecto de ella
+    register_shutdown_function(function () use ($carpeta) {
+        array_map('unlink', glob($carpeta.'/*') ?: []);
+        @rmdir($carpeta);
+    });
+    config(['reinicio.carpeta_respaldos' => $carpeta]);
+    if (! User::query()->where('rol', Rol::Admin->value)->where('activo', true)->exists()) {
+        User::factory()->rol(Rol::Admin)->create();
+    }
+
+    return ['--confirmar-base' => DB::getDatabaseName()];
 }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { api } from '../api/cliente'
-import type { Calidad, Opcion, Referencia, UltimoCosto } from '../api/tipos'
+import { NOMBRE_CALIDAD, type Calidad, type Opcion, type Referencia, type UltimoCosto } from '../api/tipos'
 import ChipCalidad from '../componentes/ChipCalidad'
 import Dialogo, { DialogoSeccion } from '../componentes/Dialogo'
 import ErrorCarga from '../componentes/ErrorCarga'
@@ -59,6 +60,8 @@ function MinimoTexto({ minimo, origen, universal }: { minimo: number | null | un
  */
 export default function DetalleProducto({ producto, onCerrar }: { producto: ProductoAbierto; onCerrar: () => void }) {
   const esReferencia = producto.tipo === 'referencia'
+  // RF-02: al aparecer la fila de la referencia que abrió el modal, queda a la vista dentro del scroll de la tabla.
+  const verFila = useCallback((fila: HTMLTableRowElement | null) => { fila?.scrollIntoView?.({ block: 'nearest' }) }, [])
 
   const ref = useQuery({
     queryKey: ['detalle-producto', 'referencia', producto.id],
@@ -82,7 +85,7 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
   const descripcion = esReferencia ? r?.descripcion : u?.descripcion
 
   return (
-    <Dialogo titulo={titulo} descripcion={descripcion ?? undefined} onCerrar={onCerrar} variante="ficha" confirmarSalida={false}
+    <Dialogo titulo={titulo} descripcion={descripcion ?? undefined} onCerrar={onCerrar} variante="ficha" clase="detalle-producto-modal" confirmarSalida={false}
       pie={<button type="button" className="secundario" onClick={onCerrar}>Cerrar</button>}>
       <DialogoSeccion>
         {cargando && <p className="ayuda" role="status">Cargando el producto…</p>}
@@ -90,8 +93,6 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
 
         {esReferencia && r && (
           <dl className="detalle-producto">
-            <Dato etiqueta="Código">{r.codigo_referencia}</Dato>
-            <Dato etiqueta="Descripción">{r.descripcion || '—'}</Dato>
             <Dato etiqueta="Proveedor">{r.proveedor?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Categoría">{r.categoria?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Calidad">{r.calidad ? <ChipCalidad calidad={r.calidad} /> : '—'}</Dato>
@@ -110,8 +111,6 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
 
         {!esReferencia && u && (
           <dl className="detalle-producto">
-            <Dato etiqueta="Código universal">{u.codigo}</Dato>
-            <Dato etiqueta="Descripción">{u.descripcion || '—'}</Dato>
             <Dato etiqueta="Categoría">{u.categoria?.nombre ?? '—'}</Dato>
             <Dato etiqueta="Existencia (suma de sus referencias)">{u.existencia_total}</Dato>
             <Dato etiqueta="Stock mínimo"><MinimoTexto minimo={u.stock_minimo} universal={false} /></Dato>
@@ -122,22 +121,24 @@ export default function DetalleProducto({ producto, onCerrar }: { producto: Prod
           <div className="detalle-desglose">
             <h3>Desglose por referencia</h3>
             <div role="region" aria-label="Referencias del producto (desplazable)" tabIndex={0} className="tabla-desplazable">
-              <table>
+              <table className="tabla-apilable">
                 <caption className="solo-lector">Referencias del código universal {u.codigo}</caption>
                 <thead>
                   <tr>
-                    <th>Código</th><th>Proveedor</th><th>Calidad</th><th className="col-numero">Existencia</th>
-                    {u.referencias.some((x) => x.ultimo_costo !== undefined) && <th className="col-numero">Costo</th>}
+                    <th>Código</th><th>Proveedor</th><th className="col-calidad">Calidad</th><th className="col-numero col-existencia">Existencia</th>
+                    {u.referencias.some((x) => x.ultimo_costo !== undefined) && <th className="col-numero col-costo">Costo</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {u.referencias.map((x) => (
-                    <tr key={x.id} className={esReferencia && x.id === producto.id ? 'resaltada' : undefined}>
-                      <td><strong className="nombre-fila">{x.codigo_referencia}</strong></td>
-                      <td>{x.proveedor.nombre}</td>
-                      <td><ChipCalidad calidad={x.calidad} /></td>
-                      <td className={x.existencia === 0 ? 'col-numero agotado' : 'col-numero'}>{x.existencia}</td>
-                      {x.ultimo_costo !== undefined && <td className="col-numero"><Costo costo={x.ultimo_costo} /></td>}
+                    <tr key={x.id} ref={esReferencia && x.id === producto.id ? verFila : undefined} className={esReferencia && x.id === producto.id ? 'resaltada' : undefined} aria-current={esReferencia && x.id === producto.id ? 'true' : undefined}>
+                      <td data-etiqueta="Código" className="col-codigo"><strong className="nombre-fila">{x.codigo_referencia}</strong></td>
+                      <td data-etiqueta="Proveedor" className="col-proveedor" title={x.proveedor.nombre}>{x.proveedor.nombre}</td>
+                      <td data-etiqueta="Calidad" className="col-calidad">
+                        {x.calidad === 'generico' ? <span className="calidad-tenue">{NOMBRE_CALIDAD.generico}</span> : <ChipCalidad calidad={x.calidad} />}
+                      </td>
+                      <td data-etiqueta="Existencia" className={x.existencia === 0 ? 'col-numero col-existencia agotado' : 'col-numero col-existencia'}>{x.existencia}</td>
+                      {x.ultimo_costo !== undefined && <td data-etiqueta="Costo" className="col-numero col-costo"><Costo costo={x.ultimo_costo} /></td>}
                     </tr>
                   ))}
                 </tbody>

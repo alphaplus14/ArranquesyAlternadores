@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, mensajeError } from '../../api/cliente'
@@ -6,9 +6,8 @@ import { type Abono, type CierreCaja, type DiaCaja, type MovimientoCaja, type Mo
 import { useAuth } from '../../auth/AuthProvider'
 import { useAviso } from '../../componentes/Avisos'
 import { Alerta } from '../../componentes/CentroAlertas'
+import ErrorCarga from '../../componentes/ErrorCarga'
 import { DialogoAnular } from '../../componentes/Cartera'
-import Dialogo from '../../componentes/Dialogo'
-import Icono from '../../componentes/Icono'
 import Medida from '../../componentes/Medida'
 import { pesos } from '../../componentes/numeros'
 import { AYUDA_ANULAR_RECAUDO, ayudaAnularMovimiento } from './textosAnulacion'
@@ -25,6 +24,7 @@ import { DialogoMovimiento } from './cierre/DialogoMovimiento'
 import { DialogoEmpleados } from './cierre/DialogoEmpleados'
 import { IngresoRapido } from './cierre/IngresoRapido'
 import { CuadreVentas } from './cierre/ResultadoDia'
+import { metaDelDia } from './cierre/calculoVentas'
 
 // Los demás módulos y las pruebas siguen importando estas piezas desde CierreDia.
 export { DesgloseEfectivo, FormularioCierre }
@@ -44,8 +44,8 @@ export default function CierreDia() {
 /**
  * El día de caja; con soloConsulta (admin) no hay escritura salvo "Reabrir" un cierre.
  * Distribución (solo presentación): encabezado en una fila con fecha, estado y apertura; franja de
- * tres tarjetas; los movimientos ocupan el ancho y el efectivo esperado se abre en una tarjeta.
- * Con `pantalla` (mostrador) la vista ocupa el alto útil de la
+ * tres tarjetas; zona de trabajo en dos columnas (Movimientos | Por cuenta a la izquierda; efectivo
+ * esperado y cierre a la derecha). Con `pantalla` (mostrador) la vista ocupa el alto útil de la
  * ventana y cada columna desplaza su propio contenido: en escritorio no hay scroll de página.
  */
 export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsulta: boolean; titulo?: string; pantalla?: boolean }) {
@@ -65,7 +65,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const [abonandoHenry, setAbonandoHenry] = useState(false)
   const [anulandoAbono, setAnulandoAbono] = useState<Abono | null>(null)
   const [reabriendo, setReabriendo] = useState<CierreCaja | null>(null)
-  const [cuadreAbierto, setCuadreAbierto] = useState(false)
 
   const dia = useQuery({
     queryKey: ['caja', 'dia', fecha],
@@ -80,6 +79,10 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
   const puedeCapturar = !!d && !cerrado && (!soloConsulta || (usuario?.rol === 'admin' && r?.cuadre_por_registro === true))
   // RF-26 (S-157): «+ Registrar ingreso» abre el ingreso de mostrador (solo cuentas que no son efectivo) en una modal.
   const [registrandoIngreso, setRegistrandoIngreso] = useState(false)
+  // S-163: efectivo contado que se está escribiendo (solo pantalla); recalcula «Total ingreso del día» y el faltante.
+  const [contadoEscrito, setContadoEscrito] = useState<number | null>(null)
+  useEffect(() => { setContadoEscrito(null) }, [fecha])
+  const meta = r ? metaDelDia(r, contadoEscrito) : { total: 0, faltante: 0, sobre: 0, pendiente: false, pie: '' }
   const puedeIngreso = puedeCapturar && !!d && !!r && r.cuadre_por_registro === true && fecha === d.hoy
   // S-157 (cambia S-54): el admin también registra el cierre/arqueo; reabrirlo sigue siendo solo suyo.
   const puedeCerrar = !!d && !cerrado && (!soloConsulta || usuario?.rol === 'admin')
@@ -119,58 +122,56 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
       </header>
 
       {dia.isLoading && <p className="cargando">Cargando la caja…</p>}
-      {dia.isError && <div className="aviso error">{mensajeError(dia.error)}</div>}
+      {dia.isError && <ErrorCarga texto={mensajeError(dia.error)} onReintentar={() => { void dia.refetch() }} />}
 
       {d && r && (
         <>
           <div className="caja-trabajo">
 
-            <section className="medidas caja-medidas">
-              <Medida etiqueta="Total ingreso del día" valor={pesos(r.total_ingreso_dia)} pie={`Meta ${pesos(r.meta_venta_diaria)}`} tono="azul" icono="panel" />
-              <Medida
-                etiqueta={Number(r.faltante_meta) > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
-                valor={pesos(Math.abs(Number(r.faltante_meta)))}
-                tono={Number(r.faltante_meta) > 0 ? 'azul' : 'verde'}
-                icono={Number(r.faltante_meta) > 0 ? 'objetivo' : 'check'}
-              />
-              {r.cuadre_por_registro && r.cuadre_dia ? (
-                <Medida
-                  etiqueta="Gastos del día"
-                  valor={pesos(r.cuadre_dia.gastos)}
-                  pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
-                  tono="azul"
-                  icono="recibo"
-                />
-              ) : (
-                <Medida
-                  etiqueta="Efectivo esperado"
-                  valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
-                  pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
-                  tono="verde"
-                  icono="billetera"
-                />
-              )}
-            </section>
-
             <div className="caja-zona">
-              <button type="button" className="caja-cierre-abrir" onClick={() => setCuadreAbierto(true)}>
-                <span className="caja-cierre-abrir-marca" aria-hidden><Icono nombre="caja-diaria" /></span>
-                <span className="caja-cierre-abrir-texto">
-                  <span className="caja-cierre-abrir-titulo">{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</span>
-                  <strong>{r.cuadre_por_registro && r.cuadre_dia ? pesos(r.cuadre_dia.gastos) : (r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—')}</strong>
-                  <span className="caja-cierre-abrir-pie">{cerrado ? 'Día cerrado. Ver el cuadre.' : 'Ver el cuadre y cerrar el día.'}</span>
-                </span>
-              </button>
-              <BarraAccionesCaja
-                onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
-                onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
-                onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
-                motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
-                onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
-                motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
-                onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
-              />
+              <div className="caja-columna-izquierda">
+              <section className="medidas caja-medidas">
+                <Medida etiqueta="Total ingreso del día" valor={pesos(meta.total)} pie={meta.pie} tono="azul" icono="panel" />
+                <Medida
+                  etiqueta={meta.pendiente || meta.faltante > 0 ? 'Faltante para la meta' : 'Sobre la meta'}
+                  valor={meta.pendiente ? '—' : pesos(meta.faltante > 0 ? meta.faltante : meta.sobre)}
+                  tono={!meta.pendiente && meta.faltante <= 0 ? 'verde' : 'azul'}
+                  icono={!meta.pendiente && meta.faltante <= 0 ? 'check' : 'objetivo'}
+                />
+                {/* S-157: con el cuadre por registro no hay «efectivo esperado»: la tarjeta es «Gastos del día» (los gastos son solo en efectivo, S-52). */}
+                {r.cuadre_por_registro && r.cuadre_dia ? (
+                  <Medida
+                    etiqueta="Gastos del día"
+                    valor={pesos(r.cuadre_dia.gastos)}
+                    pie={`en efectivo ${pesos(r.cuadre_dia.gastos)} / otras cuentas ${pesos(0)}`}
+                    tono="azul"
+                    icono="recibo"
+                  />
+                ) : (
+                  <Medida
+                    etiqueta="Efectivo esperado"
+                    valor={r.efectivo_esperado !== null ? pesos(r.efectivo_esperado) : '—'}
+                    pie={r.apertura ? `Apertura ${pesos(r.apertura.valor)} + neto ${pesos(r.efectivo_neto_dia)}` : `Neto ${pesos(r.efectivo_neto_dia)}`}
+                    tono="verde"
+                    icono="billetera"
+                  />
+                )}
+              </section>
+                <BarraAccionesCaja
+                  onIngreso={puedeIngreso ? () => setRegistrandoIngreso(true) : undefined}
+                  onAgregar={puedeCapturar ? () => setAgregando(true) : undefined}
+                  // S-76 / S-105: los dos recaudos de cartera son del mostrador y exigen apertura. Con el día cerrado
+                  // se ven deshabilitados con su motivo; el abono (Henry) además es solo con la fecha de hoy.
+                  onRecaudo={!soloConsulta && !!r.apertura ? () => setRecaudando(true) : undefined}
+                  motivoRecaudo={cerrado ? 'El día está cerrado' : undefined}
+                  onHenry={!soloConsulta && !!r.apertura ? () => setAbonandoHenry(true) : undefined}
+                  motivoHenry={cerrado ? 'El día está cerrado' : fecha !== d.hoy ? 'Los abonos se registran con la fecha de hoy' : undefined}
+                  // RF-27: préstamos y abonos de empleados entran siempre a la caja de hoy (S-56): solo en el
+                  // día de hoy, con apertura y sin cerrar. Solo el mostrador (el admin ve la caja en consulta).
+                  onEmpleados={puedeEscribir && !!r.apertura && fecha === d.hoy ? () => setConEmpleados(true) : undefined}
+                />
               <PanelMovimientos
+                dia={fecha}
                 resumen={r}
                 movimientos={d.movimientos}
                 recaudos={d.recaudos ?? []}
@@ -181,6 +182,47 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 onAnularRecaudo={puedeEscribir ? setAnulandoRecaudo : undefined}
                 onAnularAbono={puedeEscribir ? setAnulandoAbono : undefined}
               />
+              </div>
+
+              <section className="tarjeta-pagina caja-panel caja-panel-cierre" aria-labelledby="caja-titulo-cierre">
+                <h2 id="caja-titulo-cierre">{r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}</h2>
+                <div className="caja-panel-cuerpo">
+                  {r.cuadre_por_registro !== true && <DesgloseEfectivo resumen={r} />}
+                  {cerrado && <CierreGuardado cierre={d.cierre!} porRegistro={r.cuadre_por_registro === true} />}
+                  {r.cuadre_por_registro === true && !puedeCerrar && <CuadreVentas key={fecha} resumen={r} contado={cerrado ? Number(d.cierre!.efectivo_contado) : null} ventasAbiertas={d.ventas_abiertas.length} />}
+                  {cerrado && soloConsulta && (
+                    <div className="acciones acciones-izquierda">
+                      <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
+                    </div>
+                  )}
+                  {d.cierres_reabiertos.length > 0 && (
+                    <details className="caja-historial">
+                      <summary>Cierres reabiertos ({d.cierres_reabiertos.length})</summary>
+                      <ul>
+                        {d.cierres_reabiertos.map((c) => (
+                          <li key={c.id}>
+                            Cerrado por {c.usuario?.name ?? '—'} el {formatearFechaHora(c.cerrado_at)} (contado {pesos(c.efectivo_contado)}, diferencia {pesos(c.diferencia)}).
+                            {' '}Reabierto por {c.reapertura?.usuario?.name ?? '—'} el {formatearFechaHora(c.reapertura?.created_at)}: «{c.reapertura?.motivo}»
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+                {puedeCerrar && (
+                  <FormularioCierre
+                    key={fecha}
+                    fecha={fecha}
+                    esperado={r.efectivo_esperado ?? '0'}
+                    bloqueado={ventasBloquean}
+                    porRegistro={r.cuadre_por_registro === true}
+                    onCerrado={() => { refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
+                    onContado={setContadoEscrito}
+                    intermedio={(contado) => <CuadreVentas resumen={r} contado={contado} ventasAbiertas={d.ventas_abiertas.length} />}
+                  />
+                )}
+              </section>
+              {/* S-158: los avisos de ventas abiertas van al centro de alertas, no dentro del panel. */}
               {r.cuadre_por_registro === true && d.ventas_abiertas.length > 0 && (
                 <Alerta tono="atencion">
                   Hay {d.ventas_abiertas.length} {d.ventas_abiertas.length === 1 ? 'venta abierta con ítems' : 'ventas abiertas con ítems'} sin cerrar. No impide cerrar la caja, pero esas ventas todavía no cuentan en las ventas del día.
@@ -190,53 +232,6 @@ export function VistaDia({ soloConsulta, titulo, pantalla = false }: { soloConsu
                 <Alerta tono="atencion">
                   Hay ventas abiertas con ítems: {d.ventas_abiertas.map((v) => `#${v.id}${v.usuario ? ` (${v.usuario})` : ''}`).join(', ')}. Ciérrelas o anule sus ítems antes de cerrar el día.
                 </Alerta>
-              )}
-              {cuadreAbierto && (
-                <Dialogo
-                  titulo={r.cuadre_por_registro ? 'Cuadre y cierre' : 'Efectivo esperado y cierre'}
-                  descripcion={cerrado ? 'Así quedó el cierre de este día.' : 'Revise el cuadre y, si ya contó el cajón, cierre el día.'}
-                  marca={<Icono nombre="caja-diaria" />}
-                  variante="cierre"
-                  clase="caja-cierre-dialogo"
-                  onCerrar={() => setCuadreAbierto(false)}
-                >
-                  <div className="cierre-cuerpo caja-cierre-cuerpo">
-                    {r.cuadre_por_registro !== true && <DesgloseEfectivo resumen={r} />}
-                    {cerrado && <CierreGuardado cierre={d.cierre!} porRegistro={r.cuadre_por_registro === true} />}
-                    {r.cuadre_por_registro === true && !puedeCerrar && (
-                      <CuadreVentas key={fecha} resumen={r} contado={cerrado ? Number(d.cierre!.efectivo_contado) : null} ventasAbiertas={d.ventas_abiertas.length} />
-                    )}
-                    {cerrado && soloConsulta && (
-                      <div className="acciones acciones-izquierda">
-                        <button type="button" className="secundario boton-44" onClick={() => setReabriendo(d.cierre)}>Reabrir</button>
-                      </div>
-                    )}
-                    {d.cierres_reabiertos.length > 0 && (
-                      <details className="caja-historial">
-                        <summary>Cierres reabiertos ({d.cierres_reabiertos.length})</summary>
-                        <ul>
-                          {d.cierres_reabiertos.map((c) => (
-                            <li key={c.id}>
-                              Cerrado por {c.usuario?.name ?? '—'} el {formatearFechaHora(c.cerrado_at)} (contado {pesos(c.efectivo_contado)}, diferencia {pesos(c.diferencia)}).
-                              {' '}Reabierto por {c.reapertura?.usuario?.name ?? '—'} el {formatearFechaHora(c.reapertura?.created_at)}: «{c.reapertura?.motivo}»
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
-                    {puedeCerrar && (
-                      <FormularioCierre
-                        key={fecha}
-                        fecha={fecha}
-                        esperado={r.efectivo_esperado ?? '0'}
-                        bloqueado={ventasBloquean}
-                        porRegistro={r.cuadre_por_registro === true}
-                        onCerrado={() => { setCuadreAbierto(false); refrescar(); avisos.mostrar('ok', `Caja del ${formatearFecha(fecha)} cerrada.`, undefined, 5000) }}
-                        intermedio={(contado) => <CuadreVentas resumen={r} contado={contado} ventasAbiertas={d.ventas_abiertas.length} />}
-                      />
-                    )}
-                  </div>
-                </Dialogo>
               )}
             </div>
           </div>
@@ -365,7 +360,8 @@ export function BarraAccionesCaja({ onIngreso, onAgregar, onRecaudo, motivoRecau
 }
 
 /** Columna izquierda: pestañas "Movimientos" | "Por cuenta"; cada una desplaza su propio contenido. */
-export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAnular, onAnularRecaudo, onAnularAbono }: {
+export function PanelMovimientos({ dia, resumen: r, movimientos, recaudos, abonos, abonosTotales, movimientosEmpleado, onAnular, onAnularRecaudo, onAnularAbono }: {
+  dia?: string
   resumen: ResumenCaja
   movimientos: MovimientoCaja[]
   recaudos: RecaudoDocumento[]
@@ -416,7 +412,7 @@ export function PanelMovimientos({ resumen: r, movimientos, recaudos, abonos, ab
       </div>
       <div className={pestana === 'movimientos' ? 'caja-panel-cuerpo caja-cuerpo-lista' : 'caja-panel-cuerpo caja-cuerpo-scroll'} role="tabpanel" id={`caja-panel-${pestana}`} aria-labelledby={`caja-pestana-${pestana}`}>
         {pestana === 'movimientos'
-          ? <ListaMovimientos movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
+          ? <ListaMovimientos dia={dia} movimientos={movimientos} recaudos={recaudos} abonos={abonos} abonosTotales={abonosTotales} movimientosEmpleado={movimientosEmpleado} totales={r.totales_movimientos} onAnular={onAnular} onAnularRecaudo={onAnularRecaudo} onAnularAbono={onAnularAbono} />
           : <ResumenPorCuenta resumen={r} />}
       </div>
     </section>

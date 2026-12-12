@@ -1,7 +1,8 @@
+import BotonCancelar from './BotonCancelar'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, erroresCampo, mensajeError } from '../api/cliente'
-import { NOMBRE_MEDIO_DINERO, NOMBRE_RANGO, type MovimientoDinero, type RangoAntiguedad, type ResumenSaldo } from '../api/tipos'
+import { NOMBRE_MEDIO_DINERO, type MovimientoDinero } from '../api/tipos'
 import { useCuadrePorRegistro, useCuentasPagoProveedor } from '../hooks/useCatalogos'
 import { useAvisoTexto } from './Avisos'
 import BotonFila from './BotonFila'
@@ -11,38 +12,6 @@ import { fechaCorta, hoy } from './fechas'
 import { formatoNumero, leerNumero, pesos } from './numeros'
 import CampoMoneda from './CampoMoneda'
 import './cartera.css'
-
-const RANGOS = Object.keys(NOMBRE_RANGO) as RangoAntiguedad[]
-
-/** S-79: rangos de más de 30 días que, con valor, se marcan en color de advertencia. */
-const RANGOS_ALERTA: RangoAntiguedad[] = ['d31_60', 'd61_90', 'mas_90']
-
-/**
- * Saldo por antigüedad. Las cifras vienen del backend: aquí no se recalculan. S-79: "Saldo" va
- * resaltado y los rangos de más de 30 días con valor se marcan en advertencia (con el valor en
- * negrita y el texto "vencido", no solo con color).
- */
-export function Antiguedad({ resumen }: { resumen: Pick<ResumenSaldo, 'rangos' | 'saldo'> }) {
-  return (
-    <div className="antiguedad" aria-label="Saldo por antigüedad">
-      {RANGOS.map((r) => {
-        const conValor = Number(resumen.rangos[r]) > 0
-        const alerta = conValor && RANGOS_ALERTA.includes(r)
-        const clase = alerta ? 'vencida antiguedad-alerta' : r !== 'al_dia' && conValor ? 'vencida' : ''
-        return (
-          <div key={r} className={clase}>
-            <span>{r === 'al_dia' ? NOMBRE_RANGO[r] : `${NOMBRE_RANGO[r]} días`}{alerta && <span className="solo-lector"> (vencido)</span>}</span>
-            <strong>{pesos(resumen.rangos[r])}</strong>
-          </div>
-        )
-      })}
-      <div className="antiguedad-saldo">
-        <span>Saldo</span>
-        <strong>{pesos(resumen.saldo)}</strong>
-      </div>
-    </div>
-  )
-}
 
 /**
  * RF-15 / RF-17: abonos o pagos recientes. Un anulado sigue visible con su motivo: nada se borra.
@@ -166,10 +135,11 @@ export function DialogoMovimiento({ titulo, titular, ruta, documento, onGuardado
       descripcion={`${titular} · ${documento.nombre}`}
       onCerrar={onCerrar}
       pendiente={guardar.isPending}
+      textoSalir={{ titulo: 'Tienes un pago sin registrar. ¿Salir?', descripcion: 'Si sale ahora, el pago no se registra y se pierde lo digitado.' }}
       onEnviar={() => guardar.mutate()}
       pie={(
         <>
-          <button type="button" className="secundario" disabled={guardar.isPending} onClick={onCerrar}>Cancelar</button>
+          <BotonCancelar />
           <button type="submit" className="primario" disabled={guardar.isPending || numero === null || errorValor !== null || cuentaElegida === ''}>
             {guardar.isPending ? 'Guardando…' : 'Registrar'}
           </button>

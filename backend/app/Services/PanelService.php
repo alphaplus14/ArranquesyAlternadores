@@ -695,6 +695,7 @@ class PanelService
             ->where('v.cerrada_at', '>=', $ini)
             ->where('v.cerrada_at', '<', $fin)
             ->whereNotNull('v.valor_total')
+            ->where('v.saldo_cargado', false) // S-169: no es una venta del período
             ->whereNull('rv.id')
             ->when($f['categoria_id'] || $f['proveedor_id'], fn ($q) => $q->whereRaw('1 = 0'));
     }

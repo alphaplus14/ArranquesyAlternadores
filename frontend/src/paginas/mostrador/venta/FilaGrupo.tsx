@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useState } from 'react'
 import ChipCalidad from '../../../componentes/ChipCalidad'
 import Icono from '../../../componentes/Icono'
 import { formatoNumero, pesos } from '../../../componentes/numeros'
@@ -42,14 +42,12 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
   const nombre = [ref?.codigo_referencia, ref?.descripcion].filter(Boolean).join(' ') || ultimo.unidad.codigo_barras
   const [abierto, setAbierto] = useState(false)
   const [resaltada, setResaltada] = useState(false)
-  const fila = useRef<HTMLTableRowElement>(null)
   const idDetalle = `grupo-${ventaId}-${clave.replace(/\W/g, '_')}`
 
-  // La fila que acaba de subir de cantidad (o nació) se resalta ~1 s y se asoma en la tabla con scroll.
+  // La fila que acaba de subir de cantidad (o nació) se resalta ~1 s; el scroll hasta ella lo hace useSeguirUltimo.
   useEffect(() => {
     if (!resaltar) return
     setResaltada(true)
-    fila.current?.scrollIntoView?.({ block: 'nearest' })
     const t = setTimeout(() => setResaltada(false), MS_RESALTE)
     return () => clearTimeout(t)
   }, [resaltar, tick])
@@ -66,7 +64,7 @@ export default memo(function FilaGrupo({ grupo, ventaId, editable, editandoPreci
 
   return (
     <>
-      <tr ref={fila} className={`fila-grupo${resaltada ? ' fila-resaltada' : ''}${enGrupo ? ' fila-quitando' : ''}`}>
+      <tr data-ultima={resaltar || undefined} className={`fila-grupo${resaltada ? ' fila-resaltada' : ''}${enGrupo ? ' fila-quitando' : ''}`}>
         <td data-etiqueta="Código">
           <button
             type="button"

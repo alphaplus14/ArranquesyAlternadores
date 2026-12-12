@@ -102,19 +102,20 @@ it('RF-26 / RF-25 / S-157 (c): el ingreso de mostrador rechaza el efectivo (422)
         'ingresos_mostrador' => '200000.00',
         'efectivo_neto_dia' => '0.00',          // nada entra al efectivo
         'efectivo_esperado' => '135000.00',     // solo la base
-        'total_ingreso_dia' => '0.00',          // no suma a la meta
+        'total_ingreso_dia' => '200000.00',     // S-163: lo recibido por cuentas suma a la meta (sin contado, solo esa parte)
+        'efectivo_pendiente' => true,
     ])
         ->and($dia['efectivo']['ingresos_mostrador'])->toBe('0.00')
-        ->and($dia['faltante_meta'])->toBe('2000000.00');
+        ->and($dia['faltante_meta'])->toBeNull(); // sin efectivo contado no hay faltante honesto
     expect(s157Cuenta($dia, $banco)['ingresos_mostrador'])->toBe('160000.00')
         ->and(s157Cuenta($dia, $banco)['neto'])->toBe('160000.00')
         ->and(s157Cuenta($dia, $datafono)['neto'])->toBe('40000.00')
         ->and(s157Cuenta($dia, cuentaEfectivo())['neto'])->toBe('0.00');
     // Aparece en los totales de «Ingresos» de la pestaña Movimientos.
     expect($dia['totales_movimientos']['ingresos'])->toBe(['cantidad' => 3, 'total' => '200000.00']);
-    // Las ventas reales suman ventas en efectivo calculadas (papelito) + todos los ingresos por cuenta + crédito, sin ajuste.
+    // Las partes de las ventas llevan el papelito y el crédito aparte de los ingresos por cuenta.
     s157Papelito(500000);
-    expect(s157Resumen()['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '500000.00', 'credito' => '0.00', 'total' => '700000.00']);
+    expect(s157Resumen()['cuadre_dia']['ventas_reales'])->toMatchArray(['papelito' => '500000.00', 'credito' => '0.00']);
 
     // Un registro antiguo en efectivo (anterior a esta regla) se conserva tal cual: se ve y suma al efectivo como siempre.
     MovimientoCaja::create([
@@ -144,9 +145,9 @@ it('RF-26 / RF-25 / S-157 (d): un «otro ingreso» (arreglo, revisión, cablerí
     $dia = s157Resumen();
     expect($dia)->toMatchArray([
         'otros_ingresos' => '110000.00',
-        'total_ingreso_dia' => '110000.00',   // los otros ingresos suman; el ingreso de mostrador (50.000) no
+        'total_ingreso_dia' => '130000.00',   // S-163: solo lo recibido por cuentas (80.000 de arreglo por banco + 50.000 de mostrador); el efectivo falta el contado
         'efectivo_neto_dia' => '0.00',        // cablería y revisión (efectivo) van dentro del papelito; el ingreso de mostrador es por banco
-        'faltante_meta' => '1890000.00',
+        'faltante_meta' => null,
     ]);
 });
 
@@ -239,7 +240,7 @@ it('RF-25 / S-157: el cuadre mensual trae la columna de ingresos de mostrador po
     actuarComo(Rol::Admin);
     $mes = $this->getJson('/api/caja/meses/2026-12')->assertOk()->json();
     $dia = collect($mes['dias'])->firstWhere('fecha', '2026-12-10');
-    expect($dia['ingresos_mostrador'])->toBe('50000.00')->and($dia['total_ingreso_dia'])->toBe('0.00')->and($dia['efectivo_neto_dia'])->toBe('0.00')
+    expect($dia['ingresos_mostrador'])->toBe('50000.00')->and($dia['total_ingreso_dia'])->toBe('50000.00')->and($dia['efectivo_neto_dia'])->toBe('0.00')
         ->and($mes['totales']['ingresos_mostrador'])->toBe('50000.00');
 });
 
@@ -286,7 +287,7 @@ it('RF-25 / RF-26 / S-52 / S-157: el ingreso externo solo en efectivo (422 con o
 
     $dia = s157Resumen();
     expect($dia['otros_ingresos'])->toBe('50000.00')
-        ->and($dia['total_ingreso_dia'])->toBe('50000.00')                                      // ambos suman a la meta
+        ->and($dia['total_ingreso_dia'])->toBe('30000.00')                                      // S-163: sin contado, solo el de banco; el de efectivo va dentro del contado
         ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['otros_ingresos'])->toBe('30000.00') // solo el de banco
         ->and($dia['cuadre_dia']['ventas_reales']['otras_cuentas']['total'])->toBe('30000.00')
         ->and($dia['cuadre_dia']['ingresos_externos'])->toBe('2000000.00');

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
 import type { Rol } from './api/tipos'
 import { useAuth } from './auth/AuthProvider'
-import { RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
+import { RUTA_ACTIVIDAD, RUTA_AJUSTES, RUTA_CAJA, RUTA_CAJA_ADMIN, RUTA_CARTERA, RUTA_COOKIES, RUTA_CORRECCIONES, RUTA_COSTOS, RUTA_PANEL, RUTA_POLITICA_DATOS, RUTA_PRECIOS_COMPRA, RUTA_TERMINOS, RUTA_UNIVERSALES, rutaInicio } from './rutas'
 import Layout from './componentes/Layout'
 import Login from './paginas/Login'
 
@@ -24,6 +24,7 @@ const Catalogos = lazy(() => import('./paginas/admin/Catalogos'))
 const Usuarios = lazy(() => import('./paginas/admin/Usuarios'))
 const Clientes = lazy(() => import('./paginas/admin/Clientes'))
 const Auditoria = lazy(() => import('./paginas/admin/Auditoria'))
+const Actividad = lazy(() => import('./paginas/admin/Actividad')) // S-180
 const Configuracion = lazy(() => import('./paginas/admin/Configuracion'))
 const Caja = lazy(() => import('./paginas/admin/Caja'))
 const CorreccionesIngreso = lazy(() => import('./paginas/admin/CorreccionesIngreso'))
@@ -108,6 +109,8 @@ export default function App() {
           <Route path="/admin/usuarios" element={<Usuarios />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/auditoria" element={<Auditoria />} />
+          {/* S-180: historial de actividad de los usuarios (también en la campana). */}
+          <Route path={RUTA_ACTIVIDAD} element={<Actividad />} />
           {/* RF-28: correcciones de ingresos confirmados (solo consulta). */}
           <Route path={RUTA_CORRECCIONES} element={<CorreccionesIngreso />} />
           <Route path="/admin/configuracion" element={<Configuracion />} />

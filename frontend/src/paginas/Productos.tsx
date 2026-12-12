@@ -24,7 +24,7 @@ import { useAncho } from '../hooks/useAncho'
 import { useVerCostos } from '../hooks/useVerCostos'
 import { RUTA_AJUSTES, rutaInicio } from '../rutas'
 import './consulta/costos.css'
-import { AVISO_OK_MS, POR_PAGINA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
+import { AVISO_OK_MS, POR_PAGINA, ALTO_CABEZA, ALTO_FILA, ALTO_TARJETA, ALTO_PAR, modoDe, columnasDe, claveFila, idHija, ordenHijas, reducirMovimiento, comoLista, traerInventario, traerResumenInventario, type Aviso, type Lectura, type Busqueda, type FilaVista } from './inventario/listado'
 import { formularioDe, vacio, type Formulario } from './inventario/formulario'
 import { CeldasReferencia } from './inventario/CeldasReferencia'
 import { CeldasUniversal } from './inventario/CeldasUniversal'
@@ -151,12 +151,13 @@ export default function Productos() {
   }, [items, claveLista, universalParam, resaltadas])
 
   /** Lista plana de lo visible: cada universal desplegado inserta sus referencias debajo. */
-  const filas = useMemo<FilaVista[]>(() => items.flatMap((i): FilaVista[] => {
-    if (i.tipo === 'referencia') return [{ clase: 'referencia', r: i }]
+  const filas = useMemo<FilaVista[]>(() => items.flatMap((i, n): FilaVista[] => {
+    // S-182: la cebra sale de la posición real en la lista, no de la fila que la ventana virtual recicla.
+    if (i.tipo === 'referencia') return [{ clase: 'referencia', r: i, par: n % 2 === 1 }]
     const grupo: FilaVista[] = [{ clase: 'universal', u: i }]
     if (desplegados.has(i.id)) {
       const hijas = [...i.referencias].sort(ordenHijas)
-      hijas.forEach((r, k) => grupo.push({ clase: 'hija', r, u: i, ultima: k === hijas.length - 1 }))
+      hijas.forEach((r, k) => grupo.push({ clase: 'hija', r, u: i, ultima: k === hijas.length - 1, par: k % 2 === 1 }))
     }
     return grupo
   }), [items, desplegados])
@@ -189,9 +190,11 @@ export default function Productos() {
     if (!el || (resaltadas.length === 0 && universalResaltado === null)) return
     const indice = filas.findIndex((f) => (f.clase === 'universal' ? f.u.id === universalResaltado : resaltadas.includes(f.r.id)))
     if (indice < 0) return
-    el.scrollTop = indice * alto
+    // Si es una hija, el universal fijo ocupa la primera fila visible: se deja una fila de aire arriba.
+    const bajoFijo = modo !== 'tarjetas' && filas[indice].clase === 'hija'
+    el.scrollTop = (bajoFijo ? indice - 1 : indice) * alto
     sincronizar()
-  }, [resaltadas, universalResaltado, filas, alto, scroller, sincronizar])
+  }, [resaltadas, universalResaltado, filas, alto, modo, scroller, sincronizar])
 
   const alternar = (u: UniversalInventario) => {
     if (!desplegados.has(u.id)) verAlDesplegar.current = u.id
@@ -412,7 +415,7 @@ export default function Productos() {
               ref={lectorRef}
               className="escaner"
               defaultValue={q}
-              placeholder="Escanee o busque por código, código universal o descripción"
+              placeholder={tarjeta.ancho === 0 || tarjeta.ancho >= 1300 ? 'Escanee o busque por código o referencia' : puedeGestionar ? 'Escanee o busque' : 'Escanee o busque un código'}
               onInput={(e) => { setQ(e.currentTarget.value); setResaltadas([]); setUniversalResaltado(null); setAviso(null); setErrorFila(null) }}
               onKeyDown={(e) => {
                 // Esc con texto limpia el campo, el filtro y el resaltado.
@@ -456,12 +459,12 @@ export default function Productos() {
           : <Alerta key={claveAviso} tono={aviso.tipo}>{aviso.texto}</Alerta>)}
 
         <div className="tabla-contenedor">
-        <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll}>
+        <div className={`tabla-scroll tabla-viva llena${cargando ? ' actualizando' : ''}`} role="table" aria-label="Productos" aria-rowcount={info?.total} ref={ventana.ref} onScroll={ventana.onScroll} style={{ scrollPaddingTop: modo === 'tarjetas' ? 0 : ALTO_CABEZA + (universalFijo ? alto : 0) }}>
           <div role="row" className="tabla-rejilla tabla-cabeza">
             <div role="columnheader">Referencia</div>
             <div role="columnheader">Descripción</div>
             <div role="columnheader">Proveedor</div>
-            <div role="columnheader" className="col-numero" title="Precio de venta con IVA incluido">Precio (IVA incl.)</div>
+            <div role="columnheader" className="col-numero" title="IVA incluido">Precio</div>
             {verCostos.ultimo && <div role="columnheader" className="col-numero" title="Último costo de compra, sin IVA">Costo</div>}
             <div role="columnheader" className="col-numero">Existencia</div>
             {puedeGestionar && <div role="columnheader" className="col-acciones">Acciones</div>}
@@ -507,7 +510,7 @@ export default function Productos() {
                         role="row"
                         key={claveFila(f)}
                         id={hija ? idHija(f.u.id, r.id) : undefined}
-                        className={`tabla-rejilla tabla-fila${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
+                        className={`tabla-rejilla tabla-fila${f.par ? ' fila-par' : ''}${hija ? ` fila-hija${f.ultima ? ' ultima' : ''}${r.activo !== false && r.existencia === 0 ? ' agotada' : ''}` : ''}${resaltadas.includes(r.id) ? ' resaltada' : ''}${r.activo === false ? ' inactiva' : ''}`}
                         style={{ height: alto }}
                         onKeyDown={hija ? (e) => plegarConEsc(e, f.u) : undefined}
                         onDoubleClick={dobleClic(movimientosDeReferencia && (() => movimientosDeReferencia(r)))}
@@ -516,6 +519,7 @@ export default function Productos() {
                       >
                         <CeldasReferencia
                           r={r}
+                          descripcionUniversal={hija ? f.u.descripcion : undefined}
                           modo={modo}
                           verCostos={verCostos}
                           esAdmin={esAdmin}

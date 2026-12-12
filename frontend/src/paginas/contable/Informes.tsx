@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import NombreTitular from '../../componentes/NombreTitular'
 import { useQuery } from '@tanstack/react-query'
 import ErrorCarga from '../../componentes/ErrorCarga'
 import { api } from '../../api/cliente'
@@ -7,8 +8,7 @@ import {
   type FilaRecaudoCartera, type InformeDevoluciones, type FilaRemisionPendiente, type FilaVentaCredito, type Opcion, type Pagina, type PaginaInforme, type TotalesPagados, type TotalesRecaudoCartera, type TotalesRecuperados,
 } from '../../api/tipos'
 import BotonFila from '../../componentes/BotonFila'
-import Medida from '../../componentes/Medida'
-import Resumen from '../../componentes/Resumen'
+import ResumenCompacto from '../../componentes/ResumenCompacto'
 import { useCuentasPago } from '../../hooks/useCatalogos'
 import { useFilasPorPagina } from '../../preferencias/preferencias'
 import BarraFiltros, { CampoFiltro, TextoResultados, VacioFiltros } from '../../componentes/BarraFiltros'
@@ -20,11 +20,13 @@ import { fechaCorta } from '../../componentes/fechas'
 import { pesos } from '../../componentes/numeros'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useFiltrosUrl } from '../../hooks/useFiltrosUrl'
+import { useScrollLista } from '../../hooks/useScrollLista'
 import '../../componentes/cartera.css'
+import './informe-pagado.css'
 import { TituloOculto } from '../../componentes/TituloOculto'
 import { ResumenRecaudo, TablaRecaudoCartera } from './RecaudoCartera'
+import { TablaRemisiones, TablaVentas } from './VentasYRemisiones'
 import { AnalisisDevoluciones, ResumenDevoluciones, TablaDevoluciones } from './Devoluciones'
-import { useCategorias } from '../../hooks/useCatalogos'
 
 type Informe = 'compras' | 'ventas-credito' | 'remisiones-pendientes' | 'cartera-recuperada' | 'recaudo-cartera' | 'devoluciones' | 'pagos-proveedores'
 type Vista = 'detalle' | 'por_cliente' | 'por_mes' | 'por_proveedor' | 'analisis'
@@ -65,29 +67,31 @@ export default function Informes() {
   const pagos = informe === 'pagos-proveedores'
   const recaudo = informe === 'recaudo-cartera' // S-146
   const devol = informe === 'devoluciones' // S-149
-  const categorias = useCategorias()
   const anio = rangoAtajo('este_anio')
   const porPagina = useFilasPorPagina(50) // S-70
   const cuentas = useCuentasPago(true)
   const params: Record<string, string | undefined> = devol
     ? {
-        desde: f.desde, hasta: f.hasta, tipo_venta: f.tipo_venta || undefined, motivo: f.motivo || undefined, cliente_id: f.cliente || undefined,
-        categoria_id: f.categoria || undefined, proveedor_id: f.proveedor || undefined, calidad: f.calidad || undefined, usuario_id: f.usuario || undefined, q: f.q || undefined,
+        // RF-29: sin Categoría, Calidad, Proveedor, Registrado por ni Cliente: no se envían y un enlace antiguo con ellos se ignora.
+        desde: f.desde, hasta: f.hasta, tipo_venta: f.tipo_venta || undefined, motivo: f.motivo || undefined, q: f.q || undefined,
       }
     : recaudo
     ? {
-        desde: f.desde, hasta: f.hasta, origen: f.origen === 'todos' ? undefined : f.origen, cliente_id: f.cliente || undefined,
-        cuenta_pago_id: f.cuenta || undefined, estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined,
+        // S-146/S-97: sin «Estado» ni «Cliente» en la barra: solo lo vigente (el valor por defecto del servidor, no se envía `estado`).
+        desde: f.desde, hasta: f.hasta, origen: f.origen === 'todos' ? undefined : f.origen,
+        cuenta_pago_id: f.cuenta || undefined, q: f.q || undefined,
       }
     : pagos
     ? {
+        // Sin «Estado»: solo pagos vigentes, el valor por defecto del servidor (no se envía `estado`; un enlace antiguo con él se ignora).
         vista, desde: f.desde, hasta: f.hasta, proveedor_id: f.proveedor || undefined,
-        estado: f.estado === 'vigentes' ? undefined : f.estado, q: f.q || undefined, orden: f.orden || undefined,
+        q: f.q || undefined, orden: f.orden || undefined,
       }
     : recuperada
     ? {
+        // Sin «Estado»: solo abonos vigentes, el valor por defecto del servidor (no se envía `estado`; un enlace antiguo con él se ignora).
         vista, desde: f.desde, hasta: f.hasta, cuenta_pago_id: f.cuenta || undefined,
-        estado: f.estado === 'vigentes' ? undefined : f.estado, tipo_aplicacion: f.aplicacion === 'todos' ? undefined : f.aplicacion,
+        tipo_aplicacion: f.aplicacion === 'todos' ? undefined : f.aplicacion,
         q: f.q || undefined, orden: f.orden || undefined,
       }
     : informe === 'compras'
@@ -103,6 +107,7 @@ export default function Informes() {
     placeholderData: (previo, consultaPrevia) => (consultaPrevia?.queryKey[1] === informe && consultaPrevia?.queryKey[2] === vista ? previo : undefined),
   })
   const info = data ? infoPagina(data) : null
+  const refScroll = useScrollLista(!!data) // RF-29: al volver de una cuenta, el informe queda donde estaba
   // Ni el informe ni la vista cuentan como filtro activo; en remisiones tampoco el período por defecto.
   const fueraDeFiltro = (informe === 'compras' ? 0 : 1) + (vista === 'detalle' ? 0 : 1)
     + (informe === 'remisiones-pendientes' ? Number(f.desde !== mes.desde) + Number(f.hasta !== mes.hasta) : 0)
@@ -110,6 +115,12 @@ export default function Informes() {
     + (pagos && vista === 'por_mes' && f.desde === anio.desde && f.hasta === anio.hasta ? 2 : 0)
     // S-139: este informe ya no tiene filtro «Cuenta»; un enlace antiguo con `cuenta` se ignora y no cuenta como filtro.
     + (pagos && f.cuenta ? 1 : 0)
+    // Pagado a proveedores ya no tiene «Estado»: un enlace antiguo con `estado` no cuenta como filtro.
+    + ((pagos || recuperada) && f.estado !== 'vigentes' ? 1 : 0) // Cartera recuperada: también sin «Estado» (S-97)
+    // Recaudo de cartera ya no tiene «Estado» ni «Cliente»: un enlace antiguo con esos parámetros se ignora y no cuenta como filtro.
+    + (recaudo ? Number(f.estado !== 'vigentes') + Number(f.cliente !== '') + Number(f.cliente_nombre !== '') : 0)
+    // Devoluciones ya no tiene Categoría, Calidad, Proveedor, Registrado por ni Cliente: un enlace antiguo con ellos se ignora y no cuenta como filtro.
+    + (devol ? [f.proveedor, f.cliente, f.cliente_nombre, f.categoria, f.calidad, f.usuario].filter((v) => v !== '').length : 0)
   const filtrosActivos = activos - fueraDeFiltro
   // Conserva el informe y la vista elegidos (un solo cambio de la URL).
   const limpiarFiltros = () => fijar(pagos && vista === 'por_mes' ? { ...anio, ...SIN_FILTROS } : { desde: mes.desde, hasta: mes.hasta, ...SIN_FILTROS })
@@ -149,19 +160,16 @@ export default function Informes() {
             { valor: 'pagos-proveedores', texto: 'Pagado a proveedores' },
           ]}
         />
-        {informe === 'remisiones-pendientes' && (
-          <p className="ayuda" id="ayuda-remisiones">Remisiones recibidas que todavía no tienen una factura confirmada que las cubra.</p>
-        )}
         <BarraFiltros
           busqueda={informe !== 'remisiones-pendientes' ? {
             valor: f.q,
             onCambio: (q) => fijar({ q }),
-            placeholder: devol ? 'Número de venta o código de referencia' : pagos ? 'Proveedor, NIT, documento, referencia o nota' : recaudo ? 'Cliente, factura, recibo o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
+            placeholder: devol ? 'Nº de venta o código de referencia' : pagos ? 'Proveedor, NIT, documento, referencia o nota' : recaudo ? 'Cliente, factura, recibo o nota' : recuperada ? 'Cliente, documento, factura, referencia o nota' : informe === 'compras' ? 'Número del documento' : 'Número de factura o de venta',
           } : undefined}
           periodo={periodo}
           activos={Math.max(0, filtrosActivos)}
           onLimpiar={limpiarFiltros}
-          clase={recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : recuperada || pagos ? 'barra-uniforme barra-recuperada' : 'barra-uniforme'}
+          clase={devol ? 'barra-uniforme barra-devoluciones' : recaudo ? 'barra-uniforme barra-recuperada barra-recaudo' : pagos || recuperada ? 'barra-uniforme barra-fila-unica' : 'barra-uniforme'}
         >
           {recuperada && (
             <>
@@ -171,7 +179,7 @@ export default function Informes() {
                   <option value="por_cliente">Por cliente</option>
                 </select>
               </CampoFiltro>
-              <CampoFiltro etiqueta="Cuenta">
+              <CampoFiltro etiqueta="Cuenta" ancho="grande">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
                   <option value="">Todas las cuentas</option>
                   {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -182,13 +190,6 @@ export default function Informes() {
                   <option value="todos">Todos</option>
                   <option value="a_factura">A una factura</option>
                   <option value="general">General</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
                 </select>
               </CampoFiltro>
               <CampoFiltro etiqueta="Orden">
@@ -221,26 +222,6 @@ export default function Informes() {
                   {[...new Set([...((data as InformeDevoluciones | undefined)?.opciones.motivos ?? []), ...(f.motivo ? [f.motivo] : [])])].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </CampoFiltro>
-              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
-              <CampoFiltro etiqueta="Categoría">
-                <select value={f.categoria} onChange={(e) => fijar({ categoria: e.target.value })}>
-                  <option value="">Todas</option>
-                  {(categorias.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Calidad">
-                <select value={f.calidad} onChange={(e) => fijar({ calidad: e.target.value })}>
-                  <option value="">Todas</option>
-                  <option value="fino">Fino</option>
-                  <option value="generico">Genérico</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Registrado por">
-                <select value={f.usuario} onChange={(e) => fijar({ usuario: e.target.value })}>
-                  <option value="">Todos</option>
-                  {((data as InformeDevoluciones | undefined)?.opciones.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-                </select>
-              </CampoFiltro>
             </>
           )}
           {recaudo && (
@@ -252,23 +233,15 @@ export default function Informes() {
                   <option value="sas">Recaudo SAS</option>
                 </select>
               </CampoFiltro>
-              <FiltroCliente id={f.cliente} nombre={f.cliente_nombre} onElegir={(c) => fijar({ cliente: c ? String(c.id) : '', cliente_nombre: c?.nombre ?? '' })} />
               <CampoFiltro etiqueta="Cuenta">
                 <select value={f.cuenta} onChange={(e) => fijar({ cuenta: e.target.value })}>
                   <option value="">Todas las cuentas</option>
                   {(cuentas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
-                </select>
-              </CampoFiltro>
             </>
           )}
-          {informe !== 'ventas-credito' && !recuperada && !recaudo && (
+          {informe !== 'ventas-credito' && !recuperada && !recaudo && !devol && (
             <CampoFiltro etiqueta="Proveedor" ancho="grande">
               <SelectorProveedor className="filtro" aria-label="Proveedor" value={f.proveedor} onChange={(proveedor) => fijar({ proveedor })} opcionTodos="Todos los proveedores" />
             </CampoFiltro>
@@ -289,13 +262,6 @@ export default function Informes() {
                   <option value="detalle">Detalle</option>
                   <option value="por_mes">Por mes</option>
                   <option value="por_proveedor">Por proveedor</option>
-                </select>
-              </CampoFiltro>
-              <CampoFiltro etiqueta="Estado">
-                <select value={f.estado} onChange={(e) => fijar({ estado: e.target.value })}>
-                  <option value="vigentes">Vigentes</option>
-                  <option value="anulados">Anulados</option>
-                  <option value="todos">Todos</option>
                 </select>
               </CampoFiltro>
               <CampoFiltro etiqueta="Orden">
@@ -341,7 +307,7 @@ export default function Informes() {
         </BarraFiltros>
         {info && !(devol && vista === 'analisis') && <TextoResultados mostrando={(data as Pagina<unknown>).data.length} total={info.total} />}
         {isError && !data && <ErrorCarga onReintentar={() => void refetch()} />}
-        <div className={devol && vista === 'analisis' ? 'analisis-devoluciones' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
+        <div ref={refScroll} className={devol && vista === 'analisis' ? 'analisis-devoluciones' : recaudo ? 'tabla-desplazable tabla-viva llena sin-scroll-x' : 'tabla-desplazable tabla-viva llena'} aria-busy={isFetching}>
           {!data && !isError && <div className="cargando">Cargando…</div>}
           {data && recuperada && vista === 'detalle' && <TablaRecuperadoDetalle datos={data as PaginaInforme<FilaAbonoRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
           {data && recuperada && vista === 'por_cliente' && <TablaRecuperadoClientes datos={data as PaginaInforme<FilaClienteRecuperado, TotalesRecuperados>} filtrado={filtrosActivos > 0} onLimpiar={limpiarFiltros} />}
@@ -420,13 +386,13 @@ function TablaCompras({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fil
       filtrado={filtrado}
       onLimpiar={onLimpiar}
       columnas={8}
-      vacio="No hay compras en el período."
+      vacio="No hay compras en el período. Los saldos iniciales de proveedores cargados desde Contapyme no cuentan como compras; los encuentra en Cuentas por pagar."
       cabeza={<><th>Fecha</th><th>Documento</th><th>Proveedor</th><th>Pago</th><th className="cifra">Subtotal</th><th className="cifra">Descuento</th><th className="cifra">IVA</th><th className="cifra">Total</th></>}
       filas={datos.data.map((f) => (
         <tr key={f.id}>
           <td>{fechaCorta(f.fecha)}</td>
           <td>{f.tipo === 'factura' ? 'Factura' : 'Remisión'} {f.numero_documento}</td>
-          <td>{f.proveedor.nombre}</td>
+          <td><NombreTitular nombre={f.proveedor.nombre} /></td>
           <td>{f.forma_pago === 'credito' ? <span className="chip credito">Crédito</span> : 'Contado'}</td>
           <td className="cifra">{pesos(f.subtotal)}</td>
           <td className="cifra">{pesos(f.descuento)}</td>
@@ -439,57 +405,6 @@ function TablaCompras({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<Fil
   )
 }
 
-function TablaVentas({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<FilaVentaCredito>; filtrado: boolean; onLimpiar: () => void }) {
-  const t = datos.totales
-  return (
-    <Tabla
-      filtrado={filtrado}
-      onLimpiar={onLimpiar}
-      columnas={7}
-      vacio="No hay ventas a crédito en el período."
-      cabeza={<><th>Venta</th><th>Fecha</th><th>Vence</th><th>Cliente</th><th className="cifra">Base</th><th className="cifra">IVA</th><th className="cifra">Total</th></>}
-      filas={datos.data.map((f) => (
-        <tr key={f.id}>
-          <td>
-            #{f.id}{f.documento ? <><br /><small>{f.documento}</small></> : f.factura_contapyme && <><br /><small>FE {f.factura_contapyme}</small></>}
-            {f.anulada && <> <span className="chip">Anulada</span></>}
-          </td>
-          <td>{fechaCorta(f.fecha)}</td>
-          <td>{f.vence_el ? fechaCorta(f.vence_el) : '—'}</td>
-          <td>{f.cliente.nombre}</td>
-          <td className="cifra">{f.base === null ? '—' : pesos(f.base)}</td>
-          <td className="cifra">{f.iva === null ? '—' : pesos(f.iva)}</td>
-          <td className="cifra"><strong>{pesos(f.total)}</strong></td>
-        </tr>
-      ))}
-      total={<tr className="fila-total"><td colSpan={4}>{filtrado ? 'Totales de lo filtrado' : 'Totales'}</td><td className="cifra">{pesos(t.base)}</td><td className="cifra">{pesos(t.iva)}</td><td className="cifra">{pesos(t.total)}</td></tr>}
-    />
-  )
-}
-
-function TablaRemisiones({ datos, filtrado, onLimpiar }: { datos: PaginaInforme<FilaRemisionPendiente>; filtrado: boolean; onLimpiar: () => void }) {
-  return (
-    <Tabla
-      filtrado={filtrado}
-      onLimpiar={onLimpiar}
-      columnas={6}
-      vacio="Todas las remisiones están facturadas."
-      cabeza={<><th>Remisión</th><th>Proveedor</th><th>Fecha</th><th className="cifra">Días</th><th>Factura en borrador</th><th className="cifra">Valor provisional</th></>}
-      filas={datos.data.map((f) => (
-        <tr key={f.id}>
-          <td>{f.numero_documento}</td>
-          <td>{f.proveedor.nombre}</td>
-          <td>{fechaCorta(f.fecha)}</td>
-          <td className="cifra">{f.dias}</td>
-          <td>{f.factura_borrador?.numero_documento ?? '—'}</td>
-          <td className="cifra">{f.total === null ? '—' : pesos(f.total)}</td>
-        </tr>
-      ))}
-      total={<tr className="fila-total"><td colSpan={5}>{filtrado ? 'Total de lo filtrado' : 'Total'}</td><td className="cifra">{pesos(datos.totales.total)}</td></tr>}
-    />
-  )
-}
-
 const NOMBRE_TIPO_DOC = { factura: 'Factura', remision: 'Remisión' } as const
 
 /** S-97: tarjetas y total por cuenta de lo filtrado (no de la página). */
@@ -497,14 +412,12 @@ function ResumenRecuperado({ totales: t, filtrado }: { totales: TotalesRecuperad
   const maximo = Math.max(1, ...(t?.por_cuenta ?? []).map((c) => Number(c.total)))
   return (
     <div className="resumen-recuperado">
-      <div className="medidas">
-        <Medida etiqueta={filtrado ? 'Recuperado (lo filtrado)' : 'Recuperado'} valor={t ? pesos(t.total_recuperado) : '—'} tono="verde" icono="billetera" />
-        <Medida etiqueta="Abonos" valor={t ? t.cantidad_abonos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
-        <Medida etiqueta="Clientes" valor={t ? t.clientes.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
-        {t && t.cantidad_anulados > 0 && (
-          <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'abono' : 'abonos'}`} tono="amarillo" icono="agotados" />
-        )}
-      </div>
+      <ResumenCompacto clave="resumen-cartera-recuperada" etiqueta="Resumen de cartera recuperada" indicadores={[
+        { etiqueta: filtrado ? 'Recuperado (lo filtrado)' : 'Recuperado', valor: t ? pesos(t.total_recuperado) : '—', tono: 'verde', icono: 'billetera', principal: true },
+        { etiqueta: 'Abonos', valor: t ? t.cantidad_abonos.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'caja' },
+        { etiqueta: 'Clientes', valor: t ? t.clientes.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'persona' },
+        ...(t && t.cantidad_anulados > 0 ? [{ etiqueta: 'Anulado (aparte)', valor: pesos(t.total_anulado), subtitulo: `${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'abono' : 'abonos'}`, tono: 'amarillo' as const, icono: 'agotados' as const }] : []),
+      ]}>
       {t && t.por_cuenta.length > 0 && (
         <ul className="recuperado-por-cuenta" aria-label="Recuperado por cuenta">
           {t.por_cuenta.map((c) => (
@@ -517,6 +430,7 @@ function ResumenRecuperado({ totales: t, filtrado }: { totales: TotalesRecuperad
           ))}
         </ul>
       )}
+      </ResumenCompacto>
     </div>
   )
 }
@@ -535,7 +449,7 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
       filas={datos.data.map((a) => (
         <tr key={a.id} className={a.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(a.fecha)}</td>
-          <td>{a.cliente?.nombre ?? '—'}{a.cliente?.documento && <small className="bloque">{a.cliente.documento}</small>}</td>
+          <td><NombreTitular nombre={a.cliente?.nombre ?? '—'} />{a.cliente?.documento && <small className="bloque">{a.cliente.documento}</small>}</td>
           <td>{a.documento ? `${a.documento.tipo ? NOMBRE_TIPO_DOC[a.documento.tipo] : 'Venta'} ${a.documento.numero ?? `#${a.documento.venta_id}`}` : 'General'}</td>
           <td>{a.cuenta?.nombre ?? 'Sin cuenta (anterior)'}</td>
           <td>{a.referencia ?? '—'}{a.nota && <small className="bloque">{a.nota}</small>}</td>
@@ -549,8 +463,8 @@ function TablaRecuperadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaI
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna boton-fila-icono">
-            {a.cliente && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
+          <td className="boton-fila-columna">
+            {a.cliente && <BotonFila variante="ver" cuadrado title="Ver cliente" to={cuentaDe(a.cliente.id)} descripcion={`Ver cuenta de ${a.cliente.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -576,12 +490,12 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
       cabeza={<><th>Cliente</th><th className="cifra">Abonos</th><th className="cifra">Total recuperado</th><th>Último abono</th><th className="cifra">Saldo actual</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((c) => (
         <tr key={c.cliente.id}>
-          <td>{c.cliente.nombre}{c.cliente.documento && <small className="bloque">{c.cliente.documento}</small>}</td>
+          <td><NombreTitular nombre={c.cliente.nombre} />{c.cliente.documento && <small className="bloque">{c.cliente.documento}</small>}</td>
           <td className="cifra">{c.abonos}</td>
           <td className="cifra"><strong>{pesos(c.recuperado)}</strong></td>
           <td>{fechaCorta(c.ultimo_abono)}</td>
           <td className="cifra">{pesos(c.saldo_actual)}</td>
-          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
+          <td className="boton-fila-columna"><BotonFila variante="ver" cuadrado title="Ver cliente" to={cuentaDe(c.cliente.id)} descripcion={`Ver cuenta de ${c.cliente.nombre}`} /></td>
         </tr>
       ))}
       total={(
@@ -601,20 +515,15 @@ function TablaRecuperadoClientes({ datos, filtrado, onLimpiar }: { datos: Pagina
 function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | null; filtrado: boolean }) {
   const maximo = Math.max(1, ...(t?.por_cuenta ?? []).map((c) => Number(c.total)))
   return (
-    <div className="resumen-recuperado">
-      <Resumen
-        clave="resumen-pagos-proveedores"
-        compacto={t ? `${filtrado ? 'Pagado (lo filtrado)' : 'Pagado'} ${pesos(t.total_pagado)} · ${t.cantidad_pagos.toLocaleString('es-CO')} ${t.cantidad_pagos === 1 ? 'pago' : 'pagos'} · Por pagar hoy ${pesos(t.pendiente_actual)}` : '—'}
-      >
-        <Medida etiqueta={filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado'} valor={t ? pesos(t.total_pagado) : '—'} tono="verde" icono="billetera" />
-        <Medida etiqueta="Pagos" valor={t ? t.cantidad_pagos.toLocaleString('es-CO') : '—'} tono="azul" icono="caja" />
-        {/* A la fecha de hoy y sin importar el período: lo que todavía se debe (ingresos a crédito − pagos vigentes). */}
-        <Medida etiqueta="Por pagar hoy" valor={t ? pesos(t.pendiente_actual) : '—'} pie="A hoy, sin importar el período" tono="rojo" icono="ingreso" />
-        <Medida etiqueta="Proveedores" valor={t ? t.proveedores.toLocaleString('es-CO') : '—'} tono="azul" icono="persona" />
-        {t && t.cantidad_anulados > 0 && (
-          <Medida etiqueta="Anulado (aparte)" valor={pesos(t.total_anulado)} pie={`${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`} tono="amarillo" icono="agotados" />
-        )}
-      </Resumen>
+    <div className="resumen-recuperado resumen-pagado">
+      {/* «Por pagar hoy» es a la fecha de hoy y sin importar el período (ingresos a crédito − pagos vigentes): el aviso va en el title. */}
+      <ResumenCompacto clave="resumen-pagos-proveedores" etiqueta="Resumen de pagos a proveedores" indicadores={[
+        { etiqueta: filtrado ? 'Total pagado (lo filtrado)' : 'Total pagado', valor: t ? pesos(t.total_pagado) : '—', tono: 'verde', icono: 'billetera', principal: true },
+        { etiqueta: 'Pagos', valor: t ? t.cantidad_pagos.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'caja' },
+        { etiqueta: 'Por pagar hoy', valor: t ? pesos(t.pendiente_actual) : '—', titulo: 'A hoy, sin importar el período', tono: 'rojo', icono: 'ingreso' },
+        { etiqueta: 'Proveedores', valor: t ? t.proveedores.toLocaleString('es-CO') : '—', tono: 'azul', icono: 'persona' },
+        ...(t && t.cantidad_anulados > 0 ? [{ etiqueta: 'Anulado (aparte)', valor: pesos(t.total_anulado), subtitulo: `${t.cantidad_anulados} ${t.cantidad_anulados === 1 ? 'pago' : 'pagos'}`, tono: 'amarillo' as const, icono: 'agotados' as const }] : []),
+      ]}>
       {t && t.por_cuenta.length > 0 && (
         <ul className="recuperado-por-cuenta" aria-label="Pagado por cuenta">
           {t.por_cuenta.map((c) => (
@@ -627,6 +536,7 @@ function ResumenPagado({ totales: t, filtrado }: { totales: TotalesPagados | nul
           ))}
         </ul>
       )}
+      </ResumenCompacto>
     </div>
   )
 }
@@ -649,7 +559,7 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
       filas={datos.data.map((p) => (
         <tr key={p.id} className={p.anulado ? 'reversado' : undefined}>
           <td>{fechaCorta(p.fecha)}</td>
-          <td>{p.proveedor?.nombre ?? '—'}{p.proveedor?.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
+          <td><NombreTitular nombre={p.proveedor?.nombre ?? '—'} />{p.proveedor?.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
           <td>{p.documento ? `${NOMBRE_TIPO_DOC[p.documento.tipo]} ${p.documento.numero}` : 'Sin documento (anterior)'}</td>
           <td>{p.cuenta?.nombre ?? 'Sin cuenta (anterior)'}</td>
           <td>{p.referencia ?? '—'}{p.nota && <small className="bloque">{p.nota}</small>}</td>
@@ -664,8 +574,8 @@ function TablaPagadoDetalle({ datos, filtrado, onLimpiar }: { datos: PaginaInfor
               </>
             ) : 'Vigente'}
           </td>
-          <td className="boton-fila-columna boton-fila-icono">
-            {p.proveedor && <BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
+          <td className="boton-fila-columna">
+            {p.proveedor && <BotonFila variante="ver" cuadrado title="Ver proveedor" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} />}
           </td>
         </tr>
       ))}
@@ -734,12 +644,12 @@ function TablaPagadoProveedores({ datos, filtrado, onLimpiar }: { datos: PaginaI
       cabeza={<><th>Proveedor</th><th className="cifra">Pagos</th><th className="cifra">Total pagado</th><th>Último pago</th><th className="cifra">Saldo pendiente</th><th className="boton-fila-columna boton-fila-icono">Acciones</th></>}
       filas={datos.data.map((p) => (
         <tr key={p.proveedor.id}>
-          <td>{p.proveedor.nombre}{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
+          <td><NombreTitular nombre={p.proveedor.nombre} />{p.proveedor.nit && <small className="bloque">{p.proveedor.nit}</small>}</td>
           <td className="cifra">{p.pagos}</td>
           <td className="cifra"><strong>{pesos(p.pagado)}</strong></td>
           <td>{p.ultimo_pago ? fechaCorta(p.ultimo_pago) : '—'}</td>
           <td className="cifra">{pendiente(p.pendiente_actual)}</td>
-          <td className="boton-fila-columna boton-fila-icono"><BotonFila variante="ver" soloIcono etiqueta="Ver cuenta" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
+          <td className="boton-fila-columna"><BotonFila variante="ver" cuadrado title="Ver proveedor" to={cuentaProveedor(p.proveedor.id)} descripcion={`Ver cuenta de ${p.proveedor.nombre}`} /></td>
         </tr>
       ))}
       total={(

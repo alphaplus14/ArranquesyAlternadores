@@ -8,6 +8,8 @@ use App\Http\Resources\PagoResource;
 use App\Models\PagoProveedor;
 use App\Models\Proveedor;
 use App\Services\CarteraService;
+use App\Http\Requests\SaldoDocumentosRequest;
+use App\Support\PaginaDocumentos;
 use App\Services\PagoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,7 +43,7 @@ class PagoController extends Controller
     }
 
     /** Saldo, vencido y antigüedad del proveedor a hoy, con sus pagos más recientes. */
-    public function saldo(Proveedor $proveedor): JsonResponse
+    public function saldo(SaldoDocumentosRequest $request, Proveedor $proveedor): JsonResponse
     {
         $hoy = Carbon::today();
         $antiguedad = $this->cartera->saldoProveedor($proveedor, $hoy);
@@ -59,6 +61,8 @@ class PagoController extends Controller
             ...$antiguedad->resumen(),
             'documentos' => $antiguedad->documentos,
             'pagos_recientes' => PagoResource::collection($recientes),
+            // S-124: con `por_pagina`, `documentos` es la página filtrada.
+            ...($request->filled('por_pagina') ? PaginaDocumentos::de($antiguedad->documentos, $request->validated(), $request->integer('por_pagina'), $request->integer('page', 1)) : []),
         ]);
     }
 }

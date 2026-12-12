@@ -13,9 +13,10 @@ const enfocables = (raiz: Element) =>
 
 /** Controles del centro de alertas que se pueden alcanzar: solo la campana con el panel retraído, todo con el panel abierto. */
 function controlesCentro(): HTMLElement[] {
-  const centro = document.querySelector(`[${ATRIBUTO_CENTRO}]:not(.vacio)`)
-  if (!centro) return []
-  return centro.classList.contains('abierto') ? enfocables(centro) : enfocables(centro).filter((c) => c.classList.contains('centro-boton'))
+  const partes = [...document.querySelectorAll(`[${ATRIBUTO_CENTRO}]:not(.vacio)`)]
+  const abierto = partes.some((p) => p.classList.contains('abierto'))
+  const todos = partes.flatMap((p) => enfocables(p))
+  return abierto ? todos : todos.filter((c) => c.classList.contains('centro-boton'))
 }
 
 /**

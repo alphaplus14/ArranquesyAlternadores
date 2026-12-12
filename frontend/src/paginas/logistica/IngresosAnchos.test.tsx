@@ -55,8 +55,8 @@ describe('S-131: anchos de la tabla de Compras', () => {
 
   it('desde 1400 px de caja (ventana de 1920) los porcentajes son los de referencia y el proveedor es flexible', () => {
     const a = { ...anchos(bloque('min-width: 900px')), ...anchos(bloque('min-width: 1400px')) }
-    expect(a).toMatchObject({ fecha: '9%', creado: '9%', tipo: '7%', documento: '15%', unidades: '8%', estado: '10%', usuario: '8%', accion: '10%', proveedor: 'auto' })
-    expect(suma(a)).toBe(76) // el proveedor toma el 24 % restante
+    expect(a).toMatchObject({ fecha: '9%', creado: '9%', tipo: '8%', documento: '14%', unidades: '7%', estado: '10%', usuario: '8%', accion: '10%', proveedor: 'auto' })
+    expect(suma(a)).toBe(75) // el proveedor toma el 25 % restante (S-169: Tipo más ancho para «Saldo inicial»)
   })
 
   it('entre 900 y 1399 px (ventana de 1366) los porcentajes suman menos de 100 y dejan al proveedor al menos un 17 %', () => {
@@ -70,9 +70,9 @@ describe('S-131: anchos de la tabla de Compras', () => {
     expect(css).toMatch(/@container compras \(max-width: 899px\) \{\n\s*\.tabla-compras th\.col-acciones, \.tabla-compras td\.col-acciones \{ position: sticky; right: 0;/)
   })
 
-  it('relleno horizontal de 10 px, gap de 6 px en el chip «Corregida» y el proveedor con puntos suspensivos y el asesor debajo', () => {
+  it('relleno horizontal de 10 px, «Corregida» apilada bajo el número y el proveedor con puntos suspensivos y el asesor debajo', () => {
     expect(css).toContain('.tabla-compras th, .tabla-compras td { padding: 12px 10px; }')
-    expect(css).toMatch(/\.tabla-compras \.celda-documento \{ display: flex; align-items: center; gap: 6px;/)
+    expect(css).toMatch(/\.tabla-compras \.celda-documento \{ display: flex; flex-direction: column; align-items: flex-start; gap: 2px;/)
     expect(css).toMatch(/\.tabla-compras \.celda-nombre \{[^}]*text-overflow: ellipsis; white-space: nowrap;/)
   })
 })

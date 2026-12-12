@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -47,6 +48,45 @@ describe('Vencimientos', () => {
     expect(container.querySelector('.medidas')).toBeNull()
     await userEvent.setup().click(boton)
     expect(container.querySelectorAll('.medidas .medida').length).toBe(3)
+  })
+
+  it('RF-30: columnas fijas, insignia corta, documento en dos líneas y jerarquía; no se pierde ningún dato', async () => {
+    const fila = respuesta.data[0]
+    get.mockResolvedValue({ data: { ...respuesta, data: [
+      { ...fila, documento: 'Factura N.º FVE2633', dias_vencido: 163 },
+      { ...fila, documento_id: 6, tipo: 'por_cobrar', documento: 'Venta #9', estado: 'por_vencer', dias_vencido: 0, dias_para_vencer: 3 },
+      { ...fila, documento_id: 7, documento: 'Remisión sin número' },
+    ] } })
+    const { container } = abrir()
+    await screen.findAllByText('Proveedor Uno')
+    expect(container.querySelector('table.tabla-vencimientos')?.querySelectorAll('colgroup col')).toHaveLength(8)
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Estado', 'Tipo', 'Proveedor o cliente', 'Documento', 'Vence', 'Valor', 'Pendiente', 'Acciones'])
+    expect(screen.getByText('Vencida · 163 d').closest('.insignia')?.getAttribute('title')).toBe('Vencida hace 163 días')
+    expect(Array.from(container.querySelectorAll('.documento-vencimiento')).map((d) => Array.from(d.children).map((e) => e.textContent))).toEqual([
+      ['FVE2633', 'Factura'], ['Venta #9'], ['Sin número', 'Remisión'],
+    ])
+    expect(container.querySelector('.documento-vencimiento')?.getAttribute('title')).toBe('Factura N.º FVE2633')
+    expect(screen.getAllByText('Proveedor Uno')[0].getAttribute('title')).toBe('Proveedor Uno')
+    const filas = screen.getAllByRole('row').slice(1)
+    expect(filas[0].querySelector('.col-vence')?.className).toContain('fecha-vencida')
+    expect(filas[1].querySelector('.col-vence')?.className).not.toContain('fecha-vencida')
+    expect(within(filas[0]).getByRole('button', { name: /^Pagar Factura N\.º FVE2633/ })).toBeTruthy()
+    expect(within(filas[1]).queryByRole('button', { name: /^Pagar/ })).toBeNull()
+    expect(within(filas[1]).getByRole('link', { name: 'Ver cuenta de Proveedor Uno' }).getAttribute('href')).toBe('/contable/clientes/3')
+    // S-124: el ojo abre el documento (sin salir de la bandeja); el nombre lleva a la cuenta.
+    const bandeja = get.getMockImplementation()!
+    get.mockImplementation(async (url: string, cfg: unknown) => String(url).startsWith('/documentos/')
+      ? { data: { clase: 'ingreso', id: 1, tipo: 'factura', numero: 'FVE2633', estado: 'vencida', forma_pago: 'credito', fecha: '2026-06-01', titular: { nombre: 'Proveedor Uno', documento: '900' }, vence_el: '2026-07-01', usuario: 'Logística', total: '1.00', pagado: '0.00', pendiente: '1.00', saldo_inicial: false, corregida: false, cubierta_por: null, items: null } }
+      : bandeja(url, cfg as never))
+    const ojo = within(filas[0]).getByRole('button', { name: /^Ver .* de Proveedor Uno/ })
+    expect(ojo.textContent).toBe('')
+    expect(ojo.getAttribute('title')).toBe('Ver factura')
+    await userEvent.click(ojo)
+    expect(await screen.findByRole('dialog', { name: /^Compra #/ })).toBeTruthy()
+    expect(get.mock.calls.some(([url]) => String(url).startsWith('/documentos/ingresos/'))).toBe(true)
+    const css = readFileSync('src/paginas/contable/vencimientos.css', 'utf8')
+    expect(css).toMatch(/\.tabla-vencimientos \{ table-layout: fixed; width: 100%; \}/)
+    expect(css).toMatch(/\.tabla-vencimientos \.insignia \{ white-space: nowrap;/)
   })
 
   it('los filtros son una sola fila con selects en el orden Buscar, Tipo, Estado, Período, Orden', async () => {
